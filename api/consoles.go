@@ -338,8 +338,12 @@ func handleGameModes(a *App, w http.ResponseWriter, r *http.Request) {
 		a.Log.WarnContext(r.Context(), "could not set up games", "cat", "games", "err", err)
 	}
 	client := gameClient(r.URL.Query().Get("client"))
-	writeJSON(w, 200, map[string]any{"client": client, "modes": rpc.Mgr.Modes(client)})
+	writeJSON(w, 200, map[string]any{"client": client, "modes": rpc.Mgr.ModesAt(client, reachedIP(r))})
 }
+
+// reachedIP is the IP address the device reached the server by, from the header the server sets
+// on every request it passes on, or "" for a name. In Docker it's what WebRTC offers.
+func reachedIP(r *http.Request) string { return stream.ReachedIP(r.Header.Get(stream.ReachedHeader)) }
 
 // gameClient: only a browser says it is one, so a mode that needs a browser never reaches an app
 // that hasn't heard of this field.

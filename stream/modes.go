@@ -11,8 +11,8 @@ type Mode struct {
 	Audio string   `json:"audio"`           // opus | pcm
 	Input string   `json:"input"`           // datachannel | websocket
 	Needs string   `json:"needs,omitempty"` // what a client must have, in words
-	// BrowserOnly marks a mode only a web browser can use. None exists yet; in-browser
-	// emulation will be one, and is left out of the answer for native clients.
+	// BrowserOnly marks a mode only a web browser can use, left out of the answer for native
+	// clients. None exists: every game runs on the server and is streamed.
 	BrowserOnly bool `json:"browserOnly,omitempty"`
 	// Stream is the version of /play/{sid}/stream this mode is reached through.
 	Stream int `json:"stream,omitempty"`
@@ -25,7 +25,11 @@ const (
 )
 
 // Modes lists what this server can do for a kind of client, best first.
-func (m *Manager) Modes(client string) []Mode {
+func (m *Manager) Modes(client string) []Mode { return m.ModesAt(client, "") }
+
+// ModesAt is Modes for a device that reached the server at reached (ReachedIP of the server's
+// X-Witty-Reached): in a container on its own network, that address is what lets WebRTC be offered.
+func (m *Manager) ModesAt(client, reached string) []Mode {
 	cfg := m.config()
 	have := func(names ...string) bool {
 		for _, n := range names {
@@ -44,7 +48,7 @@ func (m *Manager) Modes(client string) []Mode {
 		codecs = append(codecs, "vp8")
 	}
 	var out []Mode
-	if len(codecs) > 0 && cfg.webRTCReachable() {
+	if len(codecs) > 0 && cfg.webRTCReachable(reached) {
 		out = append(out, Mode{ID: "webrtc", Video: codecs, Audio: "opus", Input: "datachannel", Needs: "A WebRTC stack with a data channel", Stream: StreamVersion})
 	}
 	if h264 {

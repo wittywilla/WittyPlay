@@ -238,7 +238,9 @@ func downloadName(title, part string) string {
 }
 
 // saveRoom says whether a person has space for a file in a game's folder.
-func saveRoom(dir string, size int64) bool {
+// replacing is the file this one takes the place of: it's counted only for what it adds.
+func saveRoom(dir string, size int64, replacing string) bool {
+	size = growth(replacing, size)
 	var n int64
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -250,6 +252,14 @@ func saveRoom(dir string, size int64) bool {
 		}
 	}
 	return n+size <= stream.MaxSaveBytes
+}
+
+// growth is how much writing size bytes over the file at path adds: all of it for a new file.
+func growth(path string, size int64) int64 {
+	if info, err := os.Stat(path); err == nil && !info.IsDir() {
+		return size - info.Size()
+	}
+	return size
 }
 
 // onlyLooks is a guest: it can look, and bring nothing (the server's canReact). A Kids profile may
@@ -347,14 +357,15 @@ func handleSaveImport(a *App, w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	if !saveRoom(dir, int64(len(body))) {
+	stateFile := filepath.Join(dir, name+".state")
+	if !saveRoom(dir, int64(len(body)), stateFile) {
 		writeErr(w, 409, stream.ErrSaveFull.Error())
 		return
 	}
-	if !a.accountGameRoom(w, id, int64(len(body))) {
+	if !a.accountGameRoom(w, id, growth(stateFile, int64(len(body)))) {
 		return
 	}
-	if err := writeFileAtomic(filepath.Join(dir, name+".state"), body); err != nil {
+	if err := writeFileAtomic(stateFile, body); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
@@ -422,14 +433,14 @@ func handleBatteryImport(a *App, w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	if !saveRoom(dir, int64(len(b))) {
+	path := filepath.Join(dir, "save.srm")
+	if !saveRoom(dir, int64(len(b)), path) {
 		writeErr(w, 409, stream.ErrSaveFull.Error())
 		return
 	}
-	if !a.accountGameRoom(w, id, int64(len(b))) {
+	if !a.accountGameRoom(w, id, growth(path, int64(len(b)))) {
 		return
 	}
-	path := filepath.Join(dir, "save.srm")
 	if old, err := os.ReadFile(path); err == nil {
 		_ = writeFileAtomic(filepath.Join(dir, "save.srm.bak"), old)
 	}

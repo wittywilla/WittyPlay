@@ -21,8 +21,7 @@ import (
 // the scan as stuck while it keeps moving. A report goes only when the work has moved, at most
 // once a second for a library, and never more than one at a time: a server that's slow to
 // answer one doesn't hold the scan up, and one that doesn't know these reports drops them. Its
-// title is the console being sorted, which the server shows beside the count (0.8.1-alpha on;
-// an older server ignores it).
+// title is the console being sorted, which the server shows beside the count.
 //
 // Kind: the server's host libraries say, for a library with a scan running or waiting to carry
 // on, {"scan": {"mode": "changes" | "full", "since"}}. A full rescan works out every file again

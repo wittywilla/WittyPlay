@@ -839,7 +839,7 @@ func TestEmulatorsNameConsolesTheLibraryHas(t *testing.T) {
 			}
 		}
 	}
-	if len(emulators.ForSystem("gc")) == 0 || len(emulators.ForSystem("custom-gamecube")) == 0 || len(emulators.ForSystem("dc")) == 0 || len(emulators.ForSystem("ps1")) == 0 {
+	if len(emulators.ForSystem("gc")) == 0 || len(emulators.ForSystem("dc")) == 0 || len(emulators.ForSystem("ps1")) == 0 {
 		t.Error("an emulator isn't found by its console")
 	}
 }

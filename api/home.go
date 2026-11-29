@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/wittywilla/wittymodule/host"
@@ -87,6 +88,26 @@ func (a *App) homeList(ctx context.Context, on host.On, q host.Query) []*homeIte
 	return out
 }
 
+// homeAtOnce is how many questions the games home asks the server at the same time: enough not to
+// wait on each in turn, few enough not to flood a small server with one page.
+const homeAtOnce = 4
+
+// together runs jobs, at most n at a time, and returns when all are done.
+func together(n int, jobs ...func()) {
+	sem := make(chan struct{}, n)
+	var wg sync.WaitGroup
+	for _, j := range jobs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			j()
+		}()
+	}
+	wg.Wait()
+}
+
 // GET /games/home?library=
 func handleGamesHome(a *App, w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -142,22 +163,35 @@ func handleGamesHome(a *App, w http.ResponseWriter, r *http.Request) {
 	for _, e := range played {
 		entryOf[e.ItemID] = e
 	}
+	// The server is asked for the shelves a few at a time, not one after another: about 17
+	// answers on every visit, each a while on a small NAS.
+	var minePlayed, allFavs, allMost, recent, rated []*homeItem
+	var rawFacets json.RawMessage
+	var facetsErr error
+	together(homeAtOnce,
+		func() { minePlayed = mine(played) },
+		func() { allFavs = mine(favs) },
+		func() { allMost = mine(most) },
+		func() { recent = list(host.Query{Sort: "added", Desc: true, Limit: homeShelfGames}) },
+		func() { rated = list(host.Query{Sort: "rating", Desc: true, MinRating: 0.1, Limit: 60}) },
+		func() { rawFacets, facetsErr = a.Host.Facets(ctx, on, lib) },
+	)
 	cont := []gameHomeContinue{}
-	for _, it := range mine(played) {
+	for _, it := range minePlayed {
 		if len(cont) >= 12 {
 			break
 		}
 		e := entryOf[it.ID]
 		cont = append(cont, gameHomeContinue{Item: it, Plays: e.Plays, LastPlayed: e.LastPlayed, Save: resumeSave(a.saveDir(user, it.ID))})
 	}
-	allFavs := mine(favs)
 	favItems := capItems(allFavs, homeShelfGames)
-	mostItems := capItems(mine(most), homeShelfGames)
-	recent := list(host.Query{Sort: "added", Desc: true, Limit: homeShelfGames})
-	rated := list(host.Query{Sort: "rating", Desc: true, MinRating: 0.1, Limit: 60})
+	mostItems := capItems(allMost, homeShelfGames)
 
 	shelves := []gameHomeShelf{}
-	if raw, err := a.Host.Facets(ctx, on, lib); err == nil {
+	var fill []func()
+	// Each shelf's games are asked for once every shelf is listed, so shelves[i] is where it stays.
+	shelfFiller := func(i int, q host.Query) func() { return func() { shelves[i].Items = list(q) } }
+	if raw, err := rawFacets, facetsErr; err == nil {
 		var facets struct {
 			Genres []struct {
 				Value string `json:"value"`
@@ -174,16 +208,19 @@ func handleGamesHome(a *App, w http.ResponseWriter, r *http.Request) {
 					break
 				}
 				// Best rated first (the server's "popular" order counted plays, which are WittyPlay's now).
-				shelves = append(shelves, gameHomeShelf{Kind: "genre", Name: g.Value, Count: g.Count, Items: list(host.Query{Genre: g.Value, Sort: "rating", Desc: true, Limit: homeShelfGames})})
+				shelves = append(shelves, gameHomeShelf{Kind: "genre", Name: g.Value, Count: g.Count})
+				fill = append(fill, shelfFiller(len(shelves)-1, host.Query{Genre: g.Value, Sort: "rating", Desc: true, Limit: homeShelfGames}))
 			}
 			for i, f := range facets.Series {
 				if i >= homeShelves || f.Count < 2 {
 					break
 				}
-				shelves = append(shelves, gameHomeShelf{Kind: "series", Name: f.Value, Count: f.Count, Items: list(host.Query{Series: f.Value, Sort: "oldest", Limit: homeShelfGames})})
+				shelves = append(shelves, gameHomeShelf{Kind: "series", Name: f.Value, Count: f.Count})
+				fill = append(fill, shelfFiller(len(shelves)-1, host.Query{Series: f.Value, Sort: "oldest", Limit: homeShelfGames}))
 			}
 		}
 	}
+	together(homeAtOnce, fill...)
 
 	favIDs := make([]int64, 0, len(allFavs))
 	for _, it := range allFavs {
