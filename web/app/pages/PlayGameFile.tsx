@@ -82,7 +82,7 @@ function KeyInput({ value, onChange, label }: { value?: string; onChange: (v: st
     <span className="wgf-key">
       <input aria-label={label} value={value || ''} placeholder="—" onChange={(e) => onChange(e.target.value.trim())}
         onKeyDown={(e) => { if (!listening) return; e.preventDefault(); const mods = (['Control', 'Shift', 'Alt', 'Meta'] as const).filter((m) => e.getModifierState(m) && !e.code.startsWith(m)); onChange([...mods, e.code].join('+')); setListening(false) }}
-        onBlur={() => setListening(false)} className={listening ? 'listening' : ''} />
+        onBlur={() => setListening(false)} className={listening ? 'input listening' : 'input'} />
       <button type="button" className="btn sm ghost" onClick={(e) => { setListening(true); (e.currentTarget.previousElementSibling as HTMLInputElement)?.focus() }}>{listening ? 'Press a key…' : 'Set'}</button>
     </span>
   )
