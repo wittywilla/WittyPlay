@@ -17,12 +17,14 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 ### What's fixed
 
 - **Small WonderSwan homebrew is listed.** A WonderSwan program of one 64 KB bank, as homebrew and test programs are built, was set aside for review as "doesn't end the way a WonderSwan cartridge does", because only 128 KB and up was looked at. It's now recognised by the same start-up jump at its end.
+- **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
 
 - `stream.Hello.Reached` is set by WittyPlay from `X-Witty-Reached` (`stream.ReachedIP`: a literal IP or ""), never by the device; `Manager.ModesAt(client, reached)` and `Config.offeredIPs`. Tests: `TestReachedIP`, `TestWebRTCBehindABridgeAtTheReachedAddress`, `TestNetworkingOffersTheReachedAddress` (a real peer's offer carries the address), `TestStreamOriginCheck`.
 - Store migration 8 moves the old console names; `TestOldGameCubeNamesBecomeGC`.
 - `gameid.CheckFor("ws")` takes 64 KB; `TestCheckForTakesAOneBankWonderSwanProgram`.
+- `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24
 
