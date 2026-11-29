@@ -601,7 +601,7 @@ func (b *DockerBackend) launch(ctx context.Context, rt docker.Runtime, st docker
 	req := docker.Request{
 		SessionID: sid, UserID: o.UserID, Emulator: emu.ID, Image: image,
 		ROM: rom, SaveDir: saves, Cmd: cmd, Env: plan.Env, Network: netInfo.Name, PublishLoopback: set.PublishLoopback, InputToken: docker.NewSecret(),
-		Limits: limits, GPU: set.GPU, Width: w, Height: h, FPS: fps, Kbps: kbps, Encoder: textOf(eff, "stream.encoder"), Keys: keysJSON(eff),
+		Limits: limits, GPU: set.GPU, Width: w, Height: h, FPS: fps, Kbps: kbps, Encoder: emulatorEncoder(textOf(eff, "stream.encoder"), Mgr.SwitchedOnEncoders(), host.Encoders(), hostRT), Keys: keysJSON(eff),
 	}
 	if inst != nil {
 		req.ProgramDir, req.AppImage = inst.Dir, strings.HasSuffix(strings.ToLower(inst.Entry), ".appimage")
@@ -857,8 +857,9 @@ func commonSettings() []emulators.Setting {
 			Help:    "The size of the emulator's screen and of the stream. Larger costs this server more for every player."},
 		{Key: "stream.fps", Kind: emulators.KindChoice, Label: "Frames a second", Default: "60", Scope: emulators.ScopeAdmin,
 			Choices: []emulators.Choice{{Value: "30", Label: "30"}, {Value: "60", Label: "60"}}},
-		{Key: "stream.encoder", Kind: emulators.KindChoice, Label: "Encode the picture with", Default: "x264", Scope: emulators.ScopeAdmin,
-			Choices: encoderChoices()},
+		{Key: "stream.encoder", Kind: emulators.KindChoice, Label: "Encode the picture with", Default: encoderAuto, Scope: emulators.ScopeAdmin,
+			Choices: encoderChoices(),
+			Help:    "The graphics card takes far less of the processor. If its encoder won't start, the processor takes over."},
 		{Key: "stream.kbps", Kind: emulators.KindNumber, Label: "Most bitrate (kbit/s)", Default: float64(6000), Min: 800, Max: 20000, Step: 100, Scope: emulators.ScopeUser,
 			Help: "The stream starts here and drops by itself when the connection loses too much, then climbs back."},
 	}

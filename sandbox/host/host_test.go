@@ -4,10 +4,13 @@
 package host
 
 import (
+	"io"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/wittywilla/wittyplay/sandbox/docker"
 )
@@ -96,5 +99,33 @@ func TestEncoderArgs(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(EncoderArgs(nil, "videotoolbox", 30, 3000, 1, 2), " "), "h264_videotoolbox -realtime 1") {
 		t.Error("VideoToolbox isn't asked for real time")
+	}
+}
+
+// A graphics card's encoder that stops by itself straight after starting never worked: the
+// processor takes over. One that was stopped on purpose, or ran for a while, or is the
+// processor's own, is started again as it is.
+func TestAGraphicsCardsEncoderThatEndsAtOnceGivesWayToTheProcessor(t *testing.T) {
+	for _, c := range []struct {
+		encoder string
+		ran     time.Duration
+		asked   bool
+		want    bool
+	}{
+		{"nvenc", 400 * time.Millisecond, false, true},
+		{"qsv", 4 * time.Second, false, true},
+		{"nvenc", 400 * time.Millisecond, true, false},
+		{"nvenc", time.Minute, false, false},
+		{"x264", 400 * time.Millisecond, false, false},
+		{"", 400 * time.Millisecond, false, false},
+	} {
+		if got := endedAtOnce(c.encoder, c.ran, c.asked); got != c.want {
+			t.Errorf("%q after %s, asked %v: %v, want %v", c.encoder, c.ran, c.asked, got, c.want)
+		}
+	}
+	g := &game{plan: plan{Encoder: "nvenc"}, logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	g.processorEncodes("a test")
+	if g.plan.Encoder != "x264" {
+		t.Errorf("after a failure the encoder is %q", g.plan.Encoder)
 	}
 }

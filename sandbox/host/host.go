@@ -666,12 +666,20 @@ func (g *game) stream(ctx context.Context) {
 				return
 			}
 			g.logger.Warn("the encoder wouldn't start", "kbps", kbps, "encoder", g.plan.Encoder, "err", err)
+			g.processorEncodes("it wouldn't start")
 		} else {
 			g.logger.Info("encoder started", "kbps", kbps, "encoder", g.plan.Encoder)
+			started := time.Now()
 			g.mu.Lock()
 			g.enc = enc
 			g.mu.Unlock()
 			enc.wait()
+			g.mu.Lock()
+			asked := g.stopped || g.kbps != kbps
+			g.mu.Unlock()
+			if endedAtOnce(g.plan.Encoder, time.Since(started), asked) {
+				g.processorEncodes("it ended as soon as it started")
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -681,6 +689,26 @@ func (g *game) stream(ctx context.Context) {
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// earlyEnd is how soon after starting an encoder's end counts as never having worked.
+const earlyEnd = 5 * time.Second
+
+// endedAtOnce says a graphics card's encoder stopped by itself straight after starting: a card
+// or a driver that can't encode after all, which FFmpeg only finds out once it runs. asked: it
+// was stopped on purpose (the game ended, or the bitrate changed).
+func endedAtOnce(encoder string, ran time.Duration, asked bool) bool {
+	return encoder != "" && encoder != "x264" && !asked && ran < earlyEnd
+}
+
+// processorEncodes has the rest of this game encoded by the processor, after the graphics
+// card's encoder failed: the next try in stream's loop uses it.
+func (g *game) processorEncodes(why string) {
+	if g.plan.Encoder == "" || g.plan.Encoder == "x264" {
+		return
+	}
+	g.logger.Warn("the graphics card's encoder failed, so the processor encodes this game", "encoder", g.plan.Encoder, "why", why)
+	g.plan.Encoder = "x264"
 }
 
 func (g *game) setBitrate(kbps int) {

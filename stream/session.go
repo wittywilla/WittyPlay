@@ -193,6 +193,12 @@ func (m *Manager) Configure(update func(*Config)) {
 	update(&m.cfg)
 }
 
+// SwitchedOnEncoders are the hardware encoders found working here and switched on, best first:
+// what a game drawn by the processor is encoded with before the processor's own encoders.
+func (m *Manager) SwitchedOnEncoders() []string {
+	return slices.Clone(m.config().HWEncoders)
+}
+
 func (m *Manager) config() Config {
 	m.mu.Lock()
 	defer m.mu.Unlock()
