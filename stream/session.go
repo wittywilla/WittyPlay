@@ -186,6 +186,11 @@ func NewManager(cfg Config) *Manager {
 	return &Manager{cfg: cfg, log: cfg.Log, sessions: map[string]*Session{}, badEnc: map[string]bool{}}
 }
 
+// loopbackSockets keeps every WebRTC socket on this machine's loopback address, whatever a Config says of the
+// network. This package's tests set it: a test that opened a socket on every network card made Windows ask, at each
+// run, whether the test program may be let through the firewall.
+var loopbackSockets bool
+
 // Configure replaces the settings new sessions use.
 func (m *Manager) Configure(update func(*Config)) {
 	m.mu.Lock()

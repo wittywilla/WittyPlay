@@ -33,11 +33,11 @@ func TestDescribeKeepsToTheLibrarysNFOSetting(t *testing.T) {
 	defer srv.Close()
 	a, _ := testApp(t, host.NewAt(srv.URL, "t", nil))
 	dir := t.TempDir()
-	game := filepath.Join(dir, "Zelda (USA).sfc")
+	game := filepath.Join(dir, "Made Up Quest (USA).sfc")
 	_ = os.WriteFile(game, []byte("x"), 0o644)
-	nfo := filepath.Join(dir, "Zelda (USA).nfo")
+	nfo := filepath.Join(dir, "Made Up Quest (USA).nfo")
 	_ = os.WriteFile(nfo, []byte(`<game><title>From another program</title></game>`), 0o644)
-	it := wittymodule.ScanDescribeItem{ID: 5, Kind: "game", Title: "Zelda", Files: []string{game}}
+	it := wittymodule.ScanDescribeItem{ID: 5, Kind: "game", Title: "Made Up Quest", Files: []string{game}}
 	ctx := context.Background()
 	if f, _ := a.localGameFields(ctx, it, "snes", a.foreignNFO(ctx, 1)); f.Title != "" {
 		t.Fatalf("library 1 read another program's NFO: %q", f.Title)

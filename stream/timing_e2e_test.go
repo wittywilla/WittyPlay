@@ -37,7 +37,7 @@ func TestFramesAreMeasuredAndMayNotWait(t *testing.T) {
 	if err := webrtc.RegisterDefaultInterceptors(me, ir); err != nil {
 		t.Fatal(err)
 	}
-	pc, err := webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithInterceptorRegistry(ir)).NewPeerConnection(webrtc.Configuration{})
+	pc, err := webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithInterceptorRegistry(ir), webrtc.WithSettingEngine(loopbackEngine())).NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestAStoppedEncoderIsReplaced(t *testing.T) {
 	m := newManager(t)
 	s := startGame(t, m, t.TempDir(), false)
 	defer s.Stop()
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	pc, err := loopbackPeer()
 	if err != nil {
 		t.Fatal(err)
 	}

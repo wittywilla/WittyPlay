@@ -434,7 +434,7 @@ func (m *Manager) sharedUDP(port int) (ice.UDPMux, error) {
 		m.udp = nil
 	}
 	bind := ""
-	if m.cfg.LoopbackOnly {
+	if m.cfg.LoopbackOnly || loopbackSockets {
 		bind = "127.0.0.1"
 	}
 	conn, err := net.ListenPacket("udp", net.JoinHostPort(bind, itoa(port)))
@@ -470,7 +470,7 @@ func (m *Manager) networking(log *slog.Logger, reached string) (webrtc.SettingEn
 	// A connection that has really gone should pause the game quickly, not run it unwatched
 	// for the half minute the defaults allow.
 	se.SetICETimeouts(iceDisconnected, iceFailed, iceKeepalive)
-	if cfg.LoopbackOnly {
+	if cfg.LoopbackOnly || loopbackSockets {
 		se.SetIncludeLoopbackCandidate(true)
 		se.SetIPFilter(func(ip net.IP) bool { return ip.IsLoopback() })
 	}

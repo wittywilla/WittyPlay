@@ -336,7 +336,7 @@ func (a *atomicCount) Load() int { a.mu.Lock(); defer a.mu.Unlock(); return a.n 
 
 func dialWebRTC(t *testing.T, ctx context.Context, s *Session, hello Hello) *rtcPeer {
 	t.Helper()
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	pc, err := loopbackPeer()
 	if err != nil {
 		t.Fatal(err)
 	}
