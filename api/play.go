@@ -698,7 +698,7 @@ func handleGamePlay(a *App, w http.ResponseWriter, r *http.Request) {
 		a.Log.WarnContext(ctx, "wittyplay: recording a play", "cat", "games", "session", sess.ID(), "err", err)
 	}
 	info := sess.Info()
-	info.Modes = rpc.Mgr.Modes(gameClient(b.Client))
+	info.Modes = rpc.Mgr.ModesAt(gameClient(b.Client), reachedIP(r))
 	writeJSON(w, 201, info)
 }
 
@@ -711,7 +711,7 @@ func handlePlayGet(a *App, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	info := sess.Info()
-	info.Modes = rpc.Mgr.Modes(gameClient(r.URL.Query().Get("client")))
+	info.Modes = rpc.Mgr.ModesAt(gameClient(r.URL.Query().Get("client")), reachedIP(r))
 	writeJSON(w, 200, info)
 }
 
@@ -771,6 +771,7 @@ func handlePlayStream(a *App, w http.ResponseWriter, r *http.Request) {
 			b.Hello.Seats = joinedSeats(seat)
 		}
 	}
+	b.Hello.Reached = reachedIP(r) // the server's word, never the device's
 	got, err := sess.Connect(r.Context(), b.Hello, b.SDP, awayFromHome(r))
 	if err != nil {
 		var se *stream.StreamError

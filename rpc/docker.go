@@ -1917,6 +1917,7 @@ func (b *DockerBackend) serveConnect(w http.ResponseWriter, r *http.Request, use
 		writeJSONError(w, http.StatusBadRequest, "bad-hello", "the connection request is unreadable")
 		return
 	}
+	body.Hello.Reached = stream.ReachedIP(r.Header.Get(stream.ReachedHeader)) // the server's word, never the device's
 	c, err := s.relay.Connect(r.Context(), body.Hello, body.Offer)
 	if err != nil {
 		var se *stream.StreamError

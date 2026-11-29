@@ -364,7 +364,7 @@ func (r *Relay) Connect(ctx context.Context, hello Hello, offer string) (Connect
 	if err := webrtc.RegisterDefaultInterceptors(me, ir); err != nil {
 		return Connected{}, err
 	}
-	se, ice := r.m.networking(r.log)
+	se, ice := r.m.networking(r.log, hello.Reached)
 	api := webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithInterceptorRegistry(ir), webrtc.WithSettingEngine(se))
 	pc, err := api.NewPeerConnection(webrtc.Configuration{ICEServers: ice})
 	if err != nil {

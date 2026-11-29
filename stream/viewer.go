@@ -453,7 +453,7 @@ func itoa(n int) string {
 
 // networking is how every peer connection reaches browsers here: the shared UDP port, the public
 // addresses and STUN servers the server was given. Games and relays (relay.go) share it.
-func (m *Manager) networking(log *slog.Logger) (webrtc.SettingEngine, []webrtc.ICEServer) {
+func (m *Manager) networking(log *slog.Logger, reached string) (webrtc.SettingEngine, []webrtc.ICEServer) {
 	var se webrtc.SettingEngine
 	cfg := m.config()
 	if cfg.UDPPort > 0 {
@@ -464,8 +464,8 @@ func (m *Manager) networking(log *slog.Logger) (webrtc.SettingEngine, []webrtc.I
 			se.SetICEUDPMux(mux)
 		}
 	}
-	if len(cfg.PublicIPs) > 0 {
-		se.SetNAT1To1IPs(cfg.PublicIPs, webrtc.ICECandidateTypeHost)
+	if ips := cfg.offeredIPs(reached); len(ips) > 0 {
+		se.SetNAT1To1IPs(ips, webrtc.ICECandidateTypeHost)
 	}
 	// A connection that has really gone should pause the game quickly, not run it unwatched
 	// for the half minute the defaults allow.
@@ -516,7 +516,7 @@ func (s *Session) peer(ctx context.Context, v *viewer, offer string) (string, er
 	if err := webrtc.RegisterDefaultInterceptors(me, ir); err != nil {
 		return "", err
 	}
-	se, ice := s.m.networking(s.log)
+	se, ice := s.m.networking(s.log, v.hello.Reached)
 	api := webrtc.NewAPI(webrtc.WithMediaEngine(me), webrtc.WithInterceptorRegistry(ir), webrtc.WithSettingEngine(se))
 	pc, err := api.NewPeerConnection(webrtc.Configuration{ICEServers: ice})
 	if err != nil {
