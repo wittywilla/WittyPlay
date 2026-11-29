@@ -329,8 +329,9 @@ func CheckFor(console string, r io.ReaderAt, size int64) (fits bool, why string)
 		}
 		return false, "It isn't the size of a Virtual Boy cartridge."
 	case "ws":
-		// A WonderSwan cartridge ends in a far jump to where it starts.
-		if size >= 128<<10 && size <= 32<<20 && size%(64<<10) == 0 {
+		// A WonderSwan cartridge ends in a far jump to where it starts. The smallest sold was
+		// 128 KB; homebrew and test programs come in one 64 KB bank.
+		if size >= 64<<10 && size <= 32<<20 && size%(64<<10) == 0 {
 			if b := at(r, size-16, 1); b != nil && b[0] == 0xEA {
 				return true, "It ends with the start-up jump a WonderSwan cartridge has."
 			}
