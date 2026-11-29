@@ -65,7 +65,7 @@ How to use it is in **Help** inside WittyMediaServer: see Games.
 
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Modules**, then **Browse the store**, then **Add** beside WittyPlay. This version carries module API 5, so it needs WittyMediaServer 0.8.0-alpha or later and works with nothing older. The range it fits is in `module.json`: 0.8.0-alpha through 0.8.x. See the known issue above before you upgrade a server for its games.
+An admin adds it from the module store inside WittyMediaServer: **Settings → Modules**, then **Browse the store**, then **Add** beside WittyPlay. This version carries module API 6, so it needs WittyMediaServer 0.9.0-alpha or later and works with nothing older. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x. See the known issue above before you upgrade a server for its games.
 
 Under module API 5 WittyPlay owns the games feature: its routes at `/api/modules/wittyplay/…` (`integration.json`), its own database in the module's data folder, its settings, the games screens in the web app, and the SDUI pages (`sdui.json`) every other app draws.
 
@@ -192,12 +192,13 @@ Linked in: ebitengine/purego (Apache-2.0), pion/webrtc and its dependencies (MIT
 
 Cores, RetroArch, ROMs and BIOS files are not part of it. A core is a separate file with its own licence, loaded only by the separate runner. Each release archive carries a `THIRD-PARTY-NOTICES.txt` for what its programs link.
 
+
 <!-- module-kit -->
 ## Releasing
 
 A version tag builds a program for every platform, signs the checksum list, and publishes a release that servers can install.
 
-Versions move in small steps as work lands. `go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.5.4 bump .` raises it
+Versions move in small steps as work lands. `go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 bump .` raises it
 everywhere it is written (add `-part minor` for a bigger step). A bump isn't a release: nothing is
 tagged or published until you tag it. CI fails when code changed since the last tag and the version
 didn't, because tags never move.
