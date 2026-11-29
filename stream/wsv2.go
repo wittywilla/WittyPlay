@@ -184,7 +184,7 @@ func (s *Session) ServeStream(w http.ResponseWriter, r *http.Request, away bool)
 	// The server passes this on with the helper's own address as the Host, so the library's own check
 	// (Origin against Host) refused every browser, and the WebSocket fallback never worked: in Docker,
 	// where WebRTC can't get through, no game showed at all. sameOrigin checks the page against the
-	// address the browser reached the server by, which every 0.8 server sets in X-Witty-Reached.
+	// address the browser reached the server by, which the server sets in X-Witty-Reached.
 	if !sameOrigin(r) {
 		http.Error(w, "cross-site request refused", http.StatusForbidden)
 		return
@@ -381,30 +381,32 @@ func latencyNamed(name string) LatencyMode {
 }
 
 // ReachedHeader is the Host the browser reached the server by. The server sets it on every
-// signed-in request it passes on (from 0.8.0), and drops any the browser sent under that name.
+// signed-in request it passes on, and drops any the browser sent under that name.
 const ReachedHeader = "X-Witty-Reached"
 
 // sameOrigin: the page that opened this WebSocket is the server's own, or it isn't a browser (an
-// app sends no Origin). The browser's own Sec-Fetch-Site, which a page can't set, decides when
-// it's there; otherwise Origin has to name the address the server was reached by (or this
-// Host, reached directly). With neither, a browser's request is refused.
+// app sends no Origin). A browser's request always comes through the server, which names the
+// address it was reached by; one without that didn't, and is refused. Then the browser's own
+// Sec-Fetch-Site, which a page can't set, decides when it's there; otherwise Origin has to name
+// the address the server was reached by.
 func sameOrigin(r *http.Request) bool {
+	o := r.Header.Get("Origin")
+	if o == "" {
+		return true
+	}
+	reached := r.Header.Get(ReachedHeader)
+	if reached == "" {
+		return false
+	}
 	switch r.Header.Get("Sec-Fetch-Site") {
 	case "same-origin":
 		return true
 	case "cross-site", "same-site":
 		return false
 	}
-	o := r.Header.Get("Origin")
-	if o == "" {
-		return true
-	}
 	u, err := url.Parse(o)
 	if err != nil || u.Host == "" {
 		return false
 	}
-	if reached := r.Header.Get(ReachedHeader); reached != "" {
-		return strings.EqualFold(u.Host, reached)
-	}
-	return strings.EqualFold(u.Host, r.Host)
+	return strings.EqualFold(u.Host, reached)
 }
