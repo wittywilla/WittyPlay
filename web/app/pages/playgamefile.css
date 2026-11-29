@@ -41,7 +41,8 @@
 .wgf-key input { min-width: 7em; }
 /* The app's own text boxes: a box of several lines keeps room above and below its words. */
 .wgf textarea.input { padding-block: var(--sp-2); line-height: 1.4; resize: vertical; }
-.wgf-map .input { min-inline-size: 7em; }
+/* A key's box keeps its width in the table, which scrolls sideways on a phone: it was squeezed to a sliver there. */
+.wgf-map .wgf-key input.input, .wgf-map td > input.input { min-inline-size: 7em; }
 .wgf-key input.listening { outline: 2px solid var(--accent); }
 .wgf-cheat { display: grid; grid-template-columns: 1fr 2fr auto auto; gap: 8px; align-items: end; margin: 0 0 8px; }
 .wgf-check { display: flex; gap: 6px; align-items: center; padding-bottom: 6px; }
