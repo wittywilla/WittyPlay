@@ -22,6 +22,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **A Wii U, PlayStation 3, Xbox or Switch game no longer asks for a core.** Pressing Play on a game of a console that only a standalone emulator plays said "No core is installed", and the player offered to install one in Settings, where there is none to install. It now says what the game's page says: which kind of emulator it needs and where an administrator adds it.
 - **Small WonderSwan homebrew is listed.** A WonderSwan program of one 64 KB bank, as homebrew and test programs are built, was set aside for review as "doesn't end the way a WonderSwan cartridge does", because only 128 KB and up was looked at. It's now recognised by the same start-up jump at its end.
 - **PSP homebrew keeps its own name.** A program built with the open PSP kit carries the kit's stand-in game ID unless its author changed it, and that ID belongs to a real game. Two different homebrew programs were both listed under that game's name, with its details. On a memory-stick program that ID is now left out, so the program's own title stands.
+- **A second scan no longer renames games that an NFO named.** A game with a title from the NFO beside it kept that title on the first scan and lost it on the next: every such game went back to its file's name ("µCity" became "ucity"). The NFO's title was only passed on when it differed from the title the game already had, so once it had been applied it was left out, and the file's name took its place.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
@@ -34,6 +35,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - `noCoreBody` answers `needEmulator` with `StandaloneWords` for a console with no cores; `explain` in `web/words.ts` has the case; `TestPlayRefusals`, `logic.test.mjs`.
 - `gameid.CheckFor("ws")` takes 64 KB; `TestCheckForTakesAOneBankWonderSwanProgram`.
 - `applySFO` drops `DISC_ID` `UCJS10041` when `CATEGORY` is `MG`; `fixture.PBP`, `TestAPSPKitProgramIsntTheGameItsStandInIDNames`.
+- `localGameFields` gives an NFO's title on every scan; `TestARescanKeepsTheTitleAnNFOGave`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24

@@ -147,7 +147,9 @@ func (a *App) localGameFields(ctx context.Context, it wittymodule.ScanDescribeIt
 				local = append(local, field)
 			}
 		}
-		if m.Title != "" && m.Title != it.Title {
+		// Said every time, also when the item already carries it from an earlier scan: a title
+		// left out here isn't the owner's any more, and the file's own name would take its place.
+		if m.Title != "" {
 			f.Title = m.Title
 			note("title")
 		}
