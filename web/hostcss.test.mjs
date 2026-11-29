@@ -29,3 +29,16 @@ test("no stylesheet restyles the server's Settings frame", () => {
   }
   assert.deepEqual(found, [])
 })
+
+// The Controllers page on its own is a layer over the whole window, the top bar included: a heading kept below the
+// bar it covers left an empty band across the top. And the 0.9 server always sets --bar-space, so nothing falls back
+// to the older --topbar-h.
+test('the Controllers page heading sits at the top, and --bar-space has no old fallback', () => {
+  const found = []
+  for (const f of css(web)) {
+    const text = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const m of text.matchAll(/\.wp-page \.wps-head\s*\{([^}]*)\}/g)) if (/top:\s*(?!0[;\s}]|0$)/.test(m[1])) found.push(`${f.slice(web.length)}: .wp-page .wps-head {${m[1]}}`)
+    for (const m of text.matchAll(/var\(--bar-space,\s*var\(--topbar-h[^)]*\)?/g)) found.push(`${f.slice(web.length)}: ${m[0]}`)
+  }
+  assert.deepEqual(found, [])
+})
