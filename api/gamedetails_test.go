@@ -593,3 +593,22 @@ func TestGameNFO(t *testing.T) {
 		t.Errorf("%+v %v", m, ok)
 	}
 }
+
+// The open PSP kit's stand-in serial, kept on an eboot by an earlier version, is dropped before a
+// game is looked up by it; the same serial on a disc image, and any other serial, stay.
+func TestTheKitsSerialLeftOnAnEbootIsDropped(t *testing.T) {
+	for _, c := range []struct {
+		path, serial string
+		drop         bool
+	}{
+		{`/games/PSP/OceanPop/EBOOT.PBP`, "UCJS-10041", true},
+		{`/games/PSP/tool.pbp`, "UCJS-10041", true},
+		{`/games/PSP/The Real Game.iso`, "UCJS-10041", false},
+		{`/games/PSP/Other.pbp`, "NPJG-00001", false},
+		{`/games/PSP/Other.pbp`, "", false},
+	} {
+		if got := kitSerialLeftOver(c.path, c.serial); got != c.drop {
+			t.Errorf("%s with serial %q: dropped %v, want %v", c.path, c.serial, got, c.drop)
+		}
+	}
+}

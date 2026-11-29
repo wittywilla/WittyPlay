@@ -298,3 +298,24 @@ func TestCheckForTakesAOneBankWonderSwanProgram(t *testing.T) {
 		t.Error("half a bank was taken for a cartridge")
 	}
 }
+
+// A PSP program built with the open kit carries the kit's stand-in DISC_ID, which is a real
+// game's. On a memory-stick program it's left out, so the program keeps its own title and isn't
+// looked up as that game; a disc with the same ID, and a memory-stick program with one of its
+// own, keep theirs.
+func TestAPSPKitProgramIsntTheGameItsStandInIDNames(t *testing.T) {
+	const kit = "UCJS10041"
+	b := fixture.PBP("A Made Up Homebrew", kit, "MG")
+	f := gameid.Sniff(bytes.NewReader(b), int64(len(b)))
+	if f.Console != "psp" || f.Title != "A Made Up Homebrew" || f.Serial != "" {
+		t.Errorf("homebrew with the kit's ID: console %q, title %q, serial %q; want psp, its own title, no serial", f.Console, f.Title, f.Serial)
+	}
+	b = fixture.PBP("A Made Up Homebrew", "HOME12345", "MG")
+	if f := gameid.Sniff(bytes.NewReader(b), int64(len(b))); f.Serial != "HOME-12345" {
+		t.Errorf("a memory-stick program with an ID of its own: serial %q", f.Serial)
+	}
+	b = fixture.PSP("The Real Game", kit)
+	if f := gameid.Sniff(bytes.NewReader(b), int64(len(b))); f.Serial != "UCJS-10041" {
+		t.Errorf("a disc with that ID: serial %q, want UCJS-10041", f.Serial)
+	}
+}
