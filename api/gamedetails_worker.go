@@ -25,6 +25,7 @@ import (
 	"github.com/wittywilla/wittymodule"
 	"github.com/wittywilla/wittyplay"
 	"github.com/wittywilla/wittyplay/gamearchive"
+	"github.com/wittywilla/wittyplay/gameid"
 	"github.com/wittywilla/wittyplay/gamemeta"
 )
 
@@ -455,6 +456,10 @@ func identifyGame(ctx context.Context, a *App, x *gamemeta.Identifier, j *gameJo
 		r.FileSize, r.FileMTime = size, mtime
 		_, _ = a.DB.ExecContext(ctx, `UPDATE wittyplay_game_details SET file_size = ?, file_mtime = ?, crcs = ?, alt_crcs = ?, crc_size = ?, serial = ?, tags = ? WHERE item_id = ?`,
 			r.FileSize, r.FileMTime, gmFormatCRCs(r.CRCs), gmFormatCRCs(r.AltCRCs), r.CRCSize, r.Serial, tags, r.ItemID)
+	}
+	if kitSerialLeftOver(r.Path, r.Serial) {
+		r.Serial = ""
+		_, _ = a.DB.ExecContext(ctx, `UPDATE wittyplay_game_details SET serial = '' WHERE item_id = ?`, r.ItemID)
 	}
 	if s := gamemeta.SerialInName(filepath.Base(r.Path)); s != "" && r.Serial == "" {
 		r.Serial = s
@@ -1282,4 +1287,11 @@ func (a *App) pruneGames(ctx context.Context) {
 		_ = a.forgetGames(ctx, gone)
 		a.Log.Info("wittyplay: forgot games the server no longer has", "cat", "games", "games", len(gone))
 	}
+}
+
+// kitSerialLeftOver says a game's kept serial is the open PSP kit's stand-in on an eboot: kept by
+// an earlier version, which took it for the game it names. A serial is otherwise only ever
+// replaced, never cleared, so this one is dropped before anything is looked up by it.
+func kitSerialLeftOver(path, serial string) bool {
+	return serial == gameid.PSPKitSerial && strings.EqualFold(filepath.Ext(path), ".pbp")
 }

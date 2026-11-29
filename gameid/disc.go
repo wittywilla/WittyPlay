@@ -224,6 +224,10 @@ func applySFO(f *Finding, b []byte) {
 // pspKitID is the DISC_ID the open PSP kit writes into every program it builds.
 const pspKitID = "UCJS10041"
 
+// PSPKitSerial is that ID as a serial is kept. A PSP eboot (.pbp) filed under it from before the
+// stand-in was told apart is a program of the kit's, not the game the ID names.
+const PSPKitSerial = "UCJS-10041"
+
 var pspIDRe = regexp.MustCompile(`^([A-Z]{4})-?([0-9]{5})$`)
 
 func normalPSP(id string) string {
