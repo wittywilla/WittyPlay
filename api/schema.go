@@ -114,3 +114,9 @@ func init() {
 // perUser are the tables with a person's own rows, which go when the account goes.
 var perUser = []string{"wittyplay_controls", "wittyplay_profiles", "wittyplay_backgrounds",
 	"wittyplay_settings", "wittyplay_game_meta", "wittyplay_bezels", "wittyplay_patches", "wittyplay_presence"}
+
+// A gamepad's buttons saved by its model's name, from the day before controller profiles took
+// their place: nothing has written one since, and nothing reads them, so they go.
+func init() {
+	store.Register(store.Migration{Version: 9, SQL: `DELETE FROM wittyplay_controls WHERE kind = 'gamepad';`})
+}

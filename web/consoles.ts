@@ -25,13 +25,11 @@ export type ControlsData = {
   controls: Control[]
   targets: Target[]
   defaults: { gamepad: PadMap; keyboard: KeyMap; remote: KeyMap; touch: Record<Orientation, Layout>; options: ProfileOptions }
-  saved: { gamepad: Record<string, PadMap>; keyboard: KeyMap | null; touch: Partial<Record<Orientation, Layout>> }
+  saved: { keyboard: KeyMap | null; touch: Partial<Record<Orientation, Layout>> }
   game: number
   profiles: Profile[]
   background: Background
 }
 
-export type SaveControl = { kind: 'gamepad' | 'keyboard' | 'touch'; key?: string; orientation?: Orientation; data: PadMap | KeyMap | Layout | null }
+export type SaveControl = { kind: 'keyboard' | 'touch'; key?: string; orientation?: Orientation; data: KeyMap | Layout | null }
 
-// A gamepad's old saved layout is filed under its model name.
-export const padKey = (id: string) => id.slice(0, 120)

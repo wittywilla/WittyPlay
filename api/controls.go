@@ -80,10 +80,6 @@ func handleGameControls(a *App, w http.ResponseWriter, r *http.Request) {
 			game = g
 		}
 	}
-	gamepads := saved[wittyplay.KindGamepad]
-	if gamepads == nil {
-		gamepads = map[string]json.RawMessage{}
-	}
 	var keyboard json.RawMessage
 	if k, ok := saved[wittyplay.KindKeyboard][""]; ok {
 		keyboard = k
@@ -120,7 +116,7 @@ func handleGameControls(a *App, w http.ResponseWriter, r *http.Request) {
 			"gamepad": gamepadDefault, "keyboard": keyboardDefault, "remote": wittyplay.DefaultRemote(), "options": wittyplay.DefaultOptions(id),
 			"touch": map[string]any{wittyplay.Landscape: wittyplay.DefaultTouch(id, wittyplay.Landscape), wittyplay.Portrait: wittyplay.DefaultTouch(id, wittyplay.Portrait)},
 		},
-		"saved":      map[string]any{"gamepad": gamepads, "keyboard": keyboard, "touch": touch, "layouts": layouts},
+		"saved":      map[string]any{"keyboard": keyboard, "touch": touch, "layouts": layouts},
 		"game":       game,
 		"profiles":   activeProfilesFor(profiles, id, game),
 		"background": background,
@@ -137,7 +133,7 @@ func handlePutGameControl(a *App, w http.ResponseWriter, r *http.Request) {
 	}
 	var b struct {
 		Kind        string          `json:"kind"`
-		Key         string          `json:"key"` // gamepad: its model; touch: this device
+		Key         string          `json:"key"` // touch: this device; a layout: the shape of device
 		Orientation string          `json:"orientation"`
 		Data        json.RawMessage `json:"data"`
 	}
@@ -148,12 +144,6 @@ func handlePutGameControl(a *App, w http.ResponseWriter, r *http.Request) {
 	}
 	key := ""
 	switch b.Kind {
-	case wittyplay.KindGamepad:
-		key = b.Key
-		if key == "" || len(key) > 120 {
-			writeErr(w, 400, "a gamepad's model name is needed")
-			return
-		}
 	case wittyplay.KindKeyboard:
 	case wittyplay.KindTouch:
 		if !gameDeviceRe.MatchString(b.Key) || (b.Orientation != wittyplay.Landscape && b.Orientation != wittyplay.Portrait) {
