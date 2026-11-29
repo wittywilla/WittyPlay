@@ -206,7 +206,10 @@ func applySFO(f *Finding, b []byte) {
 	if t := sfo["TITLE"]; usableTitle(t) {
 		f.Title = t
 	}
-	if id := sfo["DISC_ID"]; id != "" {
+	// A program made with the open PSP kit keeps the kit's stand-in DISC_ID unless its author
+	// changed it, and that ID is a real game's. On a memory-stick program (homebrew is one) it
+	// says nothing about what this is, so its own title stands and no game is looked up by it.
+	if id := sfo["DISC_ID"]; id != "" && !(sfo["CATEGORY"] == "MG" && id == pspKitID) {
 		f.Serial = normalPSP(id)
 	}
 	switch sfo["CATEGORY"] {
@@ -217,6 +220,9 @@ func applySFO(f *Finding, b []byte) {
 		f.Proof = "Its PARAM.SFO marks it as a PlayStation game packaged for the PSP."
 	}
 }
+
+// pspKitID is the DISC_ID the open PSP kit writes into every program it builds.
+const pspKitID = "UCJS10041"
 
 var pspIDRe = regexp.MustCompile(`^([A-Z]{4})-?([0-9]{5})$`)
 
