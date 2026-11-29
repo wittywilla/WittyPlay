@@ -785,3 +785,8 @@ html[data-wplay]:not(.tv-mode) .wplay .play-dock-label { inset-block-start: calc
   /* Couch mode's "All of …" link at the end of a row's heading. */
   .gm-shelf-all { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 44px; min-block-size: 44px; }
 }
+
+/* TV mode: the two disclosures a remote lands on, a console's "Cores and BIOS files" (33 tall) and a game's "Files and
+   advanced" (44), are 48 like the rest. */
+html.tv-mode .gm-setup-more > summary { padding-block: 10px; }
+html.tv-mode .wpg-advanced > details > summary { min-block-size: 48px; }

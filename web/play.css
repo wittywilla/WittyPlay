@@ -674,3 +674,6 @@ html.gm-couch .wp-screen .wps-prompts { display: none; }
   .wp-menu-btn, .wp-touch-hide { width: 44px; height: 44px; }
   .wp-touch-hide { right: calc(60px + env(safe-area-inset-right)); }
 }
+
+/* TV mode: a slider's row is 48 tall, as everything a remote lands on is (it was the small control's height, 43). */
+html.tv-mode .wp-slider input { height: 48px; }

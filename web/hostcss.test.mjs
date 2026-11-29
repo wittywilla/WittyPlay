@@ -83,4 +83,6 @@ test('a touch screen of any width gets 44px things to press in WittyPlay', () =>
   assert.ok(corner && +corner[1] >= 44 && +corner[2] >= 44, 'the corner buttons')
   // And nothing after it takes them back.
   assert.ok(!/min-block-size:\s*40px/.test(block), 'a 40px rule after the touch rules')
+  // TV mode: a slider is 48 tall.
+  assert.ok(/html\.tv-mode \.wp-slider input \{ height: 48px; \}/.test(play), 'a slider in TV mode')
 })
