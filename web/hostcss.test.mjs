@@ -42,3 +42,24 @@ test('the Controllers page heading sits at the top, and --bar-space has no old f
   }
   assert.deepEqual(found, [])
 })
+
+// A shelf tile's title is clamped to two lines, and a clamped box is cut at its padding's edge: padding below it let
+// half of a third line show under the two (TV mode, "240p Test Suite (PC… Engine)").
+test('a shelf tile title has no padding below its clamped lines', () => {
+  const text = readFileSync(join(web, 'app/shell/playChrome.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = text.match(/\.wplay \.sdui-shelf \.card \.title,[^{]*\{([^}]*)\}/)
+  assert.ok(rule, 'the shelf title rule is there')
+  const pad = rule[1].match(/(?:^|;)\s*padding:\s*([^;]+)/)
+  assert.ok(pad, 'it sets its padding')
+  // padding: <block> <inline> [<bottom>]: only two values, the block one 0, means nothing below.
+  const parts = []
+  let depth = 0, cur = ''
+  for (const ch of pad[1].trim()) {
+    if (ch === '(') depth++
+    if (ch === ')') depth--
+    if (/\s/.test(ch) && depth === 0) { if (cur) parts.push(cur); cur = '' } else cur += ch
+  }
+  if (cur) parts.push(cur)
+  assert.equal(parts.length, 2, `padding: ${pad[1]}`)
+  assert.equal(parts[0], '0')
+})
