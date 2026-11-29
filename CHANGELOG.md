@@ -18,6 +18,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 - **Windows: a game is boxed in when the server's data is on another drive.** The game runner, and a standalone emulator, run at low integrity and may write only to their own folder, which is marked for that. Windows refused the mark wherever the account could change files but didn't have full control, which is most folders outside its own profile, such as a data folder on D:. The log said "Access is denied", and the game then ran with the account's full rights. WittyPlay now gives the account full control of that one folder, which its owner may always do, and marks it.
 - **Standalone emulators are encoded on the graphics card by default.** Their stream was encoded by the processor unless an administrator picked a card's encoder by name. "Encode the picture with" now comes as the graphics card when one works here, else the processor: on this machine's desktop it takes the first hardware encoder the server found working. If that encoder won't start, or stops as soon as it starts, the processor takes over for the rest of the game. In a container it stays the processor unless VA-API is chosen.
+- **Standalone emulators' diagnostics fit a server that runs them on its own desktop.** With "Where they run" set to This PC or This Mac, which is how Windows and macOS come, Diagnostics still looked for Docker and showed a red "Docker: not answering", said the graphics card was off, and left out the machine's size. It now checks the desktop itself, says emulators there draw with the machine's own graphics card, and leaves Docker and container images out.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
@@ -26,6 +27,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - Store migration 8 moves the old console names; `TestOldGameCubeNamesBecomeGC`.
 - `sandbox/lowlabel.Folder` labels a folder for both the runner (`stream/sandbox_windows.go`) and the emulators (`sandbox/host`); `TestFolderLabelsWhereTheAccountOnlyHasModify`.
 - `emulatorEncoder` (`rpc/docker_host.go`), `Manager.SwitchedOnEncoders`, `endedAtOnce` and `processorEncodes` (`sandbox/host`); `TestAnEmulatorsStreamUsesTheGraphicsCardFirst`, `TestAGraphicsCardsEncoderThatEndsAtOnceGivesWayToTheProcessor`.
+- `Diagnostics` has a `RuntimeHost` case; `TestDiagnosticsOnThisMachinesDesktop`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24
