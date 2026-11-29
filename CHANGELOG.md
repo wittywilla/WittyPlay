@@ -16,12 +16,14 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's fixed
 
+- **A Wii U, PlayStation 3, Xbox or Switch game no longer asks for a core.** Pressing Play on a game of a console that only a standalone emulator plays said "No core is installed", and the player offered to install one in Settings, where there is none to install. It now says what the game's page says: which kind of emulator it needs and where an administrator adds it.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
 
 - `stream.Hello.Reached` is set by WittyPlay from `X-Witty-Reached` (`stream.ReachedIP`: a literal IP or ""), never by the device; `Manager.ModesAt(client, reached)` and `Config.offeredIPs`. Tests: `TestReachedIP`, `TestWebRTCBehindABridgeAtTheReachedAddress`, `TestNetworkingOffersTheReachedAddress` (a real peer's offer carries the address), `TestStreamOriginCheck`.
 - Store migration 8 moves the old console names; `TestOldGameCubeNamesBecomeGC`.
+- `noCoreBody` answers `needEmulator` with `StandaloneWords` for a console with no cores; `explain` in `web/words.ts` has the case; `TestPlayRefusals`, `logic.test.mjs`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24

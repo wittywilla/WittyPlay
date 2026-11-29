@@ -139,6 +139,11 @@ func TestPlayRefusals(t *testing.T) {
 	if _, no := a.PlanGame(ctx, &nes); no == nil || no.Status != 409 || no.Body["needCore"] != true || !strings.Contains(no.Error(), "No core is installed") {
 		t.Errorf("no core: %+v", no)
 	}
+	// A console only a standalone emulator plays has no core to install, and says what it needs.
+	wiiu := addCoreGame(t, ph, 8, "wiiu", "Game.rpx", []byte{0x7f, 'E', 'L', 'F'})
+	if _, no := a.PlanGame(ctx, &wiiu); no == nil || no.Status != 409 || no.Body["needCore"] != nil || no.Body["needEmulator"] != true || !strings.Contains(no.Error(), "standalone emulator") {
+		t.Errorf("a console no core plays: %+v", no)
+	}
 	putCores(t, a, "pcsx2")
 	ps2 := addCoreGame(t, ph, 8, "ps2", "Game.iso", make([]byte, 4096))
 	no := func() *Refusal { _, no := a.PlanGame(ctx, &ps2); return no }()

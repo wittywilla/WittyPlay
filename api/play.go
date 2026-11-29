@@ -443,7 +443,7 @@ func handleGamePrepare(a *App, w http.ResponseWriter, r *http.Request) {
 	}
 	// Unpacking a disc only to be told no core is installed would be a poor way to learn it.
 	if c.ID != wittyplay.TestConsole && a.Cores().ForConsole(c, a.PreferredCore(ctx, c, it.ID)) == nil {
-		writeJSON(w, 409, map[string]any{"error": "No core is installed for " + c.Name + ".", "needCore": true, "console": c.ID})
+		writeJSON(w, 409, noCoreBody(c))
 		return
 	}
 	st := ready
