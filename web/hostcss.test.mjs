@@ -63,3 +63,20 @@ test('a shelf tile title has no padding below its clamped lines', () => {
   assert.equal(parts.length, 2, `padding: ${pad[1]}`)
   assert.equal(parts[0], '0')
 })
+
+// On a touch screen of any width (a phone on its side, a tablet) what is pressed in WittyPlay's own frame is at least
+// 44 high: the sizes chosen by the window's width gave a wide touch screen a pointer's 40px dock, 37px tabs and 40px
+// layout switch, and a phone 40px bar buttons.
+test('a touch screen of any width gets 44px things to press in WittyPlay', () => {
+  const text = readFileSync(join(web, 'app/shell/playChrome.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const at = text.lastIndexOf('@media (pointer: coarse)')
+  assert.ok(at > 0, 'no rules for a touch screen')
+  const block = text.slice(at)
+  const px = (re) => { const m = re.exec(block); return m ? parseInt(m[1], 10) : 0 }
+  assert.ok(px(/--wp-dock:\s*clamp\((\d+)px/) >= 44, 'the dock')
+  assert.ok(px(/\.play-sys\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the bar buttons')
+  assert.ok(px(/\.tabs > a\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the tabs')
+  assert.ok(px(/\.wplay-layout-switch button\s*\{[^}]*block-size:\s*(\d+)px/) >= 44, 'the layout switch')
+  // And nothing after it takes them back.
+  assert.ok(!/min-block-size:\s*40px/.test(block), 'a 40px rule after the touch rules')
+})
