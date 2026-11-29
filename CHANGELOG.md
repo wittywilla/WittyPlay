@@ -13,6 +13,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 - **A game's stream is refused unless it came through the server.** The check on a browser's stream now requires the address the server says it was reached by, which every 0.9 server sends, and no longer falls back to the helper's own address.
 - **Old GameCube console names are moved once.** Games, controls and settings kept under `custom-gamecube` or `custom-ngc` (names from old documentation) are moved to `gc`, and those names are no longer read.
+- **A gamepad's buttons are only ever a controller profile's.** The map that was once saved under a controller's model name, from before profiles, is no longer read, saved or sent to apps, and any left in the data are deleted. Nothing has written one since profiles arrived.
 
 ### What's fixed
 
@@ -36,6 +37,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - `gameid.CheckFor("ws")` takes 64 KB; `TestCheckForTakesAOneBankWonderSwanProgram`.
 - `applySFO` drops `DISC_ID` `UCJS10041` when `CATEGORY` is `MG`; `fixture.PBP`, `TestAPSPKitProgramIsntTheGameItsStandInIDNames`.
 - `localGameFields` gives an NFO's title on every scan; `TestARescanKeepsTheTitleAnNFOGave`.
+- Store migration 9 deletes `wittyplay_controls` rows of kind `gamepad`; `saved.gamepad` is gone from `GET /consoles/{console}/controls` and `PUT` refuses that kind; `TestOldGamepadMapsGo`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24

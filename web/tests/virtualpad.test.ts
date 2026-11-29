@@ -70,7 +70,7 @@ describe('a virtual gamepad playing an NES game', () => {
   const controls = (): ControlsData => ({
     ...fixture.controls,
     defaults: { ...fixture.controls.defaults, touch: { landscape: {}, portrait: {} } },
-    saved: { gamepad: {}, keyboard: null, touch: {} }, game: 0, profiles: [], background: { version: 0, fit: 'cover', x: 50, y: 50, dim: 50 },
+    saved: { keyboard: null, touch: {} }, game: 0, profiles: [], background: { version: 0, fit: 'cover', x: 50, y: 50, dim: 50 },
   })
 
   test('every press reaches the game as the state the game runner reads', () => {

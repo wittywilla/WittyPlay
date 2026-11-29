@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { padKey, type ControlsData } from './consoles'
+import type { ControlsData } from './consoles'
 import {
   compile, effectiveKeys, effectiveMap, effectiveOptions, knownPad, menuHeld, newReading, noteHat, parseModel, readPad, resolveProfile, standingOf,
   STICK_LX_NEG, TARGETS, type Compiled, type ControllerData, type KeyMap, type PadLike, type PadMap, type Profile, type Reading, type Standing,
@@ -68,7 +68,7 @@ export const padName = (id: string) => parseModel(id).name
 type PadSlot = {
   seat: string // what its player is remembered under
   index: number; id: string; model: string; port: number
-  standing: Standing; style: string; raw: boolean; layoutName: string
+  standing: Standing; style: string; raw: boolean
   map: PadMap; profile: Profile | null; compiled: Compiled; reading: Reading; lastStamp: number
   stickX: number; stickY: number // the stick that moves an aimed pointer, kept from the game
 }
@@ -346,7 +346,7 @@ export class InputManager {
       return {
         index: p.index, id: p.id, name: s.standing === 'known' || !parseModel(p.id).hasIds ? (knownPad(this.known, s.model)?.name || parseModel(p.id).name) : parseModel(p.id).name, model: s.model,
         standard: p.mapping === 'standard', standing: s.standing, style: s.style, port: s.port, raw: s.raw,
-        rumble: !!((p as any).vibrationActuator || (p as any).hapticActuators?.length), profile: s.profile, hasMap: !!s.profile || s.layoutName === 'legacy',
+        rumble: !!((p as any).vibrationActuator || (p as any).hapticActuators?.length), profile: s.profile, hasMap: !!s.profile,
       }
     })
   }
@@ -381,10 +381,8 @@ export class InputManager {
     const { standing, layout, known } = standingOf(p, this.known, navigator.userAgent)
     s.standing = standing
     s.style = known?.style || 'generic'
-    s.layoutName = ''
     const raw = standing === 'unknown'
     const profile = preview !== undefined ? preview : resolveProfile(this.controls.profiles, 'gamepad', s.model, this.controls.console, this.game, raw)
-    const legacy = !profile ? this.controls.saved.gamepad[padKey(p.id)] : undefined
     s.profile = profile
     s.raw = raw && (!!profile?.raw || !profile)
     let map: PadMap
@@ -392,10 +390,6 @@ export class InputManager {
     if (profile) {
       map = effectiveMap(this.controls.defaults.gamepad, this.targets, profile)
       if (profile.raw) useLayout = null
-    } else if (legacy) {
-      map = legacy
-      s.layoutName = 'legacy'
-      useLayout = null
     } else {
       map = this.controls.defaults.gamepad
     }
