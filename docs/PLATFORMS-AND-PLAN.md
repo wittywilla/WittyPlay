@@ -32,7 +32,7 @@ The short version, for the owner:
 
 | | macOS | Windows | Linux | FreeBSD | Docker |
 |---|---|---|---|---|---|
-| Runner | Verified (Apple M3 Pro) | Built; earlier versions run on Windows | Verified on x64 | Built | The server's container image carries it |
+| Runner | Verified (Apple M3 Pro) | Verified on x64 (Windows 11, NVIDIA): the README's Windows table | Verified on x64 | Built | The server's container image carries it |
 | Sandbox | sandbox-exec profile: no network, no programs, writes only saves | Job object, low integrity | Landlock, seccomp, namespaces | Resource limits only | As Linux |
 | Cores to install | libretro's build server | libretro's build server | libretro's build server (x64, arm64, arm32) | None published: system packages or ones you place | As Linux |
 | Graphics-card consoles | OpenGL 4.1 through CGL; N64 and LRPS2 drawn by the processor (see README) | OpenGL; Vulkan cores fall back | OpenGL with a card passed through | Processor only | With `/dev/dri` or `--gpus all` |
