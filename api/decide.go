@@ -140,6 +140,33 @@ func hardwareEncoders(t host.Tools) []hwEncoder {
 	return out
 }
 
+// hwEncodersAuto is the hwEncoders setting until someone saves another: every hardware encoder
+// found working may be used, as the server's own setting of the same name means it.
+const hwEncodersAuto = "auto"
+
+// switchedOnEncoders is the hardware encoders a game drawn by the processor may use (hw), those a
+// game drawn on the graphics card uses whatever the setting says (card), and what didn't work.
+// The setting is "auto" for all that work, or names separated by commas; empty is none, and the
+// processor encodes.
+func switchedOnEncoders(setting string, found []hwEncoder) (hw, card, notWorking []string) {
+	all := strings.TrimSpace(setting) == hwEncodersAuto
+	enabled := map[string]bool{}
+	for _, n := range strings.Split(setting, ",") {
+		enabled[strings.TrimSpace(n)] = true
+	}
+	for _, e := range found {
+		if !e.Working {
+			notWorking = append(notWorking, e.Name+": "+e.Reason)
+			continue
+		}
+		card = append(card, e.Name)
+		if all || enabled[e.Name] {
+			hw = append(hw, e.Name)
+		}
+	}
+	return hw, card, notWorking
+}
+
 // Configure sets how the next game runs (rpc.Mgr), with no restart needed for a new runner: the
 // runner, FFmpeg and the hardware encoders the server found working (those switched on in
 // hwEncoders go first), how many games at once, and the network settings.
@@ -152,22 +179,7 @@ func (a *App) Configure(ctx context.Context) error {
 	if err != nil {
 		a.Log.WarnContext(ctx, "wittyplay: the server's tools couldn't be asked", "cat", "games", "err", err)
 	}
-	enabled := map[string]bool{}
-	for _, n := range strings.Split(a.configText(ctx, "hwEncoders", ""), ",") {
-		enabled[strings.TrimSpace(n)] = true
-	}
-	var hw, gpuEnc, notWorking []string
-	for _, e := range hardwareEncoders(tools) {
-		if !e.Working {
-			notWorking = append(notWorking, e.Name+": "+e.Reason)
-		}
-		if e.Working && enabled[e.Name] {
-			hw = append(hw, e.Name)
-		}
-		if e.Working {
-			gpuEnc = append(gpuEnc, e.Name)
-		}
-	}
+	hw, gpuEnc, notWorking := switchedOnEncoders(a.configText(ctx, "hwEncoders", hwEncodersAuto), hardwareEncoders(tools))
 	maxSessions, _ := strconv.Atoi(a.gamingSetting(ctx, "gamingMaxSessions", "2"))
 	maxGPU, _ := strconv.Atoi(a.gamingSetting(ctx, "gamingMaxGpuSessions", "2"))
 	port, _ := strconv.Atoi(a.configText(ctx, "gamingUdpPort", "0"))
