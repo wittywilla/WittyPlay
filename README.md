@@ -4,7 +4,7 @@ Plays console games from WittyMediaServer on any screen with a browser or a clie
 
 It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServer) ([wittymediaserver.com](https://wittymediaserver.com)), which brings the games library; WittyPlay plays the games in it.
 
-> **Known issue: emulation isn't working with the 0.8.x server.** 0.8.0-alpha has a new streaming pipeline, made so games can stream to the new iOS and tvOS apps. Right now the new WittyMediaClient apps crash when a game is started, and in a browser a game keeps loading and never starts. The 0.6.x alpha servers still play games.
+> **Games play in a browser again.** With the 0.9 server, games start and stream in a browser: see [Windows](#windows) below for what was run. The WittyMediaClient apps weren't run for this; if an app still fails to start a game, the browser plays it.
 
 <!-- pictures -->
 
@@ -84,11 +84,43 @@ A program is built for each system below, and the server uses the right one.
 | System | Where it stands |
 |---|---|
 | Linux (x64, arm64, 32-bit ARM, x86) | Its tests pass on x64, and a game has played in a browser from a test server with it installed. The other CPUs are only built |
-| Windows (x64, arm64) | Built. This version hasn't been run on Windows since it became its own program |
+| Windows (x64, arm64) | Run on x64 (Windows 11, an NVIDIA card): open homebrew for 21 consoles streamed from a test server at full speed ([below](#windows)). arm64 is only built |
 | macOS (Intel, Apple silicon) | Run on an Apple M3 Pro (macOS 27): games from the owner's own library stream from a test server, and consoles drawn on a graphics card use the Mac's own (below). Intel Macs are only built |
 | FreeBSD (amd64, arm64) | Cross-compiled only. It has not been run |
 
 On macOS and FreeBSD the server has no sandbox for a module's helper: it gets a small environment and a soft memory limit, and nothing more.
+
+### Windows
+
+On Windows 11 (x64, 20 threads, an NVIDIA RTX 3070 laptop card), from a test server built from the 0.9 line, 2026-11-29. Each is open homebrew or a test program, played for 12 seconds through the real server: the sandboxed runner, the encoder (NVENC for every one) and a viewer on a WebSocket. The machine was busy with other work throughout, so these are floors, not bests.
+
+| Console | Core | Frames a second (of) | First picture | Runner's processor use |
+|---|---|---|---|---|
+| NES | FCEUmm | 61 (60.1) | 0.9 s | 8.4% of a thread |
+| SNES | Beetle Supafaust | 61 (60.1) | 0.8 s | 15.5% of a thread |
+| Game Boy | Gambatte | 60 (59.73) | 2.2 s | 4.3% of a thread |
+| Game Boy Advance | mGBA | 59 (59.73) | 2.5 s | 17.6% of a thread |
+| Mega Drive | BlastEm | 60 (59.92) | 1.0 s | 15.1% of a thread |
+| Master System | Gearsystem | 60 (59.92) | 1.3 s | 9.5% of a thread |
+| Game Gear | Gearsystem | 60 (59.92) | 2.1 s | 9.3% of a thread |
+| PC Engine | Beetle PCE Fast | 60 (59.82) | 2.3 s | 10.4% of a thread |
+| Atari 2600 | Stella 2014 | 60 (59.92) | 2.6 s | 4% of a thread |
+| Atari 7800 | ProSystem | 61 (60) | 2.1 s | 2.5% of a thread |
+| Lynx | Handy | 60 (60) | 1.9 s | 55.6% of a thread |
+| WonderSwan | Beetle WonderSwan | 61 (60.38) | 2.3 s | 3.1% of a thread |
+| Neo Geo Pocket | Beetle NeoPop | 61 (60.25) | 1.9 s | 12.6% of a thread |
+| Virtual Boy | Beetle VB | 51 (50.27) | 1.7 s | 13.2% of a thread |
+| Nintendo 64 | ParaLLEl N64 | 61 (60.02) | 3.2 s | 18.2% of a thread |
+| DS | melonDS | 60 (59.9) | 2.3 s | 12.1% of a thread |
+| PlayStation | PCSX ReARMed | 61 (60) | 2.2 s | 4.5% of a thread |
+| 3DS | Azahar | 60 (60) | 1.3 s | 91.6% of a thread |
+| PSP | PPSSPP | 60 (59.94) | 1.6 s | 13.9% of a thread |
+| Dreamcast | Flycast | 60 (59.83) | 1.6 s | 17.9% of a thread |
+| Wii (a `.dol` program, which is filed under GameCube) | Dolphin | 60 (59.94) | 2.4 s | 50.9% of a thread |
+
+For every one of them: a save state made and loaded, pause and resume, and no process left after quitting. In a browser (headless Chromium, WebRTC): the picture and a sound track, the keyboard and a controller moving the game, the game menu by keys alone, quick save and quick load, and Save and quit. A second account joined by a code, got its seat, the picture and the sound, and couldn't stop the host's game. A runner killed mid-game: the viewer was told within a second, nothing was left running, and the game started again.
+
+A GameCube program on Dolphin's core ran at 52 of 59.94 with the runner's thread full, and one GameCube homebrew (Swiss) hung the core: WittyPlay ended it with "The emulator stopped responding". No PlayStation 2 game was run (LRPS2 needs a BIOS, and none was used), nor any standalone emulator's game: PPSSPP was installed through Settings and is offered for PSP games, but an emulator on this machine takes over part of its desktop, which wasn't done on a machine in use.
 
 ### A Mac's graphics card
 
