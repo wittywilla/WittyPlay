@@ -85,7 +85,7 @@ Azahar asks for Vulkan on a Mac, which the runner can't offer, so there the serv
 
 Each has a controller layout, firmware it may need, platform ids for every metadata source the server uses (IGDB, TheGamesDB, ScreenScraper, RAWG, Wikidata, libretro's database where it has one), and a page that says what's missing before anyone presses Play. Games, controls and settings once kept under `custom-gamecube` or `custom-ngc` are moved to `gc`, once.
 
-**Files that need your console's keys** (Switch, Wii U discs, some PS3 dumps) are listed as games, never decrypted by WittyPlay or the server: only an emulator, with keys you dumped from your own console, opens them.
+**Encrypted game files** are never decrypted by WittyPlay or the server. Whatever an emulator you installed yourself requires is between you and that emulator's own documentation.
 
 ## Settings, every one
 

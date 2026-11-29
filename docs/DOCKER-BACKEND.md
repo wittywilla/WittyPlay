@@ -181,7 +181,7 @@ Diagnostics says which you have ("Who the daemon runs as"). The socket is never 
 2. Docker only: build the base image and pin it (see [docker/images/README.md](../docker/images/README.md)). For an image you don't push, use its id: `docker image inspect --format '{{.Id}}' wittyplay-emu-base:dev`, and set that `sha256:…` for each emulator under **Your own image for each**. The base image runs whatever emulator is installed, mounted at `/opt/emulator`.
 3. **Settings, Standalone emulators**: turn them on. On Docker Desktop or a rootless daemon also turn on **Publish on 127.0.0.1**. Read Diagnostics.
 4. Install an emulator. Its licence is shown first.
-5. Put firmware you own in a `BIOS` folder beside your games, or in the server's BIOS folder.
+5. A system file a core asks for is looked for in a `BIOS` folder beside your games, or in the server's BIOS folder.
 6. Open a game for that console and choose **Play with …**.
 
 ### Small machines
@@ -286,7 +286,7 @@ Written plainly, so nobody takes a passing test for a played game. On the machin
 
 ## Legal
 
-- **WittyPlay never downloads a BIOS, firmware, keys, or games**, and the images contain none. Use only firmware you've dumped from hardware you own, and games you've obtained legally. Breaking copy protection to get them may be illegal where you live.
+- **WittyPlay never downloads a BIOS, firmware, keys, or games**, and the images contain none. Use only games and files you have the right to use. Nothing here unlocks or decrypts anything.
 - Each emulator is a separate program under its own licence, named in the list and shown before an install, downloaded unmodified from its own project's release. A container image that bundles one has to carry its licence and point to its source.
 - **DuckStation** (CC BY-NC-ND 4.0) is listed and never offered for download, as with non-commercial cores.
 - **Ryujinx and Lichii** are never downloaded: the owner installs them and adds them by hand, with keys and firmware of their own ([The Switch and the Switch 2](STANDALONE-EMULATORS.md#the-switch-and-the-switch-2)).

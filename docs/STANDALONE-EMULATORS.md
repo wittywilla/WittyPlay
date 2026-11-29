@@ -79,21 +79,17 @@ In **Settings, Standalone emulators**, on Ryujinx or Lichii, press **Add it**. W
 
 Without the page, for a server with no screen or in a container: name them in `<the module's folder>/emulators/manual.json`, `{"ryujinx": "/opt/ryujinx/publish/Ryujinx", "lichii": "/opt/lichii/lichii-x86_64.AppImage"}`, and start the server again; the log says what wasn't added and why. In WittyMediaServer's Docker release the module's folder is `/config/modules/wittyplay/data`, and the build to put there is the **Linux** one: see [When WittyMediaServer itself runs in Docker](#when-wittymediaserver-itself-runs-in-docker).
 
-### Keys and firmware
+### What an emulator needs
 
-Put them in the server's BIOS folder (the same one PS2 BIOS files go in), from your own console:
+WittyPlay supplies no keys, firmware, BIOS files or games, downloads none, and decrypts nothing. Encrypted game files are refused with a plain message. Whatever an emulator you installed yourself requires is between you and that emulator's own documentation.
 
-| In the BIOS folder | What it is | Where WittyPlay copies it, in each person's own folder for the emulator |
-|---|---|---|
-| `prod.keys` | Your console's keys. Required by Ryujinx; optional for Lichii, which plays Switch 2 games without keys or firmware (Switch games need them) | Ryujinx: `config/system/prod.keys` (its data folder is `config`). Lichii: its `keys` folder |
-| `title.keys` | Your games' title keys. Some games need them | Beside `prod.keys` |
-| `switch-firmware/` | Your console's firmware, as the emulator installs it: the contents of its `registered` folder | Ryujinx: `config/bis/system/Contents/registered`. Lichii: its `nand/system/Contents/registered` |
+Files an emulator looks for are read from the server's BIOS folder (the same one other consoles' files go in) and copied into each person's own folder for that emulator.
 
-Lichii's folders, by system: Windows `app/user/` (it keeps everything beside its program, so each person runs a copy of their own in `app/`), Linux and macOS `config/lichii` and `data/lichii` (it follows `XDG_CONFIG_HOME` and `XDG_DATA_HOME` on a Mac too, which WittyPlay sets to these). Builds from before November 2026 used `eden` in place of `lichii`; WittyPlay writes for the newer builds. The game's page and the emulator's card list which of these are found. Firmware can also be installed from the emulator's own menu (Ryujinx: Tools, Install Firmware), reachable through its captured window; it lands in that person's folder.
+Lichii's folders, by system: Windows `app/user/` (it keeps everything beside its program, so each person runs a copy of their own in `app/`), Linux and macOS `config/lichii` and `data/lichii` (it follows `XDG_CONFIG_HOME` and `XDG_DATA_HOME` on a Mac too, which WittyPlay sets to these). Builds from before November 2026 used `eden` in place of `lichii`; WittyPlay writes for the newer builds. The game's page and the emulator's card list what is found.
 
 ### Your responsibility
 
-Keys, firmware and games are protected by law in most countries. **Use only keys and firmware dumped from a console you own, and games you own.** Getting round a console's protection may be illegal where you live, whoever's program does it. Nintendo has acted against emulator projects: it sued Yuzu's makers in 2024 (they settled and stopped), and in February 2026 it had GitHub block Eden, Citron, MeloNX and their forks (`github/dmca`, `2026/02/2026-02-12-nintendo.md`). WittyPlay downloads none of these emulators, keys or firmware, links only to the projects' own pages, and is associated with neither project nor with Nintendo. Whether you may run them, and on what, is yours to decide.
+You are responsible for the files you add and for following the law where you live. **Use only games and files you have the right to use.** Nothing here unlocks or decrypts anything. WittyPlay downloads none of these emulators, keys or firmware, links only to the projects' own pages, and is associated with neither project nor with Nintendo. Whether you may run them, and on what, is yours to decide.
 
 ## The emulators
 
@@ -169,7 +165,7 @@ What to run by hand, on the systems this Mac couldn't. Each step says what to se
 4. Play a PSP homebrew game (any open-licence `.iso` or `.pbp`). Within a few seconds: the picture in the browser, the sound, and the D-pad and buttons working without touching PPSSPP's settings. The emulator's window is at the top left of the first screen.
 5. In Task Manager, Details: the emulator's process has Integrity level Low (add the column). Try writing outside its folder from it (its own file dialogs): refused.
 6. Pause and resume from the player; stop it from Settings, Running now. Close the browser tab: it stops after two minutes.
-7. Install RPCS3. Play a PS3 homebrew `.self` or a dump you own with `PS3UPDAT.PUP` in the BIOS folder. Check `docker\saves\<user>\rpcs3\app` is a copy of RPCS3 of that person's own.
+7. Install RPCS3. Play a PS3 homebrew `.self`. Check `docker\saves\<user>\rpcs3\app` is a copy of RPCS3 of that person's own.
 8. Install Dolphin and play the GameCube homebrew Swiss (`swiss_r*.iso`, GPL-2.0, from emukidid/swiss-gc). Two controllers on one browser: both pads move in Swiss's menu.
 9. With **stream.encoder** as it comes (`auto`) on a machine with a working NVENC, Quick Sync or AMF, the module's log shows `encoder started … encoder=nvenc` (or `qsv`, `amf`). Change it to the processor and play again: `encoder=x264`.
 10. Add packet loss with clumsy (`clumsy --filter "udp" --drop on --drop-chance 15`) and watch the bitrate step down in the module's log and back up after.
