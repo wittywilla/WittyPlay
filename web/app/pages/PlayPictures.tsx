@@ -224,10 +224,11 @@ function Share({ scope, pref, setPref, onSaid, onErr }: { scope: Scope; pref: Pi
         onSaid(`Imported for everyone. ${r.applied} ${r.applied === 1 ? 'game' : 'games'} matched${r.unmatched ? `, ${r.unmatched} not found here` : ''}.`)
         return
       }
-      const r = await api.post<{ doc: WittyplayDoc; matches: number[][] }>('/modules/wittyplay/games/pictures/check', read.doc)
+      const r = await api.post<{ doc: WittyplayDoc; matches: number[][]; partial?: boolean }>('/modules/wittyplay/games/pictures/check', read.doc)
       const out = importDoc(pref, r.doc, r.matches)
       setPref(out.pref)
-      onSaid(`Imported. ${out.games} ${out.games === 1 ? 'game' : 'games'} matched${out.unmatched ? `, ${out.unmatched} not found here` : ''}.`)
+      // partial: the server stopped matching part-way through a long file; importing it again goes on.
+      onSaid(`Imported. ${out.games} ${out.games === 1 ? 'game' : 'games'} matched${out.unmatched ? `, ${out.unmatched} not found here` : ''}.${r.partial ? ' The file was too long to check every game at once: games by name further down weren’t looked for.' : ''}`)
     } catch (e: any) { onErr(e.message) } finally { setBusy(false) }
   }
   return (

@@ -128,11 +128,35 @@ func (a *App) setServerPictures(ctx context.Context, d *wittyplayfile.Doc) error
 	return a.SetConfig(ctx, cfgPictures, json.RawMessage(b))
 }
 
+// matchCallsPerCheck is the most one check of a .wittyplay file asks the server. Matching by file
+// name is a search and then a question for each game found, so a file of 2,000 such games could
+// otherwise ask about 200,000 times, and anyone may check a file.
+const matchCallsPerCheck = 1000
+
+// callBudget counts what a request may still ask the server; nil asks without limit.
+type callBudget struct{ left int }
+
+func (b *callBudget) take() bool {
+	if b == nil {
+		return true
+	}
+	if b.left <= 0 {
+		return false
+	}
+	b.left--
+	return true
+}
+
+func (b *callBudget) spent() bool { return b != nil && b.left <= 0 }
+
 // gameMatch finds the games a .wittyplay entry is for, among the server's games: by its id, or by
 // its file name and title (and console, when it says one). At most limit. The server is asked as
-// WittyPlay; the caller checks who may see them.
-func (a *App) gameMatch(ctx context.Context, m wittyplayfile.Match, limit int) ([]int64, error) {
+// WittyPlay, at most as often as b allows; the caller checks who may see them.
+func (a *App) gameMatch(ctx context.Context, m wittyplayfile.Match, limit int, b *callBudget) ([]int64, error) {
 	check := func(id int64) (bool, error) {
+		if !b.take() {
+			return false, nil
+		}
 		it, err := a.Host.Item(ctx, hostOn(), id)
 		if host.IsNotFound(err) {
 			return false, nil
@@ -157,7 +181,7 @@ func (a *App) gameMatch(ctx context.Context, m wittyplayfile.Match, limit int) (
 	if search == "" && m.File != "" {
 		search, _ = gamemeta.CleanName(gameBaseName(m.File))
 	}
-	if search == "" {
+	if search == "" || !b.take() {
 		return nil, nil
 	}
 	q := host.Query{LibraryKind: "games", Kind: "game", Search: search, Limit: 500}
@@ -187,7 +211,7 @@ func (a *App) gameMatch(ctx context.Context, m wittyplayfile.Match, limit int) (
 			continue
 		}
 		// The file name is only on the item itself.
-		if asked++; asked > 100 {
+		if asked++; asked > 100 || b.spent() {
 			break
 		}
 		ok, err := check(it.ID)
@@ -289,7 +313,7 @@ func handleGamePicturesPut(a *App, w http.ResponseWriter, r *http.Request) {
 	}
 	applied, unmatched := 0, 0
 	for _, g := range d.Games {
-		ids, err := a.gameMatch(ctx, g.Match, 50)
+		ids, err := a.gameMatch(ctx, g.Match, 50, nil)
 		if err != nil {
 			writeErr(w, 502, "the server couldn't say which games these are")
 			return
@@ -388,8 +412,13 @@ func handleGamePicturesCheck(a *App, w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	matches := make([][]int64, len(d.Games))
+	budget := &callBudget{left: matchCallsPerCheck}
 	for i, g := range d.Games {
-		ids, err := a.gameMatch(ctx, g.Match, 50)
+		if budget.spent() {
+			matches[i] = []int64{}
+			continue
+		}
+		ids, err := a.gameMatch(ctx, g.Match, 50, budget)
 		if err != nil {
 			writeErr(w, 502, "the server couldn't say which games these are")
 			return
@@ -406,7 +435,8 @@ func handleGamePicturesCheck(a *App, w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, 200, map[string]any{"doc": d, "matches": matches})
+	// partial: the check stopped asking before the end, and the games left have no matches yet.
+	writeJSON(w, 200, map[string]any{"doc": d, "matches": matches, "partial": budget.spent()})
 }
 
 // PUT /games/{id}/picture {picture, case, label}: an administrator's look for one game, for
