@@ -20,6 +20,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **Standalone emulators are encoded on the graphics card by default.** Their stream was encoded by the processor unless an administrator picked a card's encoder by name. "Encode the picture with" now comes as the graphics card when one works here, else the processor: on this machine's desktop it takes the first hardware encoder the server found working. If that encoder won't start, or stops as soon as it starts, the processor takes over for the rest of the game. In a container it stays the processor unless VA-API is chosen.
 - **Standalone emulators' diagnostics fit a server that runs them on its own desktop.** With "Where they run" set to This PC or This Mac, which is how Windows and macOS come, Diagnostics still looked for Docker and showed a red "Docker: not answering", said the graphics card was off, and left out the machine's size. It now checks the desktop itself, says emulators there draw with the machine's own graphics card, and leaves Docker and container images out.
 - **A Wii U, PlayStation 3, Xbox or Switch game no longer asks for a core.** Pressing Play on a game of a console that only a standalone emulator plays said "No core is installed", and the player offered to install one in Settings, where there is none to install. It now says what the game's page says: which kind of emulator it needs and where an administrator adds it.
+- **Small WonderSwan homebrew is listed.** A WonderSwan program of one 64 KB bank, as homebrew and test programs are built, was set aside for review as "doesn't end the way a WonderSwan cartridge does", because only 128 KB and up was looked at. It's now recognised by the same start-up jump at its end.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
@@ -30,6 +31,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - `emulatorEncoder` (`rpc/docker_host.go`), `Manager.SwitchedOnEncoders`, `endedAtOnce` and `processorEncodes` (`sandbox/host`); `TestAnEmulatorsStreamUsesTheGraphicsCardFirst`, `TestAGraphicsCardsEncoderThatEndsAtOnceGivesWayToTheProcessor`.
 - `Diagnostics` has a `RuntimeHost` case; `TestDiagnosticsOnThisMachinesDesktop`.
 - `noCoreBody` answers `needEmulator` with `StandaloneWords` for a console with no cores; `explain` in `web/words.ts` has the case; `TestPlayRefusals`, `logic.test.mjs`.
+- `gameid.CheckFor("ws")` takes 64 KB; `TestCheckForTakesAOneBankWonderSwanProgram`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24

@@ -281,3 +281,20 @@ func TestNames(t *testing.T) {
 		}
 	}
 }
+
+// A WonderSwan program of one 64 KB bank, as homebrew and test programs are built, is a cartridge
+// when it ends with the start-up jump; the same size without the jump isn't.
+func TestCheckForTakesAOneBankWonderSwanProgram(t *testing.T) {
+	rom := make([]byte, 64<<10)
+	rom[len(rom)-16] = 0xEA
+	if fits, why := gameid.CheckFor("ws", bytes.NewReader(rom), int64(len(rom))); !fits {
+		t.Errorf("a 64 KB program ending in the jump was refused: %s", why)
+	}
+	rom[len(rom)-16] = 0
+	if fits, _ := gameid.CheckFor("ws", bytes.NewReader(rom), int64(len(rom))); fits {
+		t.Error("64 KB without the start-up jump was taken for a cartridge")
+	}
+	if fits, _ := gameid.CheckFor("ws", bytes.NewReader(rom[:32<<10]), 32<<10); fits {
+		t.Error("half a bank was taken for a cartridge")
+	}
+}
