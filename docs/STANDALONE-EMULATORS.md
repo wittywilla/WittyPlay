@@ -27,7 +27,7 @@ macOS asks its owner, and no program can answer for them, before one program rec
 
 Until both are given, **Settings, Standalone emulators** says which is missing, and no game starts. The server must run in a signed-in session (the app, or a LaunchAgent), not as a LaunchDaemon, which has no screen. The window shows on the Mac's screen while it plays; leaving it covered is fine, minimising it isn't.
 
-PCSX2 and Cemu publish Intel builds only; an Apple silicon Mac runs them through Rosetta 2, which macOS offers to install the first time. Encoding can use the Mac's media engine (**stream.encoder**, VideoToolbox).
+PCSX2 and Cemu publish Intel builds only; an Apple silicon Mac runs them through Rosetta 2, which macOS offers to install the first time. Encoding uses the Mac's media engine (VideoToolbox) when the server found it working (**stream.encoder** is `auto` as it comes), and the processor otherwise or when that encoder fails.
 
 ### On Windows
 
@@ -184,7 +184,7 @@ What to run by hand, on the systems this Mac couldn't. Each step says what to se
 
 ### Docker
 
-[DOCKER-BACKEND.md, Testing on a real Docker host](DOCKER-BACKEND.md#testing-on-a-real-docker-host), with this change: GameCube and Wii now use `gc` and `wii`, not custom consoles.
+[DOCKER-BACKEND.md, Testing on a real Docker host](DOCKER-BACKEND.md#testing-on-a-real-docker-host).
 
 ### macOS
 
@@ -198,7 +198,7 @@ What to run by hand, on the systems this Mac couldn't. Each step says what to se
 Written plainly, so nobody takes a passing test for a played game.
 
 - **No game has been played in a standalone emulator on this Mac.** This Mac's server process has neither of the two permissions above, and they're the owner's to give. The capture, the encoder, the key presses and the window lookup are built and compiled; the sandbox profile has been run for real (a program in it writes to its own folder and nowhere else) and the settings and controller files are tested against each emulator's own notation.
-- **Windows has only been compiled for.** The job object, low integrity, the window lookup, Desktop Duplication through FFmpeg, WASAPI's loopback and SendInput have never run. The WASAPI calls are made through the interfaces' tables by hand; a mistake there shows as no sound, with the reason in the module's log, and the picture still plays.
+- **No game has been played in a standalone emulator on Windows.** On Windows 11 (x64), PPSSPP was installed through Settings and is offered for PSP games (the README's Windows section), and the folder label that low integrity relies on has its own test there (`sandbox/lowlabel`). The job object, the window lookup, Desktop Duplication through FFmpeg, WASAPI's loopback and SendInput have never run with a game. The WASAPI calls are made through the interfaces' tables by hand; a mistake there shows as no sound, with the reason in the module's log, and the picture still plays.
 - **Each emulator's command line and settings folder on each system** come from its documentation and source, not from running it: `{config}` folders for PPSSPP, melonDS, Flycast, Cemu and RPCS3 on a Mac follow `HOME`, which those programs were read to honour.
 - **Controllers:** on a Mac, Dolphin reads the keyboard's state from the system rather than from the events sent to it, so it may not see key presses sent only to it; PPSSPP can't tell the keypad's Enter from Return on Windows; X11's keypad needs Num Lock on.
 - **FreeBSD** has been compiled for, not run.

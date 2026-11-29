@@ -10,15 +10,15 @@ It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServ
 
 ![A library of open-licence homebrew games](docs/images/games.webp)
 
-<sub>A games library of open-licence homebrew. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/master/docs/images/CREDITS.md) names everything shown.</sub>
+<sub>A games library of open-licence homebrew. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/images/CREDITS.md) names everything shown.</sub>
 
 ![The games library on a phone: the tabs, sizes, and the NES games as cartridges](docs/images/games-phone.webp)
 
-<sub>The same library on a phone. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/master/docs/images/CREDITS.md) names everything shown.</sub>
+<sub>The same library on a phone. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/images/CREDITS.md) names everything shown.</sub>
 
 ![The games library in TV mode, with the chosen game's details beside the rows](docs/images/games-tv.webp)
 
-<sub>And in TV mode, from across the room. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/master/docs/images/CREDITS.md) names everything shown.</sub>
+<sub>And in TV mode, from across the room. From a test server. The server's [credits list](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/images/CREDITS.md) names everything shown.</sub>
 
 ![A city-building game running in a browser](docs/images/gameplay-ucity.webp)
 
@@ -59,20 +59,20 @@ It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServ
 
 The games library, its metadata and where saves are kept stay with the server.
 
-No games, ROMs, BIOS files or cores come with it. Bring your own games, and add cores in **Settings → Consoles & cores**. Non-commercial cores are never offered. Games can contain flashing images.
+No games, ROMs, BIOS files or cores come with it. Bring your own games, and add cores in **Settings → Games & emulators → Consoles & cores**. Non-commercial cores are never offered. Games can contain flashing images.
 
 How to use it is in **Help** inside WittyMediaServer: see Games.
 
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Modules**, then **Browse the store**, then **Add** beside WittyPlay. This version carries module API 6, so it needs WittyMediaServer 0.9.0-alpha or later and works with nothing older. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x. See the known issue above before you upgrade a server for its games.
+An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, the **Browse** tab, then **Install** beside WittyPlay. This version carries module API 6, so it needs WittyMediaServer 0.9.0-alpha or later and works with nothing older. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x.
 
-Under module API 5 WittyPlay owns the games feature: its routes at `/api/modules/wittyplay/…` (`integration.json`), its own database in the module's data folder, its settings, the games screens in the web app, and the SDUI pages (`sdui.json`) every other app draws.
+Under module API 6 WittyPlay owns the games feature: its routes at `/api/modules/wittyplay/…` (`integration.json`), its own database in the module's data folder, its settings, the games screens in the web app, and the SDUI pages (`sdui.json`) every other app draws.
 
 ## What it needs
 
 - FFmpeg, which comes with the server.
-- Game cores, which you add in **Settings → Consoles & cores**. Some consoles need BIOS files of your own too.
+- Game cores, which you add in **Settings → Games & emulators → Consoles & cores**. Some consoles need BIOS files of your own too.
 - It asks the server for four permissions: network, running programs, devices, and data.
 
 It's built on pion/webrtc, coder/websocket and ebitengine/purego, plus [WittyModule](https://github.com/wittywilla/WittyModule), all built in. It's written in Go with no cgo, and the player in `web/` is React.
@@ -204,7 +204,7 @@ GOOS=freebsd CGO_ENABLED=0 go build -gcflags="github.com/ebitengine/purego/inter
 | `stream` | Starts runners, encodes with FFmpeg, serves WebRTC and WebSocket viewers |
 | `cores` | Finds cores on the machine and installs them on request |
 | `patch` | IPS and BPS patches |
-| `api`, `cmd/wittyplay-module` | The module's own routes (module API 5), and the program the server starts |
+| `api`, `cmd/wittyplay-module` | The module's own routes (module API 6), and the program the server starts |
 | `store` | Its own SQLite database, in the module's data folder |
 | `gamescan`, `gameid`, `gamearchive` | What a library scan finds: which files are games, for which console, and the archives they come in |
 | `gamemeta`, `gamelogos` | What a game is called, who made it and what it looks like; consoles' and studios' logos |
@@ -214,7 +214,7 @@ GOOS=freebsd CGO_ENABLED=0 go build -gcflags="github.com/ebitengine/purego/inter
 
 `facade.json` lists what the server calls in this module. Changing it means rerunning the generator in WittyModule's `kit/facade`, which writes the stubs on both sides.
 
-**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.8.1-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.2 (#97).
+**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.2 (#97).
 
 ## Licence
 

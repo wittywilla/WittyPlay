@@ -1,8 +1,8 @@
 # What plays where
 
-An audit of WittyPlay and the games side of WittyMediaServer, written in November 2026 for the 0.8.0-alpha server. Each part says what works on each server platform, what doesn't, and why. "Verified" means it was run; everything else is built and tested only, and says so.
+An audit of WittyPlay and the games side of WittyMediaServer, written in November 2026 for the 0.8.0-alpha server and brought up to date for WittyPlay 0.8.1 on the 0.9.0-alpha server. Each part says what works on each server platform, what doesn't, and why. "Verified" means it was run; everything else is built and tested only, and says so.
 
-**Known issue with the 0.8.x server:** emulation isn't working. The new streaming pipeline, made for the iOS and tvOS apps, means the WittyMediaClient apps crash when a game is started, and a browser keeps loading. The 0.6.x alpha servers still play games. See the [README](../README.md).
+With the 0.9 server, games start and stream in a browser: the [README](../README.md#windows) says what was run. The WittyMediaClient apps weren't run for this.
 
 The short version, for the owner:
 
@@ -23,7 +23,7 @@ The short version, for the owner:
 | Settings | `emulators/configfile`, `emulators/schemas`, `cmd/wittyplay-emuschema` | Every option of each emulator, from its own source, written into its own files |
 | Controllers | `emulators/inputmap` | Each player's keys in each emulator's own notation, per system |
 | Where emulators run | `sandbox/docker`, `sandbox/local`, `sandbox/host` | A container; Linux's bubblewrap; this machine's own desktop |
-| The module's own side (module API 5) | `gamescan`, `gameid`, `gamemeta`, `api`, `store` | Recognising files, metadata, its own database, the play routes |
+| The module's own side (module API 6) | `gamescan`, `gameid`, `gamemeta`, `api`, `store` | Recognising files, metadata, its own database, the play routes |
 | Web | `web/app/pages/games`, `web/app/pages/settings` (`Emulators.tsx`), `web/` | The games pages, settings, the player |
 
 ## Per platform
@@ -36,7 +36,7 @@ The short version, for the owner:
 | Sandbox | sandbox-exec profile: no network, no programs, writes only saves | Job object, low integrity | Landlock, seccomp, namespaces | Resource limits only | As Linux |
 | Cores to install | libretro's build server | libretro's build server | libretro's build server (x64, arm64, arm32) | None published: system packages or ones you place | As Linux |
 | Graphics-card consoles | OpenGL 4.1 through CGL; N64 and LRPS2 drawn by the processor (see README) | OpenGL; Vulkan cores fall back | OpenGL with a card passed through | Processor only | With `/dev/dri` or `--gpus all` |
-| GameCube and Wii (Dolphin core) | Verified with real discs: plays on the card, Wii at 55 to 60 frames a second (below) | Published; not run | Published (x64); not run | Not published | As Linux |
+| GameCube and Wii (Dolphin core) | Verified with real discs: plays on the card, Wii at 55 to 60 frames a second (below) | Run on x64 with homebrew: a Wii `.dol` program at full speed, a GameCube program at 52 of 59.94 frames a second, and one that hung the core (the README's Windows section) | Published (x64); not run | Not published | As Linux |
 
 ### Standalone emulators
 
@@ -49,7 +49,7 @@ The short version, for the owner:
 | Input | Key presses sent to that one process (`CGEventPostToPid`) | `SendInput`, with its window brought to the front | `xdotool` on its own display | As Linux | As Linux |
 | What it needs | Screen & System Audio Recording and Accessibility permission for the server, given by the Mac's owner; macOS 13 or later | A signed-in desktop (not a service); an FFmpeg with `ddagrab` | bubblewrap, systemd-run, Xvfb, xdotool, PulseAudio, FFmpeg | Xvfb, xdotool, PulseAudio, FFmpeg from packages | Docker or Podman |
 | Downloads | PCSX2 (Intel, via Rosetta), Dolphin, PPSSPP, melonDS, Flycast, xemu, Cemu (Intel, via Rosetta), RPCS3 | All eight, x64; Dolphin, PPSSPP, melonDS, xemu, RPCS3 also arm64 | PCSX2, PPSSPP, melonDS, Flycast, xemu, Cemu, RPCS3 (Dolphin publishes only a Flatpak) | melonDS's own build; the rest from packages, as your own programs | As Linux |
-| Verified | Built, unit-tested, the sandbox profile run for real; see "What hasn't been run" | Built for Windows only | Unit-tested; never run | Built only | Never run |
+| Verified | Built, unit-tested, the sandbox profile run for real; see "What hasn't been run" | On x64, PPSSPP was installed through Settings and is offered for PSP games; no game has been run in an emulator | Unit-tested; never run | Built only | Never run |
 
 ### Why each "no"
 
@@ -69,7 +69,7 @@ An earlier run with Swiss (GameCube homebrew, through `wittyplay-probe frames`) 
 
 ### The 3DS on a Mac
 
-Azahar asks for Vulkan on a Mac, which the runner can't offer, so there the server has it draw with its own software renderer (`citra_graphics_api` Software), which kept 60 frames a second, rather than give way to Panda3DS. A 3DS file decrypted by a tool that left its NoCrypto flag unset counts as decrypted (its extended header reads plainly), and plays from a copy of its program with the flag set, as GodMode9 sets it: Azahar goes by the flag.
+Azahar asks for Vulkan on a Mac, which the runner can't offer, so there the server has it draw with its own software renderer (`citra_graphics_api` Software), which kept 60 frames a second, rather than give way to Panda3DS. A 3DS file that isn't encrypted but has its NoCrypto flag unset counts as unencrypted (its extended header reads plainly), and plays from a copy of its program with the flag set: Azahar goes by the flag. Nothing is decrypted.
 
 ## The consoles
 
@@ -83,7 +83,7 @@ Azahar asks for Vulkan on a Mac, which the runner can't offer, so there the serv
 | Switch | `switch` | Ryujinx or Lichii, added by hand | NSP, NSZ, XCI, XCZ (need your keys), NRO homebrew |
 | Switch 2 | `switch2` | Lichii, added by hand | The same files: a Switch 2 game is known by its folder or library |
 
-Each has a controller layout, firmware it may need, platform ids for every metadata source the server uses (IGDB, TheGamesDB, ScreenScraper, RAWG, Wikidata, libretro's database where it has one), and a page that says what's missing before anyone presses Play. Custom consoles made for these before (`custom-gamecube` and so on) are moved to the real ones automatically.
+Each has a controller layout, firmware it may need, platform ids for every metadata source the server uses (IGDB, TheGamesDB, ScreenScraper, RAWG, Wikidata, libretro's database where it has one), and a page that says what's missing before anyone presses Play. Games, controls and settings once kept under `custom-gamecube` or `custom-ngc` are moved to `gc`, once.
 
 **Files that need your console's keys** (Switch, Wii U discs, some PS3 dumps) are listed as games, never decrypted by WittyPlay or the server: only an emulator, with keys you dumped from your own console, opens them.
 
@@ -99,7 +99,7 @@ Values layer: default, then an administrator's for everyone, then a person's own
 
 ## The Switch and the Switch 2
 
-Ryujinx (Switch) and Lichii (Switch 2 and Switch) are integrated like every other standalone emulator, on every system each publishes a build for, and are never downloaded: the owner installs them from their own projects and adds them in Settings, Standalone emulators (or in `manual.json`, for a server with no screen or in a container), and WittyPlay checks each is what it says and notes its version. Keys and firmware are the owner's, put in the BIOS folder; WittyPlay copies them where each emulator looks and never fetches them. Ryujinx plays no Switch 2 games; Lichii plays some, by its authors' account very experimentally. The owner is responsible for having the right to the keys, firmware and games. Everything, with where to get each and the legal note: [STANDALONE-EMULATORS.md, The Switch and the Switch 2](STANDALONE-EMULATORS.md#the-switch-and-the-switch-2).
+Ryujinx (Switch) and Lichii (Switch 2 and Switch) are integrated like every other standalone emulator, on every system each publishes a build for, and are never downloaded: the owner installs them from their own projects and adds them in Settings, Standalone emulators (or in `manual.json`, for a server with no screen or in a container), and WittyPlay checks each is what it says and notes its version. Keys and firmware are the owner's, put in the BIOS folder; WittyPlay copies them where each emulator looks and never fetches them. Ryujinx plays no Switch 2 games; Lichii plays some, by its authors' account very experimentally. The owner is responsible for having the right to the keys, firmware and games. Everything, with where each emulator comes from and the legal note: [STANDALONE-EMULATORS.md, The Switch and the Switch 2](STANDALONE-EMULATORS.md#the-switch-and-the-switch-2).
 
 ## Engine work for 0.8.0-alpha
 

@@ -40,8 +40,8 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 
 ## Playing a game
 
-1. The game's page asks the server `GET /api/v1/games/{id}/emulators`. The server checks the account may see the game, and asks WittyPlay (`docker.Offers`) which installed emulators play its console and whether each is ready, with a sentence when it isn't.
-2. **Play with PCSX2** posts `POST /api/v1/games/{id}/play/emulator` `{"emulator":"pcsx2"}`. The server checks the account's limits again, finds the game's file in its library (unpacking an archive if need be), and calls WittyPlay's `docker.Launch` with the file, the account and the emulator's name. **A browser never names a file and never reaches the launch itself.**
+1. The game's page asks `GET /api/v1/modules/wittyplay/games/{id}/emulators`. The server checks the account may see the game and passes the request to WittyPlay, which answers (`docker.Offers`) which installed emulators play its console and whether each is ready, with a sentence when it isn't.
+2. **Play with PCSX2** posts `POST /api/v1/modules/wittyplay/games/{id}/play/emulator` `{"emulator":"pcsx2"}`. The server checks the account may play that game and passes it on; WittyPlay finds the game's file from the item the route names (unpacking an archive if need be), and calls its own `docker.Launch` with the file, the account and the emulator's name. **A browser never names a file and never reaches the launch itself.**
 3. WittyPlay refuses politely, in a sentence the page shows, when: the backend is off, the emulator isn't installed or was turned off, its download was never verified, no image is pinned, the runtime isn't reachable, the machine is too small, firmware is missing, or as many emulators are running as are allowed.
 4. Otherwise it writes this person's settings into the emulator's own files, starts the container, and answers with where to connect, pause, resume and stop.
 5. The player connects the same way it does to a core's game: a WebRTC offer with `input` and `events` data channels to `…/docker/sessions/{sid}/connect`.
@@ -68,7 +68,7 @@ On the module's own service, behind the service token; the server passes them th
 | DELETE | `/docker/sessions/{sid}` | the player or an admin | Stop |
 | GET | `/kasm/{sid}/{ticket}/…` | whoever holds the ticket | The desktop, for emulators shown that way |
 
-Two calls only the server makes: `docker.Launch` and `docker.Offers`.
+Two calls no route reaches directly: `docker.Launch` and `docker.Offers`. Only WittyPlay's own game routes above make them, for a game the server has checked.
 
 ## Settings
 
@@ -79,7 +79,7 @@ Listed in `module.json` (`capabilities.dockerSettings`), described by `docker.Sc
 | Key | Default | What it does |
 | --- | --- | --- |
 | `docker.enabled` | `false` | The switch |
-| `docker.runtime` | `docker` | `docker` (a Docker or Podman daemon) or `local` (bubblewrap on this machine) |
+| `docker.runtime` | `docker` on Linux, `host` on macOS and Windows, `local` on FreeBSD | `docker` (a Docker or Podman daemon), `local` (bubblewrap on this machine; limits only on FreeBSD) or `host` (this Mac's or PC's own desktop) |
 | `docker.network` | `wittyplay` | WittyPlay's own bridge network |
 | `docker.internal` | `false` | No way out to the internet for emulators. For a host that reaches container addresses directly (Linux without Docker Desktop) |
 | `docker.publishLoopback` | `false` | Publish the agent's port on 127.0.0.1 instead, for Docker Desktop and rootless daemons |
@@ -89,6 +89,7 @@ Listed in `module.json` (`capabilities.dockerSettings`), described by `docker.Sc
 | `docker.gpu` | `{}` | `{"DRI": true}` for `/dev/dri`, `{"Nvidia": true}` for the NVIDIA runtime. Off unless set |
 | `docker.backend` | `{}` | Per emulator: `docker+webrtc`, `docker+kasmvnc`, or `process` (not offered) |
 | `docker.images` | `{}` | Per emulator: your own image, `repo:tag@sha256:…`, or `sha256:…` for one built on this machine |
+| `docker.hostPaths` | `{}` | Only when WittyMediaServer itself runs in a container: where its `/config` and `/media` folders are on the machine Docker runs on |
 
 ### Each emulator's (the config API)
 
@@ -131,7 +132,7 @@ Every download is pinned to a version, a size and a SHA-256, from the project's 
 
 The same versions are downloaded for Macs and Windows: [STANDALONE-EMULATORS.md](STANDALONE-EMULATORS.md#the-emulators). Ryujinx and Lichii (the Switch and the Switch 2) are in the list with nothing to download: the owner adds them by hand, and in a container puts their Linux build in the drop folder ([The Switch and the Switch 2](STANDALONE-EMULATORS.md#the-switch-and-the-switch-2)).
 
-**Every console here is the library's own.** GameCube, Wii, Wii U, PS3, Xbox and Switch used to need a custom console named `custom-gamecube` and so on; the server now moves those to the real consoles by itself.
+**Every console here is the library's own.** Games, controls and settings once kept under `custom-gamecube` or `custom-ngc` are moved to `gc`, once.
 
 **Images.** No image has been published, so every `image.digest` in the list says `TODO`. Until one is, each emulator runs only where an administrator has built the base image and pinned it under `docker.images` (see [docker/images/README.md](../docker/images/README.md)), or with `docker.runtime` set to `local`, which needs no image.
 
@@ -222,7 +223,7 @@ The budget for 720p at 60 frames a second on a home network, glass to glass (a b
 
 The agent turns the browser's input into X key and mouse events with `xdotool`. It doesn't make a virtual gamepad: `/dev/uinput` would have to be passed into the container, which the hardening refuses.
 
-- **Four players**, each with keys of their own (`inputagent.DefaultKeys`), changeable with `keys.p1` to `keys.p4`. **The emulator's own settings have to map those keys to its controllers**; nothing does that for you yet, so out of the box only what the emulator's default keyboard layout happens to share with player 1's keys works. Player 4's defaults are the function keys, which some emulators keep for themselves.
+- **Four players**, each with keys of their own (`inputagent.DefaultKeys`), changeable with `keys.p1` to `keys.p4`. Before each start WittyPlay writes those keys into the emulator's own controller settings, for every emulator in [STANDALONE-EMULATORS.md, Controllers](STANDALONE-EMULATORS.md#controllers). Player 4's defaults are the function keys, which some emulators keep for themselves.
 - **No analogue.** Each stick becomes its four directions' keys past half-way. Triggers are on or off.
 - A pointer or the first touch moves and clicks the mouse.
 - **No rumble, motion or lights.** A keyboard has no way back.
@@ -237,10 +238,10 @@ The agent turns the browser's input into X key and mouse events with `xdotool`. 
 | "… needs firmware of your own …" | Put it in the BIOS folder. The list shows which files are looked for |
 | "… was installed from a download nobody had checked" | Install it again |
 | An install fails with "doesn't match the hash it was pinned to" | The project replaced the file, or something between you and it did. Nothing was installed. Report it |
-| "listen udp 172.x.x.1:0: … cannot assign requested address", or "bind source path does not exist: /config/…" | WittyMediaServer itself runs in a container and starts emulators on the host's Docker. WittyPlay listens on its bridge's address and hands Docker the paths of the game and its saves, both as the host sees them, so the server's container needs the host's network (`network_mode: host`, with `WMS_LISTEN` set to a free port) and its data folder mounted at the same path inside as outside (`- /srv/wms:/srv/wms` with `WMS_DATA_DIR=/srv/wms`). Mount the game libraries at their own paths too |
+| "listen udp 172.x.x.1:0: … cannot assign requested address", or "bind source path does not exist: /config/…" | WittyMediaServer itself runs in a container and starts emulators on the host's Docker. WittyPlay listens on its bridge's address and hands Docker the paths of the game and its saves, both as the host sees them, so the server's container needs the host's network (`network_mode: host`, with `WMS_LISTEN` set to a free port) and its data folder mounted at the same path inside as outside (`- /srv/wms:/srv/wms` with `WMS_DATA_DIR=/srv/wms`). Mount the game libraries at their own paths too. For the paths alone, **This server's folders on the Docker host** (`docker.hostPaths`) says where they are instead |
 | A black picture | The container isn't reaching the relay. On Docker Desktop or rootless, turn on `docker.publishLoopback`. On Linux, check a firewall allows UDP from WittyPlay's bridge to the host. `docker logs wittyplay-<session>` shows FFmpeg's errors |
 | The game stops by itself after a minute or two | Nobody was connected: a game left unwatched for two minutes is stopped. If the emulator crashed, the module's log has its last lines |
-| Buttons do nothing | The emulator doesn't know the agent's keys. Map them in its own settings (as a desktop), or set `keys.p1` to the keys it already uses |
+| Buttons do nothing | The emulator doesn't know the agent's keys. WittyPlay writes them into its settings before each start; for an emulator it writes none for, map them in its own settings (as a desktop), or set `keys.p1` to the keys it already uses |
 | The desktop's frame is empty | Its ticket ended with the game, or the page was opened outside its frame. Start the game again |
 | "already running as many emulator containers as it allows" | Raise `docker.maxContainers`, or stop a game in **Running now** |
 | Containers left after a crash | Removed at the next start, or when the backend is turned on. By hand: `docker ps -a --filter label=wittyplay.managed=true` |
@@ -260,7 +261,7 @@ Then by hand, on Linux with Docker (and again with a rootless daemon, Podman, an
 1. `docker build -f docker/images/base/Dockerfile -t wittyplay-emu-base:dev .` from the repository's root. It must fail if KasmVNC's hash doesn't match.
 2. Turn the backend on; Diagnostics shows the daemon, its API version, and whether it's rootless.
 3. Install Flycast. Watch the progress bar; cancel half-way and install again, and see it carry on rather than start over. Unplug the network mid-download and see the job fail with a reason.
-4. Pin the image's id for Flycast. Play a Dreamcast game: picture and sound within a few seconds, player 1's keys once mapped in Flycast.
+4. Pin the image's id for Flycast. Play a Dreamcast game: picture and sound within a few seconds, and player 1's keys working with nothing mapped by hand.
 5. `docker inspect wittyplay-<session>`: `ReadonlyRootfs`, `CapDrop: [ALL]`, `SecurityOpt: [no-new-privileges:true]`, `User: 1000:1000`, `PidsLimit`, `Memory`, `NanoCpus`, the four mounts and their modes, `NetworkMode: wittyplay`. `docker exec` in and confirm: `id`, `touch /x` fails, `cat /proc/1/status | grep Cap` is all zeros, no route to another session's container.
 6. Pause and resume from the player. Stop from **Running now** as an administrator. Close the tab and see the container go after two minutes. Kill the module and start it: the container left behind is removed.
 7. Start a second game as the same person: the first ends with "You started another game". As a second person at the limit: "already running as many …".
