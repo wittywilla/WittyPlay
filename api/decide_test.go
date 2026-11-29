@@ -276,3 +276,28 @@ func TestHowPlayWentIsCounted(t *testing.T) {
 		t.Errorf("a switch: %q", got)
 	}
 }
+
+// The graphics card encodes unless someone says otherwise: the setting as it comes ("auto") is
+// every hardware encoder found working, a list is those named, and an empty one is none. A game
+// drawn on the card gets every working one whatever the setting says.
+func TestHardwareEncodersAreOnUntilTurnedOff(t *testing.T) {
+	found := []hwEncoder{{Name: "h264_nvenc", Working: true}, {Name: "h264_qsv", Working: true}, {Name: "h264_amf", Reason: "no such card"}}
+	for _, c := range []struct{ setting, hw string }{
+		{hwEncodersAuto, "h264_nvenc,h264_qsv"},
+		{" auto ", "h264_nvenc,h264_qsv"},
+		{"h264_qsv", "h264_qsv"},
+		{"h264_qsv, h264_amf", "h264_qsv"},
+		{"", ""},
+	} {
+		hw, card, bad := switchedOnEncoders(c.setting, found)
+		if got := strings.Join(hw, ","); got != c.hw {
+			t.Errorf("setting %q: the processor's games may use %q, want %q", c.setting, got, c.hw)
+		}
+		if got := strings.Join(card, ","); got != "h264_nvenc,h264_qsv" {
+			t.Errorf("setting %q: the card's games use %q", c.setting, got)
+		}
+		if len(bad) != 1 || !strings.Contains(bad[0], "h264_amf") {
+			t.Errorf("setting %q: not working = %v", c.setting, bad)
+		}
+	}
+}
