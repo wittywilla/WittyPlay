@@ -186,11 +186,22 @@ func NewManager(cfg Config) *Manager {
 	return &Manager{cfg: cfg, log: cfg.Log, sessions: map[string]*Session{}, badEnc: map[string]bool{}}
 }
 
+// loopbackSockets keeps every WebRTC socket on this machine's loopback address, whatever a Config says of the
+// network. This package's tests set it: a test that opened a socket on every network card made Windows ask, at each
+// run, whether the test program may be let through the firewall.
+var loopbackSockets bool
+
 // Configure replaces the settings new sessions use.
 func (m *Manager) Configure(update func(*Config)) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	update(&m.cfg)
+}
+
+// SwitchedOnEncoders are the hardware encoders found working here and switched on, best first:
+// what a game drawn by the processor is encoded with before the processor's own encoders.
+func (m *Manager) SwitchedOnEncoders() []string {
+	return slices.Clone(m.config().HWEncoders)
 }
 
 func (m *Manager) config() Config {

@@ -3,12 +3,7 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
-## 0.8.0
-
-### What's new
-
-- **Made for WittyMediaServer 0.9.** Module API 6, built with WittyModule 0.6.0, for servers 0.9.0-alpha to 0.9.x. Servers 0.8.x keep the 0.7.x line.
-## Next (0.9 line)
+## 0.8.1
 
 ### What's new
 
@@ -18,16 +13,46 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 - **A game's stream is refused unless it came through the server.** The check on a browser's stream now requires the address the server says it was reached by, which every 0.9 server sends, and no longer falls back to the helper's own address.
 - **Old GameCube console names are moved once.** Games, controls and settings kept under `custom-gamecube` or `custom-ngc` (names from old documentation) are moved to `gc`, and those names are no longer read.
+- **A gamepad's buttons are only ever a controller profile's.** The map that was once saved under a controller's model name, from before profiles, is no longer read, saved or sent to apps, and any left in the data are deleted. Nothing has written one since profiles arrived.
 
 ### What's fixed
 
+- **The example game name in Settings is a made-up one.** "Game titles" showed a commercial game's name in its three forms as its example. It's now an invented game: Witty no Daibouken, ウィッティの大冒険, Witty's Great Adventure. Two test fixtures named after commercial games are renamed too.
+- **Windows: a game is boxed in when the server's data is on another drive.** The game runner, and a standalone emulator, run at low integrity and may write only to their own folder, which is marked for that. Windows refused the mark wherever the account could change files but didn't have full control, which is most folders outside its own profile, such as a data folder on D:. The log said "Access is denied", and the game then ran with the account's full rights. WittyPlay now gives the account full control of that one folder, which its owner may always do, and marks it.
+- **Standalone emulators are encoded on the graphics card by default.** Their stream was encoded by the processor unless an administrator picked a card's encoder by name. "Encode the picture with" now comes as the graphics card when one works here, else the processor: on this machine's desktop it takes the first hardware encoder the server found working. If that encoder won't start, or stops as soon as it starts, the processor takes over for the rest of the game. In a container it stays the processor unless VA-API is chosen.
+- **Standalone emulators' diagnostics fit a server that runs them on its own desktop.** With "Where they run" set to This PC or This Mac, which is how Windows and macOS come, Diagnostics still looked for Docker and showed a red "Docker: not answering", said the graphics card was off, and left out the machine's size. It now checks the desktop itself, says emulators there draw with the machine's own graphics card, and leaves Docker and container images out.
+- **A Wii U, PlayStation 3, Xbox or Switch game no longer asks for a core.** Pressing Play on a game of a console that only a standalone emulator plays said "No core is installed", and the player offered to install one in Settings, where there is none to install. It now says what the game's page says: which kind of emulator it needs and where an administrator adds it.
+- **Small WonderSwan homebrew is listed.** A WonderSwan program of one 64 KB bank, as homebrew and test programs are built, was set aside for review as "doesn't end the way a WonderSwan cartridge does", because only 128 KB and up was looked at. It's now recognised by the same start-up jump at its end.
+- **PSP homebrew keeps its own name.** A program built with the open PSP kit carries the kit's stand-in game ID unless its author changed it, and that ID belongs to a real game. Two different homebrew programs were both listed under that game's name, with its details. On a memory-stick program that ID is now left out, so the program's own title stands.
+- **A second scan no longer renames games that an NFO named.** A game with a title from the NFO beside it kept that title on the first scan and lost it on the next: every such game went back to its file's name ("µCity" became "ucity"). The NFO's title was only passed on when it differed from the title the game already had, so once it had been applied it was left out, and the file's name took its place.
+- **On a touch screen of any width, what you press in WittyPlay is at least 44 pixels.** Sizes were chosen by the window's width, so a phone on its side or a tablet got a pointer's sizes: a 40px dock, 37px tabs (Recent, Classics, Consoles…), a 40px layout switch. A phone's bar buttons (help, full screen, Return) and the two buttons in a game's corner (the game menu, hide touch controls) were 40px too. They're 44 or more on any touch screen now; TV mode keeps its own larger sizes.
+- **A game's `.wittyplay` editor looks like the rest of the app.** Its text boxes, lists and multi-line boxes were the browser's own bare grey controls, 29px tall, and its colours named tokens that no longer exist. They're the app's own controls now, at the app's sizes, and the link back to the game is tall enough for a finger.
+- **Esc goes back, as WittyPlay's own tip says.** "Press Esc (or Backspace) on a keyboard" did nothing for Esc on the app's Games address, which shows WittyPlay's top page, or on any page further in (a console, a game, Settings); only Backspace worked. Esc now puts WittyPlay away from the Games address as it does from WittyPlay Online's own, and steps back a page everywhere else. A remote's Back or a controller's B on the Games address puts WittyPlay away too.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
 
 - `stream.Hello.Reached` is set by WittyPlay from `X-Witty-Reached` (`stream.ReachedIP`: a literal IP or ""), never by the device; `Manager.ModesAt(client, reached)` and `Config.offeredIPs`. Tests: `TestReachedIP`, `TestWebRTCBehindABridgeAtTheReachedAddress`, `TestNetworkingOffersTheReachedAddress` (a real peer's offer carries the address), `TestStreamOriginCheck`.
 - Store migration 8 moves the old console names; `TestOldGameCubeNamesBecomeGC`.
+- `stream`'s tests keep every socket on 127.0.0.1 (`loopbackSockets`, `loopbackPeer` in `stream/loopback_test.go`): a test peer left to itself opened a UDP socket on every network card, and Windows asked at each run whether `stream.test.exe` may pass the firewall.
+- `sandbox/lowlabel.Folder` labels a folder for both the runner (`stream/sandbox_windows.go`) and the emulators (`sandbox/host`); `TestFolderLabelsWhereTheAccountOnlyHasModify`.
+- `emulatorEncoder` (`rpc/docker_host.go`), `Manager.SwitchedOnEncoders`, `endedAtOnce` and `processorEncodes` (`sandbox/host`); `TestAnEmulatorsStreamUsesTheGraphicsCardFirst`, `TestAGraphicsCardsEncoderThatEndsAtOnceGivesWayToTheProcessor`.
+- `Diagnostics` has a `RuntimeHost` case; `TestDiagnosticsOnThisMachinesDesktop`.
+- `noCoreBody` answers `needEmulator` with `StandaloneWords` for a console with no cores; `explain` in `web/words.ts` has the case; `TestPlayRefusals`, `logic.test.mjs`.
+- `gameid.CheckFor("ws")` takes 64 KB; `TestCheckForTakesAOneBankWonderSwanProgram`.
+- `applySFO` drops `DISC_ID` `UCJS10041` when `CATEGORY` is `MG`; `fixture.PBP`, `TestAPSPKitProgramIsntTheGameItsStandInIDNames`.
+- `localGameFields` gives an NFO's title on every scan; `TestARescanKeepsTheTitleAnNFOGave`.
+- Store migration 9 deletes `wittyplay_controls` rows of kind `gamepad`; `saved.gamepad` is gone from `GET /consoles/{console}/controls` and `PUT` refuses that kind; `TestOldGamepadMapsGo`.
+- `@media (pointer: coarse)` blocks at the end of `playChrome.css` and `play.css`; `hostcss.test.mjs` checks them.
+- `PlayGameFile.tsx` uses `.input` and `.select`; `playgamefile.css` uses `--fg-2`, `--elev-1-fill`, `--danger`, `--accent` with no fallbacks.
+- `isPlayTop('/games')`, `backKeyDoes` (`web/app/shell/playPaths.ts`); `web/playPaths.test.mjs`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
+
+## 0.8.0
+
+### What's new
+
+- **Made for WittyMediaServer 0.9.** Module API 6, built with WittyModule 0.6.0, for servers 0.9.0-alpha to 0.9.x. Servers 0.8.x keep the 0.7.x line.
 
 ## 0.7.24
 

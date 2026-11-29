@@ -115,7 +115,7 @@ func TestWebRTCEndToEnd(t *testing.T) {
 	}
 
 	// The browser's side.
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	pc, err := loopbackPeer()
 	if err != nil {
 		t.Fatal(err)
 	}

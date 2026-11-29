@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/wittywilla/wittymodule"
@@ -32,11 +33,11 @@ func TestDescribeKeepsToTheLibrarysNFOSetting(t *testing.T) {
 	defer srv.Close()
 	a, _ := testApp(t, host.NewAt(srv.URL, "t", nil))
 	dir := t.TempDir()
-	game := filepath.Join(dir, "Zelda (USA).sfc")
+	game := filepath.Join(dir, "Made Up Quest (USA).sfc")
 	_ = os.WriteFile(game, []byte("x"), 0o644)
-	nfo := filepath.Join(dir, "Zelda (USA).nfo")
+	nfo := filepath.Join(dir, "Made Up Quest (USA).nfo")
 	_ = os.WriteFile(nfo, []byte(`<game><title>From another program</title></game>`), 0o644)
-	it := wittymodule.ScanDescribeItem{ID: 5, Kind: "game", Title: "Zelda", Files: []string{game}}
+	it := wittymodule.ScanDescribeItem{ID: 5, Kind: "game", Title: "Made Up Quest", Files: []string{game}}
 	ctx := context.Background()
 	if f, _ := a.localGameFields(ctx, it, "snes", a.foreignNFO(ctx, 1)); f.Title != "" {
 		t.Fatalf("library 1 read another program's NFO: %q", f.Title)
@@ -47,5 +48,29 @@ func TestDescribeKeepsToTheLibrarysNFOSetting(t *testing.T) {
 	_ = os.WriteFile(nfo, []byte(nfoMarker+"\n<game><title>Ours</title></game>"), 0o644)
 	if f, _ := a.localGameFields(ctx, it, "snes", a.foreignNFO(ctx, 1)); f.Title != "Ours" {
 		t.Fatalf("the server's own NFO wasn't read: %q", f.Title)
+	}
+}
+
+// A second scan, when the item already has the title its NFO gave it, says that title again and
+// still counts it as the owner's: left out, the game went back to its file's name.
+func TestARescanKeepsTheTitleAnNFOGave(t *testing.T) {
+	nfoMu.Lock()
+	nfoLibs = nil
+	nfoMu.Unlock()
+	a, _ := testApp(t, nil)
+	dir := t.TempDir()
+	game := filepath.Join(dir, "ucity.gbc")
+	_ = os.WriteFile(game, []byte("x"), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "ucity.nfo"), []byte(`<game><title>µCity</title></game>`), 0o644)
+	ctx := context.Background()
+	for _, had := range []string{"ucity", "µCity"} { // the first scan, then one after it
+		it := wittymodule.ScanDescribeItem{ID: 5, Kind: "game", Title: had, Files: []string{game}}
+		f, local := a.localGameFields(ctx, it, "gb", true)
+		if f.Title != "µCity" {
+			t.Errorf("the item was called %q: the title given is %q, want the NFO's", had, f.Title)
+		}
+		if !slices.Contains(local, "title") {
+			t.Errorf("the item was called %q: the title isn't counted as the owner's (%v)", had, local)
+		}
 	}
 }

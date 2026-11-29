@@ -35,7 +35,16 @@ export const dockFor = <T extends { id: string; route: string }>(entries: T[] | 
 }
 
 // Its top level, where Back exits to Home.
-export const isPlayTop = (path: string) => path === PLAY_HOME || path === PLAY_DESIGN
+// The app's own Games address shows the same screen (shell/PlayRedirect.tsx), so it is a top page too.
+export const isPlayTop = (path: string) => path === PLAY_HOME || path === PLAY_DESIGN || path === '/games'
+
+// What a Back key does in WittyPlay's frame. On a top page any of them puts WittyPlay away. Further in, a remote's Back and
+// Backspace are the app's own (it steps back a page); Esc is nobody's there, though the tip below promises it, so WittyPlay
+// steps back for it. Never while typing: Esc there leaves the box.
+export function backKeyDoes(top: boolean, esc: boolean, typing: boolean): 'exit' | 'step-back' | 'nothing' {
+  if (top) return 'exit'
+  return esc && !typing ? 'step-back' : 'nothing'
+}
 
 // The first-time tip on how to get back to the app: shown once per profile (kept in the profile's /me/ui under this key), and
 // again from the status bar's help button. The same words every app shows.

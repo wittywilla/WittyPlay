@@ -91,8 +91,8 @@ type AgeRating struct {
 type Info struct {
 	ID    string `json:"id"`
 	Title string `json:"title,omitempty"`
-	// Native is the game's name in its own script (A列車で行こう), English its English
-	// release's name (A-Train), when the source knows them. See titles.go.
+	// Native is the game's name in its own script (ウィッティの大冒険), English its English
+	// release's name (Witty's Great Adventure), when the source knows them. See titles.go.
 	Native      string   `json:"native,omitempty"`
 	English     string   `json:"english,omitempty"`
 	Tags        string   `json:"tags,omitempty"`

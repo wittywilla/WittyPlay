@@ -601,7 +601,7 @@ func (b *DockerBackend) launch(ctx context.Context, rt docker.Runtime, st docker
 	req := docker.Request{
 		SessionID: sid, UserID: o.UserID, Emulator: emu.ID, Image: image,
 		ROM: rom, SaveDir: saves, Cmd: cmd, Env: plan.Env, Network: netInfo.Name, PublishLoopback: set.PublishLoopback, InputToken: docker.NewSecret(),
-		Limits: limits, GPU: set.GPU, Width: w, Height: h, FPS: fps, Kbps: kbps, Encoder: textOf(eff, "stream.encoder"), Keys: keysJSON(eff),
+		Limits: limits, GPU: set.GPU, Width: w, Height: h, FPS: fps, Kbps: kbps, Encoder: emulatorEncoder(textOf(eff, "stream.encoder"), Mgr.SwitchedOnEncoders(), host.Encoders(), hostRT), Keys: keysJSON(eff),
 	}
 	if inst != nil {
 		req.ProgramDir, req.AppImage = inst.Dir, strings.HasSuffix(strings.ToLower(inst.Entry), ".appimage")
@@ -857,8 +857,9 @@ func commonSettings() []emulators.Setting {
 			Help:    "The size of the emulator's screen and of the stream. Larger costs this server more for every player."},
 		{Key: "stream.fps", Kind: emulators.KindChoice, Label: "Frames a second", Default: "60", Scope: emulators.ScopeAdmin,
 			Choices: []emulators.Choice{{Value: "30", Label: "30"}, {Value: "60", Label: "60"}}},
-		{Key: "stream.encoder", Kind: emulators.KindChoice, Label: "Encode the picture with", Default: "x264", Scope: emulators.ScopeAdmin,
-			Choices: encoderChoices()},
+		{Key: "stream.encoder", Kind: emulators.KindChoice, Label: "Encode the picture with", Default: encoderAuto, Scope: emulators.ScopeAdmin,
+			Choices: encoderChoices(),
+			Help:    "The graphics card takes far less of the processor. If its encoder won't start, the processor takes over."},
 		{Key: "stream.kbps", Kind: emulators.KindNumber, Label: "Most bitrate (kbit/s)", Default: float64(6000), Min: 800, Max: 20000, Step: 100, Scope: emulators.ScopeUser,
 			Help: "The stream starts here and drops by itself when the connection loses too much, then climbs back."},
 	}
@@ -1323,6 +1324,17 @@ func (b *DockerBackend) Diagnostics(ctx context.Context) (docker.Status, []Check
 			add("runtime", "This machine's own sandbox", "fail", st.Error)
 		}
 		add("isolation", "How strong the box is", "warn", "No network, no capabilities and its own view of processes and files, but no system-call filter, and the emulator runs on this machine's own libraries. A container is the stronger box.")
+	} else if set.Runtime == docker.RuntimeHost {
+		// On this machine's own desktop: Docker has no part in it, and isn't looked for.
+		st = docker.Status{Error: "this system has no way to run an emulator on its own desktop"}
+		if b.Host != nil {
+			st = b.Host.Available(ctx)
+		}
+		if st.Available {
+			add("runtime", "This machine's desktop", "ok", "Emulators run on "+st.Host+", and each one's own window is captured.")
+		} else {
+			add("runtime", "This machine's desktop", "fail", st.Error)
+		}
 	} else {
 		var rt docker.Runtime
 		var err error
@@ -1377,7 +1389,10 @@ func (b *DockerBackend) Diagnostics(ctx context.Context) (docker.Status, []Check
 	}
 	gpu := "Off. Emulators draw with the processor, which is enough for older consoles and slow for newer ones."
 	state := "off"
-	if set.GPU.DRI || set.GPU.Nvidia {
+	if set.Runtime == docker.RuntimeHost {
+		// Nothing to pass through: an emulator on this machine's desktop draws on its card as any program does.
+		state, gpu = "ok", "An emulator on this machine's desktop draws with this machine's own graphics card."
+	} else if set.GPU.DRI || set.GPU.Nvidia {
 		state, gpu = "ok", "Passed through."
 		if set.GPU.DRI && set.Runtime == docker.RuntimeLocal {
 			if _, err := os.Stat("/dev/dri"); err != nil {
@@ -1393,7 +1408,7 @@ func (b *DockerBackend) Diagnostics(ctx context.Context) (docker.Status, []Check
 	} else {
 		list, _ := b.inst.List()
 		add("storage", "Where emulators are kept", "ok", fmt.Sprintf("%s, with %d installed.", b.inst.Root(), len(list)))
-		if set.Runtime != docker.RuntimeLocal {
+		if set.Runtime != docker.RuntimeLocal && set.Runtime != docker.RuntimeHost {
 			var missing []string
 			for _, in := range list {
 				if e := emulators.Find(in.ID); e != nil && set.Images[in.ID] == "" && e.Image.Pinned() == "" {

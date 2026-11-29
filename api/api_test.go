@@ -111,6 +111,13 @@ func TestControlsAndProfiles(t *testing.T) {
 	if w.Code != 200 || c["console"] != "snes" || c["game"].(float64) != 7 || c["pad"] == nil || c["defaults"] == nil {
 		t.Fatalf("controls: %d %s", w.Code, w.Body)
 	}
+	// A gamepad's buttons are a profile's: the map once saved by a model's name is neither given nor taken.
+	if saved, _ := c["saved"].(map[string]any); saved == nil || saved["gamepad"] != nil {
+		t.Fatalf("saved: %v", c["saved"])
+	}
+	if w := call(t, h, "PUT", "/consoles/snes/controls", 3, map[string]any{"kind": "gamepad", "key": "Some Pad", "data": map[string]any{"8": map[string]any{"b": 1}}}); w.Code != 400 {
+		t.Fatalf("a gamepad map by model name: %d %s", w.Code, w.Body)
+	}
 	// A profile for a game: its title comes from the server.
 	w = call(t, h, "POST", "/game-profiles", 3, map[string]any{"name": "Mine", "kind": "gamepad", "controller": "045e:028e", "console": "snes", "game": 7, "active": true})
 	var p map[string]any

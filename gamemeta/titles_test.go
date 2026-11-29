@@ -23,7 +23,7 @@ func decode[T any](t *testing.T, raw string) *T {
 }
 
 func TestNonLatin(t *testing.T) {
-	for s, want := range map[string]bool{"メガゲーム": true, "Mega Game 2": false, "Pokémon": false, "Мега": true, "メガ Game": true, "": false, "1-2-3!": false, "메가": true, "超级游戏": true} {
+	for s, want := range map[string]bool{"メガゲーム": true, "Mega Game 2": false, "Café Game": false, "Мега": true, "メガ Game": true, "": false, "1-2-3!": false, "메가": true, "超级游戏": true} {
 		if NonLatin(s) != want {
 			t.Errorf("NonLatin(%q) = %v", s, !want)
 		}

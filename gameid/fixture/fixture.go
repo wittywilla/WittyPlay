@@ -237,6 +237,23 @@ func PSP(title, id string) []byte {
 	return b
 }
 
+// PBP is a PSP eboot holding only a PARAM.SFO of the given category ("MG" for a program on a
+// memory stick, as homebrew is).
+func PBP(title, id, category string) []byte {
+	sfo := SFO([2]string{"TITLE", title}, [2]string{"DISC_ID", id}, [2]string{"CATEGORY", category})
+	h := make([]byte, 40)
+	copy(h, "\x00PBP")
+	h[5] = 1
+	for i := 0; i < 8; i++ { // the eight parts: the SFO, then seven empty ones at its end
+		at := 40
+		if i > 0 {
+			at += len(sfo)
+		}
+		binary.LittleEndian.PutUint32(h[8+4*i:], uint32(at))
+	}
+	return append(h, sfo...)
+}
+
 // CSO compresses a disc the way a .cso does: raw deflate, block by block.
 func CSO(plain []byte) []byte {
 	const block = 2048

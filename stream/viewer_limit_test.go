@@ -83,7 +83,7 @@ func TestOffersThatNeverConnectAreLetGo(t *testing.T) {
 		t.Skip("gathering listens on the network, which asks the firewall on Windows")
 	}
 	s := viewerTestSession(t)
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	pc, err := loopbackPeer()
 	if err != nil {
 		t.Fatal(err)
 	}

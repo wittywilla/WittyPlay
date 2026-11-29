@@ -162,10 +162,36 @@ type hostSender struct {
 func (h *hostSender) Send(p []byte) { _ = h.rt.Input(h.id, p) }
 func (h *hostSender) Close()        { h.rt.ReleaseInput(h.id) }
 
+// encoderAuto is the stream.encoder setting as it comes: the graphics card first.
+const encoderAuto = "auto"
+
+// hostEncoderNames are FFmpeg's hardware encoders by the names stream.encoder gives them.
+var hostEncoderNames = map[string]string{"h264_nvenc": "nvenc", "h264_qsv": "qsv", "h264_amf": "amf", "h264_videotoolbox": "videotoolbox"}
+
+// emulatorEncoder is what an emulator's stream is encoded with. A choice other than "auto" is
+// used as it is. "auto", and a setting nobody saved, is the graphics card first: for an emulator
+// on this machine's desktop, the first hardware encoder the server found working and switched on
+// (working, best first) that this system's capture can use (offered); the processor when there
+// is none. An emulator in a container gets the processor: the server's test of this machine's
+// encoders says nothing about a card inside a container, and the container doesn't fall back.
+func emulatorEncoder(chosen string, working, offered []string, onHost bool) string {
+	if chosen != "" && chosen != encoderAuto {
+		return chosen
+	}
+	if onHost {
+		for _, w := range working {
+			if n := hostEncoderNames[w]; n != "" && slices.Contains(offered, n) {
+				return n
+			}
+		}
+	}
+	return "x264"
+}
+
 // encoderChoices are the encoders on offer for an emulator's stream: the processor everywhere,
 // VA-API for a container with a card passed through, and on this machine its own.
 func encoderChoices() []emulators.Choice {
-	out := []emulators.Choice{{Value: "x264", Label: "The processor (x264)"}}
+	out := []emulators.Choice{{Value: encoderAuto, Label: "The graphics card when one works here, else the processor"}, {Value: "x264", Label: "The processor (x264)"}}
 	switch runtime.GOOS {
 	case "linux":
 		out = append(out, emulators.Choice{Value: "vaapi", Label: "The graphics card (VA-API; needs it passed through)"})

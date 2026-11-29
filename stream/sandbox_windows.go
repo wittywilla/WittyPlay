@@ -11,6 +11,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/wittywilla/wittyplay/sandbox/lowlabel"
 )
 
 const createNoWindow = 0x08000000
@@ -39,7 +41,7 @@ func privateSharedMemory(*exec.Cmd, *slog.Logger) bool { return false }
 func prepareSandbox(cmd *exec.Cmd, saveDir string, log *slog.Logger) {
 	attr := &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	cmd.SysProcAttr = attr
-	if err := labelLowIntegrity(saveDir); err != nil {
+	if err := lowlabel.Folder(saveDir); err != nil {
 		log.Warn("sandbox: the save folder could not be labelled, so the runner keeps normal integrity", "err", err)
 		return
 	}
@@ -61,18 +63,6 @@ func sandboxStarted(cmd *exec.Cmd) {
 
 // killRunner ends the runner. Its job takes anything it started with it.
 func killRunner(cmd *exec.Cmd) { _ = cmd.Process.Kill() }
-
-func labelLowIntegrity(path string) error {
-	sd, err := windows.SecurityDescriptorFromString("S:(ML;OICI;NW;;;LW)")
-	if err != nil {
-		return err
-	}
-	sacl, _, err := sd.SACL()
-	if err != nil {
-		return err
-	}
-	return windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.LABEL_SECURITY_INFORMATION, nil, nil, nil, sacl)
-}
 
 func lowIntegrityToken() (windows.Token, error) {
 	var self windows.Token

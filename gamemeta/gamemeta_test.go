@@ -76,7 +76,7 @@ func TestNameScore(t *testing.T) {
 		{"The Mega Game", "Mega Game, The (USA)", 100, 100},
 		{"Mega Game II", "Mega Game 2", 100, 100},
 		{"Mega & Game", "Mega and Game", 100, 100},
-		{"Pokémon Quest", "Pokemon Quest", 100, 100},
+		{"Café Quest", "Cafe Quest", 100, 100},
 		{"Mega Game 2", "Mega Game 3", 0, 50},
 		{"Mega Game", "Mega Game 2", 0, 50},
 		{"Mega Game", "Mega Game - The Quest", 70, 79},

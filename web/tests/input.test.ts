@@ -417,7 +417,7 @@ describe('InputManager', () => {
   const controls = (): ControlsData => ({
     console: 'snes', pad: { art: 'four' }, controls: [], targets: Object.keys(STICKS).map((id) => ({ id: Number(id), label: id, group: 'face' })),
     defaults: { gamepad: STICKS, keyboard: { 4: 'ArrowUp', 0: 'KeyZ', 18: 'KeyI' }, remote: {}, touch: { landscape: {}, portrait: {} }, options: { deadzone: 0.15, threshold: 0.5, stickDpad: false, turboHz: 12 } },
-    saved: { gamepad: {}, keyboard: null, touch: {} }, game: 0, profiles: [], background: { version: 0, fit: 'cover', x: 50, y: 50, dim: 50 },
+    saved: { keyboard: null, touch: {} }, game: 0, profiles: [], background: { version: 0, fit: 'cover', x: 50, y: 50, dim: 50 },
   })
   const state = (port: number) => {
     for (let i = sent.length - 1; i >= 0; i--) {

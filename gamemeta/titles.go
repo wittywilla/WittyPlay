@@ -6,8 +6,8 @@ package gamemeta
 import "unicode"
 
 // A game's other names. Most sources call a game what it was sold as in English, or write
-// a Japanese name in Latin letters (A Ressha de Ikou). Some also know the name in its own
-// writing (A列車で行こう) and the English release's (A-Train), which a profile may rather see.
+// a Japanese name in Latin letters (Witty no Daibouken). Some also know the name in its own
+// writing (ウィッティの大冒険) and the English release's (Witty's Great Adventure), which a profile may rather see.
 // Info.Native and Info.English carry those; Info.Title keeps its meaning.
 
 // NonLatin says whether a name is written, at least partly, in letters other than Latin

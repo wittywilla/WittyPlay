@@ -82,7 +82,7 @@ function KeyInput({ value, onChange, label }: { value?: string; onChange: (v: st
     <span className="wgf-key">
       <input aria-label={label} value={value || ''} placeholder="—" onChange={(e) => onChange(e.target.value.trim())}
         onKeyDown={(e) => { if (!listening) return; e.preventDefault(); const mods = (['Control', 'Shift', 'Alt', 'Meta'] as const).filter((m) => e.getModifierState(m) && !e.code.startsWith(m)); onChange([...mods, e.code].join('+')); setListening(false) }}
-        onBlur={() => setListening(false)} className={listening ? 'listening' : ''} />
+        onBlur={() => setListening(false)} className={listening ? 'input listening' : 'input'} />
       <button type="button" className="btn sm ghost" onClick={(e) => { setListening(true); (e.currentTarget.previousElementSibling as HTMLInputElement)?.focus() }}>{listening ? 'Press a key…' : 'Set'}</button>
     </span>
   )
@@ -220,25 +220,25 @@ export default function PlayGameFile() {
       <section className="wgf-section">
         <h2>Details</h2>
         <div className="wgf-grid">
-          <Field label="Title" where="game.details.title" problems={problems}><input value={d.title || ''} onChange={(e) => setDetails({ title: e.target.value })} /></Field>
-          <Field label="Sort title" where="game.details.sortTitle" problems={problems}><input value={d.sortTitle || ''} onChange={(e) => setDetails({ sortTitle: e.target.value })} /></Field>
-          <Field label="Title in its own script" where="game.details.originalTitle" problems={problems}><input value={d.originalTitle || ''} onChange={(e) => setDetails({ originalTitle: e.target.value })} /></Field>
-          <Field label="Year" where="game.details.year" problems={problems}><input inputMode="numeric" value={d.year ?? ''} onChange={(e) => setDetails({ year: num(e.target.value) })} /></Field>
-          <Field label="Release date" where="game.details.releaseDate" problems={problems}><input placeholder="1994-11-21" value={d.releaseDate || ''} onChange={(e) => setDetails({ releaseDate: e.target.value || undefined })} /></Field>
-          <Field label="Developer" where="game.details.developer" problems={problems}><input value={d.developer || ''} onChange={(e) => setDetails({ developer: e.target.value })} /></Field>
-          <Field label="Publisher" where="game.details.publisher" problems={problems}><input value={d.publisher || ''} onChange={(e) => setDetails({ publisher: e.target.value })} /></Field>
-          <Field label="Series" where="game.details.series" problems={problems}><input value={d.series || ''} onChange={(e) => setDetails({ series: e.target.value })} /></Field>
-          <Field label="Genres (commas between)" where="game.details.genres" problems={problems}><input value={(d.genres || []).join(', ')} onChange={(e) => setDetails({ genres: list(e.target.value) })} /></Field>
-          <Field label="Regions (commas between)" where="game.details.regions" problems={problems}><input value={(d.regions || []).join(', ')} onChange={(e) => setDetails({ regions: list(e.target.value) })} /></Field>
-          <Field label="Rating out of 10" where="game.details.rating" problems={problems}><input inputMode="decimal" value={d.rating ?? ''} onChange={(e) => setDetails({ rating: num(e.target.value) })} /></Field>
+          <Field label="Title" where="game.details.title" problems={problems}><input className="input" value={d.title || ''} onChange={(e) => setDetails({ title: e.target.value })} /></Field>
+          <Field label="Sort title" where="game.details.sortTitle" problems={problems}><input className="input" value={d.sortTitle || ''} onChange={(e) => setDetails({ sortTitle: e.target.value })} /></Field>
+          <Field label="Title in its own script" where="game.details.originalTitle" problems={problems}><input className="input" value={d.originalTitle || ''} onChange={(e) => setDetails({ originalTitle: e.target.value })} /></Field>
+          <Field label="Year" where="game.details.year" problems={problems}><input className="input" inputMode="numeric" value={d.year ?? ''} onChange={(e) => setDetails({ year: num(e.target.value) })} /></Field>
+          <Field label="Release date" where="game.details.releaseDate" problems={problems}><input className="input" placeholder="1994-11-21" value={d.releaseDate || ''} onChange={(e) => setDetails({ releaseDate: e.target.value || undefined })} /></Field>
+          <Field label="Developer" where="game.details.developer" problems={problems}><input className="input" value={d.developer || ''} onChange={(e) => setDetails({ developer: e.target.value })} /></Field>
+          <Field label="Publisher" where="game.details.publisher" problems={problems}><input className="input" value={d.publisher || ''} onChange={(e) => setDetails({ publisher: e.target.value })} /></Field>
+          <Field label="Series" where="game.details.series" problems={problems}><input className="input" value={d.series || ''} onChange={(e) => setDetails({ series: e.target.value })} /></Field>
+          <Field label="Genres (commas between)" where="game.details.genres" problems={problems}><input className="input" value={(d.genres || []).join(', ')} onChange={(e) => setDetails({ genres: list(e.target.value) })} /></Field>
+          <Field label="Regions (commas between)" where="game.details.regions" problems={problems}><input className="input" value={(d.regions || []).join(', ')} onChange={(e) => setDetails({ regions: list(e.target.value) })} /></Field>
+          <Field label="Rating out of 10" where="game.details.rating" problems={problems}><input className="input" inputMode="decimal" value={d.rating ?? ''} onChange={(e) => setDetails({ rating: num(e.target.value) })} /></Field>
           <Field label="Players" where="game.details.players" problems={problems}>
             <span className="wgf-pair">
-              <input aria-label="Fewest players" inputMode="numeric" value={d.players?.min ?? ''} onChange={(e) => setDetails({ players: { ...d.players, min: num(e.target.value) } })} />
+              <input className="input" aria-label="Fewest players" inputMode="numeric" value={d.players?.min ?? ''} onChange={(e) => setDetails({ players: { ...d.players, min: num(e.target.value) } })} />
               <span>to</span>
-              <input aria-label="Most players" inputMode="numeric" value={d.players?.max ?? ''} onChange={(e) => setDetails({ players: { ...d.players, max: num(e.target.value) } })} />
+              <input className="input" aria-label="Most players" inputMode="numeric" value={d.players?.max ?? ''} onChange={(e) => setDetails({ players: { ...d.players, max: num(e.target.value) } })} />
             </span>
           </Field>
-          <Field label="Overview" where="game.details.overview" problems={problems} wide><textarea rows={5} value={d.overview || ''} onChange={(e) => setDetails({ overview: e.target.value })} /></Field>
+          <Field label="Overview" where="game.details.overview" problems={problems} wide><textarea className="input" rows={5} value={d.overview || ''} onChange={(e) => setDetails({ overview: e.target.value })} /></Field>
         </div>
       </section>
 
@@ -310,11 +310,11 @@ export default function PlayGameFile() {
       <section className="wgf-section">
         <h2>How it plays</h2>
         <div className="wgf-grid">
-          <Field label="Core" where="game.play.core" problems={problems}><input value={g.play?.core || ''} onChange={(e) => setGame({ play: { ...g.play, core: e.target.value || undefined } })} /></Field>
-          <Field label="Shader preset" where="game.play.shader" problems={problems}><input value={g.play?.shader || ''} onChange={(e) => setGame({ play: { ...g.play, shader: e.target.value || undefined } })} /></Field>
-          <Field label="Aspect ratio" where="game.play.aspectRatio" problems={problems}><input placeholder="4:3, 8:7, core, stretch" value={g.play?.aspectRatio || ''} onChange={(e) => setGame({ play: { ...g.play, aspectRatio: e.target.value || undefined } })} /></Field>
+          <Field label="Core" where="game.play.core" problems={problems}><input className="input" value={g.play?.core || ''} onChange={(e) => setGame({ play: { ...g.play, core: e.target.value || undefined } })} /></Field>
+          <Field label="Shader preset" where="game.play.shader" problems={problems}><input className="input" value={g.play?.shader || ''} onChange={(e) => setGame({ play: { ...g.play, shader: e.target.value || undefined } })} /></Field>
+          <Field label="Aspect ratio" where="game.play.aspectRatio" problems={problems}><input className="input" placeholder="4:3, 8:7, core, stretch" value={g.play?.aspectRatio || ''} onChange={(e) => setGame({ play: { ...g.play, aspectRatio: e.target.value || undefined } })} /></Field>
           <Field label="Video" where="game.play.videoStandard" problems={problems}>
-            <select value={g.play?.videoStandard || ''} onChange={(e) => setGame({ play: { ...g.play, videoStandard: e.target.value || undefined } })}>
+            <select className="select" value={g.play?.videoStandard || ''} onChange={(e) => setGame({ play: { ...g.play, videoStandard: e.target.value || undefined } })}>
               <option value="">As the core decides</option><option value="ntsc">NTSC (60 Hz)</option><option value="pal">PAL (50 Hz)</option>
             </select>
           </Field>
@@ -328,7 +328,7 @@ export default function PlayGameFile() {
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <button key={n} type="button" role="tab" aria-selected={player === n} className={'btn sm' + (player === n ? ' primary' : '')} onClick={() => setPlayer(n)}>Player {n}</button>)}
         </div>
         <Field label="Plugged in" where={`controls.default.players`} problems={problems}>
-          <select value={p.device || ''} onChange={(e) => setPlayerPatch({ device: e.target.value || undefined })}>
+          <select className="select" value={p.device || ''} onChange={(e) => setPlayerPatch({ device: e.target.value || undefined })}>
             <option value="">As the console decides</option>
             {view.limits.devices.map((x) => <option key={x} value={x}>{x}</option>)}
           </select>
@@ -340,7 +340,7 @@ export default function PlayGameFile() {
               <tr key={t}>
                 <th scope="row">{t}</th>
                 <td><KeyInput label={`Key for ${t}`} value={p.keyboard?.[t]} onChange={(v) => setMap('keyboard', t, v)} /></td>
-                <td><input aria-label={`Gamepad for ${t}`} placeholder="button:0" value={p.gamepad?.[t] || ''} onChange={(e) => setMap('gamepad', t, e.target.value.trim())} /></td>
+                <td><input className="input" aria-label={`Gamepad for ${t}`} placeholder="button:0" value={p.gamepad?.[t] || ''} onChange={(e) => setMap('gamepad', t, e.target.value.trim())} /></td>
                 <td><input type="checkbox" aria-label={`Turbo on ${t}`} checked={(p.turbo || []).includes(t)} onChange={(e) => setPlayerPatch({ turbo: e.target.checked ? [...(p.turbo || []), t] : (p.turbo || []).filter((x) => x !== t) })} /></td>
               </tr>
             ))}
@@ -354,18 +354,18 @@ export default function PlayGameFile() {
               <tr key={a}>
                 <th scope="row">{ACTION_NAMES[a] || a}</th>
                 <td><KeyInput label={`Key for ${ACTION_NAMES[a] || a}`} value={set.hotkeys?.actions?.[a]?.keyboard} onChange={(v) => setHotkey(a, { keyboard: v })} /></td>
-                <td><input aria-label={`Gamepad for ${ACTION_NAMES[a] || a}`} placeholder="button:8+button:5" value={set.hotkeys?.actions?.[a]?.gamepad || ''} onChange={(e) => setHotkey(a, { gamepad: e.target.value.trim() })} /></td>
+                <td><input className="input" aria-label={`Gamepad for ${ACTION_NAMES[a] || a}`} placeholder="button:8+button:5" value={set.hotkeys?.actions?.[a]?.gamepad || ''} onChange={(e) => setHotkey(a, { gamepad: e.target.value.trim() })} /></td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="wgf-grid">
-          <Field label="Turbo presses a second" where="controls.default.turbo.rate" problems={problems}><input inputMode="decimal" value={set.turbo?.rate ?? ''} onChange={(e) => setControls({ turbo: { ...set.turbo, rate: num(e.target.value) } })} /></Field>
+          <Field label="Turbo presses a second" where="controls.default.turbo.rate" problems={problems}><input className="input" inputMode="decimal" value={set.turbo?.rate ?? ''} onChange={(e) => setControls({ turbo: { ...set.turbo, rate: num(e.target.value) } })} /></Field>
           <Field label="Turbo" where="controls.default.turbo.mode" problems={problems}>
-            <select value={set.turbo?.mode || ''} onChange={(e) => setControls({ turbo: { ...set.turbo, mode: e.target.value || undefined } })}><option value="">While held</option><option value="toggle">On until pressed again</option></select>
+            <select className="select" value={set.turbo?.mode || ''} onChange={(e) => setControls({ turbo: { ...set.turbo, mode: e.target.value || undefined } })}><option value="">While held</option><option value="toggle">On until pressed again</option></select>
           </Field>
-          <Field label="Stick dead zone (0 to 0.9)" where="controls.default.analog.deadzone" problems={problems}><input inputMode="decimal" value={set.analog?.deadzone ?? ''} onChange={(e) => setControls({ analog: { ...set.analog, deadzone: num(e.target.value) } })} /></Field>
-          <Field label="Stick sensitivity (0.1 to 5)" where="controls.default.analog.sensitivity" problems={problems}><input inputMode="decimal" value={set.analog?.sensitivity ?? ''} onChange={(e) => setControls({ analog: { ...set.analog, sensitivity: num(e.target.value) } })} /></Field>
+          <Field label="Stick dead zone (0 to 0.9)" where="controls.default.analog.deadzone" problems={problems}><input className="input" inputMode="decimal" value={set.analog?.deadzone ?? ''} onChange={(e) => setControls({ analog: { ...set.analog, deadzone: num(e.target.value) } })} /></Field>
+          <Field label="Stick sensitivity (0.1 to 5)" where="controls.default.analog.sensitivity" problems={problems}><input className="input" inputMode="decimal" value={set.analog?.sensitivity ?? ''} onChange={(e) => setControls({ analog: { ...set.analog, sensitivity: num(e.target.value) } })} /></Field>
         </div>
       </section>
 
@@ -373,8 +373,8 @@ export default function PlayGameFile() {
         <h2>Cheats</h2>
         {(g.cheats || []).map((c, i) => (
           <div key={c.id || i} className="wgf-cheat">
-            <Field label="Name" where={`game.cheats[${i}].label`} problems={problems}><input value={c.label} onChange={(e) => setGame({ cheats: (g.cheats || []).map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} /></Field>
-            <Field label="Code" where={`game.cheats[${i}].code`} problems={problems}><input value={c.code} onChange={(e) => setGame({ cheats: (g.cheats || []).map((x, j) => (j === i ? { ...x, code: e.target.value } : x)) })} /></Field>
+            <Field label="Name" where={`game.cheats[${i}].label`} problems={problems}><input className="input" value={c.label} onChange={(e) => setGame({ cheats: (g.cheats || []).map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} /></Field>
+            <Field label="Code" where={`game.cheats[${i}].code`} problems={problems}><input className="input" value={c.code} onChange={(e) => setGame({ cheats: (g.cheats || []).map((x, j) => (j === i ? { ...x, code: e.target.value } : x)) })} /></Field>
             <label className="wgf-check"><input type="checkbox" checked={!!c.enabled} onChange={(e) => setGame({ cheats: (g.cheats || []).map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x)) })} /> On</label>
             <button type="button" className="btn sm ghost" aria-label="Remove" onClick={() => setGame({ cheats: (g.cheats || []).filter((_, j) => j !== i) })}><IconTrash size={14} /></button>
           </div>
@@ -386,18 +386,18 @@ export default function PlayGameFile() {
         <h2>Saves and notes</h2>
         <div className="wgf-grid">
           <Field label="How it saves" where="game.saves.kind" problems={problems}>
-            <select value={g.saves?.kind || ''} onChange={(e) => setGame({ saves: { ...g.saves, kind: e.target.value || undefined } })}>
+            <select className="select" value={g.saves?.kind || ''} onChange={(e) => setGame({ saves: { ...g.saves, kind: e.target.value || undefined } })}>
               <option value="">Not said</option><option value="battery">On the cartridge</option><option value="memorycard">Memory card</option><option value="password">Passwords</option><option value="none">It doesn’t</option>
             </select>
           </Field>
           <Field label="Memory card" where="game.saves.memoryCard" problems={problems}>
-            <select value={g.saves?.memoryCard || ''} onChange={(e) => setGame({ saves: { ...g.saves, memoryCard: e.target.value || undefined } })}>
+            <select className="select" value={g.saves?.memoryCard || ''} onChange={(e) => setGame({ saves: { ...g.saves, memoryCard: e.target.value || undefined } })}>
               <option value="">Not said</option><option value="shared">Shared with other games</option><option value="game">One of its own</option>
             </select>
           </Field>
-          <Field label="About its saves" where="game.saves.notes" problems={problems} wide><textarea rows={2} value={g.saves?.notes || ''} onChange={(e) => setGame({ saves: { ...g.saves, notes: e.target.value } })} /></Field>
-          <Field label="Notes" where="game.notes" problems={problems} wide><textarea rows={3} value={g.notes || ''} onChange={(e) => setGame({ notes: e.target.value })} /></Field>
-          <Field label="Language of this text" where="language" problems={problems}><input placeholder="en" value={doc.language || ''} onChange={(e) => setDoc({ ...doc, language: e.target.value || undefined })} /></Field>
+          <Field label="About its saves" where="game.saves.notes" problems={problems} wide><textarea className="input" rows={2} value={g.saves?.notes || ''} onChange={(e) => setGame({ saves: { ...g.saves, notes: e.target.value } })} /></Field>
+          <Field label="Notes" where="game.notes" problems={problems} wide><textarea className="input" rows={3} value={g.notes || ''} onChange={(e) => setGame({ notes: e.target.value })} /></Field>
+          <Field label="Language of this text" where="language" problems={problems}><input className="input" placeholder="en" value={doc.language || ''} onChange={(e) => setDoc({ ...doc, language: e.target.value || undefined })} /></Field>
         </div>
       </section>
     </div>
