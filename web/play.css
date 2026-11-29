@@ -667,3 +667,10 @@ html.gm-couch .wp-screen .wps-prompts { display: none; }
   .wp-big .wp-tile { flex-direction: row; align-items: center; justify-content: flex-start; }
   .wp-big .wp-tile-glyph { position: static; margin-left: auto; }
 }
+
+/* On a touch screen the two buttons in the picture's corner, the game menu and hiding the touch controls, are 44 by 44
+   (they were 40), and the second moves over to keep its gap from the first. */
+@media (pointer: coarse) {
+  .wp-menu-btn, .wp-touch-hide { width: 44px; height: 44px; }
+  .wp-touch-hide { right: calc(60px + env(safe-area-inset-right)); }
+}

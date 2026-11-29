@@ -77,6 +77,10 @@ test('a touch screen of any width gets 44px things to press in WittyPlay', () =>
   assert.ok(px(/\.play-sys\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the bar buttons')
   assert.ok(px(/\.tabs > a\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the tabs')
   assert.ok(px(/\.wplay-layout-switch button\s*\{[^}]*block-size:\s*(\d+)px/) >= 44, 'the layout switch')
+  // The player's own two corner buttons, the game menu and hiding the touch controls.
+  const play = readFileSync(join(web, 'play.css'), 'utf8')
+  const corner = /@media \(pointer: coarse\) \{\s*\.wp-menu-btn, \.wp-touch-hide \{ width: (\d+)px; height: (\d+)px; \}/.exec(play)
+  assert.ok(corner && +corner[1] >= 44 && +corner[2] >= 44, 'the corner buttons')
   // And nothing after it takes them back.
   assert.ok(!/min-block-size:\s*40px/.test(block), 'a 40px rule after the touch rules')
 })
