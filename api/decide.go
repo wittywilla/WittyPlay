@@ -372,6 +372,17 @@ func (r *Refusal) Error() string {
 // Write answers with the refusal.
 func (r *Refusal) Write(w http.ResponseWriter) { writeJSON(w, r.Status, r.Body) }
 
+// noCoreBody is the answer when nothing installed plays a console's game. A console that cores
+// play needs one installed (needCore). One that only a standalone emulator plays, such as the
+// Wii U or the Xbox, has no core to install: it says what it does need (needEmulator), in the
+// words the game's page uses.
+func noCoreBody(c *wittyplay.Console) map[string]any {
+	if len(c.Cores) == 0 {
+		return map[string]any{"error": StandaloneWords(c, nil), "needEmulator": true, "console": c.ID}
+	}
+	return map[string]any{"error": "No core is installed for " + c.Name + ".", "needCore": true, "console": c.ID}
+}
+
 func refuse(status int, msg string) *Refusal {
 	return &Refusal{Status: status, Body: map[string]any{"error": msg}}
 }
@@ -472,7 +483,7 @@ func (a *App) PlanGame(ctx context.Context, it *service.Item) (*Plan, *Refusal) 
 	}
 	if core == nil {
 		a.Log.WarnContext(ctx, "a game couldn't start: no core is installed for its console", "cat", "games", "console", c.ID, "game", it.Title)
-		return nil, &Refusal{Status: 409, Body: map[string]any{"error": "No core is installed for " + c.Name + ".", "needCore": true, "console": c.ID}}
+		return nil, &Refusal{Status: 409, Body: noCoreBody(c)}
 	}
 	if core.Source == cores.SourceCustom {
 		if err := a.CheckCustomCore(ctx, core); err != nil {
