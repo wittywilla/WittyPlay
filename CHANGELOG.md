@@ -26,6 +26,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **A second scan no longer renames games that an NFO named.** A game with a title from the NFO beside it kept that title on the first scan and lost it on the next: every such game went back to its file's name ("µCity" became "ucity"). The NFO's title was only passed on when it differed from the title the game already had, so once it had been applied it was left out, and the file's name took its place.
 - **On a touch screen of any width, what you press in WittyPlay is at least 44 pixels.** Sizes were chosen by the window's width, so a phone on its side or a tablet got a pointer's sizes: a 40px dock, 37px tabs (Recent, Classics, Consoles…), a 40px layout switch. A phone's bar buttons (help, full screen, Return) and the two buttons in a game's corner (the game menu, hide touch controls) were 40px too. They're 44 or more on any touch screen now; TV mode keeps its own larger sizes.
 - **A game's `.wittyplay` editor looks like the rest of the app.** Its text boxes, lists and multi-line boxes were the browser's own bare grey controls, 29px tall, and its colours named tokens that no longer exist. They're the app's own controls now, at the app's sizes, and the link back to the game is tall enough for a finger.
+- **Esc goes back, as WittyPlay's own tip says.** "Press Esc (or Backspace) on a keyboard" did nothing for Esc on the app's Games address, which shows WittyPlay's top page, or on any page further in (a console, a game, Settings); only Backspace worked. Esc now puts WittyPlay away from the Games address as it does from WittyPlay Online's own, and steps back a page everywhere else. A remote's Back or a controller's B on the Games address puts WittyPlay away too.
 - **Games drawn by the processor use the graphics card's encoder again.** The setting that says which hardware encoders may be used comes as "auto", meaning every one found working, and WittyPlay read that as a list of names with nothing in it. So only games drawn on the graphics card were encoded there, and a NES or Game Boy game was always encoded by the processor. "auto", and a setting nobody has saved, now mean every working hardware encoder; the processor's encoders remain the fallback.
 
 ### Developer notes
@@ -42,6 +43,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - Store migration 9 deletes `wittyplay_controls` rows of kind `gamepad`; `saved.gamepad` is gone from `GET /consoles/{console}/controls` and `PUT` refuses that kind; `TestOldGamepadMapsGo`.
 - `@media (pointer: coarse)` blocks at the end of `playChrome.css` and `play.css`; `hostcss.test.mjs` checks them.
 - `PlayGameFile.tsx` uses `.input` and `.select`; `playgamefile.css` uses `--fg-2`, `--elev-1-fill`, `--danger`, `--accent` with no fallbacks.
+- `isPlayTop('/games')`, `backKeyDoes` (`web/app/shell/playPaths.ts`); `web/playPaths.test.mjs`.
 - `switchedOnEncoders` (`api/decide.go`) reads the `hwEncoders` setting; `TestHardwareEncodersAreOnUntilTurnedOff`.
 
 ## 0.7.24
