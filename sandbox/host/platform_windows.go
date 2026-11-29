@@ -24,6 +24,7 @@ import (
 
 	"github.com/wittywilla/wittyplay/emulators/inputmap"
 	"github.com/wittywilla/wittyplay/sandbox/docker/inputagent"
+	"github.com/wittywilla/wittyplay/sandbox/lowlabel"
 )
 
 // Windows: a job object holds the emulator to memory and process limits and ends everything in
@@ -146,21 +147,6 @@ func (b *box) close() {
 	})
 }
 
-// lowLabel marks a folder, and what's made in it, writable at low integrity.
-const lowLabel = "S:(ML;OICI;NW;;;LW)"
-
-func labelLow(dir string) error {
-	sd, err := windows.SecurityDescriptorFromString(lowLabel)
-	if err != nil {
-		return err
-	}
-	sacl, _, err := sd.SACL()
-	if err != nil {
-		return err
-	}
-	return windows.SetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.LABEL_SECURITY_INFORMATION, nil, nil, nil, sacl)
-}
-
 // lowIntegrityToken is this process's own token at low integrity, as the server makes for a
 // module's helper (internal/modules/sandbox_windows.go).
 func lowIntegrityToken() (windows.Token, error) {
@@ -188,7 +174,7 @@ func lowIntegrityToken() (windows.Token, error) {
 
 func sandbox(cmd *exec.Cmd, pl plan) (*box, error) {
 	for _, d := range []string{pl.SaveDir} {
-		if err := labelLow(d); err != nil {
+		if err := lowlabel.Folder(d); err != nil {
 			return nil, fmt.Errorf("letting the emulator write to its own folder: %w", err)
 		}
 	}
