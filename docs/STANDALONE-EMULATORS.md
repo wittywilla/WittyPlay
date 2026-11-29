@@ -35,7 +35,7 @@ The emulator runs in a job object, which holds it to the memory, process and pro
 
 FFmpeg's `ddagrab` (Desktop Duplication) captures the part of the first screen where its window is; WittyPlay moves the window to the screen's top left first. WASAPI's loopback captures what the machine plays: on a machine that plays other sound at the same time, that's heard too. `SendInput` sends key presses, and Windows sends those only to the window in front, so WittyPlay brings the emulator's window to the front first.
 
-It needs a signed-in desktop: a Windows service runs where windows can't be seen or captured, and Settings says so. It also needs an FFmpeg with `ddagrab`, which the server's own has. Encoding can use NVENC, Quick Sync or AMF (**stream.encoder**). Builds that keep their settings beside their own program (RPCS3, Cemu, melonDS and Flycast's Windows builds) are copied once into each person's own folder, so each person has their own and the installed one stays untouched.
+It needs a signed-in desktop: a Windows service runs where windows can't be seen or captured, and Settings says so. It also needs an FFmpeg with `ddagrab`, which the server's own has. Encoding uses NVENC, Quick Sync or AMF when the server found one working (**stream.encoder** is `auto` as it comes), and the processor otherwise or when the card's encoder fails. Builds that keep their settings beside their own program (RPCS3, Cemu, melonDS and Flycast's Windows builds) are copied once into each person's own folder, so each person has their own and the installed one stays untouched.
 
 ### On Linux and FreeBSD
 
@@ -171,7 +171,7 @@ What to run by hand, on the systems this Mac couldn't. Each step says what to se
 6. Pause and resume from the player; stop it from Settings, Running now. Close the browser tab: it stops after two minutes.
 7. Install RPCS3. Play a PS3 homebrew `.self` or a dump you own with `PS3UPDAT.PUP` in the BIOS folder. Check `docker\saves\<user>\rpcs3\app` is a copy of RPCS3 of that person's own.
 8. Install Dolphin and play the GameCube homebrew Swiss (`swiss_r*.iso`, GPL-2.0, from emukidid/swiss-gc). Two controllers on one browser: both pads move in Swiss's menu.
-9. Change **stream.encoder** to NVENC (or Quick Sync, or AMF, for the card you have) and play again; the module's log shows `h264_nvenc`.
+9. With **stream.encoder** as it comes (`auto`) on a machine with a working NVENC, Quick Sync or AMF, the module's log shows `encoder started … encoder=nvenc` (or `qsv`, `amf`). Change it to the processor and play again: `encoder=x264`.
 10. Add packet loss with clumsy (`clumsy --filter "udp" --drop on --drop-chance 15`) and watch the bitrate step down in the module's log and back up after.
 
 ### Linux, and Windows Subsystem for Linux

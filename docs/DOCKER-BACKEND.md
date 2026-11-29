@@ -105,7 +105,7 @@ Every emulator has these, which WittyPlay itself uses:
 | --- | --- | --- |
 | `stream.size` | admin | 480p, 720p (default) or 1080p |
 | `stream.fps` | admin | 30 or 60 |
-| `stream.encoder` | admin | `x264` (the processor) or `vaapi` (the graphics card, with `docker.gpu` DRI) |
+| `stream.encoder` | admin | `auto` as it comes, which in a container is the processor; `x264` (the processor) or `vaapi` (the graphics card, with `docker.gpu` DRI) |
 | `stream.kbps` | user | The most bitrate, 800 to 20000, default 6000 |
 | `keys.p1` … `keys.p4` | admin | Which X key each controller button presses, for each of four players |
 
