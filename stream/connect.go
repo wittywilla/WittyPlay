@@ -44,6 +44,10 @@ type Hello struct {
 	Display Display  `json:"display"`
 	Latency string   `json:"latency,omitempty"`
 	MaxKbps int      `json:"maxKbps,omitempty"`
+	// Reached is the address this device reached the server by, from the server's
+	// X-Witty-Reached. WittyPlay sets it from that header on every connection, so what a device
+	// sends here is replaced; cleanHello keeps it only when it's a plain IP address.
+	Reached string `json:"reached,omitempty"`
 }
 
 // Display is the screen a client shows the game on.
@@ -158,6 +162,7 @@ func cleanHello(h Hello) (Hello, error) {
 		}
 		return r
 	}, h.Name), 40)
+	h.Reached = ReachedIP(h.Reached)
 	h.Video = known(h.Video, "h264", "hevc", "av1", "vp8", "jpeg")
 	h.Audio = known(h.Audio, "opus", "pcm")
 	if h.Seats != nil {

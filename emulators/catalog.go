@@ -282,21 +282,13 @@ func ForSystem(system string) []Emulator {
 }
 
 // CustomPrefix starts the id of a console an administrator added themselves (WittyPlay's
-// custom consoles). Before GameCube, Wii, Wii U, PS3, Xbox and Switch were consoles of WittyPlay's
-// own, an administrator added custom-gamecube and the like for an emulator to play; the server
-// moves those to the real consoles, and until it has, an emulator still plays them.
+// custom consoles). An emulator plays one named for a console it lists (custom-dc for dc).
 const CustomPrefix = "custom-"
-
-// legacyCustom are the names the old documentation gave those custom consoles.
-var legacyCustom = map[string]string{"custom-gamecube": "gc", "custom-ngc": "gc"}
 
 // Plays says whether an emulator plays a console's games, by the console's id.
 func (e *Emulator) Plays(console string) bool {
 	if console == "" {
 		return false
-	}
-	if real, ok := legacyCustom[console]; ok {
-		console = real
 	}
 	return slices.Contains(e.Systems, console) || slices.Contains(e.Systems, strings.TrimPrefix(console, CustomPrefix))
 }

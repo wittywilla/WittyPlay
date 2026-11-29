@@ -76,8 +76,11 @@ func TestStreamOriginCheck(t *testing.T) {
 		{"another site, the browser says so", "https://evil.example", "cross-site", "nas:9797", false},
 		{"a sibling site claiming same Origin is still told by the browser", "http://nas:9797", "same-site", "nas:9797", false},
 		{"a sandboxed page", "null", "", "nas:9797", false},
-		{"an older server with no Reached: another site", "https://evil.example", "", "", false},
-		{"no Reached, Origin is this Host", "http://127.0.0.1:46773", "", "", true},
+		{"no Reached: another site", "https://evil.example", "", "", false},
+		// Every 0.9 server sets X-Witty-Reached, so a browser's request without it didn't come
+		// through the server and is refused, even when Origin names the helper's own address.
+		{"no Reached, Origin is this Host", "http://127.0.0.1:46773", "", "", false},
+		{"no Reached, the browser says same-origin", "http://127.0.0.1:46773", "same-origin", "", false},
 		// Only "same-origin" lets a browser through on its word; anything else is checked by address.
 		{"Sec-Fetch-Site none, another site", "https://evil.example", "none", "nas:9797", false},
 		{"Sec-Fetch-Site none, the server's own page", "http://nas:9797", "none", "nas:9797", true},

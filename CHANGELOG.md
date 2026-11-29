@@ -3,6 +3,22 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Next (0.9 line)
+
+### What's new
+
+- **Games stream over WebRTC in Docker with only a UDP port published.** With the server in a container on its own network, WebRTC used to need the server's address typed into Settings, Games, and fell back to the slower WebSocket without it. It now offers the address the device reached the server by. Publish the UDP port at the same number as Settings, Games, UDP port for WebRTC; an address typed there still comes first. A server reached by a name rather than an address still uses the WebSocket.
+
+### What's changed
+
+- **A game's stream is refused unless it came through the server.** The check on a browser's stream now requires the address the server says it was reached by, which every 0.9 server sends, and no longer falls back to the helper's own address.
+- **Old GameCube console names are moved once.** Games, controls and settings kept under `custom-gamecube` or `custom-ngc` (names from old documentation) are moved to `gc`, and those names are no longer read.
+
+### Developer notes
+
+- `stream.Hello.Reached` is set by WittyPlay from `X-Witty-Reached` (`stream.ReachedIP`: a literal IP or ""), never by the device; `Manager.ModesAt(client, reached)` and `Config.offeredIPs`. Tests: `TestReachedIP`, `TestWebRTCBehindABridgeAtTheReachedAddress`, `TestNetworkingOffersTheReachedAddress` (a real peer's offer carries the address), `TestStreamOriginCheck`.
+- Store migration 8 moves the old console names; `TestOldGameCubeNamesBecomeGC`.
+
 ## 0.7.24
 
 ### What's fixed

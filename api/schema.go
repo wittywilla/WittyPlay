@@ -18,7 +18,12 @@
 
 package api
 
-import "github.com/wittywilla/wittyplay/store"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/wittywilla/wittyplay/store"
+)
 
 // The tables these routes keep. A person's rows go when the server says the account has gone
 // (user.deleted), as its own tables' foreign keys did there.
@@ -92,6 +97,18 @@ CREATE TABLE IF NOT EXISTS wittyplay_presence (
 CREATE TABLE IF NOT EXISTS wittyplay_kids_friends (
   kid_id INTEGER NOT NULL, friend_id INTEGER NOT NULL,
   PRIMARY KEY(kid_id, friend_id)) WITHOUT ROWID;`})
+}
+
+// The names the old documentation gave custom consoles for GameCube games, from before GameCube
+// was a console of WittyPlay's own, become "gc" everywhere WittyPlay keeps a console, once. Where
+// a row for gc is there already, it's kept and the old one goes.
+func init() {
+	var b strings.Builder
+	for _, t := range []string{"game_files", "game_decisions", "game_review", "wittyplay_game_details",
+		"wittyplay_console_photos", "wittyplay_controls", "wittyplay_profiles", "wittyplay_settings"} {
+		fmt.Fprintf(&b, "UPDATE OR IGNORE %[1]s SET console = 'gc' WHERE console IN ('custom-gamecube', 'custom-ngc');\nDELETE FROM %[1]s WHERE console IN ('custom-gamecube', 'custom-ngc');\n", t)
+	}
+	store.Register(store.Migration{Version: 8, SQL: b.String()})
 }
 
 // perUser are the tables with a person's own rows, which go when the account goes.

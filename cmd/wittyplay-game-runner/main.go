@@ -102,7 +102,7 @@ func main() {
 				fmt.Fprintln(out, "none:", err)
 				return
 			}
-			// The card's name first, on a line of its own, as older servers read only that.
+			// The card's name first, on a line of its own: parseGPUProbe (stream/gpu.go) starts there.
 			fmt.Fprintln(out, "gpu:", info.Renderer)
 			fmt.Fprintln(out, "vendor:", info.Vendor)
 			fmt.Fprintln(out, "version:", info.Version)
