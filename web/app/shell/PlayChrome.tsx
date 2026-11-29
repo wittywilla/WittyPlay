@@ -12,7 +12,7 @@ import { setPlayMode } from '@wms/app/theme'
 import { isBackKey } from '@wms/app/ui/spatial'
 import { toast, useApp } from '@wms/app/state'
 import { focusFirst } from '@wms/app/tv'
-import { cardRoute, dockFor, PLAY_LIBRARY, exitWords, isPlayPath, isPlayTop, PLAY_CONSOLES, PLAY_CONTROLLERS, PLAY_EXIT, PLAY_PADS_TITLE, PLAY_STATUS, PLAY_PADS, PLAY_TIP, PLAY_TIP_KEY, tipDue, type PlayLayout, type PlayPads } from './playPaths'
+import { backKeyDoes, cardRoute, dockFor, PLAY_LIBRARY, exitWords, isPlayPath, isPlayTop, PLAY_CONSOLES, PLAY_CONTROLLERS, PLAY_EXIT, PLAY_PADS_TITLE, PLAY_STATUS, PLAY_PADS, PLAY_TIP, PLAY_TIP_KEY, tipDue, type PlayLayout, type PlayPads } from './playPaths'
 import { usePlayTabs, LayoutSwitch, PadsChooser, PadsSetting, PlayGlyph, usePlayLayout, usePlayOpen, usePlayPads } from './playPads'
 import { CardRouteContext } from '@wms/app/sdui/render/cardRoute'
 import { PlayReviewNotice } from './PlayReviewNotice'
@@ -273,7 +273,6 @@ export function PlayFrame({ children }: { children: ReactNode }) {
   const [openPref] = usePlayOpen()
   const route = useCallback((to: string) => cardRoute(to, openPref), [openPref])
   useEffect(() => {
-    if (!top) return
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented) return
       const t = e.target as HTMLElement | null
@@ -282,9 +281,12 @@ export function PlayFrame({ children }: { children: ReactNode }) {
       if (!back || (typing && e.key !== 'Escape')) return
       // A dialog, menu or list open over the page closes first.
       if (document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], .modal-backdrop')) return
+      const does = backKeyDoes(top, e.key === 'Escape', typing)
+      if (does === 'nothing') return // Back and Backspace on a page further in are the app's own to step back with
       e.preventDefault()
       e.stopImmediatePropagation()
-      exit()
+      if (does === 'exit') exit()
+      else nav(-1)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
