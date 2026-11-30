@@ -8,7 +8,7 @@ require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/klauspost/compress v1.20.2
 	github.com/moby/moby/api v1.57.0
-	github.com/moby/moby/client v0.6.2
+	github.com/moby/moby/client v0.6.3
 	github.com/nwaples/rardecode/v2 v2.4.5
 	github.com/pion/ice/v4 v4.4.9
 	github.com/pion/interceptor v0.1.51
