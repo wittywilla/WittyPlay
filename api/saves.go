@@ -31,6 +31,7 @@ func init() {
 	addRoutes(func(mux *http.ServeMux, w with) {
 		mux.Handle("GET /games/{id}/saves", w(handleGameSaves))
 		mux.Handle("GET /games/{id}/saves/{slot}/thumb", w(handleGameSaveThumb))
+		mux.Handle("PATCH /games/{id}/saves/{slot}", w(handleGameSaveRename))
 		mux.Handle("DELETE /games/{id}/saves/{slot}", w(handleGameSaveDelete))
 		mux.Handle("GET /games/{id}/saves/{slot}/file", w(handleSaveExport))
 		mux.Handle("PUT /games/{id}/saves/{slot}/file", w(handleSaveImport))
@@ -45,6 +46,7 @@ type saveSlot struct {
 	Size      int64  `json:"size"`
 	HasThumb  bool   `json:"hasThumb"`
 	Core      string `json:"core,omitempty"` // the core that made it, when known
+	Name      string `json:"name,omitempty"` // the name the person gave it, if they did
 }
 
 var (
@@ -89,23 +91,24 @@ func listSaves(dir string) []saveSlot {
 			continue
 		}
 		_, thumb := found[name+".png"]
-		out = append(out, saveSlot{Slot: slot, UpdatedAt: st.ModTime().Unix(), Size: st.Size(), HasThumb: thumb, Core: slotCore(dir, name)})
+		meta := slotMeta(dir, name)
+		out = append(out, saveSlot{Slot: slot, UpdatedAt: st.ModTime().Unix(), Size: st.Size(), HasThumb: thumb, Core: meta.Core, Name: meta.Name})
 	}
 	return out
 }
 
-// slotCore is the core that made a save, from the note beside it.
-func slotCore(dir, name string) string {
-	b, err := os.ReadFile(filepath.Join(dir, name+".json"))
-	if err != nil || len(b) > 4096 {
-		return ""
-	}
+// slotMeta is the note beside a save: the core that made it and the name it was given.
+func slotMeta(dir, name string) stream.SlotMeta {
 	var m stream.SlotMeta
-	if json.Unmarshal(b, &m) != nil {
-		return ""
+	b, err := os.ReadFile(filepath.Join(dir, name+".json"))
+	if err != nil || len(b) > 4096 || json.Unmarshal(b, &m) != nil {
+		return stream.SlotMeta{}
 	}
-	return m.Core
+	return m
 }
+
+// slotCore is the core that made a save, from the note beside it.
+func slotCore(dir, name string) string { return slotMeta(dir, name).Core }
 
 // slotOf reads a route's {slot} as a slot's file name; false for anything that isn't one.
 func slotOf(r *http.Request) (int, string, bool) {
@@ -148,6 +151,46 @@ func handleGameSaveThumb(a *App, w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "private, no-cache")
 	http.ServeFile(w, r, p)
+}
+
+// handleGameSaveRename names a save state, or takes its name away: {"name": "..."}.
+func handleGameSaveRename(a *App, w http.ResponseWriter, r *http.Request) {
+	it, ok := a.personalGame(r)
+	if !ok {
+		writeErr(w, 404, "not found")
+		return
+	}
+	slot, err := strconv.Atoi(r.PathValue("slot"))
+	if err != nil || slot < 1 || slot > stream.MaxSlot {
+		writeErr(w, 400, fmt.Sprintf("only slots 1 to %d can be named", stream.MaxSlot))
+		return
+	}
+	var b struct {
+		Name *string `json:"name"`
+	}
+	if err := readJSON(r, &b); err != nil || b.Name == nil {
+		writeErr(w, 400, `the body must be {"name": "..."}`)
+		return
+	}
+	dir := a.saveDir(who(r).User, it.ID)
+	switch err := stream.NameSlot(dir, slot, *b.Name); {
+	case errors.Is(err, stream.ErrNoSlot):
+		writeErr(w, 404, "there's no save in that slot")
+		return
+	case errors.Is(err, stream.ErrSlotNameTooLong):
+		writeErr(w, 400, err.Error())
+		return
+	case err != nil:
+		writeErr(w, 500, err.Error())
+		return
+	}
+	for _, sv := range listSaves(dir) {
+		if sv.Slot == slot {
+			writeJSON(w, 200, sv)
+			return
+		}
+	}
+	writeErr(w, 404, "there's no save in that slot")
 }
 
 func handleGameSaveDelete(a *App, w http.ResponseWriter, r *http.Request) {
