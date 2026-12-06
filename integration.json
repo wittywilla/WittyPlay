@@ -166,10 +166,14 @@
     {
       "path": "/games/{id}/saves/{slot}",
       "methods": [
+        "PATCH",
         "DELETE"
       ],
       "auth": "user",
-      "item": "id"
+      "item": "id",
+      "limits": {
+        "body": "4KB"
+      }
     },
     {
       "path": "/games/{id}/saves/{slot}/thumb",

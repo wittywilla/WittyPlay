@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -332,5 +333,45 @@ func TestForUserFindsOnlyThatPersonsGame(t *testing.T) {
 	}
 	if m.ForUser(2) != nil {
 		t.Fatal("found someone else's")
+	}
+}
+
+func TestCleanSlotName(t *testing.T) {
+	long := strings.Repeat("ü", MaxSlotNameRunes)
+	for in, want := range map[string]string{
+		"":                     "",
+		"   ":                  "",
+		"Before the boss":      "Before the boss",
+		"  two\tlines\nhere  ": "two lines here",
+		"bell\x07 and  spaces": "bell and spaces",
+		long:                   long, // counted in characters, not bytes
+	} {
+		if got, err := CleanSlotName(in); err != nil || got != want {
+			t.Errorf("CleanSlotName(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := CleanSlotName(long + "x"); err != ErrSlotNameTooLong {
+		t.Errorf("a name over the limit: %v", err)
+	}
+}
+
+func TestNameSlot(t *testing.T) {
+	dir := t.TempDir()
+	if err := NameSlot(dir, 1, "x"); err != ErrNoSlot {
+		t.Fatalf("an empty slot: %v", err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "state-1.state"), []byte("s"), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "state-1.json"), []byte(`{"core":"snes9x","at":5}`), 0o600)
+	if err := NameSlot(dir, 1, "Castle"); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "state-1.json"))
+	if string(b) != `{"core":"snes9x","at":5,"name":"Castle"}` {
+		t.Fatalf("the note: %s", b)
+	}
+	for _, slot := range []int{0, SlotUndo, SlotPrevAuto, MaxSlot + 1} {
+		if err := NameSlot(dir, slot, "x"); err != ErrNoSlot {
+			t.Errorf("slot %d took a name: %v", slot, err)
+		}
 	}
 }

@@ -183,6 +183,36 @@ func TestSavesAndBattery(t *testing.T) {
 	}
 	maxAccountGameBytes = old
 
+	// Naming a save: kept in the note beside it (so it survives a restart and follows the person),
+	// only the person's own, and taken away with an empty name.
+	if w := call(t, h, "PATCH", "/games/7/saves/1", 3, map[string]any{"name": "Castle, second floor"}); w.Code != 200 || !strings.Contains(w.Body.String(), `"name":"Castle, second floor"`) || !strings.Contains(w.Body.String(), `"core":"snes9x"`) {
+		t.Fatalf("rename: %d %s", w.Code, w.Body)
+	}
+	if meta, _ := os.ReadFile(filepath.Join(dir, name+".json")); !strings.Contains(string(meta), `"name":"Castle, second floor"`) {
+		t.Fatalf("the name isn't kept beside the save: %s", meta)
+	}
+	if w := call(t, h, "GET", "/games/7/saves", 3, nil); !strings.Contains(w.Body.String(), `"name":"Castle, second floor"`) {
+		t.Fatalf("the list after renaming: %s", w.Body)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/1", 4, map[string]any{"name": "mine now"}); w.Code != 404 {
+		t.Fatalf("someone else renamed a save: %d", w.Code)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/9", 3, map[string]any{"name": "nothing there"}); w.Code != 404 {
+		t.Fatalf("renaming an empty slot: %d", w.Code)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/0", 3, map[string]any{"name": "auto"}); w.Code != 400 {
+		t.Fatalf("renaming the automatic save: %d", w.Code)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/1", 3, map[string]any{}); w.Code != 400 {
+		t.Fatalf("a rename without a name: %d", w.Code)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/1", 3, map[string]any{"name": strings.Repeat("é", stream.MaxSlotNameRunes+1)}); w.Code != 400 {
+		t.Fatalf("a name too long: %d", w.Code)
+	}
+	if w := call(t, h, "PATCH", "/games/7/saves/1", 3, map[string]any{"name": "  "}); w.Code != 200 || strings.Contains(w.Body.String(), `"name"`) {
+		t.Fatalf("taking the name away: %d %s", w.Code, w.Body)
+	}
+
 	if w := call(t, h, "DELETE", "/games/7/saves/2", 3, nil); w.Code != 200 {
 		t.Fatalf("delete: %d", w.Code)
 	}
@@ -373,6 +403,24 @@ func TestPlayingAGame(t *testing.T) {
 	if w := call(t, h, "GET", "/games/7/saves", 3, nil); !strings.Contains(w.Body.String(), `"slot":1`) {
 		t.Fatalf("saves after saving: %s", w.Body)
 	}
+
+	// A save with a name keeps it; one over the limit is refused; a quick save into the same slot
+	// (no name) leaves no stale name on the new state.
+	if w := call(t, h, "POST", "/play/"+sid+"/action", 3, map[string]any{"type": "save", "slot": 2, "name": "  Before\nthe boss  "}); w.Code != 200 {
+		t.Fatalf("a named save: %d %s", w.Code, w.Body)
+	}
+	if w := call(t, h, "GET", "/games/7/saves", 3, nil); !strings.Contains(w.Body.String(), `"slot":2`) || !strings.Contains(w.Body.String(), `"name":"Before the boss"`) {
+		t.Fatalf("the save's name: %s", w.Body)
+	}
+	if w := call(t, h, "POST", "/play/"+sid+"/action", 3, map[string]any{"type": "save", "slot": 3, "name": strings.Repeat("x", stream.MaxSlotNameRunes+1)}); w.Code != 400 {
+		t.Fatalf("a name too long: %d %s", w.Code, w.Body)
+	}
+	if w := call(t, h, "POST", "/play/"+sid+"/action", 3, map[string]any{"type": "save", "slot": 2}); w.Code != 200 {
+		t.Fatalf("a quick save over a named one: %d %s", w.Code, w.Body)
+	}
+	if w := call(t, h, "GET", "/games/7/saves", 3, nil); strings.Contains(w.Body.String(), `"name"`) {
+		t.Fatalf("a quick save kept the old state's name: %s", w.Body)
+	}
 	if w := call(t, h, "PUT", "/games/7/battery", 3, []byte("sram")); w.Code != 409 {
 		t.Fatalf("a battery save while playing: %d", w.Code)
 	}
@@ -513,13 +561,39 @@ func TestPlayingAGame(t *testing.T) {
 	if w.Code != 201 {
 		t.Fatalf("play again: %d %s", w.Code, w.Body)
 	}
+	autoState := filepath.Join(a.saveDir(3, 7), "auto.state")
+	_ = os.Remove(autoState)
+	if w := call(t, h, "DELETE", "/play/"+info.ID+"?save=maybe", 3, nil); w.Code != 400 {
+		t.Fatalf("save is true or false: %d", w.Code)
+	}
 	if w := call(t, h, "DELETE", "/play/"+info.ID, 3, nil); w.Code != 200 {
 		t.Fatalf("stop: %d", w.Code)
 	}
 	if rpc.Mgr.Get(info.ID) != nil {
 		t.Fatal("the game went on after stopping")
 	}
+	if _, err := os.Stat(autoState); err != nil {
+		t.Fatalf("Save and quit wrote no resume state: %v", err)
+	}
 	waitLive(t, func() bool { _, ended := ph.sessions(); return len(ended) == 2 })
+
+	// Quit without saving: the resume state isn't written, so the last one stays as it was.
+	w = call(t, h, "POST", "/games/7/play", 3, map[string]any{"resume": true})
+	_ = json.Unmarshal(w.Body.Bytes(), &info)
+	if w.Code != 201 {
+		t.Fatalf("play a third time: %d %s", w.Code, w.Body)
+	}
+	_ = os.Remove(autoState)
+	if w := call(t, h, "DELETE", "/play/"+info.ID+"?save=false", 3, nil); w.Code != 200 {
+		t.Fatalf("quit without saving: %d %s", w.Code, w.Body)
+	}
+	if rpc.Mgr.Get(info.ID) != nil {
+		t.Fatal("the game went on after quitting without saving")
+	}
+	if _, err := os.Stat(autoState); err == nil {
+		t.Fatal("quitting without saving wrote the resume state")
+	}
+	waitLive(t, func() bool { _, ended := ph.sessions(); return len(ended) == 3 })
 
 	// A game from an archive: unpacked as it starts, and its space let go when it ends.
 	w = call(t, h, "POST", "/games/8/play", 3, map[string]any{})
