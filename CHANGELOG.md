@@ -3,6 +3,21 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+### What's new
+
+- **Save states have names.** Save in the game menu asks for a name first, the date and time to start with, then a slot. Load, the game's page and every app show the name, and **Rename, download or delete…** under the slots (or the pencil beside a save on the game's page) changes it. Names are kept beside the saves on the server, so they follow you to every device and stay through a restart. A quick save has no name, and any new save in a slot replaces the old one's name. The API: `name` in a save action and in the list of saves, and `PATCH /games/{id}/saves/{slot}` to rename.
+- **Quit without saving.** A tile beside **Save and quit** leaves the game without writing where you are, after asking: everything since your last save is lost, and next time the game starts from wherever it was last saved. The game's own saves are kept. The API: `DELETE /play/{sid}?save=false`.
+
+### What's changed
+
+- **Saving over a save names the one it replaces.** "Replace “Castle, second floor”? It was saved 2 hours ago" with **Cancel** and **Replace**, where it used to show "Replace it?" on the slot and wait for a second press.
+
+### What's fixed
+
+- **The game menu's tiles line up.** A tile with no second line (Resume, Fast forward, Screenshot, More) was laid out from its bottom, so its icon and title sat a line lower than the tile beside it, and the rows looked ragged. Every tile now has its icon and title at the top and keeps its second line, empty when it has none. Resume says **Back to the game**.
+
 ## 0.8.1
 
 ### What's new
