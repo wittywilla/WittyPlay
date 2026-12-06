@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { PadGlyph, PromptBar, useInputKind, type PromptButton } from './prompts'
 
 // The game menu: everything someone might want while playing, as large tiles that work the
@@ -22,6 +22,7 @@ const P: Record<string, string> = {
   touch: 'M9 11.2V6a2.5 2.5 0 015 0v5.2a4.5 4.5 0 10-5 0zM12 2a4 4 0 00-4 4v.3A4.5 4.5 0 0112 2zm-.8 4a.8.8 0 011.6 0v5.5l5.2 2.2a2 2 0 011.2 2l-.5 4.3a2 2 0 01-2 1.7h-4.6a2 2 0 01-1.6-.8l-3.8-5 1.2-1.2 3.3 1.8z',
   settings: 'M19.4 13a7.9 7.9 0 000-2l2.1-1.6-2-3.5-2.5 1a8 8 0 00-1.7-1L15 3H9l-.3 2.9a8 8 0 00-1.7 1l-2.5-1-2 3.5L4.6 11a7.9 7.9 0 000 2l-2.1 1.6 2 3.5 2.5-1a8 8 0 001.7 1L9 21h6l.3-2.9a8 8 0 001.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z',
   more: 'M5 10a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4z',
+  discard: 'M12 2a10 10 0 100 20 10 10 0 000-20zm3.6 5L17 8.4 13.4 12l3.6 3.6-1.4 1.4-3.6-3.6L8.4 17 7 15.6l3.6-3.6L7 8.4 8.4 7l3.6 3.6z',
   quit: 'M10 3h9a2 2 0 012 2v14a2 2 0 01-2 2h-9v-2h9V5h-9zm1.5 4.5L16 12l-4.5 4.5-1.4-1.4 2.1-2.1H3v-2h9.2l-2.1-2.1z',
   picture: 'M3 4h18a1 1 0 011 1v14a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1zm1 2v12h16V6zm2 10l3.5-4.5 2.5 3 3.5-4.5 2.5 6z',
   sound: 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4z',
@@ -61,7 +62,9 @@ export function Tile({ icon, label, sub, onClick, primary, danger, pressed, disa
   return (
     <button type="button" className={'wp-tile' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (wide ? ' wide' : '')} data-tile={id} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <span className="wp-tile-ic"><MenuIcon name={icon} /></span>
-      <span className="wp-tile-text"><b>{label}</b>{sub && <small>{sub}</small>}</span>
+      {/* The second line is always there, empty when a tile has none, so every tile in a row has its icon and
+          title at the same height (wittywilla/WittyPlay: the menu's rows looked ragged). */}
+      <span className="wp-tile-text"><b>{label}</b>{sub ? <small>{sub}</small> : <small className="wp-tile-nosub" aria-hidden="true">{'\u00a0'}</small>}</span>
       {glyph && <TileGlyph button={glyph} />}
     </button>
   )
@@ -78,6 +81,23 @@ export function MenuFrame({ title, sub, cover, children, foot }: { title: string
       {foot}
       <PromptBar className="wp-qm-prompts" items={[{ button: 'dpad', label: 'Move' }, { button: 'confirm', label: 'Select' }, { button: 'back', label: 'Back' }]} />
     </>
+  )
+}
+
+// Asks before something that can't be taken back. Cancel comes first, so it's where focus starts, and Back
+// (Esc, a controller's B, a remote's Back) is Cancel too.
+export function ConfirmPanel({ title, text, confirm, onConfirm, onCancel, busy }: { title: string; text: string; confirm: string; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {
+  const id = useId()
+  return (
+    <div className="wp-confirm" role="alertdialog" aria-modal="true" aria-labelledby={id + 't'} aria-describedby={id + 'd'}
+      onKeyDown={(e) => { if (['Escape', 'GoBack', 'BrowserBack', 'Back', 'XF86Back'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); onCancel() } }}>
+      <h2 id={id + 't'}>{title}</h2>
+      <p id={id + 'd'} className="wp-muted">{text}</p>
+      <div className="wp-confirm-buttons">
+        <button type="button" className="wp-btn" disabled={busy} autoFocus onClick={onCancel}>Cancel</button>
+        <button type="button" className="wp-btn danger" disabled={busy} onClick={onConfirm}>{confirm}</button>
+      </div>
+    </div>
   )
 }
 
