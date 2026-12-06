@@ -5,12 +5,19 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ## 0.8.2
 
+### What's new
+
+- **Save states have names.** Save in the game menu asks for a name first, the date and time to start with, then a slot. Load, the game's page and every app show the name, and **Rename, download or delete…** under the slots (or the pencil beside a save on the game's page) changes it. Names are kept beside the saves on the server, so they follow you to every device and stay through a restart. A quick save has no name, and any new save in a slot replaces the old one's name. The API: `name` in a save action and in the list of saves, and `PATCH /games/{id}/saves/{slot}` to rename.
+- **Quit without saving.** A tile beside **Save and quit** leaves the game without writing where you are, after asking: everything since your last save is lost, and next time the game starts from wherever it was last saved. The game's own saves are kept. The API: `DELETE /play/{sid}?save=false`.
+
 ### What's changed
 
+- **Saving over a save names the one it replaces.** "Replace “Castle, second floor”? It was saved 2 hours ago" with **Cancel** and **Replace**, where it used to show "Replace it?" on the slot and wait for a second press.
 - **On a phone, a tap on a game in Recent plays it.** WittyPlay's home on a phone drew the details a computer has beside or under its games: a first tap only chose a game, the details then took most of the screen, and Play was further down. A phone's Recent is now its games alone, in the layout chosen (a row, a grid or a list, at the tile size chosen), and a tap goes straight into the game, where the details' Play went. It's the server that says which: every app gets this on a phone, and anything wider keeps the details. In a browser on a phone, a game in the home's other rows (a Classics era, say) plays at a tap too, as in the phone apps, whatever Settings, "When you choose a game", says; the game's page is still there when you close it, and All games and a console's games still open it first.
 
 ### What's fixed
 
+- **The game menu's tiles line up.** A tile with no second line (Resume, Fast forward, Screenshot, More) was laid out from its bottom, so its icon and title sat a line lower than the tile beside it, and the rows looked ragged. Every tile now has its icon and title at the top and keeps its second line, empty when it has none. Resume says **Back to the game**.
 - **WittyPlay's home scrolls on a phone.** In the Grid or List layout on a narrow screen the chosen game's details sit above the games, and they were still a box that kept its own scrolling, as they need to be beside the games on a wide screen. A swipe that began on them moved nothing, neither the details, which had no more to show, nor the page, so the games under them were hard to reach. Only the details beside the games scroll on their own now. The first-time tip (which buttons to show, then how to get back) scrolls too when it's taller than the screen: on a phone its Continue button was off the foot of the screen, out of reach.
 
 ## 0.8.1
