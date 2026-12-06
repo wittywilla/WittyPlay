@@ -391,6 +391,7 @@
 .wp-confirm h2 { margin: 0; }
 .wp-confirm p { margin: 0; }
 .wp-confirm-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.wp-slots[hidden] { display: none; } /* behind a question about one of them */
 .wp-field { display: grid; gap: 6px; min-width: 0; }
 .wp-field > span { font-weight: 700; }
 .wp-save-name { margin-bottom: 12px; }

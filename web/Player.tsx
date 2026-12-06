@@ -904,7 +904,6 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                 <p className="wp-muted wp-sheet-sub">{panel === 'save' ? 'Choose a slot to save to' : 'Choose a save to load'}</p>
                 <SlotsPanel host={host} schema={schema} itemId={host.itemId} kind={panel} confirm={values['states.confirm'] !== false} core={info?.core} say={say}
                   act={async (n, name) => { const s = sessionRef.current; if (s) await host.action(s.id, panel, n, undefined, panel === 'save' ? { name } : undefined) }} onDone={(closed) => setPanel(closed ? null : 'menu')} />
-                <Back onClick={up} />
               </>
             )}
             {panel && panel in GROUP_TITLES && schema && settings.view && (

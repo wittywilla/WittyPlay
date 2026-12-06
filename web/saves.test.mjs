@@ -35,3 +35,13 @@ test('Quit without saving asks the server not to write the resume state; Save an
   assert.equal(stopPath('abc', false), '/modules/wittyplay/play/abc?save=false')
   assert.equal(stopPath('a/b', false), '/modules/wittyplay/play/a%2Fb?save=false')
 })
+
+test('a rename goes to the server as a PATCH, and every method as itself', async () => {
+  const { requestVia } = await import('./app/pages/games/hostRequest.ts')
+  const sent = []
+  const as = (m) => (path, body) => { sent.push([m, path, body]); return Promise.resolve(m) }
+  const send = requestVia({ get: as('GET'), del: as('DELETE'), put: as('PUT'), patch: as('PATCH'), post: as('POST') })
+  for (const m of ['GET', 'DELETE', 'PUT', 'PATCH', 'POST']) assert.equal(await send(m, '/x', m === 'GET' || m === 'DELETE' ? undefined : { name: 'n' }), m)
+  assert.deepEqual(sent[3], ['PATCH', '/x', { name: 'n' }])
+  await assert.rejects(send('OPTIONS', '/x'))
+})
