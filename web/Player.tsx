@@ -10,7 +10,7 @@ import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
 import { BatteryChips, useBatteries, useLowBatteryNotice } from './BatteryChips'
 import { isLow } from './battery'
-import { MenuFrame, Tile, TileGrid } from './QuickMenu'
+import { ConfirmPanel, MenuFrame, Tile, TileGrid } from './QuickMenu'
 import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
@@ -28,7 +28,7 @@ import './play.css'
 // PlayHost, so the module works in any app that can provide one.
 
 export type SessionInfo = { id: string; itemId: number; title: string; console: string; core: string; width: number; height: number; aspect: number; fps: number; sampleRate: number; resumed: boolean; encoder?: string; renderer?: string; turns?: number; disc?: number; discs?: number; modes: { id: string; stream?: number }[]; devices?: PortChoice[]; safeMode?: boolean; maxSpeed?: number; notices?: string[] }
-export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string }
+export type { SaveSlot } from './saves'
 export type PrepareStatus = { state: 'ready' | 'waiting' | 'reading' | 'unpacking'; done: number; total: number }
 
 export interface PlayHost extends SettingsHost {
@@ -46,12 +46,12 @@ export interface PlayHost extends SettingsHost {
   prepare?(): Promise<PrepareStatus>
   start(resume: boolean, safeMode: boolean): Promise<SessionInfo>
   relaunch(opts: { resume: boolean; safeMode: boolean }): void // start this game again
-  stop(sessionId: string): Promise<void>
+  stop(sessionId: string, save: boolean): Promise<void> // save false: Quit without saving, the resume state isn't written
   // The stream (the server's docs/GAMING-STREAM.md): WebRTC's hello and offer in, the stream
   // and the answer out; and the WebSocket's address.
   stream(sessionId: string, hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
   streamUrl(sessionId: string): string
-  action(sessionId: string, type: string, slot?: number, on?: boolean, extra?: { port?: number; device?: number; value?: number; key?: string; text?: string }): Promise<any>
+  action(sessionId: string, type: string, slot?: number, on?: boolean, extra?: { port?: number; device?: number; value?: number; key?: string; text?: string; name?: string }): Promise<any>
   controls(device: string): Promise<ControlsData>
   saveControl(s: SaveControl): Promise<void>
   controllers(): Promise<ControllerData>
@@ -61,7 +61,7 @@ export interface PlayHost extends SettingsHost {
 }
 
 type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'hotkeys'
-type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json'
+type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved'
 // What Back goes to from each screen. Anything not listed goes to the game menu.
 const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'settings', hotkeys: 'settings', core: 'settings', cheats: 'settings', patches: 'settings', json: 'settings', connection: 'more', discs: 'more' }
 const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT[p] || 'menu')
@@ -353,7 +353,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       setStatus(host.resume ? 'Starting the console, and your save…' : 'Starting the console…')
       return host.start(host.resume, host.safeMode)
     }).then((s) => {
-      if (cancelled) { void host.stop(s.id).catch(() => {}); return }
+      if (cancelled) { void host.stop(s.id, true).catch(() => {}); return }
       sessionRef.current = s
       setInfo(s)
       if (s.notices?.length) say(s.notices.join(' '))
@@ -389,7 +389,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       transportRef.current?.close()
       for (const t of onStage.current) t.close()
       const s = sessionRef.current
-      if (s) void host.stop(s.id).catch(() => {})
+      if (s) void host.stop(s.id, true).catch(() => {})
     }
   }, [])
 
@@ -402,19 +402,21 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     lastPads.current = padName
   }, [padName, say])
 
-  const leaveThen = useCallback((done: () => void) => {
+  const leaveThen = useCallback((done: () => void, save = true) => {
     closing.current = true
     input.stop()
     transportRef.current?.close()
     const s = sessionRef.current
     sessionRef.current = null
-    setStatus('Saving…')
+    setStatus(save ? 'Saving…' : 'Leaving…')
     // A menu's entry in the history goes first, so the page left doesn't stay behind it.
     const go = () => backEntry.release(done)
-    if (s) host.stop(s.id).then(go, go)
+    if (s) host.stop(s.id, save).then(go, go)
     else go()
   }, [host, input, backEntry])
   const leave = useCallback(() => leaveThen(() => host.close()), [host, leaveThen])
+  // Quit without saving: the game ends where it is, and next time it starts from the last save.
+  const quitUnsaved = useCallback(() => leaveThen(() => host.close(), false), [host, leaveThen])
   const leaveRef = useRef(leave)
   leaveRef.current = leave
 
@@ -834,7 +836,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   {!padName && padSupport() === 'insecure' && <p className="wp-muted wp-small">Using a gamepad? Most browsers only show them to secure pages. Open this server over https, or at localhost on this computer.</p>}
                 </>}>
                 <TileGrid label="Game menu">
-                  <Tile id="resume" icon="play" label="Resume" primary wide glyph="back" onClick={() => setPanel(null)} />
+                  <Tile id="resume" icon="play" label="Resume" sub="Back to the game" primary wide glyph="back" onClick={() => setPanel(null)} />
                   <Tile id="save" icon="save" label="Save" sub="Choose a slot" onClick={() => setPanel('save')} />
                   <Tile id="load" icon="load" label="Load" sub="Choose a save" onClick={() => setPanel('load')} />
                   <Tile id="qsave" icon="quickSave" label="Quick save" sub={`Slot ${quickSlot()}`} onClick={() => { fire('quickSave', true); setPanel(null) }} />
@@ -851,6 +853,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="settings" icon="settings" label="Settings" sub="Picture, sound, cheats" onClick={() => setPanel('settings')} />
                   <Tile id="more" icon="more" label="More" onClick={() => setPanel('more')} />
                   <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} danger onClick={leave} />
+                  {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Unsaved progress is lost" danger onClick={() => setPanel('quitUnsaved')} />}
                 </TileGrid>
               </MenuFrame>
             )}
@@ -891,13 +894,16 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                 </TileGrid>
               </MenuFrame>
             )}
+            {panel === 'quitUnsaved' && (
+              <ConfirmPanel title="Quit without saving?" text="Everything since your last save is lost. The game’s own saves are kept." confirm="Quit without saving"
+                onCancel={() => setPanel('menu')} onConfirm={quitUnsaved} />
+            )}
             {(panel === 'save' || panel === 'load') && (
               <>
                 <h2>Save states</h2>
                 <p className="wp-muted wp-sheet-sub">{panel === 'save' ? 'Choose a slot to save to' : 'Choose a save to load'}</p>
                 <SlotsPanel host={host} schema={schema} itemId={host.itemId} kind={panel} confirm={values['states.confirm'] !== false} core={info?.core} say={say}
-                  act={async (n) => { const s = sessionRef.current; if (s) await host.action(s.id, panel, n) }} onDone={(closed) => setPanel(closed ? null : 'menu')} />
-                <Back onClick={up} />
+                  act={async (n, name) => { const s = sessionRef.current; if (s) await host.action(s.id, panel, n, undefined, panel === 'save' ? { name } : undefined) }} onDone={(closed) => setPanel(closed ? null : 'menu')} />
               </>
             )}
             {panel && panel in GROUP_TITLES && schema && settings.view && (
@@ -1029,7 +1035,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   )
 }
 
-const panelTitle = (p: Panel, title: string) => ({ menu: title, settings: 'Settings', more: 'More', save: 'Save states', load: 'Save states', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
+const panelTitle = (p: Panel, title: string) => ({ menu: title, quitUnsaved: 'Quit without saving?', settings: 'Settings', more: 'More', save: 'Save states', load: 'Save states', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
 
 // Every sheet over the game keeps its ways out in view, however far it scrolls: Back a level, and
 // × straight back to the game. Esc, a controller's B, Back and a tap outside do the same.

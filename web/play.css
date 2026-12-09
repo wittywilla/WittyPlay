@@ -381,9 +381,21 @@
 .wp-menu .wp-qm-title h2 { margin: 0; font-size: clamp(20px, 3vw, 30px); line-height: 1.15; overflow-wrap: anywhere; }
 .wp-qm-title p { margin: 2px 0 0; font-size: 14px; }
 .wp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 44%), 1fr)); gap: 10px; }
-.wp-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; min-height: 104px; padding: 14px; border: 1px solid rgb(255 255 255 / .14); border-radius: 12px; background: rgb(30 33 44 / .92); color: #f2f4f8; font: inherit; text-align: left; cursor: pointer; transition: transform .09s ease-out, background-color .09s; min-width: 0; }
+.wp-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; min-height: 104px; padding: 14px; border: 1px solid rgb(255 255 255 / .14); border-radius: 12px; background: rgb(30 33 44 / .92); color: #f2f4f8; font: inherit; text-align: left; cursor: pointer; transition: transform .09s ease-out, background-color .09s; min-width: 0; }
 .wp-tile svg { width: 26px; height: 26px; flex: none; opacity: .92; }
 .wp-tile-text { display: grid; gap: 1px; min-width: 0; }
+/* A tile's icon and title sit at the top and its second line below them; a tile without one keeps the line,
+   empty, so tiles side by side line up. */
+.wp-tile-nosub { user-select: none; }
+.wp-confirm { display: grid; gap: 14px; max-width: 36rem; }
+.wp-confirm h2 { margin: 0; }
+.wp-confirm p { margin: 0; }
+.wp-confirm-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.wp-slots[hidden] { display: none; } /* behind a question about one of them */
+.wp-field { display: grid; gap: 6px; min-width: 0; }
+.wp-field > span { font-weight: 700; }
+.wp-save-name { margin-bottom: 12px; }
+.wp-slot-rename { align-items: end; }
 .wp-tile b { font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .wp-tile small { font-size: 12px; color: #aab1c0; line-height: 1.25; }
 .wp-tile:hover { background: rgb(46 50 66 / .96); }

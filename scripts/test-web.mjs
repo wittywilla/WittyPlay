@@ -43,6 +43,7 @@ for (const f of readdirSync(dir).filter((n) => n.endsWith('.test.ts'))) {
   }
   const r = spawnSync(process.execPath, ['--test', '--test-timeout=30000', '--test-force-exit', out], { stdio: 'inherit' })
   rmSync(out, { force: true })
+  rmSync(out.replace(/\.mjs$/, '.css'), { force: true }) // what esbuild writes for a screen that imports a stylesheet
   if (r.status !== 0) failed = true
 }
 process.exit(failed ? 1 : 0)

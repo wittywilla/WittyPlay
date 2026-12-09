@@ -386,6 +386,14 @@ func slotTitle(slot int) string {
 	return fmt.Sprintf("Save state %d", slot)
 }
 
+// saveTitle is what a save is called: the name the person gave it, else its slot.
+func saveTitle(sv saveSlot) string {
+	if sv.Name != "" {
+		return sv.Name
+	}
+	return slotTitle(sv.Slot)
+}
+
 // savedWords is when something was saved: "Today 19:42", "Yesterday 08:10", "3 November".
 func savedWords(unix int64) string {
 	t := time.Unix(unix, 0)
@@ -763,7 +771,7 @@ func (q *sduiAsk) saveStates() []sdui.Item {
 	})
 	out := make([]sdui.Item, 0, len(saves))
 	for _, sv := range saves {
-		it := sdui.Item{ID: fmt.Sprintf("slot-%d", sv.Slot), Kind: "view", Title: slotTitle(sv.Slot), Subtitle: savedWords(sv.UpdatedAt), Icon: "history",
+		it := sdui.Item{ID: fmt.Sprintf("slot-%d", sv.Slot), Kind: "view", Title: saveTitle(sv), Subtitle: savedWords(sv.UpdatedAt), Icon: "history",
 			Route: fmt.Sprintf("/game/%d", id), Badges: []string{"Save"}}
 		if sv.HasThumb {
 			it.Images = map[string]string{"backdrop": saveThumb(id, sv.Slot)}
@@ -810,7 +818,7 @@ func (q *sduiAsk) memories() ([]sdui.Item, error) {
 			if sv.Slot < 1 || sv.Slot > stream.MaxSlot {
 				continue
 			}
-			it := sdui.Item{ID: fmt.Sprintf("save-%d-%d", id, sv.Slot), Kind: "view", Title: g.Title, Subtitle: slotTitle(sv.Slot) + " · " + savedWords(sv.UpdatedAt),
+			it := sdui.Item{ID: fmt.Sprintf("save-%d-%d", id, sv.Slot), Kind: "view", Title: g.Title, Subtitle: saveTitle(sv) + " · " + savedWords(sv.UpdatedAt),
 				Badges: []string{"Save"}, Icon: "history", Route: fmt.Sprintf("/game/%d", id)}
 			if sv.HasThumb {
 				it.Images = map[string]string{"backdrop": saveThumb(id, sv.Slot)}

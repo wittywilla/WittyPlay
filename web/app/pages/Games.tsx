@@ -11,6 +11,7 @@ import type { Background, ControllerData, ControlsData, PlayHost, PrepareStatus,
 import { useGameRemote } from '@wms/app/remote/pageTargets'
 import { playGamePath } from '../shell/playPaths'
 import { joinedGame } from '../shell/invites'
+import { stopPath } from '../../saves'
 import './games.css'
 
 // Games: what the game pages share, and the page that holds the player. The library and a
@@ -111,10 +112,10 @@ export function GamePage() {
       controls: (device) => api.get<any>(`/modules/wittyplay/consoles/${it.console}/controls?device=${encodeURIComponent(device)}&game=${it.id}`),
       controllers: getControllers, profiles: profileHost,
       saveControl: async (s) => { await api.put(`/modules/wittyplay/consoles/${it.console}/controls`, s) },
-      stop: async (sid) => {
+      stop: async (sid, save) => {
         setLogSession(null)
         if (seat) await api.del(`/modules/wittyplay/play/${sid}/seats/${user?.id ?? 0}`).catch(() => {})
-        else await api.del(`/modules/wittyplay/play/${sid}`)
+        else await api.del(stopPath(sid, save))
       },
       // The stream, the same for every device: docs/GAMING-STREAM.md.
       stream: (sid, hello, sdp) => api.post(`/modules/wittyplay/play/${sid}/stream`, { hello, sdp }),

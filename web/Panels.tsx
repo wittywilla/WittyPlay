@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent } from 'react'
 import { reducedMotion } from './display'
 import { ago } from './words'
+import { ConfirmPanel } from './QuickMenu'
+import { cleanSaveName, defaultSaveName, MAX_SAVE_NAME, replaceQuestion, saveNameFits, saveTitle, slotName as slotNameOf, type SaveSlot } from './saves'
 import { downloadBlob, fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
 
 // The panels of the game menu and of the settings page. They're drawn from what the
@@ -636,32 +638,42 @@ export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsH
 
 // ---- saved states ----
 
-export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string }
+export type { SaveSlot } from './saves'
 
 const withQuery = (u: string, q: string) => u + (u.includes('?') ? '&' : '?') + q
 
-export const slotName = (n: number, schema?: Schema | null) => (n === 0 ? 'Automatic' : n === (schema?.undoSlot ?? 100) ? 'Before the last load' : n === (schema?.prevAutoSlot ?? 101) ? 'Before starting over' : `Slot ${n}`)
+export const slotName = (n: number, schema?: Schema | null) => slotNameOf(n, schema)
 
+// Save asks for a name first (the date and time now, to start with) and then a slot. A slot that has a save asks
+// before it goes, naming the one replaced. Every save can be renamed from here; the name is kept on the server.
 export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDone, core }: {
-  host: SettingsHost; schema: Schema | null; itemId: number; kind: 'save' | 'load'; confirm: boolean; act: (n: number) => Promise<void>; say: (t: string) => void; onDone: (closed: boolean) => void; core?: string
+  host: SettingsHost; schema: Schema | null; itemId: number; kind: 'save' | 'load'; confirm: boolean; act: (n: number, name: string) => Promise<void>; say: (t: string) => void; onDone: (closed: boolean) => void; core?: string
 }) {
   const [slots, setSlots] = useState<SaveSlot[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [arming, setArming] = useState(-1)
   const [manage, setManage] = useState(false)
+  const [name, setName] = useState(() => defaultSaveName())
+  const [renaming, setRenaming] = useState(-1)
+  const [newName, setNewName] = useState('')
   const load = useCallback(() => host.request<SaveSlot[]>('GET', `/modules/wittyplay/games/${itemId}/saves`).then(setSlots).catch(() => setSlots([])), [host, itemId])
   useEffect(() => { void load() }, [load])
   // The list arrives after the screen opens, and that's where a remote should start.
   const list = useRef<HTMLDivElement>(null)
   const found = slots !== null
   useEffect(() => { if (found) list.current?.querySelector<HTMLElement>('.wp-slot:not([disabled])')?.focus({ preventScroll: true }) }, [found])
-  const go = async (n: number) => {
+  const back = (sel: string) => requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true }))
+  const named = cleanSaveName(name)
+  const go = async (n: number, sure = false) => {
     const occupied = slots?.some((s) => s.slot === n)
-    if (kind === 'save' && occupied && confirm && arming !== n) { setArming(n); return }
+    if (kind === 'save' && !saveNameFits(name)) { say(`A name is at most ${MAX_SAVE_NAME} characters`); return }
+    if (kind === 'save' && occupied && confirm && !sure) { setArming(n); return }
+    setArming(-1)
     setBusy(true)
     try {
-      await act(n)
-      say(kind === 'save' ? `Saved to ${slotName(n, schema).toLowerCase()}` : `Loaded ${slotName(n, schema).toLowerCase()}`)
+      await act(n, kind === 'save' ? named : '')
+      const title = kind === 'save' ? (named || slotName(n, schema)) : saveTitle(slots!.find((s) => s.slot === n)!, schema)
+      say(kind === 'save' ? `Saved “${title}”` : `Loaded “${title}”`)
       onDone(true)
     } catch (e: any) { say(e?.message || 'That didn’t work') } finally { setBusy(false) }
   }
@@ -691,36 +703,71 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
   const remove = async (n: number) => {
     try { await host.request('DELETE', `/modules/wittyplay/games/${itemId}/saves/${n}`); void load() } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
+  const rename = async (n: number) => {
+    if (!saveNameFits(newName)) { say(`A name is at most ${MAX_SAVE_NAME} characters`); return }
+    try {
+      const got = await host.request<SaveSlot>('PATCH', `/modules/wittyplay/games/${itemId}/saves/${n}`, { name: cleanSaveName(newName) })
+      setSlots((l) => l && l.map((x) => (x.slot === n ? got : x)))
+      say(`Renamed to “${saveTitle(got, schema)}”`)
+      setRenaming(-1)
+      back(`[data-rename="${n}"]`)
+    } catch (e: any) { say(e?.message || 'That didn’t work') }
+  }
   const nextFree = (() => { for (let n = 1; n <= max; n++) if (!used.has(n)) return n; return 0 })()
+  const armed = slots?.find((s) => s.slot === arming)
   return (
     <>
-      <div className="wp-slots" ref={list}>
+      {kind === 'save' && (
+        <label className="wp-field wp-save-name">
+          <span>Name</span>
+          <input type="text" className="wp-input" value={name} maxLength={MAX_SAVE_NAME} onChange={(e) => setName(e.target.value)} autoComplete="off" spellCheck={false}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); list.current?.querySelector<HTMLElement>('.wp-slot:not([disabled])')?.focus() } }} />
+          <small className="wp-muted">Then choose a slot below. A save without a name is called by its slot.</small>
+        </label>
+      )}
+      {armed && (
+        <ConfirmPanel title={replaceQuestion(armed, schema)} text={`It was saved ${ago(armed.updatedAt).toLowerCase()}, and this save takes its place${named ? ` as “${named}”` : ''}.`} confirm="Replace" busy={busy}
+          onCancel={() => { setArming(-1); back(`.wp-slot[data-slot="${armed.slot}"]`) }} onConfirm={() => void go(armed.slot, true)} />
+      )}
+      <div className="wp-slots" ref={list} hidden={!!armed}>
         {nums.map((n) => {
           const s = slots?.find((x) => x.slot === n)
-          const name = slotName(n, schema)
+          const title = s ? saveTitle(s, schema) : slotName(n, schema)
           const when = s ? ago(s.updatedAt) : 'Empty'
           const exact = s ? new Date(s.updatedAt * 1000).toLocaleString() : undefined
           const other = s?.core && core && s.core !== core
           const numbered = n >= 1 && n <= max
-          const cue = arming === n ? 'Replace it?' : kind === 'load' ? 'Load' : s ? 'Save over' : 'Save here'
+          const cue = kind === 'load' ? 'Load' : s ? 'Save over' : 'Save here'
           return (
-            <div key={n} className={'wp-slot-wrap' + (arming === n ? ' arming' : '')}>
-              <button type="button" className="wp-slot" disabled={busy} onClick={() => void go(n)} aria-label={`${name}: ${when}${arming === n ? '. Press again to replace it.' : ''}`}>
+            <div key={n} className="wp-slot-wrap">
+              <button type="button" className="wp-slot" data-slot={n} disabled={busy} onClick={() => void go(n)}
+                aria-label={`${kind === 'load' ? 'Load' : s ? 'Save over' : 'Save to'} ${title}${s && s.name ? `, slot ${n}` : ''}: ${when}`}>
                 <span className="wp-slot-pic">
                   {s?.hasThumb ? <img src={withQuery(host.mediaUrl(`/api/modules/wittyplay/games/${itemId}/saves/${n}/thumb`), `v=${s.updatedAt}`)} alt="" /> : <span className={'wp-slot-empty' + (s ? '' : ' none')} />}
                   {numbered && <span className="wp-slot-num" aria-hidden="true">{n}</span>}
                 </span>
                 <span className="wp-slot-text">
-                  <b>{name}</b>
+                  <b>{title}</b>
                   {s ? <time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={exact}>{when}</time> : <small className="wp-muted">Empty</small>}
                   {other && <small className="wp-caution">Made by {s!.core}</small>}
                   <span className="wp-slot-cue" aria-hidden="true">{cue}</span>
                 </span>
               </button>
-              {manage && s && (
+              {renaming === n && s && (
+                <form className="wp-row wp-wrap wp-slot-rename" onSubmit={(e) => { e.preventDefault(); void rename(n) }}>
+                  <label className="wp-field wp-grow"><span>New name for {slotName(n, schema).toLowerCase()}</span>
+                    <input type="text" className="wp-input" value={newName} maxLength={MAX_SAVE_NAME} autoFocus autoComplete="off" spellCheck={false} onChange={(e) => setNewName(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenaming(-1); back(`[data-rename="${n}"]`) } }} />
+                  </label>
+                  <button type="submit" className="wp-btn primary">Rename</button>
+                  <button type="button" className="wp-btn" onClick={() => { setRenaming(-1); back(`[data-rename="${n}"]`) }}>Cancel</button>
+                </form>
+              )}
+              {manage && s && renaming !== n && (
                 <span className="wp-slot-tools">
-                  <a className="wp-mini" href={host.mediaUrl(`/api/modules/wittyplay/games/${itemId}/saves/${n}/file`)} download aria-label={`Download ${name}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></a>
-                  <button type="button" className="wp-mini danger" onClick={() => void remove(n)} aria-label={`Delete ${name}`} title="Delete"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.6v-8zm2.4 0v8H14v-8z" /></svg></button>
+                  {numbered && <button type="button" className="wp-mini" data-rename={n} onClick={() => { setNewName(s.name || ''); setRenaming(n) }} aria-label={`Rename ${title}`} title="Rename"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zm15.7-9.5a1 1 0 000-1.4l-2-2a1 1 0 00-1.4 0l-1.6 1.6 2.8 2.8z" /></svg></button>}
+                  <a className="wp-mini" href={host.mediaUrl(`/api/modules/wittyplay/games/${itemId}/saves/${n}/file`)} download aria-label={`Download ${title}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></a>
+                  <button type="button" className="wp-mini danger" onClick={() => void remove(n)} aria-label={`Delete ${title}`} title="Delete"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.6v-8zm2.4 0v8H14v-8z" /></svg></button>
                 </span>
               )}
             </div>
@@ -729,7 +776,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
         {kind === 'load' && slots && slots.length === 0 && <p className="wp-muted">No saved states yet.</p>}
       </div>
       <div className="wp-row wp-wrap wp-slots-foot">
-        <button type="button" className="wp-btn" onClick={() => setManage((m) => !m)} aria-pressed={manage}>{manage ? 'Done' : 'Download or delete…'}</button>
+        <button type="button" className="wp-btn" onClick={() => { setManage((m) => !m); setRenaming(-1) }} aria-pressed={manage}>{manage ? 'Done' : 'Rename, download or delete…'}</button>
         {nextFree > 0 && <button type="button" className="wp-btn" onClick={() => void importTo(nextFree)}>Import a state file…</button>}
         <span className="wp-grow" />
         <button type="button" className="wp-btn" onClick={() => onDone(false)}>Back</button>

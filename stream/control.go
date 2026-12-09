@@ -16,9 +16,12 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/wittywilla/wittyplay/ipc"
 )
@@ -499,10 +502,56 @@ func (s *Session) Screenshot() ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// SlotMeta is written beside a save state: which core made it.
+// SlotMeta is written beside a save state: which core made it, and the name the person gave it.
+// Every new state in a slot writes a new one, so a name never outlives the state it was given to.
 type SlotMeta struct {
 	Core string `json:"core"`
 	At   int64  `json:"at"`
+	Name string `json:"name,omitempty"`
+}
+
+// MaxSlotNameRunes is the longest name a save state may have.
+const MaxSlotNameRunes = 80
+
+// ErrSlotNameTooLong refuses a name over MaxSlotNameRunes.
+var ErrSlotNameTooLong = fmt.Errorf("a save's name is at most %d characters", MaxSlotNameRunes)
+
+// CleanSlotName is a name as it's kept: control characters (a line break, a tab) become spaces,
+// runs of spaces become one, and the ends are trimmed.
+func CleanSlotName(name string) (string, error) {
+	name = strings.Join(strings.FieldsFunc(name, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
+	if utf8.RuneCountInString(name) > MaxSlotNameRunes {
+		return "", ErrSlotNameTooLong
+	}
+	return name, nil
+}
+
+// slotMetaMu keeps two renames of the same note from losing one of them.
+var slotMetaMu sync.Mutex
+
+// NameSlot gives the save state in a slot of a game's folder a name; an empty name takes it away.
+// ErrNoSlot when the slot holds no state.
+func NameSlot(dir string, slot int, name string) error {
+	file, err := SlotName(slot)
+	if err != nil || slot < 1 || slot > MaxSlot {
+		return ErrNoSlot
+	}
+	name, err = CleanSlotName(name)
+	if err != nil {
+		return err
+	}
+	slotMetaMu.Lock()
+	defer slotMetaMu.Unlock()
+	if _, err := os.Stat(filepath.Join(dir, file+".state")); err != nil {
+		return ErrNoSlot
+	}
+	var m SlotMeta
+	if b, err := os.ReadFile(filepath.Join(dir, file+".json")); err == nil && len(b) <= 4096 {
+		_ = json.Unmarshal(b, &m)
+	}
+	m.Name = name
+	b, _ := json.Marshal(m)
+	return writeAtomic(filepath.Join(dir, file+".json"), b)
 }
 
 func (s *Session) writeSlotMeta(name string) {
@@ -510,6 +559,8 @@ func (s *Session) writeSlotMeta(name string) {
 	core := s.info.Name
 	s.viewMu.Unlock()
 	b, _ := json.Marshal(SlotMeta{Core: core, At: time.Now().Unix()})
+	slotMetaMu.Lock()
+	defer slotMetaMu.Unlock()
 	_ = writeAtomic(filepath.Join(s.opt.SaveDir, name+".json"), b)
 }
 
