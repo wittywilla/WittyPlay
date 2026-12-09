@@ -75,6 +75,37 @@
                   "source": {
                     "limit": 20,
                     "type": "wittyplay.recent"
+                  },
+                  "when": {
+                    "not": {
+                      "formFactor": [
+                        "phone"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "recent-phone",
+                  "component": "Shelf",
+                  "props": {
+                    "cardSize": "l",
+                    "empty": "message",
+                    "emptyAction": {
+                      "label": "Open Classics",
+                      "to": "/page/wittyplay-online?tab=classics"
+                    },
+                    "emptyText": "Nothing played yet. Pick a game from Classics.",
+                    "seeAll": "never",
+                    "title": ""
+                  },
+                  "source": {
+                    "limit": 20,
+                    "type": "wittyplay.recent"
+                  },
+                  "when": {
+                    "formFactor": [
+                      "phone"
+                    ]
                   }
                 }
               ]

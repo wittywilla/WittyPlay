@@ -12,7 +12,8 @@ import { setPlayMode } from '@wms/app/theme'
 import { isBackKey } from '@wms/app/ui/spatial'
 import { toast, useApp } from '@wms/app/state'
 import { focusFirst } from '@wms/app/tv'
-import { backKeyDoes, cardRoute, dockFor, PLAY_LIBRARY, exitWords, isPlayPath, isPlayTop, PLAY_CONSOLES, PLAY_CONTROLLERS, PLAY_EXIT, PLAY_PADS_TITLE, PLAY_STATUS, PLAY_PADS, PLAY_TIP, PLAY_TIP_KEY, tipDue, type PlayLayout, type PlayPads } from './playPaths'
+import { useMedia } from '@wms/app/shell/useNav'
+import { backKeyDoes, cardRoute, dockFor, onTv, openOn, PHONE_QUERY, PLAY_LIBRARY, exitWords, isPlayPath, isPlayTop, PLAY_CONSOLES, PLAY_CONTROLLERS, PLAY_EXIT, PLAY_PADS_TITLE, PLAY_STATUS, PLAY_PADS, PLAY_TIP, PLAY_TIP_KEY, tipDue, type PlayLayout, type PlayPads } from './playPaths'
 import { usePlayTabs, LayoutSwitch, PadsChooser, PadsSetting, PlayGlyph, usePlayLayout, usePlayOpen, usePlayPads } from './playPads'
 import { CardRouteContext } from '@wms/app/sdui/render/cardRoute'
 import { PlayReviewNotice } from './PlayReviewNotice'
@@ -269,9 +270,11 @@ export function PlayFrame({ children }: { children: ReactNode }) {
   const [tabPref] = usePlayTabs()
   const tabs = useMemo(() => ({ page: 'wittyplay-online', tabs: [{ id: 'consoles', label: 'Consoles', to: PLAY_CONSOLES, after: 'recent' }, { id: 'all', label: 'All games', to: PLAY_LIBRARY, after: 'consoles' }], end: <div className="wplay-switches"><TileSizeSwitch /><LayoutSwitch /></div>, order: tabPref.order, hidden: tabPref.hidden }), [tabPref.order.join(), tabPref.hidden.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const top = isPlayTop(loc.pathname)
-  // A game's card opens its page first, or the game itself, as this profile chose.
+  // A game's card opens its page first, or the game itself, as this profile chose; on a phone it plays (playPaths openOn).
   const [openPref] = usePlayOpen()
-  const route = useCallback((to: string) => cardRoute(to, openPref), [openPref])
+  const phone = useMedia(PHONE_QUERY) && !onTv()
+  const open = openOn(openPref, phone)
+  const route = useCallback((to: string) => cardRoute(to, open), [open])
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented) return

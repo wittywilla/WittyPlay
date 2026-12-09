@@ -176,5 +176,9 @@ export const cardRoute = (to: string, open: PlayOpen): string => {
   const m = /^\/game\/(\d+)$/.exec(to)
   return m && open === 'info' ? playGamePath(m[1]) : to
 }
+// A phone (a window under 600 points, as the server's pages count one) plays a game straight from its card: its home row has no
+// details to choose from, so a tap does what the details' Play does on a bigger screen, as the phone apps do.
+export const PHONE_QUERY = '(max-width: 599px)'
+export const openOn = (open: PlayOpen, phone: boolean): PlayOpen => (phone ? 'play' : open)
 // Outside WittyPlay a game's card always opens its WittyPlay page: playing, saves and settings are there.
 export const mainGameRoute = (to: string): string => cardRoute(to, 'info')
