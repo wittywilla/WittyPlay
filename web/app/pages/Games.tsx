@@ -18,7 +18,7 @@ import './games.css'
 // The player itself is WittyPlay (the web folder of WittyPlay's repository), loaded only when a game
 // is opened.
 
-// In WittyPlay itself, its own player (module API 5).
+// In WittyPlay itself, its own player (module API 6).
 const GamePlayer = lazy(() => import('../../Player')) as any // eslint-disable-line @typescript-eslint/no-explicit-any
 const CorePicker = lazy(() => import('./games/CorePicker'))
 // A game played with a standalone emulator has a player of its own: /game/{id}?emulator=.

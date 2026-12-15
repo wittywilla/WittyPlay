@@ -22,7 +22,7 @@ import (
 	"github.com/wittywilla/wittyplay/gamemeta"
 )
 
-// scan.describe (module API 5): after a scan of a games library, the server asks what's known about
+// scan.describe (module API 6): after a scan of a games library, the server asks what's known about
 // the games that are new or whose files changed, and about one game an administrator asked to be
 // looked up again. WittyPlay answers at once with what it knows without asking anyone: an NFO
 // beside the game, box art beside it (given to the server with PutImage), and the libretro

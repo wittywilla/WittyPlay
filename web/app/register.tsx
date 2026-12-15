@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 //
-// WittyPlay's screens in WittyMediaServer's web app (module API 5; integration.json says what
+// WittyPlay's screens in WittyMediaServer's web app (module API 6; integration.json says what
 // it claims). The app calls register(host) once, when one of these is first needed, and draws
 // what it hands back in place of its own copy: the WittyPlay frame and pages, the game page,
 // game cards' art and links, couch mode, its Settings sections, its first-run step and its TV screens.

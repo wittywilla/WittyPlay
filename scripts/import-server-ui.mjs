@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// Brings WittyPlay's screens out of WittyMediaServer's web app into this module (module API 5,
+// Brings WittyPlay's screens out of WittyMediaServer's web app into this module (module API 6,
 // WittyMediaServer docs/plans/MODULAR-MODULES.md, M1): each file is copied under web/app/ at
 // the path it had in the app's web/src, so the files keep importing each other as they did. An
 // import of anything of the app's that stays in the app becomes @wms/app/<path>, which WittyModule's

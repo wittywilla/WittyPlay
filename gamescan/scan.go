@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// Package gamescan is what a scan of a games library finds (module API 5, scan.identify): the
+// Package gamescan is what a scan of a games library finds (module API 6, scan.identify): the
 // server walks the library's folders and sends WittyPlay every file; this decides which are
 // games, for which console, and which files are one game (a sheet and its tracks, the discs of a
 // set, copies of one file, versions of one game). See docs/GAMING.md in the server.

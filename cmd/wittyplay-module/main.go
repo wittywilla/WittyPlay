@@ -44,7 +44,7 @@ func main() {
 		Busy:      rpc.Busy,
 		OnStop:    rpc.Stop,
 		UI:        sdui.Answers{Items: api.SDUIItems, SettingsChanged: rpc.SettingsChanged},
-		// Module API 5: WittyPlay's own routes and data (package api).
+		// Module API 6: WittyPlay's own routes and data (package api).
 		HTTP:      func(mux *http.ServeMux) { api.Routes(mux); api.Watch(); rpc.Start() },
 		Lifecycle: api.Lifecycle,
 		Scan:      api.ScanHooks(),

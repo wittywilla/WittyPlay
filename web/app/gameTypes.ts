@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// What WittyPlay's own routes answer (module API 5): game details, the review of a games library,
+// What WittyPlay's own routes answer (module API 6): game details, the review of a games library,
 // metadata sources, consoles and cores. Each is called at /modules/wittyplay/<path> through the
 // app's api. The app's item types (Item, Library) stay the app's.
 import type { CoreSupport } from './pages/games/platforms'

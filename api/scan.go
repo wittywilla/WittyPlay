@@ -10,7 +10,7 @@ import (
 	"github.com/wittywilla/wittymodule/service"
 )
 
-// Scan hooks (module API 5, integration.json's scan part): the server walks a games library's
+// Scan hooks (module API 6, integration.json's scan part): the server walks a games library's
 // folders and asks WittyPlay what the files are (identify) and what's known about each game
 // (describe). The server keeps the items; what WittyPlay learns besides is in its own database.
 

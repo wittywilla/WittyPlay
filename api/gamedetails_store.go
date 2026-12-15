@@ -18,7 +18,7 @@ import (
 )
 
 // What WittyPlay finds out about games (moved from the server's game_meta and game_meta_sources,
-// module API 5): one row per game, by the server's item id, with what the file is, the queue's
+// module API 6): one row per game, by the server's item id, with what the file is, the queue's
 // state and the merged answer; and each source's own answer beside it. The server keeps the item
 // and its generic fields; what's found is set there through the host API (SetItem).
 //

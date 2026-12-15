@@ -30,7 +30,7 @@ import (
 	"github.com/wittywilla/wittymodule"
 )
 
-// Lifecycle answers the server's lifecycle calls (module API 5): WittyPlay's data starts with it,
+// Lifecycle answers the server's lifecycle calls (module API 6): WittyPlay's data starts with it,
 // and goes when it is taken off unless the administrator keeps it.
 func Lifecycle(ctx context.Context, call string, args wittymodule.LifecycleArgs) error {
 	if call == wittymodule.CallUninstall && !args.KeepData {

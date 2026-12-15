@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-// Package store is WittyPlay's own database (module API 5): a SQLite file in the module's own
+// Package store is WittyPlay's own database (module API 6): a SQLite file in the module's own
 // folder (WITTYMODULE_DATA), with migrations WittyPlay owns. It refers to the server's item and
 // user ids as they are.
 package store

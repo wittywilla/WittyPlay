@@ -20,7 +20,7 @@ type PlayerProps = { host: EmulatorHost; session: EmulatorSession; title: string
 // Any WittyPlay bundle is accepted, so one from before standalone emulators isn't taken for a
 // broken one and reported: it just has no player for this, and the page says so.
 const Player = lazy(async () => {
-  const m = await import('../../../EmulatorPlayer') as Record<string, unknown> // in WittyPlay itself (module API 5)
+  const m = await import('../../../EmulatorPlayer') as Record<string, unknown> // in WittyPlay itself (module API 6)
   const found = m?.EmulatorPlayer as ComponentType<PlayerProps> | undefined
   if (found) return { default: found }
   const Missing = ({ onExit }: PlayerProps) => (m

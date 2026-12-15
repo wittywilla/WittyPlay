@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-// Package api is WittyPlay's own HTTP API (module API 5): the routes WittyMediaServer passes
+// Package api is WittyPlay's own HTTP API (module API 6): the routes WittyMediaServer passes
 // to it once it has checked who may call them, at /api/modules/wittyplay/... and at the
 // server's own paths it takes over (integration.json, alias). It keeps its data in WittyPlay's
 // own database (package store), and asks the server only what only the server knows, through the
