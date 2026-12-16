@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useSearchParams } from 'react-router-dom'
 import { api, mediaUrl, uploadFile } from '@wms/app/api'
 import type { GameConsole } from '../../gameTypes'
+import { requestVia } from './hostRequest'
 import { Spinner } from '@wms/app/components/common'
 import { toast, useApp } from '@wms/app/state'
 import type { SettingsHost } from '../../../index'
@@ -18,7 +19,7 @@ export const useSettingsHost = (isAdmin: boolean) => useMemo<SettingsHost>(() =>
   isAdmin,
   mediaUrl,
   upload: (path, body) => uploadFile(path, body),
-  request: (method, path, body) => (method === 'GET' ? api.get(path) : method === 'DELETE' ? api.del(path) : method === 'PUT' ? api.put(path, body) : api.post(path, body)),
+  request: requestVia(api),
 }), [isAdmin])
 
 // Settings for all of someone's games, or a console's, on the settings page.

@@ -722,6 +722,16 @@ func handlePlayStop(a *App, w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "not found")
 		return
 	}
+	// ?save=false is Quit without saving: the resume state isn't written, so the game starts next
+	// time from wherever it was last saved. The game's own battery save is kept either way.
+	switch r.URL.Query().Get("save") {
+	case "", "true":
+	case "false":
+		sess.SetAutoSave(false)
+	default:
+		writeErr(w, 400, "save is true or false")
+		return
+	}
 	sess.Stop()
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
@@ -812,8 +822,10 @@ func handlePlayAction(a *App, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b struct {
-		Type   string  `json:"type"`
-		Slot   int     `json:"slot"`
+		Type string `json:"type"`
+		Slot int    `json:"slot"`
+		Name string `json:"name"` // a save's name
+
 		On     bool    `json:"on"`
 		Value  float64 `json:"value"`
 		Key    string  `json:"key"`
@@ -828,10 +840,15 @@ func handlePlayAction(a *App, w http.ResponseWriter, r *http.Request) {
 	var err error
 	switch b.Type {
 	case "save":
-		if b.Slot < 1 {
+		var name string
+		if name, err = stream.CleanSlotName(b.Name); err != nil {
+			writeErr(w, 400, err.Error())
+			return
+		}
+		if b.Slot < 1 || b.Slot > stream.MaxSlot {
 			err = stream.ErrNoSlot // the automatic slot is written on stop
-		} else {
-			err = sess.SaveState(r.Context(), b.Slot)
+		} else if err = sess.SaveState(r.Context(), b.Slot); err == nil && name != "" {
+			err = stream.NameSlot(a.saveDir(sess.UserID(), sess.ItemID()), b.Slot, name)
 		}
 	case "load":
 		err = sess.LoadState(b.Slot)

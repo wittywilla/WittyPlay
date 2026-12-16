@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build:bundle": "node ${WITTYMODULE:-../WittyModule}/kit/web/build-bundle.mjs .",
-    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/pointerChoose.test.mjs web/libraryFor.test.mjs web/playPaths.test.mjs && node scripts/test-web.mjs"
+    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/pointerChoose.test.mjs web/libraryFor.test.mjs web/playPaths.test.mjs web/saves.test.mjs && node scripts/test-web.mjs"
   },
   "files": [
     "web",

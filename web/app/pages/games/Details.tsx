@@ -13,7 +13,7 @@ import { openPlayOn } from '@wms/app/remote/RemoteHost'
 import { IconCheck, IconDevices, IconDownload, IconEdit, IconGamepad, IconImage, IconHistory, IconInfo, IconMore, IconPlay, IconRefresh, IconSettings, IconStar, IconTrash, IconTune, IconUsers } from '@wms/app/icons'
 import { toast, useApp } from '@wms/app/state'
 import { useTvMode } from '@wms/app/tvmode/mode'
-import { ask, Dialog, Menu, Sheet, useBackCloses, type MenuEntry } from '@wms/app/ui/index'
+import { ask, Button, Dialog, Field, Input, Menu, Sheet, useBackCloses, type MenuEntry } from '@wms/app/ui/index'
 import { GameCredits, GameMatchBar, GameRatings, GameShots } from '../GameMeta'
 import { GameFixPanel, GameProblem, GameVersionLinks } from '../GameReview'
 import { getConsoles, SettingsScreen, useConsoles, useSettingsHost } from './consoles'
@@ -22,6 +22,7 @@ import { crispIfSmall, fmtAgo, fmtPlayed, heroCover, saveThumb, useCoverTint, us
 import { Ambient } from './Library'
 import './shelves.css'
 import type { SaveSlot } from '../../../index'
+import { cleanSaveName, MAX_SAVE_NAME, saveNameFits } from '../../../saves'
 import './games-ui.css'
 import { Achievements, SHOT_WORDS, ShotViewer, useCheevos } from '../../sdui/render/GameBio'
 import { CorePlatforms, runsOnWords } from './platforms'
@@ -38,6 +39,8 @@ type GamePersonal = { favourite: boolean; note: string; plays: number; lastPlaye
 
 // WittyPlay's words for save states (WittyMediaClient docs/WITTYPLAY-EXPERIENCE.md, Words).
 const slotName = (s: number) => (s === 0 ? 'Where you left off' : s === 100 ? 'Before you loaded' : s === 101 ? 'Before starting over' : `Moment ${s}`)
+// A save by the name its person gave it, else by its slot.
+const saveLabel = (s: SaveSlot) => s.name || slotName(s.slot)
 
 const fmtReleased = (d: string) => {
   const [y, m, day] = d.split('-').map(Number)
@@ -143,9 +146,24 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   const putMeta = async (patch: Partial<GamePersonal>) => {
     try { setMine(await api.put<GamePersonal>(`/modules/wittyplay/games/${it.id}/meta`, patch)) } catch (e: any) { toast(e.message) }
   }
-  const removeSave = async (slot: number) => {
-    if (!await ask({ title: `Delete ${slotName(slot).toLowerCase()}?`, body: 'This save can’t be brought back.', confirm: 'Delete', danger: true })) return
-    try { await api.del(`/modules/wittyplay/games/${it.id}/saves/${slot}`); void loadSaves() } catch (e: any) { toast(e.message) }
+  const removeSave = async (s: SaveSlot) => {
+    if (!await ask({ title: `Delete “${saveLabel(s)}”?`, body: 'This save can’t be brought back.', confirm: 'Delete', danger: true })) return
+    try { await api.del(`/modules/wittyplay/games/${it.id}/saves/${s.slot}`); void loadSaves() } catch (e: any) { toast(e.message) }
+  }
+  // Renaming a save: the name is kept with it on the server, so every device shows it.
+  const [renaming, setRenaming] = useState<SaveSlot | null>(null)
+  const [renameTo, setRenameTo] = useState('')
+  const renameOpener = useRef<HTMLElement | null>(null)
+  const startRename = (s: SaveSlot, e: { currentTarget: HTMLElement }) => { renameOpener.current = e.currentTarget; setRenameTo(s.name || ''); setRenaming(s) }
+  const endRename = () => { setRenaming(null); requestAnimationFrame(() => renameOpener.current?.focus()) }
+  const renameFits = saveNameFits(renameTo)
+  const renameSave = async () => {
+    if (!renaming || !renameFits) return
+    try {
+      const got = await api.patch<SaveSlot>(`/modules/wittyplay/games/${it.id}/saves/${renaming.slot}`, { name: cleanSaveName(renameTo) })
+      setSaves((l) => l.map((x) => (x.slot === got.slot ? got : x)))
+      endRename()
+    } catch (e: any) { toast(e.message) }
   }
   const battery = async () => {
     const f = await pickSaveFile('.srm,.sav,.ram')
@@ -277,6 +295,16 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   )
   const overlays = (
     <>
+      {renaming && (
+        <Dialog title={`Rename “${saveLabel(renaming)}”`} size="sm" onClose={endRename}
+          actions={<><Button onClick={endRename}>Cancel</Button><Button variant="primary" disabled={!renameFits} onClick={() => void renameSave()}>Rename</Button></>}>
+          <form onSubmit={(e) => { e.preventDefault(); void renameSave() }}>
+            <Field label="Name" hint={`Shown on every device. Leave it empty to call it ${slotName(renaming.slot).toLowerCase()}.`} error={renameFits ? undefined : `At most ${MAX_SAVE_NAME} characters`}>
+              <Input value={renameTo} maxLength={MAX_SAVE_NAME} autoFocus autoComplete="off" spellCheck={false} onChange={(e) => setRenameTo(e.target.value)} />
+            </Field>
+          </form>
+        </Dialog>
+      )}
       {picker && <Suspense fallback={null}><CorePicker scope={picker} onPicked={() => { void loadCheck() }} onClose={() => {
         setPicker(null)
         void getConsoles(true)
@@ -384,20 +412,21 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                   const when = fmtAgo(s.updatedAt)
                   return (
                     <li key={s.slot} className={s.slot === 0 ? 'resume' : ''}>
-                      <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="wpg-save" aria-label={`${s.slot === 0 ? 'Resume' : 'Load'} ${slotName(s.slot)}, saved ${when}`}>
+                      <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="wpg-save" aria-label={`${s.slot === 0 ? 'Resume' : 'Load'} ${saveLabel(s)}, saved ${when}`}>
                         <span className="wpg-save-pic">
                           {s.hasThumb ? <img src={saveThumb(it.id, s.slot, s.updatedAt)} alt="" loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
                           {s.slot > 0 && s.slot < 100 && <span className="wpg-save-num" aria-hidden="true">{s.slot}</span>}
                         </span>
                         <span className="wpg-save-text">
-                          <b>{slotName(s.slot)}</b>
+                          <b>{saveLabel(s)}</b>
                           <time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{when}</time>
                           <span className="wpg-save-cue" aria-hidden="true"><IconPlay size={16} /> {s.slot === 0 ? 'Resume' : 'Load'}</span>
                         </span>
                       </Link>
                       <div className="wpg-save-tools" data-nav-group data-nav-entry=":scope > :first-child">
-                        <a className="wpg-mini" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${slotName(s.slot)}`}><IconDownload size={18} /></a>
-                        <button type="button" className="wpg-mini" onClick={() => removeSave(s.slot)} aria-label={`Delete ${slotName(s.slot)}`}><IconTrash size={18} /></button>
+                        {s.slot > 0 && s.slot < 100 && <button type="button" className="wpg-mini" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`}><IconEdit size={18} /></button>}
+                        <a className="wpg-mini" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></a>
+                        <button type="button" className="wpg-mini" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`}><IconTrash size={18} /></button>
                       </div>
                     </li>
                   )
@@ -518,15 +547,16 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
           <ul className="gm-saves">
             {[...(auto ? [auto] : []), ...others].map((s) => (
               <li key={s.slot}>
-                <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="gm-save-open" aria-label={`Play from ${slotName(s.slot)}, saved ${fmtDateTime(s.updatedAt * 1000)}`}>
+                <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="gm-save-open" aria-label={`Play from ${saveLabel(s)}, saved ${fmtDateTime(s.updatedAt * 1000)}`}>
                   {s.hasThumb ? <img src={saveThumb(it.id, s.slot, s.updatedAt)} alt="" loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
                   <span className="gm-save-play"><IconPlay /></span>
                 </Link>
                 {s.slot > 0 && s.slot < 100 && <span className="gm-save-num" aria-hidden="true">{s.slot}</span>}
-                <div className="gm-save-text"><b>{slotName(s.slot)}</b><small><time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{fmtAgo(s.updatedAt)}</time></small></div>
+                <div className="gm-save-text"><b>{saveLabel(s)}</b><small><time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{fmtAgo(s.updatedAt)}</time></small></div>
                 <div className="gm-save-tools">
-                  <a className="btn sm ghost square" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${slotName(s.slot)}`} title="Download"><IconDownload size={16} /></a>
-                  <button type="button" className="btn sm ghost square" onClick={() => removeSave(s.slot)} aria-label={`Delete ${slotName(s.slot)}`} title="Delete"><IconTrash size={16} /></button>
+                  {s.slot > 0 && s.slot < 100 && <button type="button" className="btn sm ghost square" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`} title="Rename"><IconEdit size={16} /></button>}
+                  <a className="btn sm ghost square" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></a>
+                  <button type="button" className="btn sm ghost square" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`} title="Delete"><IconTrash size={16} /></button>
                 </div>
               </li>
             ))}
