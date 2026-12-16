@@ -96,11 +96,16 @@ Also from the SDK:
 
 ## Windows handoff
 
-- Clone into `C:\WittyDev\Github\rust-wittyplay\WittyPlay` and check out `rust-0.10`.
+- The Windows PC (`ssh windows-pc`) has a clone at `D:\WittyDev\Github\rust-wittyplay\WittyPlay` (branch `rust-0.10`).
+  Its build output goes in `D:\WittyDev\cache\cargo-target\wittyplay`. In cmd, write `set "CARGO_TARGET_DIR=..."` with the quotes,
+  or a trailing space ends up in the path.
 - Install a Rust toolchain of 1.95 or later with the MSVC target, and Node 24 for `web/`.
 - Run `cargo test --workspace`. The Windows-only code is in `wittyplay-hostsandbox` (job objects, low integrity),
   `wittyplay-appcontrol` (Smart App Control) and `wittyplay-libretro` (`LoadLibrary`), and it builds only on
   Windows. Those tests must be run there.
+- Run on real Windows 2026-12-16: `wittyplay-hostsandbox` (4 tests, including both low-integrity label tests and
+  the check that printing can't reach the protocol pipe) and `wittyplay-appcontrol` (9 tests, including the Smart
+  App Control state and the signature checks). All pass.
 - Still to check on Windows: a game runs in the sandboxed runner and streams to a browser (the table in README,
   "Windows").
 
