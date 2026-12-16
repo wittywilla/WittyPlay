@@ -66,17 +66,33 @@ Each decision was made without waiting, as the owner asked, and is recorded here
    per person for a short time, and sorts and filters it itself, as WittyPhotos does. A games library is small
    enough for this, and the Host API stays small.
 
-## Gaps sent to the module SDK (2026-12-16)
+## Gaps sent to the module SDK (2026-12-16), and the answers
 
-1. There's no live socket from a view to the module, and streaming and input need one. The proposal is
-   `witty.socket(op)`, which gives a signed wss address proxied by the host.
-2. WebRTC media needs UDP on the home network (`network.listen.lan`) and a fixed port range.
-3. Running downloaded native code: cores and standalone emulators.
-4. `witty app` (the standalone desktop app) is "later" in the SDK. Until it lands, `wittyplay-app` embeds WittyHost
-   and the module.
-5. Play sessions are missing: startSession, which the server may refuse because of screen time or games being
-   turned off; endSession; and the event `session.stopped`. They were sent to module-sdk and rust-server.
-6. Audit rows, which the module writes and lists, are missing too.
+All six were accepted by the module SDK session on 2026-12-16:
+
+1. **Live socket from a view.** A route with `x-witty-socket: true` (GET) is reached through the bridge's
+   `witty.socket(op, {path, query})`, which gives a WebSocket at a signed address valid for 60 s. The module side
+   handles it with `Module::socket`. Limits: 1 MB a message, 64 sockets, and an idle close after 30 s. The work is
+   on branch `sdk/sockets`. Streaming over WebSocket, input and WebRTC signalling all use it.
+2. **UDP for WebRTC.** `network.listen.lan` plus `network.ports: [{protocol: udp, from, to, why}]`. The ports really
+   granted are read from `grants.ports`.
+3. **Native code.** `native.json` in the signed package lists each core and emulator build
+   (`{name, sha256, os, arch, kind, size}`) under the capability `native.run`. The module downloads a build into its
+   data folder and calls `POST /v1/native/verify {file}`. The host checks it and moves it into `WITTY_NATIVE`, the
+   only folder that may run code. `corebuilds.txt` becomes `native.json`. Standalone emulators are kind `program`.
+4. **`witty app`.** Nobody is building it, so `wittyplay-app` stays an interim, thin main: WittyHost, the module and
+   the player. It folds into `witty app` (S6) later.
+5. **Sessions** (capability `sessions`): `POST /v1/sessions {kind, item?, title, person}` answers `{session}`, or 403
+   with a reason. Also `DELETE /v1/sessions/{id}`, `PATCH /v1/sessions/{id} {position?, state}`, and the event
+   `session.stopped {session, reason}`. The work is on branch `sdk/host-tv`.
+6. **Audit** (capability `audit`): `POST /v1/audit {action, target?, detail?, person?}` and `GET /v1/audit`.
+
+Also from the SDK:
+- Screens hooks for games: detail pages `{"kind": "detail", "match": {"mediaKind": "game"}}`,
+  `cardStyles {"games": "case"}`, and `folds: ["games"]` on a nav entry.
+- Libraries the module holds come with `createLibrary` and `putLibraryItems` (`sdk/host-tv`).
+- Memory: keep one compact index per library, not one per person, and check access when answering (the WittyPhotos
+  pattern is `a_big_library_fits_the_memory_budget`).
 
 ## Windows handoff
 
