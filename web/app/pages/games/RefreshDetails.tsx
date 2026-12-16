@@ -6,10 +6,10 @@
 // about games"; a library's button says how far it has got. The apps run the same commands (wittyplay.library.refresh and
 // wittyplay.game.refresh) from the rows of the SDUI source wittyplay.refresh, with the same words.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '@wms/app/api'
-import { IconRefresh } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { ask } from '@wms/app/ui/index'
+import { api } from '../../host/api'
+import { IconRefresh } from '../../host/icons'
+import { toast } from '../../host/state'
+import { ask } from '../../host/ui/index'
 
 export type RefreshState = { games: number; waiting: number; later: number; pictures: number; running: boolean; native: number; english: number; logos: number; since: number }
 

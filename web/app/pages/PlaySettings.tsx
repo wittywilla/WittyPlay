@@ -5,18 +5,18 @@
 // one game), controllers and their mapping, friends and privacy, and the WittyPlay module's own settings.
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { IconDisc, IconGamepad, IconImage, IconLibrary, IconPlug, IconRemote, IconSidebar, IconTune, IconUsers, IconRight } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Spinner } from '@wms/app/ui/Surface'
-import { PageHead } from '@wms/app/pages/settings/ui'
+import { IconDisc, IconGamepad, IconImage, IconLibrary, IconPlug, IconRemote, IconSidebar, IconTune, IconUsers, IconRight } from '../host/icons'
+import { useApp } from '../host/state'
+import { Spinner } from '../host/ui/Surface'
+import { PageHead } from '../host/pages/settings/ui'
 import { GameSettingsPage } from './games/consoles'
 import CoresStore, { type StoreTab } from './CoresStore'
 import { LookSetting } from '../shell/playPads'
 import { TvScreen } from '../shell/tvLevels'
 import './settings/settings.css'
 
-const ModuleSettingsPage = lazy(() => import('@wms/app/pages/settings/ModuleSettings').then((m) => ({ default: m.ModuleSettingsPage })))
-const LibrariesSettings = lazy(() => import('@wms/app/pages/SettingsPage').then((m) => ({ default: m.Libraries })))
+const ModuleSettingsPage = lazy(() => import('../host/pages/settings/ModuleSettings').then((m) => ({ default: m.ModuleSettingsPage })))
+const LibrariesSettings = lazy(() => import('../host/pages/SettingsPage').then((m) => ({ default: m.Libraries })))
 const PlayPictures = lazy(() => import('./PlayPictures'))
 const ConsolePhotos = lazy(() => import('./settings/ConsolePhotos'))
 const ControllersScreen = lazy(() => import('./Games').then((m) => ({ default: m.ControllersScreen })))

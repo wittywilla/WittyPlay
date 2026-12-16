@@ -4,10 +4,10 @@
 // from the game and its RetroAchievements (greyed: what can be earned, not what has been). Loaded for the focused card only, a moment
 // after focus settles, so running along a row doesn't ask the server about every game it passes.
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, mediaUrl, type Item } from '@wms/app/api'
+import { api, mediaUrl, type Item } from '../../host/api'
 import type { GameDetailsInfo } from '../../gameTypes'
-import { IconLeft, IconRight } from '@wms/app/icons'
-import { Dialog } from '@wms/app/ui/Overlay'
+import { IconLeft, IconRight } from '../../host/icons'
+import { Dialog } from '../../host/ui/Overlay'
 
 type Cheevo = { id: number; title: string; description: string; points: number; badge?: string }
 type Cheevos = {

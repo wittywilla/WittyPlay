@@ -2,17 +2,17 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { api, type Item, type Library } from '@wms/app/api'
+import { api, type Item, type Library } from '../host/api'
 import type { GameConsole } from '../gameTypes'
-import { CardRow, EmptyState, LoadError, Spinner } from '@wms/app/components/common'
-import { IconGamepad, IconRight } from '@wms/app/icons'
+import { CardRow, EmptyState, LoadError, Spinner } from '../host/components/common'
+import { IconGamepad, IconRight } from '../host/icons'
 import GameDetails from '../pages/games/Details'
 import { playGamePath } from '../shell/playPaths'
 import GamesLibrary, { GameCard } from '../pages/games/Library'
 import { consoleMap, GameLinksContext, type GameLinks } from '../pages/games/data'
 import '../pages/games/games-ui.css'
-import { useApp } from '@wms/app/state'
-import { featureOff, useMyLimits } from '@wms/app/myLimits'
+import { useApp } from '../host/state'
+import { featureOff, useMyLimits } from '../host/myLimits'
 import { findingWords, useGamesScan } from '../pages/games/scanning'
 
 // Games: WittyPlay's couch library, with the existing games pages until WittyPlay's own TV look replaces

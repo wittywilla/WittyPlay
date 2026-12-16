@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { mk, secN } from '@wms/app/spec/model'
-import type { SpecPageData, SpecSection } from '@wms/app/spec/types'
+import { mk, secN } from '../../host/spec/model'
+import type { SpecPageData, SpecSection } from '../../host/spec/types'
 
 // "Add <emulator> you installed yourself" (the manual add dialog of canvas page "emustand"): what the server found
 // and the field for the program's path. Ids: program.

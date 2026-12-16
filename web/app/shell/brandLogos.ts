@@ -5,8 +5,8 @@
 // logo service), keeps them with their source and licence, and serves them itself, so a browser never contacts anyone else
 // (GET /api/modules/wittyplay/games/brand-logos). Off, or with no logo for a console, WittyPlay draws its own generic shapes and the console's name.
 import { useEffect, useState } from 'react'
-import { api } from '@wms/app/api'
-import { logoImageUrl } from '@wms/app/components/BrandLogo'
+import { api } from '../host/api'
+import { logoImageUrl } from '../host/components/BrandLogo'
 
 export type BrandLogoInfo = { id: number; version: number; opaque: boolean; name: string; source?: string; sourceUrl?: string; license?: string; licenseUrl?: string; credit?: string }
 export type BrandLogosState = { enabled: boolean; logos: Record<string, BrandLogoInfo>; warning: string[]; appWide?: string; pending?: number; agreedAt?: string }

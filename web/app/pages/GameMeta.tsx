@@ -2,15 +2,15 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, artPreviewUrl, mediaUrl, type Item } from '@wms/app/api'
+import { api, artPreviewUrl, mediaUrl, type Item } from '../host/api'
 import type { GameCandidate, GameDetailsInfo, GameMetaStatus, GameSource } from '../gameTypes'
-import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { ask } from '@wms/app/ui/index'
-import { Row, Section, Switch } from '@wms/app/pages/settings/ui'
-import LegalNote from '@wms/app/components/LegalNote'
+import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '../host/icons'
+import { toast } from '../host/state'
+import { ask } from '../host/ui/index'
+import { Row, Section, Switch } from '../host/pages/settings/ui'
+import LegalNote from '../host/components/LegalNote'
 import { RefreshGameDetails } from './games/RefreshDetails'
-import { WebLink } from '@wms/app/components/WebLink'
+import { WebLink } from '../host/components/WebLink'
 
 // What's known about a game, and where it comes from: its ratings and pictures, fixing
 // a wrong match, and choosing sources and keys. Shared by the game's page, the library

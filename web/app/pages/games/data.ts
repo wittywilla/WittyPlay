@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { createContext, useContext, useEffect, useState } from 'react'
-import { api, mediaUrl, posterUrl, type Item } from '@wms/app/api'
+import { api, mediaUrl, posterUrl, type Item } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
 import type { CoreAlternative, PlatformSupport } from './platforms'
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useState } from 'react'
-import { Spinner } from '@wms/app/components/common'
-import { WebLink } from '@wms/app/components/WebLink'
-import { toast } from '@wms/app/state'
-import { Dialog, Notice } from '@wms/app/ui/index'
-import SpecPage from '@wms/app/spec/SpecPage'
+import { Spinner } from '../../host/components/common'
+import { WebLink } from '../../host/components/WebLink'
+import { toast } from '../../host/state'
+import { Dialog, Notice } from '../../host/ui/index'
+import SpecPage from '../../host/spec/SpecPage'
 import { manualSpec } from '../../spec/specs/manualEmulator'
 import { emulatorsApi } from './emulatorsApi'
 import type { CatalogueEntry, ManualView } from './emulatorsLogic'

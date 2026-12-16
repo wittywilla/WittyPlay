@@ -3,9 +3,9 @@
 // With WittyPlay Online installed it is the app's Games: the plain Games page (/games, and its eras) and a games library's own page
 // show inside WittyPlay's frame, so every way in (the menu, Your libraries, Home's See all) leads to the one place and the whole
 // library (every game, by console, with its filters) is still there. Without it they are as they were.
-import { useApp } from '@wms/app/state'
-import { isPlayEntry } from '@wms/app/shell/navModel'
-import { useMenu } from '@wms/app/shell/useNav'
+import { useApp } from '../host/state'
+import { isPlayEntry } from '../host/shell/navModel'
+import { useMenu } from '../host/shell/useNav'
 
 export function usePlayInstalled(): boolean {
   const m = useMenu()

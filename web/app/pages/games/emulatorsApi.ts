@@ -3,7 +3,7 @@
 // Standalone emulators: every request the pages make. WittyPlay's own routes are passed on by
 // the server as they are, under /api/v1/modules/wittyplay; the two a game's page uses are the
 // server's own. What comes back is described in emulatorsLogic.ts.
-import { api, ApiError, serverBase } from '@wms/app/api'
+import { api, ApiError, serverBase } from '../../host/api'
 import type { Connected, EmulatorHost, EmulatorSession, Hello } from '../../../index'
 import { apiPath, type BackendSettings, type ManualView, type OwnProgram, type CatalogueEntry, type Diagnostics, type DockerStatus, type EmulatorSettingsView, type GameEmulator, type InstallJob, type RunningSession, type SettingsScope, type Values } from './emulatorsLogic'
 

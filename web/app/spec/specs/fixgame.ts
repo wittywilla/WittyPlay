@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { Cc, R, mk, secN, secP, secR } from '@wms/app/spec/model'
-import type { SpecPageData, SpecSection } from '@wms/app/spec/types'
+import { Cc, R, mk, secN, secP, secR } from '../../host/spec/model'
+import type { SpecPageData, SpecSection } from '../../host/spec/types'
 
 // The administrator's "Fix this game" panel on a game's page (canvas page "fixgame"), from GET /games/<id>/versions
 // and the game's details. Ids: open.<item>, split.<item>, play.<archive entry>, console, notgame.

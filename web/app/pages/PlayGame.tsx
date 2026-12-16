@@ -6,8 +6,8 @@
 // look (playChrome.css, "a game's page"), with links that stay in WittyPlay, and the game's RetroAchievements.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, type Item } from '@wms/app/api'
-import { LoadError, Spinner } from '@wms/app/components/common'
+import { api, type Item } from '../host/api'
+import { LoadError, Spinner } from '../host/components/common'
 import GameDetails from './games/Details'
 import { GameLinksContext, type GameLinks } from './games/data'
 import { PLAY_LIBRARY, playGamePath } from '../shell/playPaths'

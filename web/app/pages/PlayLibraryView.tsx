@@ -6,13 +6,13 @@
 // Built for a controller first: every row is a line a d-pad walks, entered at its first game.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, posterUrl, type Item, type Library } from '@wms/app/api'
+import { api, posterUrl, type Item, type Library } from '../host/api'
 import type { GameConsole } from '../gameTypes'
-import { IconLeft, IconRefresh, IconSearch } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Spinner } from '@wms/app/ui/Surface'
-import { GameArtContext, GlyphContext, RowLayoutContext } from '@wms/app/sdui/render/glyphs'
-import { useUserPref } from '@wms/app/ui/userPrefs'
+import { IconLeft, IconRefresh, IconSearch } from '../host/icons'
+import { useApp } from '../host/state'
+import { Spinner } from '../host/ui/Surface'
+import { GameArtContext, GlyphContext, RowLayoutContext } from '../host/sdui/render/glyphs'
+import { useUserPref } from '../host/ui/userPrefs'
 import { useChooseThenOpen } from '../useChooseThenOpen'
 import { playGamePath } from '../shell/playPaths'
 import { GameReviewBanner } from './GameReview'
@@ -20,7 +20,7 @@ import { PlayTabsRow } from './PlayConsoles'
 import { RefreshLibraryDetails } from './games/RefreshDetails'
 import { TileSizeSwitch } from '../shell/GamePictureArt'
 import { LayoutSwitch } from '../shell/playPads'
-import { useMedia } from '@wms/app/shell/useNav'
+import { useMedia } from '../host/shell/useNav'
 
 const ROW = 24
 const PAGE = 60

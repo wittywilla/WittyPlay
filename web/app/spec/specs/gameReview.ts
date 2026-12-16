@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { Cc, mk, secP, secR } from '@wms/app/spec/model'
-import type { SpecPageData, SpecRow, SpecSection } from '@wms/app/spec/types'
+import { Cc, mk, secP, secR } from '../../host/spec/model'
+import type { SpecPageData, SpecRow, SpecSection } from '../../host/spec/types'
 
 // The games library's "Files that didn't become games" list (canvas keys "gamereview" and "gameattn"): one row
 // per file with its reason, and the choices beside it. Ids: add.<id>, other.<id>, ignore.<id>, forget.<id>,

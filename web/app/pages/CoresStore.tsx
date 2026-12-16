@@ -6,9 +6,9 @@
 // updates, per-console and custom cores, BIOS files, region order, streaming), what each console plays
 // here and why not, and standalone emulators (installs, firmware, controllers, every setting).
 import { lazy, Suspense } from 'react'
-import { useApp } from '@wms/app/state'
-import { Tabs } from '@wms/app/ui'
-import { Spinner } from '@wms/app/ui/Surface'
+import { useApp } from '../host/state'
+import { Tabs } from '../host/ui'
+import { Spinner } from '../host/ui/Surface'
 import GamingSettings from './settings/Gaming'
 
 const EmulatorsSettings = lazy(() => import('./settings/Emulators'))

@@ -9,11 +9,11 @@
 // the page only says editing is on the desktop: a remote is no way to type a game's overview.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, mediaUrl, uploadFile, type Item } from '@wms/app/api'
-import { LoadError, Spinner } from '@wms/app/components/common'
-import { IconDownload, IconInfo, IconTrash } from '@wms/app/icons'
-import { toast, useApp } from '@wms/app/state'
-import { useTvMode } from '@wms/app/tvmode/mode'
+import { api, mediaUrl, uploadFile, type Item } from '../host/api'
+import { LoadError, Spinner } from '../host/components/common'
+import { IconDownload, IconInfo, IconTrash } from '../host/icons'
+import { toast, useApp } from '../host/state'
+import { useTvMode } from '../host/tvmode/mode'
 import { playGamePath } from '../shell/playPaths'
 import './playgamefile.css'
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { api } from '@wms/app/api'
-import { Spinner } from '@wms/app/components/common'
+import { api } from '../../host/api'
+import { Spinner } from '../../host/components/common'
 import { getConsoles } from './consoles'
-import { IconCheck, IconInfo } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { Sheet } from '@wms/app/ui/index'
+import { IconCheck, IconInfo } from '../../host/icons'
+import { toast } from '../../host/state'
+import { Sheet } from '../../host/ui/index'
 import { drawsWords, platformName, type CoreSupport } from './platforms'
 import './corepicker.css'
 

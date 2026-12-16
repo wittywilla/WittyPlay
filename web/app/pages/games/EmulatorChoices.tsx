@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import SpecPage from '@wms/app/spec/SpecPage'
+import SpecPage from '../../host/spec/SpecPage'
 import { emulatorChoicesSpec } from '../../spec/specs/emulatorChoices'
-import type { Item } from '@wms/app/api'
+import type { Item } from '../../host/api'
 import { useGameLinks } from './data'
 import { emulatorsApi } from './emulatorsApi'
 import type { GameEmulator } from './emulatorsLogic'

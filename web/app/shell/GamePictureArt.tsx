@@ -4,18 +4,18 @@
 // draws for them (its box art fitted, or the game in its case: GameCase.tsx), and the one-game chooser, opened from a game's detail panel
 // and offered to any page that wants it (GamePictureButton). The rules are gamePictures.ts.
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { api } from '@wms/app/api'
+import { api } from '../host/api'
 import type { GameConsole, GameDetailsInfo } from '../gameTypes'
-import { logoImageUrl } from '@wms/app/components/BrandLogo'
-import { Placeholder } from '@wms/app/components/common'
+import { logoImageUrl } from '../host/components/BrandLogo'
+import { Placeholder } from '../host/components/common'
 import { getConsoles } from '../pages/games/consoles'
-import { useApp } from '@wms/app/state'
-import { Button, Dialog, Segmented } from '@wms/app/ui/index'
-import { useUserPref } from '@wms/app/ui/userPrefs'
-import type { GameArtApi, GameArtArgs } from '@wms/app/sdui/render/glyphs'
+import { useApp } from '../host/state'
+import { Button, Dialog, Segmented } from '../host/ui/index'
+import { useUserPref } from '../host/ui/userPrefs'
+import type { GameArtApi, GameArtArgs } from '../host/sdui/render/glyphs'
 import { useBrandLogos } from './brandLogos'
 import { GameBio } from '../sdui/render/GameBio'
-import { IconImage } from '@wms/app/icons'
+import { IconImage } from '../host/icons'
 import { FitArt, GameCase } from './GameCase'
 import {
   CASE_STYLES, FAMILY_VARIANTS, LABELS, MEDIA, MAIN_ARTS, PANEL_ARTS, PICTURES, PLAY_MAIN_ART_KEY, PLAY_TILE_SIZE_KEY, TILE_SIZES, tileSizeOf, PLAY_PANEL_ART_KEY, PLAY_PICTURES_KEY, mainArtOf, panelArtOf, VARIANTS, cleanLook, emptyLook, familyVariant, lookFor, mediaDef, mediaFor,

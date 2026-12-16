@@ -6,18 +6,18 @@
 // confirms the warning (shell/brandLogos.ts).
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, downloadFile, type Item } from '@wms/app/api'
-import { useApp } from '@wms/app/state'
-import { ask, Button, Dialog, Notice, Segmented, Switch } from '@wms/app/ui/index'
-import { WebLink } from '@wms/app/components/WebLink'
+import { api, downloadFile, type Item } from '../host/api'
+import { useApp } from '../host/state'
+import { ask, Button, Dialog, Notice, Segmented, Switch } from '../host/ui/index'
+import { WebLink } from '../host/components/WebLink'
 import { BRAND_LOGO_WARNING, brandLogosChanged, useBrandLogos, type BrandLogosState } from '../shell/brandLogos'
 import { consoleMedia, GameCardArt, GamePictureDialog, LookChooser, loadServerPictures, MainArtChooser, PanelArtChooser, TileSizeSwitch, serverPicturesChanged, useConsoleIndex, usePicturesPref, useServerPictures } from '../shell/GamePictureArt'
 import {
   CASE_STYLES, LABELS, PICTURES, cleanLook, emptyLook, exportName, importDoc, lookFor, prefToDoc, readDoc, withLook,
   WITTYPLAY_EXT, WITTYPLAY_TYPE, type Look, type PicturesPref, type Resolved, type ServerPictures, type WittyplayDoc,
 } from '../shell/gamePictures'
-import { logoImageUrl } from '@wms/app/components/BrandLogo'
-import { PageHead } from '@wms/app/pages/settings/ui'
+import { logoImageUrl } from '../host/components/BrandLogo'
+import { PageHead } from '../host/pages/settings/ui'
 import { TvPart } from '../shell/tvLevels'
 
 // Made-up covers for the previews, drawn here: one tall, one wide, one square, so every choice shows what it does with each shape.

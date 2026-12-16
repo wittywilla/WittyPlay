@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { GameConsole } from '../../gameTypes'
-import { LoadError, Spinner } from '@wms/app/components/common'
-import { IconCheck, IconInfo, IconRefresh } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
+import { LoadError, Spinner } from '../../host/components/common'
+import { IconCheck, IconInfo, IconRefresh } from '../../host/icons'
+import { useApp } from '../../host/state'
 import { getConsoles } from '../games/consoles'
 import { drawsWords } from '../games/platforms'
-import { PageHead, Section } from '@wms/app/pages/settings/ui'
+import { PageHead, Section } from '../../host/pages/settings/ui'
 import '../games/games-ui.css'
 
 // What this server can play, console by console, and how: a core and how it draws here, a

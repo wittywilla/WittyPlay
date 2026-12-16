@@ -4,10 +4,10 @@
 // (GET/PUT /gaming/profiles). Settings set by hand still win, and one console's core is changed on top of it in My game
 // settings (Everyone, that console). In the setup wizard's Games step (as cards) and WittyPlay's Consoles & cores settings.
 import { useEffect, useId, useState } from 'react'
-import { api } from '@wms/app/api'
-import { useApp } from '@wms/app/state'
+import { api } from '../../host/api'
+import { useApp } from '../../host/state'
 import { Link } from 'react-router-dom'
-import { ChoiceCards } from '@wms/app/pages/setup/parts'
+import { ChoiceCards } from '../../host/pages/setup/parts'
 
 type Profile = { id: string; label: string; for: string; examples: string; does: string; settings: Record<string, string> }
 export type ProfilesState = { chosen: string; inUse: string; recommended: string; why: string; profiles: Profile[] }

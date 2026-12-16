@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { R, mk, secN, secR } from '@wms/app/spec/model'
-import type { SpecPageData } from '@wms/app/spec/types'
+import { R, mk, secN, secR } from '../../host/spec/model'
+import type { SpecPageData } from '../../host/spec/types'
 
 // "Where <console> games run" on a console's page (canvas key "consoles"): one row per core, with whether it is
 // installed, what this server can do with it and where it runs.

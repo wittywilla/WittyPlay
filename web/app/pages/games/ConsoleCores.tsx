@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import type { GameConsole } from '../../gameTypes'
 import { useMemo } from 'react'
-import SpecPage from '@wms/app/spec/SpecPage'
+import SpecPage from '../../host/spec/SpecPage'
 import { coresSpec } from '../../spec/specs/consoleCores'
 import { drawsWords, platformName, type CoreSupport, type Draws, type PlatformSupport } from './platforms'
 

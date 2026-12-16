@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { mk, secR } from '@wms/app/spec/model'
-import type { SpecPageData, SpecRow } from '@wms/app/spec/types'
+import { mk, secR } from '../../host/spec/model'
+import type { SpecPageData, SpecRow } from '../../host/spec/types'
 
 // "Other ways to play this game" on a game's page (canvas key "emustand"): each standalone emulator that can run it,
 // with its play link when ready, the reason when not, and its settings. Ids: play.<emulator> (a link),

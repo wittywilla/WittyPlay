@@ -2,11 +2,11 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, mediaUrl, uploadFile } from '@wms/app/api'
+import { api, mediaUrl, uploadFile } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
 import { requestVia } from './hostRequest'
-import { Spinner } from '@wms/app/components/common'
-import { toast, useApp } from '@wms/app/state'
+import { Spinner } from '../../host/components/common'
+import { toast, useApp } from '../../host/state'
 import type { SettingsHost } from '../../../index'
 
 // What other pages need from games: the list of consoles, and the settings screen. The page that

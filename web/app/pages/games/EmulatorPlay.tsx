@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
-import { api, ApiError, type Item } from '@wms/app/api'
-import { Spinner } from '@wms/app/components/common'
-import { ModuleMissing } from '@wms/app/components/ModuleMissing'
-import { reportClient } from '@wms/app/errorReport'
-import { IconGamepad } from '@wms/app/icons'
-import { EmptyState } from '@wms/app/ui/index'
+import { api, ApiError, type Item } from '../../host/api'
+import { Spinner } from '../../host/components/common'
+import { ModuleMissing } from '../../host/components/ModuleMissing'
+import { reportClient } from '../../host/errorReport'
+import { IconGamepad } from '../../host/icons'
+import { EmptyState } from '../../host/ui/index'
 import type { ControllerData, ControlsData, EmulatorHost, EmulatorSession } from '../../../index'
 import { emulatorsApi, sessionHost } from './emulatorsApi'
 import './emulators.css'

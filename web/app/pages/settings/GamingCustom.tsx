@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { fmtDateTime, api, ApiError, getToken, serverBase } from '@wms/app/api'
+import { fmtDateTime, api, ApiError, getToken, serverBase } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
-import { Spinner } from '@wms/app/components/common'
-import LegalNote from '@wms/app/components/LegalNote'
-import { toast } from '@wms/app/state'
+import { Spinner } from '../../host/components/common'
+import LegalNote from '../../host/components/LegalNote'
+import { toast } from '../../host/state'
 import { getConsoles } from '../games/consoles'
-import { Row, Section, Switch } from '@wms/app/pages/settings/ui'
-import { ask } from '@wms/app/ui/Overlay'
+import { Row, Section, Switch } from '../../host/pages/settings/ui'
+import { ask } from '../../host/ui/Overlay'
 
 // Settings, Consoles & cores: an administrator's own cores and consoles. A core is a program
 // that runs on the server, so the page says so before anything else, asks for the

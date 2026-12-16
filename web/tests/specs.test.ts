@@ -5,7 +5,7 @@
 // from the server checkout scripts/test-web.mjs finds).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { handledIds, problems, reachable, withIds } from '@wms/app/spec/model'
+import { handledIds, problems, reachable, withIds } from '../app/host/spec/model'
 import { gameFiltersSpec, letterSpec, splitFilterId } from '../app/spec/specs/gameLibrary'
 import { bulkGroups, kindWord, reviewSpec } from '../app/spec/specs/gameReview'
 import { coresSpec } from '../app/spec/specs/consoleCores'

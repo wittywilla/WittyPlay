@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { Cc, mk, secP } from '@wms/app/spec/model'
-import type { SpecPageData, SpecSection } from '@wms/app/spec/types'
+import { Cc, mk, secP } from '../../host/spec/model'
+import type { SpecPageData, SpecSection } from '../../host/spec/types'
 
 // A games library's two sheets: Filter and sort (canvas "filters") and Jump to a letter (canvas "letterpick").
 
