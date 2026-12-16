@@ -1,0 +1,374 @@
+{
+  "$schema": "https://schemas.wittymediaserver.com/module/7/manifest.json",
+  "id": "wittyplay",
+  "name": "WittyPlay",
+  "version": "0.10.0-alpha",
+  "publisher": "wittywilla",
+  "license": "AGPL-3.0-or-later",
+  "repo": "wittywilla/WittyPlay",
+  "status": "incomplete",
+  "statusNote": "Streaming and the controller sockets wait on the module SDK's sockets, and running downloaded cores waits on native.run, so games don't play yet.",
+  "api": "7",
+  "server": ">=0.10.0-alpha <0.11.0",
+  "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",
+  "description": "docs/description.md",
+  "categories": [
+    "games"
+  ],
+  "permissions": [
+    {
+      "capability": "data",
+      "why": "Keeps its database, save states, screenshots, unpacked games, picture caches and downloaded cores in a folder of its own."
+    },
+    {
+      "capability": "library.read",
+      "why": "Lists the games libraries and the games in them for each person, so every page shows no one more than the library does."
+    },
+    {
+      "capability": "library.write",
+      "why": "Asks the server to scan a games library again, and sets a game's console, version or 'not a game' when an administrator reviews the library."
+    },
+    {
+      "capability": "media.read",
+      "why": "Opens a game's file (and the archive it is in) to play it, with the person's access checked on every open."
+    },
+    {
+      "capability": "users.read",
+      "why": "Shows friends' names and avatars in WittyPlay Online, rooms and invites."
+    },
+    {
+      "capability": "secrets",
+      "why": "Reads the keys an administrator gives for game details sources (IGDB, RAWG, TheGamesDB, ScreenScraper, RetroAchievements)."
+    },
+    {
+      "capability": "jobs",
+      "why": "Reports downloads of cores and emulators, details refreshes and conversions in Tasks."
+    },
+    {
+      "capability": "sessions",
+      "why": "Asks the server whether a person may start a game now, as a play session, and ends it when the game ends."
+    },
+    {
+      "capability": "audit",
+      "why": "Records in the server's log who installed, approved or removed a core, a custom console or an emulator."
+    },
+    {
+      "capability": "network",
+      "why": "Reaches the game details sources, the libretro core download server and the standalone emulators' release hosts an administrator turns on, and nothing else.",
+      "hosts": [
+        "raw.githubusercontent.com",
+        "thumbnails.libretro.com",
+        "www.wikidata.org",
+        "query.wikidata.org",
+        "*.wikimedia.org",
+        "*.igdb.com",
+        "id.twitch.tv",
+        "*.screenscraper.fr",
+        "*.rawg.io",
+        "*.thegamesdb.net",
+        "*.retroachievements.org",
+        "buildbot.libretro.com",
+        "github.com",
+        "dl.dolphin-emu.org",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "pcsx2.net",
+        "www.duckstation.org",
+        "www.ppsspp.org",
+        "xemu.app",
+        "cemu.info",
+        "rpcs3.net",
+        "melonds.kuribo64.net"
+      ]
+    },
+    {
+      "capability": "network.listen.lan",
+      "why": "Listens on this network for the WebRTC media of a game that a phone or TV on the home network watches.",
+      "ports": [
+        {
+          "protocol": "udp",
+          "from": 40000,
+          "to": 40999,
+          "why": "The shared UDP port range of the WebRTC media of games, set in Settings as the UDP port."
+        }
+      ]
+    },
+    {
+      "capability": "programs",
+      "why": "Starts FFmpeg, the game runner and the input agent, each in its own sandboxed process.",
+      "programs": [
+        "tool:ffmpeg",
+        "wittyplay-game-runner",
+        "wittyplay-input-agent"
+      ]
+    },
+    {
+      "capability": "devices",
+      "why": "Uses the graphics card to draw and encode a game's picture, and passes it to a standalone emulator when an administrator turns that on.",
+      "devices": [
+        "gpu"
+      ]
+    },
+    {
+      "capability": "native.run",
+      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only inside the sandboxed game runner."
+    }
+  ],
+  "processes": {
+    "main": {
+      "run": "on-demand",
+      "idleStop": "5m",
+      "limits": {
+        "memory": "4GB",
+        "cpu": 8,
+        "processes": 64,
+        "files": 4096
+      }
+    }
+  },
+  "build": {
+    "main": {
+      "kind": "rust",
+      "main": "wittyplay-module"
+    }
+  },
+  "routes": "api.json",
+  "settings": "settings.json",
+  "ui": {
+    "documents": [
+      "screens.json"
+    ]
+  },
+  "views": {
+    "player": {
+      "root": "web/dist/player",
+      "title": "Game player",
+      "fallback": false,
+      "features": [
+        "fullscreen",
+        "pointer-lock",
+        "gamepad",
+        "autoplay"
+      ]
+    },
+    "games": {
+      "root": "web/dist/games",
+      "title": "Games",
+      "fallback": "wittyplay",
+      "features": [
+        "gamepad"
+      ]
+    },
+    "controllers": {
+      "root": "web/dist/controllers",
+      "title": "Controllers",
+      "fallback": "wittyplay-controllers",
+      "features": [
+        "gamepad"
+      ]
+    },
+    "couch": {
+      "root": "web/dist/couch",
+      "title": "Couch mode",
+      "fallback": "wittyplay",
+      "features": [
+        "fullscreen",
+        "gamepad"
+      ]
+    },
+    "store": {
+      "root": "web/dist/store",
+      "title": "Games & emulators",
+      "fallback": "wittyplay-store"
+    },
+    "metadata": {
+      "root": "web/dist/metadata",
+      "title": "Game metadata",
+      "fallback": false
+    },
+    "preferences": {
+      "root": "web/dist/preferences",
+      "title": "My game settings",
+      "fallback": "wittyplay-settings"
+    },
+    "setup": {
+      "root": "web/dist/setup",
+      "title": "Games setup",
+      "fallback": "wittyplay-setup"
+    }
+  },
+  "extends": {
+    "scan": {
+      "libraryKinds": [
+        "games"
+      ],
+      "process": "main",
+      "describe": true,
+      "identify": true,
+      "extensions": [
+        ".3ds",
+        ".3dsx",
+        ".a26",
+        ".a78",
+        ".bs",
+        ".bsx",
+        ".cci",
+        ".cdi",
+        ".cgb",
+        ".cia",
+        ".cso",
+        ".cxi",
+        ".dmg",
+        ".dx2",
+        ".fds",
+        ".fig",
+        ".gb",
+        ".gba",
+        ".gbc",
+        ".gcm",
+        ".gd3",
+        ".gd7",
+        ".gdi",
+        ".gen",
+        ".gg",
+        ".lnx",
+        ".md",
+        ".n64",
+        ".nds",
+        ".nes",
+        ".ngc",
+        ".ngp",
+        ".ngpc",
+        ".npc",
+        ".nro",
+        ".nsp",
+        ".nsz",
+        ".pbp",
+        ".pce",
+        ".rpx",
+        ".sfb",
+        ".sfc",
+        ".sgb",
+        ".smc",
+        ".smd",
+        ".sms",
+        ".swc",
+        ".tgc",
+        ".unf",
+        ".unif",
+        ".v64",
+        ".vb",
+        ".vboy",
+        ".wbfs",
+        ".ws",
+        ".wsc",
+        ".wua",
+        ".wud",
+        ".wux",
+        ".xbe",
+        ".xci",
+        ".xcz",
+        ".xiso",
+        ".z64"
+      ],
+      "facets": [
+        {
+          "id": "console",
+          "label": "Console"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "id": "host",
+        "label": "Can standalone emulators run here?",
+        "process": "main"
+      }
+    ],
+    "players": [
+      {
+        "mediaKinds": [
+          "game"
+        ],
+        "view": "player"
+      }
+    ],
+    "setup": [
+      {
+        "id": "games",
+        "label": "Games",
+        "run": {
+          "page": "wittyplay-setup"
+        }
+      }
+    ],
+    "menus": [
+      {
+        "menu": "admin",
+        "id": "gaming",
+        "label": "Games & emulators",
+        "admin": true,
+        "run": {
+          "view": "store"
+        }
+      },
+      {
+        "menu": "admin",
+        "id": "game-metadata",
+        "label": "Game metadata",
+        "admin": true,
+        "run": {
+          "view": "metadata"
+        }
+      },
+      {
+        "menu": "account",
+        "id": "games",
+        "label": "My game settings",
+        "run": {
+          "view": "preferences"
+        }
+      }
+    ]
+  },
+  "declares": {
+    "libraryKinds": [
+      {
+        "id": "games",
+        "label": "Games",
+        "icon": "game"
+      }
+    ],
+    "mediaKinds": [
+      {
+        "id": "game",
+        "label": "Game"
+      }
+    ],
+    "logTopics": [
+      "core",
+      "runner",
+      "capture",
+      "firmware",
+      "settings"
+    ]
+  },
+  "events": {
+    "subscribe": [
+      {
+        "type": "user.deleted",
+        "wake": true
+      },
+      {
+        "type": "session.stopped",
+        "wake": true
+      }
+    ]
+  },
+  "data": {
+    "format": 1,
+    "backup": "saves",
+    "uninstall": "ask",
+    "personal": true
+  }
+}
