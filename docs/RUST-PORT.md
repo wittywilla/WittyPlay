@@ -61,6 +61,10 @@ Each decision was made without waiting, as the owner asked, and is recorded here
 6. **Libretro cores are native code that an admin downloads.** They're kept to the hash allow-list the Go already
    pins (`corebuilds.txt`), loaded only in the sandboxed runner process, and declared as a capability. This has been
    asked of the module SDK; see Gaps.
+7. **The games library is listed whole and sorted in the module.** The Host API's `listItems` has no sort, rating,
+   genre, series or console filter, as the API 6 host query had. The module reads a library page by page, caches it
+   per person for a short time, and sorts and filters it itself, as WittyPhotos does. A games library is small
+   enough for this, and the Host API stays small.
 
 ## Gaps sent to the module SDK (2026-12-16)
 
@@ -70,6 +74,9 @@ Each decision was made without waiting, as the owner asked, and is recorded here
 3. Running downloaded native code: cores and standalone emulators.
 4. `witty app` (the standalone desktop app) is "later" in the SDK. Until it lands, `wittyplay-app` embeds WittyHost
    and the module.
+5. Play sessions are missing: startSession, which the server may refuse because of screen time or games being
+   turned off; endSession; and the event `session.stopped`. They were sent to module-sdk and rust-server.
+6. Audit rows, which the module writes and lists, are missing too.
 
 ## Windows handoff
 
