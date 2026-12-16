@@ -87,6 +87,20 @@ All six were accepted by the module SDK session on 2026-12-16:
    `session.stopped {session, reason}`. The work is on branch `sdk/host-tv`.
 6. **Audit** (capability `audit`): `POST /v1/audit {action, target?, detail?, person?}` and `GET /v1/audit`.
 
+A second round of seven gaps was answered on 2026-12-16. All but one are being built on `sdk/sockets`:
+
+- **Uploads:** `application/octet-stream` bodies (up to 4 GB, one file per call), and the bridge's `call` takes a
+  Blob or ArrayBuffer.
+- **The player's fullscreen frame:** set as `frame: "fullscreen"` on its screens page, not as a field of the view.
+- **Settings menu placement:** `settingsPage {after, keywords, notes}`.
+- **Setup steps:** these gain `after`, `version` and `later`.
+- **Log topics:** these carry a label and a description.
+- **Scan extensions:** the limit rises to 256.
+- **A custom core from a URL:** an admin's server setting with `format: uri` and `x-witty-egress: true`, in place of
+  `network: any`.
+- **Core hashes:** pinned at release by `scripts/pin-native.mjs`, which downloads each build and hashes it. The
+  host never trusts a hash fetched at run time.
+
 Also from the SDK:
 - Screens hooks for games: detail pages `{"kind": "detail", "match": {"mediaKind": "game"}}`,
   `cardStyles {"games": "case"}`, and `folds: ["games"]` on a nav entry.
