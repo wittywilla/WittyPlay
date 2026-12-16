@@ -223,7 +223,10 @@ html[data-wplay] body { font-family: var(--font); }
 .wplay .play-dock-label { position: absolute; inset-block-start: calc(100% + 18px); inset-inline-start: 50%; transform: translateX(-50%); white-space: nowrap; font-size: clamp(.85rem, calc(.95 * var(--wp-vw)), 1.1rem); font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; line-height: 1.4; }
 
 /* ---- the first-time tip: how to get back to the app, with a ring round the Home button ---- */
-.wplay-tip-scrim { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: var(--wp-gutter); background: rgb(6 8 30 / .74); animation: fade-in var(--dur-2) ease-out; }
+/* The scrim scrolls when the tip is taller than the screen (a phone, or a large text size): centred by its margins, not by the grid,
+   so the part that doesn't fit runs off the foot, where a swipe reaches it, and never off the top, where nothing could. */
+.wplay-tip-scrim { position: fixed; inset: 0; z-index: 5; display: grid; justify-items: center; align-items: start; overflow-y: auto; overscroll-behavior: contain; padding: var(--wp-gutter); background: rgb(6 8 30 / .74); animation: fade-in var(--dur-2) ease-out; }
+.wplay-tip-scrim > .wplay-tip { margin-block: auto; }
 .wplay-tip-ring { position: fixed; border-radius: var(--r-full); box-shadow: 0 0 0 4px #5ff0d6, 0 0 0 9999px transparent; pointer-events: none; animation: wplay-tip-pulse 1.6s ease-in-out infinite; }
 @keyframes wplay-tip-pulse { 50% { box-shadow: 0 0 0 8px rgb(95 240 214 / .55); } }
 .wplay-tip { inline-size: min(100%, 40rem); display: grid; gap: clamp(10px, calc(1.2 * var(--wp-vw)), 18px); padding: clamp(20px, calc(2.4 * var(--wp-vw)), 40px); border-radius: clamp(18px, calc(1.6 * var(--wp-vw)), 28px); background: #1f2358; color: var(--fg); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 24px 60px rgb(4 6 24 / .6); }
@@ -351,6 +354,27 @@ html[data-wplay] body { font-family: var(--font); }
   .wplay .sdui-shelf.layout-grid .row { grid-template-columns: repeat(auto-fill, minmax(calc(140px * var(--wp-scale, 1)), 1fr)); }
 }
 
+/* ---- a phone's home row (recent-phone in ui/ui.go): no details and no chosen tile, so a tap plays. It is still laid out as the layout
+   choice says, from the frame's data-layout, as the server lays out only a row whose tile grows: a row of tiles at the tile size
+   that scrolls sideways, every game in a grid that scrolls down, or a dense list. ---- */
+@media (max-width: 599px) {
+  html[data-wplay]:not(.tv-mode) .wplay [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) { --card-w: var(--wp-tile) !important; }
+  html[data-wplay]:not(.tv-mode) .wplay [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row-wrap { margin-inline: calc(var(--wp-gutter) * -1); }
+  html[data-wplay]:not(.tv-mode) .wplay [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row { gap: 12px; margin-inline: 0; padding: 12px var(--wp-gutter); scroll-padding-inline: var(--wp-gutter); }
+  html[data-wplay]:not(.tv-mode) .wplay [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row-arrow { display: none; }
+  html[data-wplay]:not(.tv-mode) .wplay:is([data-layout="grid"], [data-layout="list"]) [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row-wrap { margin-inline: 0; }
+  html[data-wplay]:not(.tv-mode) .wplay:is([data-layout="grid"], [data-layout="list"]) [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row { display: grid; overflow: visible; padding: 8px 0 calc(var(--wp-dock) + 80px); scroll-snap-type: none; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="grid"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row { grid-template-columns: repeat(auto-fill, minmax(calc(140px * var(--wp-scale, 1)), 1fr)); gap: 16px; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="grid"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card { width: 100%; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="grid"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card .title { font-size: 1rem; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card { display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--sp-4); align-items: center; width: 100%; min-block-size: 64px; padding: 8px 14px 8px 8px; border-radius: 14px; background: var(--wp-chip); }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card .poster { grid-row: 1 / span 2; border-radius: 10px; box-shadow: none; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card .poster .sdui-badges { display: none; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card .title { position: static; display: block; padding: 0; text-shadow: none; font-size: 1rem; align-self: end; }
+  html[data-wplay]:not(.tv-mode) .wplay[data-layout="list"] [data-sdui-page="wittyplay-online"] .sdui-shelf:not(.focus-grow):has(.card.sdui-game) .card .sub { display: block; align-self: start; margin: 0; color: var(--fg-2); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* ---- the Consoles tab: a grid of console buttons, and the chosen one shown off in a panel at the side (a sheet on a phone) ---- */
 /* Room under the tab row and its switches, so the console panel (and the list's heading level with it) doesn't touch them. */
 .wplay-consoles-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem); gap: clamp(16px, calc(2 * var(--wp-vw)), 40px); align-items: start; margin-block-start: clamp(14px, calc(1.6 * var(--wp-vw)), 28px); padding-block-end: calc(var(--wp-dock) + 80px); }
@@ -445,7 +469,11 @@ html[data-wplay] body { font-family: var(--font); }
 
 /* ---- a game's bio in the detail panel (GameBio.tsx): logo, console, makers, rating, pictures, and its RetroAchievements greyed ---- */
 .wplay .sdui-detail.has-bio { display: grid; gap: clamp(8px, calc(.8 * var(--wp-vw)), 14px); align-content: start; }
-.wplay .sdui-shelf:is(.layout-grid, .layout-list) > .sdui-detail.has-bio { max-block-size: calc(100dvh - var(--wp-bar) - var(--wp-dock) - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Beside the games it scrolls on its own. Only there: under 760px it sits above the games in the page's flow, and as a box of its own
+   that holds its scrolling (contain) a swipe that began on it moved nothing, neither it, which had no more to show, nor the page. */
+@media (min-width: 760px) {
+  .wplay .sdui-shelf:is(.layout-grid, .layout-list) > .sdui-detail.has-bio { max-block-size: calc(100dvh - var(--wp-bar) - var(--wp-dock) - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
 /* A details panel scrolls its last buttons clear of the Dock, which floats over the bottom of the screen. */
 :is(.wplay .sdui-shelf:is(.layout-grid, .layout-list) > .sdui-detail.has-bio, .wpl-panel) { padding-block-end: calc(var(--wp-dock) + 48px); }
 .wplay-bio { display: grid; gap: clamp(8px, calc(.8 * var(--wp-vw)), 14px); min-inline-size: 0; }

@@ -3,6 +3,16 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## 0.8.2
+
+### What's changed
+
+- **On a phone, a tap on a game in Recent plays it.** WittyPlay's home on a phone drew the details a computer has beside or under its games: a first tap only chose a game, the details then took most of the screen, and Play was further down. A phone's Recent is now its games alone, in the layout chosen (a row, a grid or a list, at the tile size chosen), and a tap goes straight into the game, where the details' Play went. It's the server that says which: every app gets this on a phone, and anything wider keeps the details. In a browser on a phone, a game in the home's other rows (a Classics era, say) plays at a tap too, as in the phone apps, whatever Settings, "When you choose a game", says; the game's page is still there when you close it, and All games and a console's games still open it first.
+
+### What's fixed
+
+- **WittyPlay's home scrolls on a phone.** In the Grid or List layout on a narrow screen the chosen game's details sit above the games, and they were still a box that kept its own scrolling, as they need to be beside the games on a wide screen. A swipe that began on them moved nothing, neither the details, which had no more to show, nor the page, so the games under them were hard to reach. Only the details beside the games scroll on their own now. The first-time tip (which buttons to show, then how to get back) scrolls too when it's taller than the screen: on a phone its Continue button was off the foot of the screen, out of reach.
+
 ## 0.8.1
 
 ### What's new

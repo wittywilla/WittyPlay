@@ -262,6 +262,13 @@ const (
 // to its own pages).
 var onlyInApps = &sdui.Condition{Not: &sdui.Condition{Platform: []string{"web", "desktop"}}}
 
+// onPhone and notOnPhone split a section by the device: a phone (the web app counts a window under
+// 600 points as one) has no room for a details panel beside or under its games.
+var (
+	onPhone    = &sdui.Condition{FormFactor: []string{"phone"}}
+	notOnPhone = &sdui.Condition{Not: onPhone}
+)
+
 // onlineRegions is what WittyPlay Online puts into the shell while its pages show: the profile and
 // the server in the status bar, and the round dock of its destinations.
 func onlineRegions() *sdui.PageRegions {
@@ -303,13 +310,17 @@ func addOnlinePages(m *sdui.Module) {
 	legend := sdui.Sec("dock", "Dock", sdui.Props("legend", true), nil)
 
 	// Home: the row of recent games, whose focused tile grows with its details under it, then the
-	// classics by era, friends and rooms, memories, and what this server plays.
+	// classics by era, friends and rooms, memories, and what this server plays. On a phone the row
+	// has no details and no chosen tile: a tap on a game plays it, as the details' Play does.
+	recentEmpty := []any{"empty", "message", "emptyText", "Nothing played yet. Pick a game from Classics.",
+		"emptyAction", map[string]any{"label": "Open Classics", "to": "/page/" + PageOnline + "?tab=classics"}}
 	home := page(PageOnline, "WittyPlay Online", "game",
 		sdui.Sec("tabs", "Tabs", sdui.Props("style", "tabs", "default", "recent"), nil,
 			tab("recent", "Recent", "history",
-				sdui.Sec("recent-row", "Shelf", sdui.Props("title", "", "focusGrow", true, "detail", true, "cardSize", "l", "seeAll", "never",
-					"empty", "message", "emptyText", "Nothing played yet. Pick a game from Classics.",
-					"emptyAction", map[string]any{"label": "Open Classics", "to": "/page/" + PageOnline + "?tab=classics"}), sdui.Src(SourceRecent, "limit", 20))),
+				withWhen(sdui.Sec("recent-row", "Shelf", sdui.Props(append([]any{"title", "", "focusGrow", true, "detail", true, "cardSize", "l", "seeAll", "never"}, recentEmpty...)...),
+					sdui.Src(SourceRecent, "limit", 20)), notOnPhone),
+				withWhen(sdui.Sec("recent-phone", "Shelf", sdui.Props(append([]any{"title", "", "cardSize", "l", "seeAll", "never"}, recentEmpty...)...),
+					sdui.Src(SourceRecent, "limit", 20)), onPhone)),
 			withWhen(tab("consoles", "Consoles", "game",
 				sdui.Sec("consoles-grid", "Grid", sdui.Props("title", "Consoles with games", "cardStyle", "tile", "empty", "message", "emptyText", "No games in your libraries yet.",
 					"emptyHint", "An administrator adds a games library in Settings; its games appear after a scan.",
