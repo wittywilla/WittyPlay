@@ -1,0 +1,31 @@
+[package]
+name = "wittyplay-docker"
+description = "WittyPlay's optional Docker backend: the hardened container spec, the lifecycle, the KasmVNC proxy and the Docker Engine client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+base64 = { workspace = true }
+bytes = { workspace = true }
+getrandom = "0.3"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+tokio-util = { version = "0.7", default-features = false }
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
