@@ -27,6 +27,7 @@ lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "st
 quick-xml = "0.38"
 cap-std = "3"
 getrandom = "0.3"
+wittyplay-inputagent = { path = "../wittyplay-inputagent" }
 
 [dev-dependencies]
 lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }

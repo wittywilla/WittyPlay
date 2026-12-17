@@ -19,6 +19,7 @@
 pub mod catalog;
 pub mod configfile;
 pub mod error;
+pub mod inputmap;
 pub mod install;
 pub mod manual;
 pub mod own;
