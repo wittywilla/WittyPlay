@@ -1105,7 +1105,8 @@
             "route": "/page/wittyplay-settings"
           }
         ]
-      }
+      },
+      "tv": "full"
     },
     {
       "id": "wittyplay-settings",
@@ -2131,7 +2132,9 @@
             }
           ]
         }
-      ]
+      ],
+      "frame": "fullscreen",
+      "tv": "full"
     }
   ],
   "inserts": [
