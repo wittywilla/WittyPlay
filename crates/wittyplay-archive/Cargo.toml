@@ -21,7 +21,7 @@ regex = "1"
 ruzstd = "0.9"
 serde.workspace = true
 serde_json.workspace = true
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4"] }
+sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4", "zstd", "brotli"] }
 sha2.workspace = true
 tar = { version = "0.4", default-features = false }
 tokio.workspace = true
@@ -34,7 +34,7 @@ wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
 [dev-dependencies]
 tempfile.workspace = true
 lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress"] }
+sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress", "zstd", "brotli"] }
 
 [[bin]]
 name = "wittyplay-archive-worker"
