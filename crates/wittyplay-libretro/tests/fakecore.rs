@@ -28,6 +28,17 @@ fn fake_core() -> PathBuf {
                 return p;
             }
         }
+        // Cargo's build-dir layout: build/<crate>/<hash>/out/<library>. The newest one is ours.
+        if let Ok(hashes) = std::fs::read_dir(dir.join("build").join("wittyplay-fakecore")) {
+            let newest = hashes
+                .flatten()
+                .map(|h| h.path().join("out").join(name))
+                .filter(|p| p.exists())
+                .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok());
+            if let Some(p) = newest {
+                return p;
+            }
+        }
     }
     panic!("the fake core isn't built beside {} or above it", exe.display());
 }
