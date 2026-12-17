@@ -1,0 +1,36 @@
+[package]
+name = "wittyplay-libretro"
+description = "A small libretro frontend: loads a core, runs it a frame at a time, and hands back raw video and audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+libloading = "0.8"
+thiserror.workspace = true
+wittyplay-engine = { path = "../wittyplay-engine" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_OpenGL",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+wittyplay-fakecore = { path = "../wittyplay-fakecore" }
+
+[lints]
+workspace = true
