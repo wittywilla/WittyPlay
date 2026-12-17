@@ -45,8 +45,9 @@ pub(crate) fn archive_worker() -> bool {
     })
 }
 
+/// A path as the crate hands paths out: native separators, even where a test joined with `/`.
 pub(crate) fn s(p: &Path) -> String {
-    p.to_string_lossy().into_owned()
+    crate::gopath::native(&p.to_string_lossy())
 }
 
 /// Lists a folder as the server's scan walk sends it: every regular file, in the order found,

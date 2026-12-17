@@ -369,14 +369,14 @@ fn scan_item(g: &ListedGame) -> ScanItem {
         kind: "game".into(),
         size: c.size,
         mtime: c.mtime,
-        version_of: g.version_of.clone(),
+        version_of: gopath::native(&g.version_of),
         version_label: g.version_label.clone(),
         ..Default::default()
     };
     if c.discs.len() > 1 {
-        it.files = c.discs.iter().map(|d| d.path.clone()).collect();
+        it.files = c.discs.iter().map(|d| gopath::native(&d.path)).collect();
     } else {
-        it.files = vec![c.path.clone()];
+        it.files = vec![gopath::native(&c.path)];
     }
     let (title, tagline) = game_file_title(&file_base_name(&c.path, &v), &v);
     it.sort_title = sort_title(&title);

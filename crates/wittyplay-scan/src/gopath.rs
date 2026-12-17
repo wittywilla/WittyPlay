@@ -37,6 +37,18 @@ pub fn clean(p: &str) -> String {
     }
 }
 
+/// A path as the system writes it, for a path that leaves this crate: `\\` on Windows, as Go's
+/// `filepath` gave it. Inside, paths keep `/`.
+pub fn native(p: &str) -> String {
+    if cfg!(windows) { p.replace('/', "\\") } else { p.to_string() }
+}
+
+/// A path that comes into this crate, written with `/` as paths inside are: on Windows a `\\`
+/// becomes `/`.
+pub fn inner(p: &str) -> String {
+    if cfg!(windows) { p.replace('\\', "/") } else { p.to_string() }
+}
+
 /// Go's `path.Dir`.
 pub fn dir(p: &str) -> String {
     let i = p.rfind('/').map_or(0, |i| i + 1);

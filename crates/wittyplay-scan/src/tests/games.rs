@@ -117,7 +117,7 @@ fn dump_game_finds_the_one_file() {
         ("PS3/Some Game/PS3_GAME", ""),
     ] {
         let got = dump_game(&s(&root.join(d)));
-        let want = if want.is_empty() { String::new() } else { s(&root.join(want)) };
+        let want = if want.is_empty() { String::new() } else { crate::gopath::clean(&s(&root.join(want))) };
         assert_eq!(got, want, "{d}");
     }
     let _ = Path::new("");
