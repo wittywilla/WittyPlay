@@ -152,3 +152,15 @@ Wave 1 started 2026-12-16.
   device-local storage, navigate with params and `on('back')`, play on another device, and `hello.person.id`.
 - `web/witty.js` is the SDK bridge with a `socket` request patched in. It's replaced by the SDK's file once
   `sdk/sockets` lands.
+- The module SDK accepted all six bridge gaps (2026-12-17). They're being built on `sdk/sockets`. Once that lands,
+  the views take them up in a web follow-up:
+  - `witty.media(op, {path, query})` gives `{url}` for pictures from the module's own routes, and `call` answers an
+    ArrayBuffer for binary routes. Views may show `blob:` pictures and sound.
+  - `witty.save({name, type, data})` saves binary files up to 64 MB.
+  - `witty.storage.get/set/remove/keys` keeps choices on the device, per person, module and view, up to 64 KB. It
+    holds touch on/off, the device's name and view modes.
+  - `witty.navigate({view, params})` opens a view with options, and `witty.on('back', fn)` lets the player keep
+    Back for the game menu.
+  - `witty.cast({item, view, params})` plays on another device.
+  - `hello.person.id` gives the person's id, which seats and invites use (so no `me` in seat routes).
+  - The standalone emulator's desktop (VNC) comes over `witty.socket`.
