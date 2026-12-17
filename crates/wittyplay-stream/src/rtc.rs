@@ -183,10 +183,6 @@ impl UdpMux {
         &self.key
     }
 
-    /// The port the sockets are on.
-    pub(crate) fn port(&self) -> u16 {
-        self.port
-    }
 
     /// Stops reading; connections on it end.
     pub(crate) fn close(&self) {
@@ -334,6 +330,8 @@ pub(crate) trait PeerHandler: Send + Sync + 'static {
 }
 
 enum Cmd {
+    /// One RTP packet, as a container's FFmpeg made it (see [`PeerParams::rtp_mode`]).
+    Rtp { video: bool, seq: u16, time: u32, marker: bool, payload: Arc<[u8]> },
     Video { data: Arc<[u8]>, rtp: u32 },
     Audio { data: Arc<[u8]>, rtp: u32 },
     Text { label: &'static str, text: String },
@@ -360,6 +358,11 @@ impl PeerHandle {
     /// Queues a frame; false when the connection can't keep up (it's dropped).
     pub(crate) fn send_video(&self, data: Arc<[u8]>, rtp: u32) -> bool {
         self.tx.try_send(Cmd::Video { data, rtp }).is_ok()
+    }
+
+    /// Queues one RTP packet, for a connection made with [`PeerParams::rtp_mode`].
+    pub(crate) fn send_rtp(&self, video: bool, seq: u16, time: u32, marker: bool, payload: Arc<[u8]>) -> bool {
+        self.tx.try_send(Cmd::Rtp { video, seq, time, marker, payload }).is_ok()
     }
 
     /// Queues a packet of sound.
@@ -401,6 +404,8 @@ pub(crate) struct PeerParams {
     pub codec: String,
     /// Offer these addresses instead of the machine's own.
     pub public_ips: Vec<String>,
+    /// RTP packets are passed through as they are (a relay), rather than frames being packetized.
+    pub rtp_mode: bool,
 }
 
 fn rtc_error(e: impl std::fmt::Display) -> String {
@@ -413,6 +418,9 @@ pub(crate) async fn accept(mux: &Arc<UdpMux>, p: PeerParams, offer: &str, handle
     match p.codec.as_str() {
         "vp8" => b = b.enable_vp8(true),
         _ => b.codec_config().add_h264(Pt::new_with_value(102), None, true, 0x42e01f),
+    }
+    if p.rtp_mode {
+        b = b.set_rtp_mode(true);
     }
     let mut rtc = b.build(Instant::now());
 
@@ -454,12 +462,36 @@ pub(crate) async fn accept(mux: &Arc<UdpMux>, p: PeerParams, offer: &str, handle
     let id = mux.register(dg_tx);
     let (tx, rx) = mpsc::channel(128);
     let shared = Arc::new(Shared { closing: AtomicBool::new(false), wake: Notify::new(), playout: AtomicU32::new(u32::MAX), open: Mutex::new(HashSet::new()) });
-    let actor = Actor { rtc, mux: mux.clone(), id, dg_rx, rx, shared: shared.clone(), handler, dest_map, video: None, audio: None, channels: HashMap::new(), by_label: HashMap::new(), fail_at: None, connected: false };
+    let actor = Actor { rtp_state: [RtpState::default(), RtpState::default()], rtc, mux: mux.clone(), id, dg_rx, rx, shared: shared.clone(), handler, dest_map, video: None, audio: None, channels: HashMap::new(), by_label: HashMap::new(), fail_at: None, connected: false };
     tokio::spawn(actor.run());
     Ok((PeerHandle { tx, shared }, sdp))
 }
 
+/// Carries the 16-bit sequence numbers of a passed-through stream into the extended numbers a
+/// stream is written with.
+#[derive(Default)]
+struct RtpState {
+    last: Option<u16>,
+    roc: u64,
+    ssrc: Option<str0m::rtp::Ssrc>,
+}
+
+impl RtpState {
+    fn extend(&mut self, seq: u16) -> u64 {
+        if let Some(l) = self.last
+            && seq < l
+            && l - seq > 0x8000
+        {
+            self.roc += 1;
+        }
+        self.last = Some(seq);
+        (self.roc << 16) | u64::from(seq)
+    }
+}
+
 struct Actor {
+    /// Video and sound, for a connection in RTP mode.
+    rtp_state: [RtpState; 2],
     rtc: Rtc,
     mux: Arc<UdpMux>,
     id: u64,
@@ -537,6 +569,19 @@ impl Actor {
 
     fn command(&mut self, cmd: Cmd) {
         match cmd {
+            Cmd::Rtp { video, seq, time, marker, payload } => {
+                let Some((mid, pt)) = (if video { self.video } else { self.audio }) else { return };
+                let st = &mut self.rtp_state[usize::from(!video)];
+                let seq_no = st.extend(seq);
+                let ssrc = *st.ssrc.get_or_insert_with(|| {
+                    let mut b = [0u8; 4];
+                    let _ = getrandom::fill(&mut b);
+                    str0m::rtp::Ssrc::from(u32::from_le_bytes(b))
+                });
+                let mut api = self.rtc.direct_api();
+                let stream = api.declare_stream_tx(ssrc, None, mid, None);
+                stream.write_rtp(str0m::rtp::RtpWrite::new(pt, seq_no.into(), time, Instant::now(), payload).marker(marker));
+            }
             Cmd::Video { data, rtp } => {
                 let Some((mid, pt)) = self.video else { return };
                 let Some(mut w) = self.rtc.writer(mid) else { return };

@@ -856,7 +856,7 @@ impl Session {
         let mux = self.manager().udp_mux().await.map_err(|e| failed(format!("the WebRTC UDP port is unavailable: {e}")))?;
         let codec = if v.codec.is_empty() { "h264".to_string() } else { v.codec.clone() };
         let cfg = self.manager().config();
-        let params = PeerParams { codec, public_ips: cfg.offered_ips(&v.hello.reached) };
+        let params = PeerParams { codec, public_ips: cfg.offered_ips(&v.hello.reached), rtp_mode: false };
         *v.connected.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
         self.hold_pending(v);
         let handler = Arc::new(ViewerPeer { v: Arc::downgrade(v) });
