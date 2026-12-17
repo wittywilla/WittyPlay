@@ -183,3 +183,7 @@ Wave 1 started 2026-12-16.
   - raw `application/octet-stream` bodies.
 
   The shapes are in the shared notes' module-port-guide.md. The module crate (wave 4) uses them.
+- On 2026-12-17 the SDK became one branch, `sdk/witty-0.10`, and the `witty` crate is pinned to bc41817.
+  - That commit has sessions, audit, held libraries, raw bodies, x-witty-process and SDUI.
+  - `sdk/sockets` (WebSockets, ports, native by hash, media, binary bodies, setup steps, settingsPages) merges next.
+  - The six bridge items for the views come after that.
