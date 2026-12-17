@@ -8,6 +8,28 @@ plus the module-side WittyPlay rows of WittyMediaClient's `docs/PARITY.md` (`rus
 Branch: `rust-0.10`, with pull requests into `testing`. The rules for each package's port are in
 [port/RULES.md](port/RULES.md), and each crate's own record is `docs/port/<crate>.md`.
 
+## Resume here (2026-12-17)
+
+- **Open PR:** wittywilla/WittyPlay#202 (draft), `rust-0.10` into `testing`.
+- **In flight, each on its own pushed branch:**
+  - `rust-0.10-meta`: gamemeta, gamelogos and gamescan, into `wittyplay-meta` and `wittyplay-scan`;
+  - `rust-0.10-streamfix`: the runner's sandbox on Windows and Linux, the WebRTC loopback test, and the stream tests
+    not yet ported.
+
+  Merge each into `rust-0.10`; on a conflict, take `--theirs` for `Cargo.lock`. Then run `cargo test --workspace`
+  on the Mac and on `ssh windows-pc` (`D:\WittyDev\Github\WittyPlay`).
+- **Next 3:**
+  1. `sandbox/docker` (types, engine, local) into `wittyplay-docker`, and `sandbox/host` into `wittyplay-sandbox`.
+  2. The module program, crate `wittyplay`: `api/` (21k lines; split it among helpers by file group), `rpc/` and
+     `ui/`. Also the games library routes named under "Follow-ups", the host clients (sessions, audit, native
+     verify, sockets), and wiring the scan hooks.
+  3. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`), `wittyplay-app` (WittyHost plus the module), and the
+     views taking up the bridge additions once `sdk/sockets` and the view batch land.
+- **Then:** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
+  left. Run `witty check --strict` and `witty test`. Make one PR on WittyMediaServer `rust-server-0.10` with the
+  PLAY- rows (status and Rust test cells only, from `docs/port/*.md`), and correct the three wrong row texts listed
+  under "Follow-ups".
+
 ## Crates
 
 | Crate | From Go | Wave |
