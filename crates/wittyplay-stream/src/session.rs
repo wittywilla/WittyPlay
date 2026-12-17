@@ -692,7 +692,7 @@ impl Session {
         tracing::info!(session = %self.id, core = %self.opt.core_id, console = %self.opt.console, gpu = self.opt.gpu, encoder = %enc, resume = self.opt.resume, game = %self.opt.title, "game session started");
         // With no runner, anyone stopping this has nothing to wait for.
         let no_runner = |e: Error| {
-            let _ = self.spawned.send(true);
+            let _ = self.spawned.send_replace(true);
             self.mark_done();
             e
         };
@@ -731,7 +731,7 @@ impl Session {
         *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = Some(rn.stdin);
         let system_dir = prep.system.dir.clone();
         *self.release_system.lock().unwrap_or_else(|e| e.into_inner()) = Some(prep.system);
-        let _ = self.spawned.send(true);
+        let _ = self.spawned.send_replace(true);
         let started = Instant::now();
 
         // Give up on a game that won't load, however it fails.
@@ -883,7 +883,7 @@ impl Session {
 
     fn mark_done(&self) {
         self.done_flag.store(true, Ordering::Release);
-        let _ = self.done.send(true);
+        let _ = self.done.send_replace(true);
     }
 
     /// Sends a runner one message.

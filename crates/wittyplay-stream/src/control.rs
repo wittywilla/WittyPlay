@@ -381,7 +381,7 @@ impl Session {
             "options" => {
                 let list = clean_offered(e.options.clone());
                 self.ctl.lock().options = list.clone();
-                let _ = self.ctl.options_set.send(true);
+                let _ = self.ctl.options_set.send_replace(true);
                 if let Some(f) = self.opt.on_core_options.clone() {
                     let id = self.opt.core_id.clone();
                     std::thread::spawn(move || f(&id, &list));

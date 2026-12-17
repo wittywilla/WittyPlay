@@ -246,7 +246,7 @@ impl Relay {
         if self.stopped.swap(true, Ordering::AcqRel) {
             return;
         }
-        let _ = self.done.send(true);
+        let _ = self.done.send_replace(true);
         let vs = std::mem::take(&mut *self.viewers.lock().unwrap_or_else(|e| e.into_inner()));
         for v in vs {
             v.close();

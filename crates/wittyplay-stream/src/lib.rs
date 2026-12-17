@@ -62,3 +62,8 @@ pub(crate) fn truncate(s: &str, n: usize) -> String {
     }
     s[..end].to_string()
 }
+
+#[cfg(test)]
+mod testkit;
+#[cfg(test)]
+mod session_tests;

@@ -415,6 +415,12 @@ impl Session {
         Ok(e)
     }
 
+    /// Starts one encoder, for a test.
+    #[cfg(test)]
+    pub(crate) fn start_video_encoder_for_test(&self, st: &ViewState, codec: &str, name: &str, hdr: ipc::VideoHeader, fps: f64) -> std::io::Result<Arc<VideoEncoder>> {
+        self.start_video_encoder(st, codec, name, hdr, fps)
+    }
+
     /// Feeds the newest frame to whatever needs it. A slow encoder blocks only its own writer: the
     /// frames that arrive in the meantime replace each other, so a queue can never build up and add
     /// delay.

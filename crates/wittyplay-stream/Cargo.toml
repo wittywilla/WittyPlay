@@ -28,6 +28,7 @@ wittyplay-ipc = { path = "../wittyplay-ipc" }
 [dev-dependencies]
 tokio-tungstenite = "0.29"
 futures-util = "0.3"
+jpeg-decoder = "0.3"
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 
 [lints]

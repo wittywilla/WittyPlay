@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+
+//! What the tests that run a real game share: the runner program with its built-in test core, a
+//! real FFmpeg when one is found, and an in-memory WebSocket pair.
+
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use tokio::sync::mpsc;
+use wittyplay_ipc as ipc;
+
+use crate::hello::{Hello, STREAM_VERSION};
+use crate::session::{Manager, Session};
+use crate::wsv2::{WebSocket, WsKind, WsMessage, WsRead, WsWrite};
+use crate::{Config, Options};
+
+/// The runner, built once for the whole run, or why it couldn't be.
+pub(crate) fn runner() -> &'static Result<String, String> {
+    static R: OnceLock<Result<String, String>> = OnceLock::new();
+    R.get_or_init(|| {
+        if let Ok(p) = std::env::var("WITTYPLAY_TEST_RUNNER") {
+            return Ok(p);
+        }
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        // target/<profile>/deps/<test> -> target
+        let profile_dir = exe.parent().and_then(|p| p.parent()).ok_or("no target folder")?.to_path_buf();
+        let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
+        let name = if cfg!(windows) { "wittyplay-game-runner.exe" } else { "wittyplay-game-runner" };
+        let built = profile_dir.join(name);
+        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+            .args(["build", "-q", "-p", "wittyplay-runner"])
+            .env("CARGO_TARGET_DIR", &target)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !st.success() || !built.exists() {
+            return Err("the runner could not be built".into());
+        }
+        Ok(built.to_string_lossy().into_owned())
+    })
+}
+
+/// FFmpeg, if there is one: `WMS_TEST_FFMPEG`, or the first on the path.
+pub(crate) fn ffmpeg() -> Option<String> {
+    if let Ok(p) = std::env::var("WMS_TEST_FFMPEG") {
+        return Some(p);
+    }
+    let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
+    std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|d| d.join(name)).find(|p| p.is_file())).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Says why a test is being skipped, and that it was.
+pub(crate) fn skip(why: &str) {
+    eprintln!("SKIPPED: {why}");
+}
+
+/// A manager with the real runner; `None` when there's no runner to be had.
+pub(crate) fn manager(with_ffmpeg: bool) -> Option<Manager> {
+    let runner = match runner() {
+        Ok(r) => r.clone(),
+        Err(e) => {
+            skip(&format!("no runner: {e}"));
+            return None;
+        }
+    };
+    let mut cfg = Config { runner, runner_args: vec!["-normal-priority".into()], loopback_only: true, ..Config::default() };
+    if with_ffmpeg {
+        let Some(ff) = ffmpeg() else {
+            skip("no FFmpeg on PATH; set WMS_TEST_FFMPEG to run this");
+            return None;
+        };
+        let text = std::process::Command::new(&ff).args(["-hide_banner", "-encoders"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+        cfg.ffmpeg = ff;
+        cfg.have_encoder = Arc::new(move |n| text.contains(&format!(" {n} ")));
+    } else {
+        cfg.ffmpeg = "no-ffmpeg-needed".into();
+        cfg.have_encoder = Arc::new(|_| false);
+    }
+    Some(Manager::new(cfg))
+}
+
+/// Starts the built-in test core on a one-line game file.
+pub(crate) async fn start_game(m: &Manager, save: PathBuf, resume: bool) -> (Arc<Session>, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let rom = dir.path().join("game.wittytest");
+    std::fs::write(&rom, b"a test game").unwrap();
+    let s = m
+        .start(Options {
+            user_id: 1,
+            item_id: 7,
+            title: "Test".into(),
+            core: ipc::TEST_CORE.into(),
+            rom: rom.to_string_lossy().into_owned(),
+            system_dir: dir.path().to_string_lossy().into_owned(),
+            save_dir: save.to_string_lossy().into_owned(),
+            resume,
+            ..Options::default()
+        })
+        .await
+        .expect("the game starts");
+    (s, dir)
+}
+
+/// One end of an in-memory WebSocket.
+pub(crate) struct MemWs {
+    rx: mpsc::Receiver<WsMessage>,
+    tx: mpsc::Sender<WsMessage>,
+}
+
+/// The reading half.
+pub(crate) struct MemRead(mpsc::Receiver<WsMessage>);
+/// The writing half.
+pub(crate) struct MemWrite(mpsc::Sender<WsMessage>);
+
+impl WsRead for MemRead {
+    async fn recv(&mut self) -> Option<WsMessage> {
+        self.0.recv().await
+    }
+}
+
+impl WsWrite for MemWrite {
+    async fn send(&mut self, m: WsMessage) -> std::io::Result<()> {
+        self.0.send(m).await.map_err(|_| std::io::Error::other("closed"))
+    }
+    async fn close(&mut self, _reason: &str, _policy_violation: bool) {}
+}
+
+impl WebSocket for MemWs {
+    type Reader = MemRead;
+    type Writer = MemWrite;
+    fn split(self) -> (MemRead, MemWrite) {
+        (MemRead(self.rx), MemWrite(self.tx))
+    }
+}
+
+/// A connected pair: what one sends the other receives.
+pub(crate) fn pair() -> (MemWs, MemWs) {
+    let (a_tx, b_rx) = mpsc::channel(1024);
+    let (b_tx, a_rx) = mpsc::channel(1024);
+    (MemWs { rx: a_rx, tx: a_tx }, MemWs { rx: b_rx, tx: b_tx })
+}
+
+/// A client of a stream: sends and reads what a browser would.
+pub(crate) struct Client {
+    pub tx: mpsc::Sender<WsMessage>,
+    pub rx: mpsc::Receiver<WsMessage>,
+}
+
+impl Client {
+    pub(crate) async fn next(&mut self, within: Duration) -> Option<WsMessage> {
+        tokio::time::timeout(within, self.rx.recv()).await.ok().flatten()
+    }
+
+    pub(crate) async fn binary(&self, b: &[u8]) {
+        let _ = self.tx.send(WsMessage { kind: WsKind::Binary, data: b.to_vec() }).await;
+    }
+}
+
+/// Connects a client to a game's stream and says hello with these codecs.
+pub(crate) fn dial(s: &Arc<Session>, video: &str, audio: &str) -> Client {
+    let hello = Hello { kind: "hello".into(), v: STREAM_VERSION, video: vec![video.into()], audio: vec![audio.into()], ..Hello::default() };
+    dial_hello(s, &serde_json::to_string(&hello).unwrap())
+}
+
+/// Connects a client and sends this text as its first message.
+pub(crate) fn dial_hello(s: &Arc<Session>, first: &str) -> Client {
+    let (client, server) = pair();
+    let s = s.clone();
+    tokio::spawn(async move { s.serve_stream(server, false).await });
+    let (ctx, crx) = client.split();
+    let c = Client { tx: crx.0, rx: ctx.0 };
+    // Queued before this returns, so nothing the caller sends can come ahead of it.
+    let _ = c.tx.try_send(WsMessage { kind: WsKind::Text, data: first.as_bytes().to_vec() });
+    c
+}
+
+/// One pad state for a player.
+pub(crate) fn input(port: u8, buttons: u16) -> Vec<u8> {
+    let mut b = vec![0u8; ipc::INPUT_SIZE];
+    b[0] = port;
+    b[1..3].copy_from_slice(&buttons.to_le_bytes());
+    b
+}
