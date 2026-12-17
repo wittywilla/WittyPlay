@@ -345,7 +345,6 @@ fn what_a_sheet_names_stays_in_its_folder() {
         (".m3u", "../\n..\n.\n\n/\n".into()),
     ];
     let root = std::path::PathBuf::from("/lib/games");
-    let root_text = root.to_string_lossy().to_string();
     let mut rng = Rng::new(9);
     let start = std::time::Instant::now();
     for (ext, text) in &seeds {
@@ -359,8 +358,8 @@ fn what_a_sheet_names_stays_in_its_folder() {
             }
             let s = parse_sheet(ext, &format!("game{ext}"), &input[..], &root, &|_| true).unwrap();
             for p in &s.files {
-                let p = p.to_string_lossy();
-                assert!(p == root_text || p.starts_with(&format!("{root_text}{}", std::path::MAIN_SEPARATOR)), "{text:?} leads to {p}");
+                // Compared by components, so Windows' backslashes match the root's slashes.
+                assert!(p.starts_with(&root), "{text:?} leads to {}", p.display());
             }
         }
     }
