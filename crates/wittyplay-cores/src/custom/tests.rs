@@ -134,7 +134,13 @@ fn packages_refuse_anything_odd() {
         ("absolute", vec![entry(&lib, &good), entry("/etc/passwd", b"x")], "climbs out"),
         ("backslashes", vec![entry(&lib, &good), entry(r"assets\..\..\evil.txt", b"x")], "climbs out"),
         ("drive letter", vec![entry(&lib, &good), entry("C:/evil.txt", b"x")], "climbs out"),
-        ("device name", vec![entry(&lib, &good), entry("assets/CON.txt", b"x")], "a name that can be used"),
+        // Windows itself counts a device name as not a local path, so there it climbs out first,
+        // as the Go's filepath.IsLocal said; it is refused either way.
+        (
+            "device name",
+            vec![entry(&lib, &good), entry("assets/CON.txt", b"x")],
+            if cfg!(windows) { "climbs out" } else { "a name that can be used" },
+        ),
         ("a link", vec![entry(&lib, &good), link], "link"),
         ("named twice", vec![entry(&lib, &good), entry("assets/a", b"x"), entry("ASSETS/A", b"y")], "twice"),
         ("no core", vec![entry("readme.txt", b"x")], "no core"),
