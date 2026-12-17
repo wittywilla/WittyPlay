@@ -187,3 +187,13 @@ Wave 1 started 2026-12-16.
   - That commit has sessions, audit, held libraries, raw bodies, x-witty-process and SDUI.
   - `sdk/sockets` (WebSockets, ports, native by hash, media, binary bodies, setup steps, settingsPages) merges next.
   - The six bridge items for the views come after that.
+- Streaming merged on 2026-12-17. It passes on macOS and Windows (94 tests), with WebRTC on str0m and nothing left
+  that needed webrtc-rs. Its gaps, given to the `streamfix` helper:
+  - The runner's sandbox at start is missing. On Windows that's the job object, the low-integrity token and the
+    priority raise; on Linux, `PR_SET_PDEATHSIG` and ambient capabilities. It belongs in `wittyplay-hostsandbox`,
+    which may use unsafe. The group kill shells out to `kill` or `taskkill` today.
+  - There's no in-process WebRTC loopback test, so the end-to-end test, the relay tests and the test that offers
+    which never connect are let go are all unported.
+  - About 30 Go tests aren't ported: crash, runner faults, timing end to end, docker, kill, loopback, fork, the
+    Linux runner and the Darwin and Windows sandbox. Many need a fake runner program.
+  - `str0m`'s crypto brings `aws-lc-sys` (C), so cross builds need a C compiler. Native Windows builds it.
