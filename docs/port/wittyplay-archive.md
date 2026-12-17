@@ -74,7 +74,7 @@ archives game collections come in, choosing the game inside, and unpacking it in
 |---|---|
 | `TestListsEveryFormat` | `tests/archive.rs: lists_every_format` |
 | `TestEveryCompressionPlays` | `every_compression_unpacks` |
-| `TestSmallFilesTakeLittleMemory` | `small_files_decode_whatever_the_compression` (decodes only; see gaps) |
+| `TestSmallFilesTakeLittleMemory` | `tests/memory.rs: small_files_take_little_memory` (the worker's peak memory, measured; see below), and `small_files_decode_whatever_the_compression` (the correctness check) |
 | `TestSplit7zSetsOpenThroughTheFirstPart` | `split_7z_sets_open_through_the_first_part`, `tests/cache.rs: split_7z_through_the_cache_and_a_missing_part` |
 | `TestLinksAreNeverListed` | `links_are_never_listed` |
 | `TestPasswordProtectedArchivesAreSaidToBe` | `password_protected_archives_are_said_to_be` |
@@ -150,6 +150,17 @@ rank_region`, `is_archive / base_name / is_later_volume`, `free_bytes`. `Cache::
 A few `#[doc(hidden)]` methods on `Cache` (`builds`, `set_abandon_in`, `set_before_build`, `clear_before_build`,
 `set_disk_free`, `hold_slots`, `jobs`, `clear_failed`, `key_for`) exist only for tests.
 
+## The memory test
+
+The Go test counted what the decoder allocated (under 128 MB to read a few KB). The decoding is done by a worker process
+here, and counting allocations needs an unsafe global allocator, so the test measures the worker instead: it unpacks small
+gz, xz and zstd files and the 7z fixtures (LZMA, zstd, brotli) and reads the operating system's record of the largest
+resident set of the children the test process has waited for (`getrusage(RUSAGE_CHILDREN)`, through the `nix` crate as a
+Unix dev-dependency, safe to call), which must stay under the same 128 MB. It runs in a file of its own with one test, so
+no other test's worker is among those children; it first checks nothing had been waited for, and last that something was
+measured (a worker peaks at about 4 MB on macOS). A low limit on the worker was not used: the limit is a constant of the worker, and a
+way to change it from outside would be a way to weaken it. The test is Unix only; Windows has no such record for a waited child.
+
 ## Gaps and deliberate differences
 
 - **macOS memory limit.** `confine`/`apply` set `RLIMIT_DATA`, which macOS barely enforces. A header that claims
@@ -160,9 +171,6 @@ A few `#[doc(hidden)]` methods on `Cache` (`builds`, `set_abandon_in`, `set_befo
 - `rars` is a young crate. It reads every fixture the Go tests used (RAR 5 stored, compressed, solid, split
   volumes, links, locked content), and is Apache-2.0, written from the format description, not from unRAR.
   RAR with a password on its headers is reported as encrypted (as Go did).
-- `TestSmallFilesTakeLittleMemory` measured Go's allocator. Rust has no portable counter without an unsafe
-  global allocator, so the test only checks that every small file decodes through the sandboxed worker, which has
-  a hard memory ceiling anyway.
 - `zip_check_names` and its limits (`max_name`, `max_folders`) are ported and tested but not called on real
   archives, exactly as in Go (only the directory-size check ran there too).
 - The zip reader accepts what `zip` 4 accepts: a few odd archives Go's `archive/zip` read (for example some

@@ -36,6 +36,10 @@ tempfile.workspace = true
 lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }
 sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress", "zstd", "brotli"] }
 
+# The worker child's peak memory, which `getrusage` gives without unsafe code.
+[target.'cfg(unix)'.dev-dependencies]
+nix = { version = "0.30", default-features = false, features = ["resource"] }
+
 [[bin]]
 name = "wittyplay-archive-worker"
 path = "src/bin/worker.rs"
