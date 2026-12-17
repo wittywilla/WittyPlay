@@ -17,6 +17,14 @@ use wittyplay_archive::{
 };
 use wittyplay_core::{Console, by_id};
 
+/// The cache's tests take turns. Each starts worker processes at below-normal priority, as the
+/// Go did on Windows so that games come first; run all at once on a busy machine, the workers
+/// starve and the tests time out.
+async fn turn() -> tokio::sync::MutexGuard<'static, ()> {
+    static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    TURN.lock().await
+}
+
 fn setup() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| set_worker_program(env!("CARGO_BIN_EXE_wittyplay-archive-worker")));
@@ -51,6 +59,7 @@ fn listing(dir: &Path) -> Vec<String> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn unpacks_a_disc_with_every_track() {
+    let _turn = turn().await;
     for name in ["disc-solid.7z", "disc-notsolid.7z", "disc-solid.rar", "disc-nested.7z"] {
         let tmp = tempfile::tempdir().unwrap();
         let src = tmp.path().join("src");
@@ -71,6 +80,7 @@ async fn unpacks_a_disc_with_every_track() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn several_discs_become_a_playlist() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "discs.7z");
     let c = new_cache(tmp.path(), 1 << 30);
@@ -86,6 +96,7 @@ async fn several_discs_become_a_playlist() {
 /// after it.
 #[tokio::test(flavor = "multi_thread")]
 async fn cartridge_name_is_stable() {
+    let _turn = turn().await;
     for name in ["cart.7z", "cart.rar", "cart-solid.rar"] {
         let tmp = tempfile::tempdir().unwrap();
         let p = copy_fixture(&tmp.path().join("src"), name);
@@ -106,6 +117,7 @@ async fn cartridge_name_is_stable() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn split_7z_through_the_cache_and_a_missing_part() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let src = tmp.path().join("src");
     let first = copy_fixture(&src, "split7.7z.001");
@@ -124,6 +136,7 @@ async fn split_7z_through_the_cache_and_a_missing_part() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_other_format_plays() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path().join("src");
     let rom = b"the game";
@@ -150,6 +163,7 @@ async fn every_other_format_plays() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn renamed_archives_still_open() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = write(&tmp.path().join("src").join("really a 7z.zip"), &std::fs::read(fixture("cart.7z")).unwrap());
     let c = new_cache(tmp.path(), 1 << 30);
@@ -159,6 +173,7 @@ async fn renamed_archives_still_open() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn reused_and_not_unpacked_twice() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "disc-solid.7z");
     let c = new_cache(tmp.path(), 1 << 30);
@@ -189,6 +204,7 @@ async fn reused_and_not_unpacked_twice() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn partly_unpacked_is_never_used() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "disc-solid.7z");
     let ps1 = console("ps1");
@@ -217,6 +233,7 @@ async fn partly_unpacked_is_never_used() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn oldest_go_first_and_playing_stays() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path().join("src");
     std::fs::create_dir_all(&d).unwrap();
@@ -250,6 +267,7 @@ async fn oldest_go_first_and_playing_stays() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn clear_gives_the_space_back() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path().join("src");
     std::fs::create_dir_all(&d).unwrap();
@@ -278,6 +296,7 @@ async fn clear_gives_the_space_back() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn too_large_for_the_cache() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "disc-solid.7z");
     let c = new_cache(tmp.path(), 1000);
@@ -290,6 +309,7 @@ async fn too_large_for_the_cache() {
 /// it unpacks.
 #[tokio::test(flavor = "multi_thread")]
 async fn unknown_sizes_keep_to_the_free_space() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = write(&tmp.path().join("src").join("Game.sfc.gz"), &gz_bytes(&vec![0u8; 1 << 20], "Game.sfc"));
     let c = new_cache(tmp.path(), 1 << 30);
@@ -305,6 +325,7 @@ async fn unknown_sizes_keep_to_the_free_space() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn clear_answers_for_what_cant_be_played() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path().join("src");
     std::fs::create_dir_all(&d).unwrap();
@@ -327,6 +348,7 @@ async fn clear_answers_for_what_cant_be_played() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn prepare_follows_the_unpack() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "disc-solid.7z");
     let c = new_cache(tmp.path(), 1 << 30);
@@ -347,6 +369,7 @@ async fn prepare_follows_the_unpack() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn giving_up_leaves_the_unpack_running() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = copy_fixture(&tmp.path().join("src"), "disc-solid.7z");
     let c = new_cache(tmp.path(), 1 << 30);
@@ -362,6 +385,7 @@ async fn giving_up_leaves_the_unpack_running() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn closing_stops_an_unpack() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     // Random data, so this takes long enough to be stopped halfway.
     let mut x = 0x2545F491u32;
@@ -394,6 +418,7 @@ async fn closing_stops_an_unpack() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn abandoned_unpacks_stop() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let p = write(&tmp.path().join("src").join("big.tar"), &tar_bytes(&[TarFile::new("big.sfc", &vec![0u8; 1 << 20])]));
     let c = new_cache(tmp.path(), 1 << 30);
@@ -412,6 +437,7 @@ async fn abandoned_unpacks_stop() {
 /// A panic while unpacking comes back as an error, and whoever is waiting hears about it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_panic_while_unpacking_ends_only_that_game() {
+    let _turn = turn().await;
     let tmp = tempfile::tempdir().unwrap();
     let zp = tmp.path().join("src").join("game.zip");
     std::fs::create_dir_all(zp.parent().unwrap()).unwrap();
