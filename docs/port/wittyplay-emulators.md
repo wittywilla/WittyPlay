@@ -1,7 +1,7 @@
 # Port notes: wittyplay-emulators
 
 Crate `crates/wittyplay-emulators` (branch `rust-0.10-emulators`). Ports the Go packages `emulators` and
-`emulators/configfile` (not `emulators/inputmap`, whose Go stays). The built-in list and the ten settings
+`emulators/configfile` and, added after, `emulators/inputmap` (see the last section). The built-in list and the ten settings
 schemas moved unchanged to `crates/wittyplay-emulators/data/`.
 
 ## Shape
@@ -94,3 +94,42 @@ Counts: 13 full (PLAY-187..197, 499, 501), 1 partly/elsewhere (PLAY-500), 0 miss
 - Windows file version is read by scanning the PE resource section for the fixed-info signature.
 - Go consumers (`cmd/wittyplay-emuschema`, `rpc/docker.go`, `emulators/inputmap`) no longer compile against the
   deleted Go packages; they are replaced by the later ports (rpc, api, tools crates).
+
+## inputmap (`emulators/inputmap`, ported by the archive helper)
+
+Module `inputmap` of this crate (`src/inputmap/`: `mod.rs`, `hostkeys.rs`, `table.rs`, `tests.rs`). It depends on
+`configfile` (its `Value` type is the target's value) and on `wittyplay-inputagent` (the `KeyMap` type, `BUTTONS` and,
+in tests, `default_keys`). The Go files are deleted from the branch. Nothing else in this crate was changed (only
+`pub mod inputmap;` in `lib.rs` and the dependency in `Cargo.toml`).
+
+| Go | Rust |
+|---|---|
+| `KeyMap` | `inputmap::KeyMap` (the agent's own type) |
+| `Target{File, Format, Path, Value}` | `Target{file, format, path, value}`; an empty `path` is a whole file; `value` is `configfile::Value` |
+| `Supported, SupportedOn, Players` | `supported, supported_on, players` |
+| `Targets(emulator, goos, keys)` | `targets(emulator, goos, &keys) -> Result<_, InputMapError>` |
+| `Reserved` | `reserved` (returns `Vec<String>`, empty for none) |
+| `HostKey, SDLScancode, QtKey` | `host_key, sdl_scancode, qt_key` |
+| `hostKey` and its table | `HostKeyInfo` (private table in `hostkeys.rs`) |
+| `allOS` | `ALL_OS` |
+| the ten emulator values (`pcsx2` .. `lichii`) | functions in `table.rs`, registered in a map |
+
+| Go test | Rust test (in `inputmap::tests`) |
+|---|---|
+| `TestDefaultKeysMapEverywhere` | `default_keys_map_everywhere` |
+| `TestPlayers` | `the_players_each_emulator_has` |
+| `TestRefusals` | `refusals` |
+| `TestSpotChecks` | `spot_checks` |
+| `TestRyujinxInputConfig` | `ryujinx_input_config` |
+| `TestLichiiControls` | `lichii_controls` |
+| `TestCemuProfile` | `cemu_profile` |
+| `TestFlycastCutsOffOlderBinds` | `flycast_cuts_off_older_binds` |
+| `TestReserved` | `reserved_keys` |
+| `TestHostKey` | `host_keys` |
+| `TestTable` | `the_table_has_no_two_keys_alike` |
+
+Parity row: PLAY-502 (map the keyboard and controller to a standalone emulator's inputs): full, all 11 tests above.
+
+Gaps: the `inputmap` JSON test compares a whitespace-stripped file, since `configfile` writes its own spacing; a
+`Reserved` result is an empty list instead of `nil`. The crate now pulls in `wittyplay-inputagent` (and with it tokio)
+because the Go package imported the agent's `KeyMap`.
