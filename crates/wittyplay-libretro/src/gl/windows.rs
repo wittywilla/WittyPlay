@@ -64,7 +64,22 @@ pub(crate) fn hidden_window() -> Result<usize, Error> {
     // 0x02000000 | 0x04000000 are WS_CLIPCHILDREN | WS_CLIPSIBLINGS; WS_VISIBLE isn't set, and nothing
     // calls ShowWindow.
     // SAFETY: the class is registered, and `name` is NUL-terminated.
-    let hwnd = unsafe { CreateWindowExW(0, name.as_ptr(), name.as_ptr(), 0x0200_0000 | 0x0400_0000, 0, 0, 16, 16, std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null()) };
+    let hwnd = unsafe {
+        CreateWindowExW(
+            0,
+            name.as_ptr(),
+            name.as_ptr(),
+            0x0200_0000 | 0x0400_0000,
+            0,
+            0,
+            16,
+            16,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            inst,
+            std::ptr::null(),
+        )
+    };
     if hwnd.is_null() {
         return Err(Error::other(format!("creating a hidden window: {}", std::io::Error::last_os_error())));
     }

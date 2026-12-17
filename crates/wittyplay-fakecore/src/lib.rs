@@ -8,6 +8,7 @@
 //! It is for tests only and is never shipped.
 #![allow(unsafe_code)]
 #![allow(missing_docs)]
+#![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use std::ffi::{c_char, c_void};
 use std::sync::Mutex;
@@ -134,7 +135,15 @@ pub struct AvInfo {
 pub extern "C" fn retro_get_system_av_info(av: *mut AvInfo) {
     // SAFETY: the host passes room for a `retro_system_av_info`.
     unsafe {
-        *av = AvInfo { base_w: WIDTH as u32, base_h: HEIGHT as u32, max_w: WIDTH as u32, max_h: HEIGHT as u32, aspect: 4.0 / 3.0, fps: 60.0, sample_rate: 44100.0 };
+        *av = AvInfo {
+            base_w: WIDTH as u32,
+            base_h: HEIGHT as u32,
+            max_w: WIDTH as u32,
+            max_h: HEIGHT as u32,
+            aspect: 4.0 / 3.0,
+            fps: 60.0,
+            sample_rate: 44100.0,
+        };
     }
 }
 

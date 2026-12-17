@@ -148,11 +148,11 @@ pub(crate) fn new_gl_platform(req: GlRequest) -> Result<Box<dyn GlPlatform>, Err
             for d in devs.iter().take(n.clamp(0, 16) as usize) {
                 // SAFETY: `eglGetPlatformDisplayEXT(platform, device, attribs)`.
                 let dpy = unsafe { call(f.get_platform_display, &[EGL_PLATFORM_DEVICE, *d, 0]) };
-                if dpy != 0 {
-                    if let Some(p) = attempt(dpy, &mut tried) {
-                        drop_all([fallback, on_cpu]);
-                        return Ok(Box::new(p));
-                    }
+                if dpy != 0
+                    && let Some(p) = attempt(dpy, &mut tried)
+                {
+                    drop_all([fallback, on_cpu]);
+                    return Ok(Box::new(p));
                 }
             }
         }
@@ -161,11 +161,11 @@ pub(crate) fn new_gl_platform(req: GlRequest) -> Result<Box<dyn GlPlatform>, Err
     if f.get_platform_display != 0 {
         // SAFETY: `eglGetPlatformDisplayEXT(platform, native display, attribs)`.
         let dpy = unsafe { call(f.get_platform_display, &[EGL_PLATFORM_SURFACELESS, 0, 0]) };
-        if dpy != 0 {
-            if let Some(p) = attempt(dpy, &mut tried) {
-                drop_all([fallback, on_cpu]);
-                return Ok(Box::new(p));
-            }
+        if dpy != 0
+            && let Some(p) = attempt(dpy, &mut tried)
+        {
+            drop_all([fallback, on_cpu]);
+            return Ok(Box::new(p));
         }
     }
     let (chosen, rest) = match (fallback, on_cpu) {
@@ -229,7 +229,8 @@ fn start_egl(f: EglFuncs, dpy: usize, req: GlRequest) -> Result<EglPlatform, Str
         }
         let mut cfg_attr = [EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, renderable, EGL_NONE];
         let (mut cfg, mut num) = (0usize, 0i32);
-        if call(f.choose_config, &[dpy, cfg_attr.as_mut_ptr() as usize, addr_mut(&mut cfg), 1, addr_mut(&mut num)]) & 0xff == 0 || num == 0 {
+        if call(f.choose_config, &[dpy, cfg_attr.as_mut_ptr() as usize, addr_mut(&mut cfg), 1, addr_mut(&mut num)]) & 0xff == 0 || num == 0
+        {
             return Err("this driver has no suitable configuration".into());
         }
         let mut attr: Vec<i32> = Vec::new();

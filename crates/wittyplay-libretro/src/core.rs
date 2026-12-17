@@ -18,7 +18,7 @@ use crate::dl::open_library;
 use crate::error::Error;
 use crate::ffi::{Lib, addr, addr_mut, c_string, ccall, cstr_ptr};
 use crate::hw::{HW_FRAME_VALID, HwState};
-use crate::logformat::{format_log, perf_counter, perf_cpu_features, perf_nothing, perf_time_usec, can_read_varargs};
+use crate::logformat::{can_read_varargs, format_log, perf_counter, perf_cpu_features, perf_nothing, perf_time_usec};
 use crate::options::OptionState;
 use crate::sensorbar::{SENSOR_BAR_OPTION, sensor_dot};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -27,8 +27,8 @@ use std::mem::ManuallyDrop;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::time::{Duration, Instant};
 use wittyplay_engine::{
-    AvInfo, Engine, EngineError, Handlers, MAX_PORTS, MotionState, PadState, PointerState, PortDevices, ProbeDetails,
-    SystemInfo, FORMAT_0RGB1555,
+    AvInfo, Engine, EngineError, FORMAT_0RGB1555, Handlers, MAX_PORTS, MotionState, PadState, PointerState, PortDevices, ProbeDetails,
+    SystemInfo,
 };
 
 // Environment commands this frontend answers (from the libretro API).
@@ -444,9 +444,7 @@ impl Inner {
                 true
             }
             ENV_GET_INPUT_BITMASKS => true,
-            ENV_GET_INPUT_CAPS => {
-                unsafe { put(data, 1u64 << DEVICE_JOYPAD | 1 << DEVICE_ANALOG | 1 << DEVICE_POINTER) }
-            }
+            ENV_GET_INPUT_CAPS => unsafe { put(data, 1u64 << DEVICE_JOYPAD | 1 << DEVICE_ANALOG | 1 << DEVICE_POINTER) },
             ENV_GET_MAX_USERS => unsafe { put(data, MAX_PORTS as u32) },
             // Version 2: labels for values, descriptions and categories. A core that only has an
             // older list still uses it. See options.rs.
@@ -515,8 +513,12 @@ impl Inner {
                 true
             }
             // Noted, and needed by nothing here.
-            ENV_SET_PERFORMANCE | ENV_SET_INPUT_DESCS | ENV_SET_SUBSYSTEM_INFO | ENV_SET_MEMORY_MAPS
-            | ENV_SET_ACHIEVEMENTS | ENV_SET_QUIRKS => true,
+            ENV_SET_PERFORMANCE
+            | ENV_SET_INPUT_DESCS
+            | ENV_SET_SUBSYSTEM_INFO
+            | ENV_SET_MEMORY_MAPS
+            | ENV_SET_ACHIEVEMENTS
+            | ENV_SET_QUIRKS => true,
             ENV_GET_JIT_CAPABLE => unsafe { put(data, true) },
             ENV_GET_AUDIO_VIDEO_EN => {
                 let v = self.av_enable();
@@ -699,13 +701,12 @@ pub(crate) extern "C" fn on_video(data: *const c_void, width: u32, height: u32, 
     // SAFETY: a short step; see the module notes.
     let Some(c) = (unsafe { cur() }) else { return };
     let hw_frame = data as usize == HW_FRAME_VALID;
-    if !hw_frame {
-        if let Some(hw) = c.hw.as_mut() {
-            if let Some(gl) = hw.gl.as_mut() {
-                // What comes now comes after the frame still on its way.
-                gl.have_room(&mut c.h);
-            }
-        }
+    if !hw_frame
+        && let Some(hw) = c.hw.as_mut()
+        && let Some(gl) = hw.gl.as_mut()
+    {
+        // What comes now comes after the frame still on its way.
+        gl.have_room(&mut c.h);
     }
     if data.is_null() {
         if let Some(f) = c.h.dupe.as_mut() {
@@ -735,23 +736,23 @@ pub(crate) extern "C" fn on_video(data: *const c_void, width: u32, height: u32, 
 /// `retro_audio_sample_t`.
 pub(crate) extern "C" fn on_audio_sample(left: i16, right: i16) {
     // SAFETY: a short step; see the module notes.
-    if let Some(c) = unsafe { cur() } {
-        if let Some(f) = c.h.audio.as_mut() {
-            f(&[left, right]);
-        }
+    if let Some(c) = unsafe { cur() }
+        && let Some(f) = c.h.audio.as_mut()
+    {
+        f(&[left, right]);
     }
 }
 
 /// `retro_audio_sample_batch_t`.
 pub(crate) extern "C" fn on_audio_batch(data: *const i16, frames: usize) -> usize {
     // SAFETY: a short step; see the module notes.
-    if let Some(c) = unsafe { cur() } {
-        if let Some(f) = c.h.audio.as_mut() {
-            if frames > 0 && !data.is_null() {
-                // SAFETY: the core says `frames` stereo frames are there.
-                f(unsafe { std::slice::from_raw_parts(data, frames * 2) });
-            }
-        }
+    if let Some(c) = unsafe { cur() }
+        && let Some(f) = c.h.audio.as_mut()
+        && frames > 0
+        && !data.is_null()
+    {
+        // SAFETY: the core says `frames` stereo frames are there.
+        f(unsafe { std::slice::from_raw_parts(data, frames * 2) });
     }
     frames
 }
@@ -878,10 +879,10 @@ pub(crate) extern "C" fn on_log(level: u32, format: *const c_char, a0: usize, a1
 /// `set_led_state`: a light the game sets: on, off, or a brightness, by its index.
 pub(crate) extern "C" fn on_led(led: i32, state: i32) {
     // SAFETY: a short step; see the module notes.
-    if let Some(c) = unsafe { cur() } {
-        if let Some(f) = c.h.led.as_mut() {
-            f(led, state);
-        }
+    if let Some(c) = unsafe { cur() }
+        && let Some(f) = c.h.led.as_mut()
+    {
+        f(led, state);
     }
 }
 
@@ -894,7 +895,7 @@ pub(crate) extern "C" fn on_sensor_set(port: u32, action: u32, rate: u32) -> boo
         return false;
     }
     let st = &mut c.sensors_on[port as usize];
-    st[(action / 2) as usize] = action % 2 == 0;
+    st[(action / 2) as usize] = action.is_multiple_of(2);
     let st = *st;
     if let Some(f) = c.h.motion_wanted.as_mut() {
         f(port as i32, st[0], st[1], rate as i32);
@@ -918,10 +919,10 @@ pub(crate) extern "C" fn on_sensor_get(port: u32, id: u32) -> f32 {
 /// `set_rumble_state`.
 pub(crate) extern "C" fn on_rumble(port: u32, effect: u32, strength: u16) -> bool {
     // SAFETY: a short step; see the module notes.
-    if let Some(c) = unsafe { cur() } {
-        if let Some(f) = c.h.rumble.as_mut() {
-            f(port as i32, effect as i32, i32::from(strength));
-        }
+    if let Some(c) = unsafe { cur() }
+        && let Some(f) = c.h.rumble.as_mut()
+    {
+        f(port as i32, effect as i32, i32::from(strength));
     }
     true
 }
@@ -1073,6 +1074,7 @@ impl Core {
         Ok(Core { p })
     }
 
+    #[allow(clippy::mut_from_ref)]
     pub(crate) fn st_ref(&self) -> &mut Inner {
         // SAFETY: a short step the caller ends before calling into the core; see the module notes.
         unsafe { &mut *self.p }
@@ -1080,7 +1082,13 @@ impl Core {
 
     /// Asks the core about itself.
     fn system_info_c(&self) -> SystemInfoC {
-        let mut si = SystemInfoC { name: std::ptr::null(), version: std::ptr::null(), exts: std::ptr::null(), need_full_path: false, block_extract: false };
+        let mut si = SystemInfoC {
+            name: std::ptr::null(),
+            version: std::ptr::null(),
+            exts: std::ptr::null(),
+            need_full_path: false,
+            block_extract: false,
+        };
         let f = self.st_ref().fn_sys_info;
         // SAFETY: the core fills in a `retro_system_info`.
         unsafe { ccall(f, &[addr_mut(&mut si)]) };

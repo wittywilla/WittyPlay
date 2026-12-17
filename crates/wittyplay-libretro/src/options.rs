@@ -140,11 +140,11 @@ impl Inner {
                 let d = unsafe { &*(data as *const DisplayC) };
                 // SAFETY: the core's key.
                 let key = unsafe { c_string(d.key) };
-                if let Some(&i) = self.opt.option_at.get(&key) {
-                    if self.opt.option_list[i].hidden == d.visible {
-                        self.opt.option_list[i].hidden = !d.visible;
-                        self.opt.options_moved = true;
-                    }
+                if let Some(&i) = self.opt.option_at.get(&key)
+                    && self.opt.option_list[i].hidden == d.visible
+                {
+                    self.opt.option_list[i].hidden = !d.visible;
+                    self.opt.options_moved = true;
                 }
             }
             ENV_SET_CORE_OPTIONS_UPDATE_CB => {
@@ -246,10 +246,10 @@ impl Inner {
             dflt = choices[0].clone();
         }
         let mut val = dflt.clone();
-        if let Some(want) = self.options.get(&k) {
-            if choices.contains(want) {
-                val = want.clone();
-            }
+        if let Some(want) = self.options.get(&k)
+            && choices.contains(want)
+        {
+            val = want.clone();
         }
         let p = self.pin(&val);
         self.vars.insert(k.clone(), p);
@@ -376,7 +376,7 @@ impl wittyplay_engine::Output for Core {
 // The C strings the tests build, kept for the life of the test run.
 #[cfg(test)]
 pub(crate) fn leak_c(s: &str) -> *const c_char {
-    Box::leak(cstring(s).into_boxed_c_str()).as_ptr()
+    Box::leak(crate::ffi::cstring(s).into_boxed_c_str()).as_ptr()
 }
 
 #[cfg(test)]
@@ -423,7 +423,10 @@ mod tests {
     #[test]
     fn the_newest_option_format_is_read() {
         let mut c = bare_inner(&[("second", "x"), ("third", "../../etc/passwd")]);
-        let cats = [CoreCategory { key: leak_c("video"), desc: leak_c("Video"), info: leak_c("About the picture") }, CoreCategory { key: std::ptr::null(), desc: std::ptr::null(), info: std::ptr::null() }];
+        let cats = [
+            CoreCategory { key: leak_c("video"), desc: leak_c("Video"), info: leak_c("About the picture") },
+            CoreCategory { key: std::ptr::null(), desc: std::ptr::null(), info: std::ptr::null() },
+        ];
         let defs = [
             defv2("first", "First", "What it does", "video", &[("a", "Option A"), ("b", "Option B")], Some("b")),
             defv2("second", "Second", "", "", &[("w", ""), ("x", "")], None),
@@ -437,12 +440,20 @@ mod tests {
         assert_eq!(list.len(), 3, "got {list:?}");
         let f = &list[0];
         assert!(
-            f.label == "First" && f.info == "What it does" && f.category == "Video" && f.default == "b" && f.value == "b" && f.labels[0] == "Option A"
+            f.label == "First"
+                && f.info == "What it does"
+                && f.category == "Video"
+                && f.default == "b"
+                && f.value == "b"
+                && f.labels[0] == "Option A"
                 && unsafe { c_string(c.vars["first"]) } == "b",
             "first: {f:?}"
         );
         let s = &list[1];
-        assert!(s.value == "x" && s.default == "w" && s.labels[1] == "x", "a value from the server should win, and a value with no name is its own name: {s:?}");
+        assert!(
+            s.value == "x" && s.default == "w" && s.labels[1] == "x",
+            "a value from the server should win, and a value with no name is its own name: {s:?}"
+        );
         let s = &list[2];
         assert!(s.value == "p" && s.default == "p", "neither a bad default nor a value it doesn't list should count: {s:?}");
     }
@@ -451,8 +462,20 @@ mod tests {
     fn the_older_option_formats_are_read() {
         let mut c = bare_inner(&[]);
         let defs = [
-            CoreDefV1 { key: leak_c("k"), desc: leak_c("K"), info: leak_c("Info"), values: values(&[("1", "One"), ("2", "Two")]), default_value: leak_c("2") },
-            CoreDefV1 { key: std::ptr::null(), desc: std::ptr::null(), info: std::ptr::null(), values: [CoreValue::NULL; MAX_CORE_VALUES], default_value: std::ptr::null() },
+            CoreDefV1 {
+                key: leak_c("k"),
+                desc: leak_c("K"),
+                info: leak_c("Info"),
+                values: values(&[("1", "One"), ("2", "Two")]),
+                default_value: leak_c("2"),
+            },
+            CoreDefV1 {
+                key: std::ptr::null(),
+                desc: std::ptr::null(),
+                info: std::ptr::null(),
+                values: [CoreValue::NULL; MAX_CORE_VALUES],
+                default_value: std::ptr::null(),
+            },
         ];
         let intl = CoreIntl { us: defs.as_ptr().cast(), local: std::ptr::null() };
         assert!(c.environment(ENV_SET_CORE_OPTIONS_INTL, std::ptr::addr_of!(intl).cast_mut().cast()), "refused");

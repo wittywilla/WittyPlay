@@ -61,7 +61,7 @@ mod tests {
         if std::mem::size_of::<usize>() != 8 {
             return;
         }
-        shim::set_real_for_test("vkGetPhysicalDeviceSurfaceCapabilitiesKHR", narrow_surface as usize);
+        shim::set_real_for_test("vkGetPhysicalDeviceSurfaceCapabilitiesKHR", narrow_surface as *const () as usize);
         let mut caps = vec![0u32; 13];
         let r = surface_capabilities(1, 2, caps.as_mut_ptr() as usize);
         assert_eq!(r as i32, VK_SUCCESS);

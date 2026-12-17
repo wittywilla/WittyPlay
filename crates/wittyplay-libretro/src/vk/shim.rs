@@ -313,17 +313,28 @@ extern "C" fn t_queue_submit(queue: usize, count: usize, submits: usize, fence: 
 }
 
 #[allow(clippy::too_many_arguments)]
-extern "C" fn t_pipeline_barrier(cmd: usize, src: usize, dst: usize, dep: usize, n_mem: usize, mem: usize, n_buf: usize, buf: usize, n_img: usize, imgs: usize) -> usize {
+extern "C" fn t_pipeline_barrier(
+    cmd: usize,
+    src: usize,
+    dst: usize,
+    dep: usize,
+    n_mem: usize,
+    mem: usize,
+    n_buf: usize,
+    buf: usize,
+    n_img: usize,
+    imgs: usize,
+) -> usize {
     for i in 0..(n_img & 0xffff_ffff).min(64) {
         // VkImageMemoryBarrier: oldLayout 24, newLayout 28, image 40.
         let b = imgs + 72 * i;
         let img: u64 = at(b, 40);
         let desc = maps().images.get(&img).cloned();
         let (old, new): (u32, u32) = (at(b, 24), at(b, 28));
-        if let Some(desc) = desc {
-            if [old, new].iter().any(|&l| l == 1_000_001_002 || l == 5) {
-                trace(&format!("barrier cmd={cmd:#x} image={img:#x} ({desc}) {old}->{new}"));
-            }
+        if let Some(desc) = desc
+            && [old, new].iter().any(|&l| l == 1_000_001_002 || l == 5)
+        {
+            trace(&format!("barrier cmd={cmd:#x} image={img:#x} ({desc}) {old}->{new}"));
         }
     }
     // SAFETY: as above.

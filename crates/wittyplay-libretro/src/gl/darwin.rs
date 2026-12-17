@@ -61,9 +61,8 @@ pub(crate) fn cgl_profile(req: GlRequest) -> Result<i32, Error> {
 pub(crate) fn new_gl_platform(req: GlRequest) -> Result<Box<dyn GlPlatform>, Error> {
     let profile = cgl_profile(req)?;
     // Kept for the life of the process, as the core may use the same library.
-    let lib: &'static Lib = Box::leak(Box::new(
-        Lib::open_global(OPENGL_FRAMEWORK).map_err(|e| Error::no_gpu(format!("OpenGL can't be opened here: {e}")))?,
-    ));
+    let lib: &'static Lib =
+        Box::leak(Box::new(Lib::open_global(OPENGL_FRAMEWORK).map_err(|e| Error::no_gpu(format!("OpenGL can't be opened here: {e}")))?));
     let sym = |name: &str| lib.sym(name).ok_or_else(|| Error::no_gpu(format!("OpenGL here has no {name}")));
     let choose = sym("CGLChoosePixelFormat")?;
     let create = sym("CGLCreateContext")?;
@@ -146,11 +145,11 @@ mod tests {
     fn what_a_mac_gives_a_core_that_asks() {
         let r = |major, minor, core, es| GlRequest { major, minor, core, es, debug: false };
         let cases = [
-            (r(3, 3, true, false), Some(CGL_PROFILE_GL4_CORE)), // a Nintendo 64 core, a PSP core
-            (r(3, 2, true, false), Some(CGL_PROFILE_GL4_CORE)), // a PlayStation 2 core
-            (r(4, 1, true, false), Some(CGL_PROFILE_GL4_CORE)), // a 3DS core
+            (r(3, 3, true, false), Some(CGL_PROFILE_GL4_CORE)),  // a handheld console's core
+            (r(3, 2, true, false), Some(CGL_PROFILE_GL4_CORE)),  // a sixth-generation console's core
+            (r(4, 1, true, false), Some(CGL_PROFILE_GL4_CORE)),  // a newer handheld's core
             (r(3, 0, false, false), Some(CGL_PROFILE_GL4_CORE)), // compatibility 3.x: core is the nearest
-            (r(0, 0, false, false), Some(CGL_PROFILE_LEGACY)),  // a core that didn't say
+            (r(0, 0, false, false), Some(CGL_PROFILE_LEGACY)),   // a core that didn't say
             (r(2, 1, false, false), Some(CGL_PROFILE_LEGACY)),
             (r(4, 3, true, false), None), // more than macOS has
             (r(3, 0, false, true), None), // no OpenGL ES on a Mac

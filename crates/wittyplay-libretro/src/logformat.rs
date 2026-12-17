@@ -171,11 +171,8 @@ fn fmt_float(out: &mut Vec<u8>, v: f64, conv: u8, spec: &Spec) {
         _ => {
             // %g: the shorter of %e and %f for this many significant digits.
             let p = if prec == 0 { 1 } else { prec };
-            let x = if a == 0.0 {
-                0
-            } else {
-                exp_form(a, p - 1, false).split_once('e').and_then(|(_, e)| e.parse::<i32>().ok()).unwrap_or(0)
-            };
+            let x =
+                if a == 0.0 { 0 } else { exp_form(a, p - 1, false).split_once('e').and_then(|(_, e)| e.parse::<i32>().ok()).unwrap_or(0) };
             let mut s = if x >= -4 && (x as i64) < p as i64 {
                 format!("{a:.*}", (p as i64 - 1 - i64::from(x)).max(0) as usize)
             } else {
@@ -396,11 +393,25 @@ pub(crate) extern "C" fn perf_cpu_features() -> u64 {
 mod tests {
     use super::*;
 
+    /// Makes the formatter read arguments, for as long as it lives.
+    struct ForceReadable;
+    impl ForceReadable {
+        fn new() -> ForceReadable {
+            CAN_READ_OVERRIDE.with(|c| c.set(Some(true)));
+            ForceReadable
+        }
+    }
+    impl Drop for ForceReadable {
+        fn drop(&mut self) {
+            CAN_READ_OVERRIDE.with(|c| c.set(None));
+        }
+    }
+
     #[test]
     fn core_logs_keep_their_arguments() {
-        if !can_read_varargs() {
-            return; // this platform passes them where a callback can't see
-        }
+        // The formatter is the same everywhere; where a platform can't read the arguments, the test
+        // still checks the formatting as if it could.
+        let _can = ForceReadable::new();
         let name = std::ffi::CString::new("disksys.rom").unwrap();
         let n = name.as_ptr() as usize;
         let cases: [(&str, [usize; 6], &str); 10] = [
@@ -423,6 +434,7 @@ mod tests {
 
     #[test]
     fn precision_width_and_floats() {
+        let _can = ForceReadable::new();
         assert_eq!(format_log("%.3s|%5.2s|", [c_ptr(b"abcdef\0"), c_ptr(b"xyz\0"), 0, 0, 0, 0]), "abc|   xy|");
         assert_eq!(format_log("%*d|%-*d|", [4, 7, 3, 8, 0, 0]), "   7|8  |");
         assert_eq!(format_log("%.3d|%+d|% d", [5, 5, 5, 0, 0, 0]), "005|+5| 5");

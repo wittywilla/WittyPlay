@@ -19,11 +19,7 @@ const MAX_CORE_SIZE: u64 = 1 << 30;
 
 /// Opens the core at `path` with `open`, from a copy without the mark when it has one. What
 /// `open` is given is a path, and what it answers is passed back.
-pub(crate) fn without_exec_stack<T>(
-    path: &str,
-    scratch: &str,
-    open: &dyn Fn(&str) -> Result<T, String>,
-) -> Result<T, String> {
+pub(crate) fn without_exec_stack<T>(path: &str, scratch: &str, open: &dyn Fn(&str) -> Result<T, String>) -> Result<T, String> {
     let Ok(mut f) = File::open(path) else {
         return open(path); // whoever opens it says what's wrong
     };
@@ -73,11 +69,7 @@ const MFD_EXEC: libc::c_uint = 0x0010;
 
 /// Opens the copy from the save folder, the one place a game may write, and removes it straight
 /// away: once it's mapped, the name isn't needed.
-pub(crate) fn open_from_scratch<T>(
-    b: &[u8],
-    scratch: &str,
-    open: &dyn Fn(&str) -> Result<T, String>,
-) -> Result<T, String> {
+pub(crate) fn open_from_scratch<T>(b: &[u8], scratch: &str, open: &dyn Fn(&str) -> Result<T, String>) -> Result<T, String> {
     if scratch.is_empty() {
         return Err("this system won't run a core from memory, and there's no folder to run it from".into());
     }
@@ -162,7 +154,8 @@ mod tests {
             Ok(1)
         });
         assert_eq!(r, Ok(1));
-        let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".core-")).collect();
+        let left: Vec<_> =
+            std::fs::read_dir(dir.path()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".core-")).collect();
         assert!(left.is_empty(), "the scratch copy stayed: {left:?}");
     }
 

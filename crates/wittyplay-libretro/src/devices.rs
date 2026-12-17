@@ -117,7 +117,14 @@ mod tests {
         ];
         // SAFETY: a list ended by a null entry.
         let got = unsafe { read_controller_info(ports.as_ptr().cast()) };
-        assert!(got.len() == 2 && got[0].types.len() == 2 && got[0].types[1].name == "DualShock" && got[0].types[1].id == 261 && got[1].port == 1, "{got:?}");
+        assert!(
+            got.len() == 2
+                && got[0].types.len() == 2
+                && got[0].types[1].name == "DualShock"
+                && got[0].types[1].id == 261
+                && got[1].port == 1,
+            "{got:?}"
+        );
         // SAFETY: null reads as nothing.
         assert!(unsafe { read_controller_info(std::ptr::null()) }.is_empty(), "nothing should read as nothing");
     }

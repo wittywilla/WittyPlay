@@ -135,11 +135,7 @@ impl Inner {
             // SAFETY: the core's structure.
             let r = unsafe { &*hw.req };
             let neg = if s.vk_neg.is_null() { None } else { Some(unsafe { *s.vk_neg }) };
-            (
-                (r.context_type, r.version_major, r.version_minor, r.debug_context, r.depth, r.stencil, r.bottom_left_origin),
-                hw.reset,
-                neg,
-            )
+            ((r.context_type, r.version_major, r.version_minor, r.debug_context, r.depth, r.stencil, r.bottom_left_origin), hw.reset, neg)
         };
         let (kind, major, minor, debug, depth, stencil, flip) = req;
         if kind == HW_VULKAN {
@@ -270,10 +266,10 @@ impl Inner {
 /// `retro_hw_get_current_framebuffer_t`.
 pub(crate) extern "C" fn on_get_framebuffer() -> usize {
     // SAFETY: a short step; see core.rs.
-    if let Some(c) = unsafe { cur() } {
-        if let Some(g) = c.hw.as_ref().and_then(|h| h.gl.as_ref()) {
-            return g.fbo as usize;
-        }
+    if let Some(c) = unsafe { cur() }
+        && let Some(g) = c.hw.as_ref().and_then(|h| h.gl.as_ref())
+    {
+        return g.fbo as usize;
     }
     0
 }
@@ -307,7 +303,7 @@ pub struct GpuInfo {
 
 /// Makes an OpenGL context the way a game would and describes the graphics card behind it, or says
 /// why there isn't one. The context is left as it is: the runner ends as soon as it has answered,
-/// and tearing the context down first raced the driver's own threads (Mesa's D3D12 driver under
+/// and tearing the context down first raced the driver's own threads (a translation-layer driver under
 /// WSL crashed the runner on half its probes, after it had answered).
 pub fn probe_gpu() -> Result<GpuInfo, Error> {
     let o = GlOut::new(GlRequest { major: 3, minor: 3, core: true, es: false, debug: false }, false, false, false)?;

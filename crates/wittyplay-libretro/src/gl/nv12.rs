@@ -223,10 +223,7 @@ impl GlNv12 {
                 call(g.get_shader_info_log, &[s as usize, log.len(), addr_mut(&mut n2), log.as_mut_ptr() as usize]);
                 call(g.delete_shader, &[s as usize]);
                 let n = (n2.max(0) as usize).min(log.len());
-                return Err(Error::other(format!(
-                    "the conversion shader didn't compile: {}",
-                    String::from_utf8_lossy(&log[..n]).trim()
-                )));
+                return Err(Error::other(format!("the conversion shader didn't compile: {}", String::from_utf8_lossy(&log[..n]).trim())));
             }
             Ok(s)
         }

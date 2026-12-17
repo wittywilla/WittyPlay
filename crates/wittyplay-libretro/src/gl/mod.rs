@@ -211,7 +211,9 @@ pub(crate) struct GlOut {
 /// server at full load.
 pub(crate) fn software_renderer(name: &str) -> bool {
     let n = name.to_lowercase();
-    ["gdi generic", "llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader", "basic render driver"].iter().any(|s| n.contains(s))
+    ["gdi generic", "llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader", "basic render driver"]
+        .iter()
+        .any(|s| n.contains(s))
         || name.is_empty()
 }
 
@@ -255,7 +257,7 @@ impl GlOut {
         }
         // SAFETY: the driver's `glGetString`.
         o.renderer = gl_string(unsafe { call(o.f.get_string, &[GL_RENDERER_NAME]) });
-        if software_renderer(&o.renderer) && !(processor_gl() && !o.renderer.is_empty()) {
+        if software_renderer(&o.renderer) && (!processor_gl() || o.renderer.is_empty()) {
             let name = o.renderer.clone();
             p.destroy();
             return Err(Error::no_gpu_brackets(format!("OpenGL here is only {name}")));

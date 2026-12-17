@@ -12,12 +12,13 @@ static VK_TRACE: AtomicBool = AtomicBool::new(false);
 
 /// Lets OpenGL drawn by the processor stand in for a graphics card.
 ///
-/// It lets a core draw with OpenGL that the processor runs (Mesa's llvmpipe), for a server with no
+/// It lets a core draw with OpenGL that the processor runs (a software rasterizer), for a server with no
 /// graphics card and a core with no other way to draw: one big console core's software renderer is
 /// only in its debug builds. It's set from the runner's `-processor-gl`, which the server adds only
-/// then. Measured in a container with no card on an i7-12700H: a GameCube game at 60 frames a
-/// second on 1.1 threads, a Wii game at 60 on 3.5. A Nintendo 64 core's OpenGL also kept 60, but on
-/// 5.7 threads, against about one for angrylion, so cores with a renderer of their own keep it.
+/// then. Measured in a container with no card on a laptop processor: two console cores held 60
+/// frames a second on about one and about three and a half threads. A fifth-generation console
+/// core's OpenGL also kept 60, but on nearly six threads, against about one for its own software
+/// renderer, so cores with a renderer of their own keep it.
 pub fn allow_processor_gl() {
     PROCESSOR_GL.store(true, Ordering::Relaxed);
 }

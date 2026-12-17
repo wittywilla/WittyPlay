@@ -629,13 +629,14 @@ extern "C" fn cb_get_sync_index_mask(_handle: usize) -> u32 {
 
 extern "C" fn cb_set_command_buffers(_handle: usize, num: u32, cmds: *const usize) {
     trace_call("setCommandBuffers");
-    if let Some(v) = current_vk() {
-        if num > 0 && !cmds.is_null() {
-            let mut st = v.lock_state();
-            st.cmds.clear();
-            // SAFETY: the core's `num` command buffers.
-            st.cmds.extend_from_slice(unsafe { std::slice::from_raw_parts(cmds, num as usize) });
-        }
+    if let Some(v) = current_vk()
+        && num > 0
+        && !cmds.is_null()
+    {
+        let mut st = v.lock_state();
+        st.cmds.clear();
+        // SAFETY: the core's `num` command buffers.
+        st.cmds.extend_from_slice(unsafe { std::slice::from_raw_parts(cmds, num as usize) });
     }
 }
 
@@ -722,7 +723,8 @@ pub(crate) struct VkGpuInfo {
 /// Chooses a card: one of its own first, then one built into the processor, never the processor
 /// itself (lavapipe, SwiftShader): OpenGL keeps that case.
 pub(crate) fn pick_gpu(gpus: &[VkGpuInfo]) -> Option<VkGpuInfo> {
-    let kinds = vec![VK_DEVICE_TYPE_DISCRETE, VK_DEVICE_TYPE_INTEGRATED, VK_DEVICE_TYPE_VIRTUAL];
+    #[cfg_attr(not(test), allow(unused_mut))]
+    let mut kinds = vec![VK_DEVICE_TYPE_DISCRETE, VK_DEVICE_TYPE_INTEGRATED, VK_DEVICE_TYPE_VIRTUAL];
     #[cfg(test)]
     if VK_TEST_ON_CPU.load(Ordering::Relaxed) {
         kinds.push(VK_DEVICE_TYPE_CPU);
@@ -736,7 +738,14 @@ pub(crate) fn pick_gpu(gpus: &[VkGpuInfo]) -> Option<VkGpuInfo> {
 }
 
 /// Makes the barrier for an image's layout change.
-pub(crate) fn barrier(img: u64, rng: VkImageSubresourceRange, old_l: u32, new_l: u32, src_access: u32, dst_access: u32) -> VkImageMemoryBarrier {
+pub(crate) fn barrier(
+    img: u64,
+    rng: VkImageSubresourceRange,
+    old_l: u32,
+    new_l: u32,
+    src_access: u32,
+    dst_access: u32,
+) -> VkImageMemoryBarrier {
     VkImageMemoryBarrier {
         s_type: VK_STRUCT_IMAGE_MEMORY_BARRIER,
         p_next: 0,
@@ -820,9 +829,8 @@ impl VkOut {
     /// Finds the loader and its functions that need no instance.
     fn load(lib: &'static Lib) -> Result<VkOut, Error> {
         let mut v = VkOut::empty(lib);
-        v.f.get_instance_proc_addr = lib
-            .sym("vkGetInstanceProcAddr")
-            .ok_or_else(|| Error::no_vulkan("the loader has no vkGetInstanceProcAddr"))?;
+        v.f.get_instance_proc_addr =
+            lib.sym("vkGetInstanceProcAddr").ok_or_else(|| Error::no_vulkan("the loader has no vkGetInstanceProcAddr"))?;
         v.f.create_instance = v.instance_proc(0, "vkCreateInstance");
         if v.f.create_instance == 0 {
             return Err(Error::no_vulkan("the loader has no vkCreateInstance"));
@@ -980,7 +988,18 @@ impl VkOut {
             Some(n) if n.interface_version >= 2 && n.create_device2 != 0 => {
                 // SAFETY: the core's `create_device2`, as libretro's header gives it.
                 let ok = unsafe {
-                    call(n.create_device2, &[addr_mut(&mut *ctx), self.instance, g.handle, self.surface as usize, shim, cb_device_wrapper as *const () as usize, 0])
+                    call(
+                        n.create_device2,
+                        &[
+                            addr_mut(&mut *ctx),
+                            self.instance,
+                            g.handle,
+                            self.surface as usize,
+                            shim,
+                            cb_device_wrapper as *const () as usize,
+                            0,
+                        ],
+                    )
                 } & 0xff
                     != 0;
                 if !ok {
@@ -988,14 +1007,17 @@ impl VkOut {
                 }
             }
             Some(n) if n.create_device != 0 => {
-                // As RetroArch calls it: empty lists of extensions and layers, and features with
+                // As the reference frontend calls it: empty lists of extensions and layers, and features with
                 // none asked for, which some cores read without looking.
                 let mut none = Box::new(CreateDeviceV1Args { names: [0], features: [0; VK_PHYSICAL_DEVICE_FEATURES_SIZE] });
                 let names = none.names.as_mut_ptr() as usize;
                 let feats = none.features.as_mut_ptr() as usize;
                 // SAFETY: the core's `create_device`, as libretro's header gives it.
                 let ok = unsafe {
-                    call(n.create_device, &[addr_mut(&mut *ctx), self.instance, g.handle, self.surface as usize, shim, names, 0, names, 0, feats])
+                    call(
+                        n.create_device,
+                        &[addr_mut(&mut *ctx), self.instance, g.handle, self.surface as usize, shim, names, 0, names, 0, feats],
+                    )
                 } & 0xff
                     != 0;
                 if !ok {
@@ -1003,9 +1025,7 @@ impl VkOut {
                 }
             }
             _ => {
-                let family = self
-                    .graphics_family(g.handle)
-                    .ok_or_else(|| Error::no_vulkan(format!("{} has no graphics queue", g.name)))?;
+                let family = self.graphics_family(g.handle).ok_or_else(|| Error::no_vulkan(format!("{} has no graphics queue", g.name)))?;
                 // Every feature the card has, except robust buffer access, which costs speed and
                 // which cores that need features ask for through negotiation.
                 let mut feats = [0u8; VK_PHYSICAL_DEVICE_FEATURES_SIZE];
@@ -1208,7 +1228,8 @@ impl VkOut {
                 .memory_type(req.memory_type_bits, VK_MEMORY_HOST_VISIBLE | VK_MEMORY_HOST_COHERENT | VK_MEMORY_HOST_CACHED, 0)
                 .or_else(|| self.memory_type(req.memory_type_bits, VK_MEMORY_HOST_VISIBLE | VK_MEMORY_HOST_COHERENT, 0))
                 .ok_or_else(|| Error::other("no memory the processor can read"))?;
-            let ai = VkMemoryAllocateInfo { s_type: VK_STRUCT_MEMORY_ALLOCATE_INFO, p_next: 0, allocation_size: req.size, memory_type_index: t };
+            let ai =
+                VkMemoryAllocateInfo { s_type: VK_STRUCT_MEMORY_ALLOCATE_INFO, p_next: 0, allocation_size: req.size, memory_type_index: t };
             let r = call(self.f.allocate_memory, &[self.device, addr(&ai), 0, addr_mut(&mut s.buf_mem)]) as i32;
             if r != VK_SUCCESS {
                 return Err(Error::other(format!("vkAllocateMemory failed ({r})")));
@@ -1274,8 +1295,10 @@ impl VkOut {
             }
             let mut req = VkMemoryRequirements::default();
             call(self.f.get_image_memory_requirements, &[self.device, s.blit as usize, addr_mut(&mut req)]);
-            let t = self.memory_type(req.memory_type_bits, 0, VK_MEMORY_HOST_VISIBLE).ok_or_else(|| Error::other("no memory for an image"))?;
-            let ai = VkMemoryAllocateInfo { s_type: VK_STRUCT_MEMORY_ALLOCATE_INFO, p_next: 0, allocation_size: req.size, memory_type_index: t };
+            let t =
+                self.memory_type(req.memory_type_bits, 0, VK_MEMORY_HOST_VISIBLE).ok_or_else(|| Error::other("no memory for an image"))?;
+            let ai =
+                VkMemoryAllocateInfo { s_type: VK_STRUCT_MEMORY_ALLOCATE_INFO, p_next: 0, allocation_size: req.size, memory_type_index: t };
             let r = call(self.f.allocate_memory, &[self.device, addr(&ai), 0, addr_mut(&mut s.blit_mem)]) as i32;
             if r != VK_SUCCESS {
                 return Err(Error::other(format!("vkAllocateMemory failed ({r})")));
@@ -1309,14 +1332,36 @@ impl VkOut {
 
     /// Records a frame's copy, as B8G8R8A8, into the slot's buffer.
     #[allow(clippy::too_many_arguments)]
-    fn record_copy(&self, cmd: usize, s: &mut VkSlot, img: u64, layout: u32, format: u32, sr: VkImageSubresourceRange, w: usize, h: usize) -> bool {
+    fn record_copy(
+        &self,
+        cmd: usize,
+        s: &mut VkSlot,
+        img: u64,
+        layout: u32,
+        format: u32,
+        sr: VkImageSubresourceRange,
+        w: usize,
+        h: usize,
+    ) -> bool {
         let mut src = img;
         if layout != VK_LAYOUT_GENERAL {
-            let b = barrier(img, sr, layout, VK_LAYOUT_TRANSFER_SRC, VK_ACCESS_COLOR_ATTACHMENT_WRITE | VK_ACCESS_MEMORY_WRITE, VK_ACCESS_TRANSFER_READ);
+            let b = barrier(
+                img,
+                sr,
+                layout,
+                VK_LAYOUT_TRANSFER_SRC,
+                VK_ACCESS_COLOR_ATTACHMENT_WRITE | VK_ACCESS_MEMORY_WRITE,
+                VK_ACCESS_TRANSFER_READ,
+            );
             self.cmd_barrier(cmd, VK_STAGE_ALL_COMMANDS, VK_STAGE_TRANSFER, &b);
         }
         let mut src_layout = if layout == VK_LAYOUT_GENERAL { VK_LAYOUT_GENERAL } else { VK_LAYOUT_TRANSFER_SRC };
-        let mut layers = VkImageSubresourceLayers { aspect_mask: VK_ASPECT_COLOR, mip_level: sr.base_mip_level, base_array_layer: sr.base_array_layer, layer_count: 1 };
+        let mut layers = VkImageSubresourceLayers {
+            aspect_mask: VK_ASPECT_COLOR,
+            mip_level: sr.base_mip_level,
+            base_array_layer: sr.base_array_layer,
+            layer_count: 1,
+        };
         if format != VK_FORMAT_B8G8R8A8_UNORM && format != VK_FORMAT_B8G8R8A8_SRGB {
             // The card converts to B8G8R8A8 by blitting into an image of that format: an sRGB frame
             // into an sRGB one, so nothing changes but the order of the channels.
@@ -1324,20 +1369,40 @@ impl VkOut {
             if self.ensure_blit(s, w as u32, h as u32, dst_format).is_err() {
                 return false;
             }
-            let one = VkImageSubresourceRange { aspect_mask: VK_ASPECT_COLOR, base_mip_level: 0, level_count: 1, base_array_layer: 0, layer_count: 1 };
+            let one = VkImageSubresourceRange {
+                aspect_mask: VK_ASPECT_COLOR,
+                base_mip_level: 0,
+                level_count: 1,
+                base_array_layer: 0,
+                layer_count: 1,
+            };
             let b = barrier(s.blit, one, VK_LAYOUT_UNDEFINED, VK_LAYOUT_TRANSFER_DST, 0, VK_ACCESS_TRANSFER_WRITE);
             self.cmd_barrier(cmd, VK_STAGE_TOP_OF_PIPE, VK_STAGE_TRANSFER, &b);
             let region = VkImageBlit {
                 src_subresource: layers,
                 src_offsets: [VkOffset3D { x: 0, y: 0, z: 0 }, VkOffset3D { x: w as i32, y: h as i32, z: 1 }],
-                dst_subresource: VkImageSubresourceLayers { aspect_mask: VK_ASPECT_COLOR, mip_level: 0, base_array_layer: 0, layer_count: 1 },
+                dst_subresource: VkImageSubresourceLayers {
+                    aspect_mask: VK_ASPECT_COLOR,
+                    mip_level: 0,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                },
                 dst_offsets: [VkOffset3D { x: 0, y: 0, z: 0 }, VkOffset3D { x: w as i32, y: h as i32, z: 1 }],
             };
             // SAFETY: `vkCmdBlitImage(cmd, src, srcLayout, dst, dstLayout, 1, &region, filter)`.
             unsafe {
                 call(
                     self.f.cmd_blit_image,
-                    &[cmd, img as usize, src_layout as usize, s.blit as usize, VK_LAYOUT_TRANSFER_DST as usize, 1, addr(&region), VK_FILTER_NEAREST as usize],
+                    &[
+                        cmd,
+                        img as usize,
+                        src_layout as usize,
+                        s.blit as usize,
+                        VK_LAYOUT_TRANSFER_DST as usize,
+                        1,
+                        addr(&region),
+                        VK_FILTER_NEAREST as usize,
+                    ],
                 );
             }
             let b = barrier(s.blit, one, VK_LAYOUT_TRANSFER_DST, VK_LAYOUT_TRANSFER_SRC, VK_ACCESS_TRANSFER_WRITE, VK_ACCESS_TRANSFER_READ);
@@ -1354,7 +1419,14 @@ impl VkOut {
         // SAFETY: `vkCmdCopyImageToBuffer(cmd, image, layout, buffer, 1, &region)`.
         unsafe { call(self.f.cmd_copy_image_to_buffer, &[cmd, src as usize, src_layout as usize, s.buf as usize, 1, addr(&region)]) };
         if layout != VK_LAYOUT_GENERAL {
-            let b = barrier(img, sr, VK_LAYOUT_TRANSFER_SRC, layout, VK_ACCESS_TRANSFER_READ, VK_ACCESS_SHADER_READ | VK_ACCESS_COLOR_ATTACHMENT_WRITE);
+            let b = barrier(
+                img,
+                sr,
+                VK_LAYOUT_TRANSFER_SRC,
+                layout,
+                VK_ACCESS_TRANSFER_READ,
+                VK_ACCESS_SHADER_READ | VK_ACCESS_COLOR_ATTACHMENT_WRITE,
+            );
             self.cmd_barrier(cmd, VK_STAGE_TRANSFER, VK_STAGE_ALL_COMMANDS, &b);
         }
         true
@@ -1387,7 +1459,12 @@ impl VkOut {
             unsafe { call(self.f.wait_for_fences, &[self.device, 1, addr(&s.fence), 1, VK_MAX_ARG]) };
         }
         let cmd = s.cmd;
-        let bi = VkCommandBufferBeginInfo { s_type: VK_STRUCT_COMMAND_BUFFER_BEGIN_INFO, p_next: 0, flags: VK_COMMAND_BUFFER_ONE_TIME_SUBMIT, p_inheritance_info: 0 };
+        let bi = VkCommandBufferBeginInfo {
+            s_type: VK_STRUCT_COMMAND_BUFFER_BEGIN_INFO,
+            p_next: 0,
+            flags: VK_COMMAND_BUFFER_ONE_TIME_SUBMIT,
+            p_inheritance_info: 0,
+        };
         // SAFETY: Vulkan's command buffer calls, on this slot's own buffer.
         unsafe {
             call(self.f.reset_command_buffer, &[cmd, 0]);
@@ -1397,19 +1474,22 @@ impl VkOut {
         let mut recorded = false;
         // NV12 on the card where the shader could be made: a third of the bytes come back, as the
         // encoder takes them (nv12.rs).
-        if let Some(n) = self.nv12.as_ref() {
-            if image.image_view != 0 {
-                let (ow, oh) = ((w + 3) & !3, (h + 1) & !1);
-                if self.ensure_buffer(&mut s, frame_size(FORMAT_NV12, ow, oh) as u64).is_ok() {
-                    n.record(self, cmd, &s, &image, index, w, h, ow, oh);
-                    out_format = FORMAT_NV12;
-                    out_w = ow;
-                    out_h = oh;
-                    recorded = true;
-                }
+        if let Some(n) = self.nv12.as_ref()
+            && image.image_view != 0
+        {
+            let (ow, oh) = ((w + 3) & !3, (h + 1) & !1);
+            if self.ensure_buffer(&mut s, frame_size(FORMAT_NV12, ow, oh) as u64).is_ok() {
+                n.record(self, cmd, &s, &image, index, w, h, ow, oh);
+                out_format = FORMAT_NV12;
+                out_w = ow;
+                out_h = oh;
+                recorded = true;
             }
         }
-        if !recorded && (self.ensure_buffer(&mut s, w as u64 * h as u64 * 4).is_err() || !self.record_copy(cmd, &mut s, img, layout, format, sr, w, h)) {
+        if !recorded
+            && (self.ensure_buffer(&mut s, w as u64 * h as u64 * 4).is_err()
+                || !self.record_copy(cmd, &mut s, img, layout, format, sr, w, h))
+        {
             st.slots[index] = s;
             // SAFETY: `vkEndCommandBuffer(cmd)`.
             unsafe { call(self.f.end_command_buffer, &[cmd]) };
@@ -1495,10 +1575,10 @@ impl VkOut {
                     continue;
                 }
                 any_pending = true;
-                if let Some(d) = done {
-                    if s.seq < st.slots[d].seq {
-                        continue;
-                    }
+                if let Some(d) = done
+                    && s.seq < st.slots[d].seq
+                {
+                    continue;
                 }
                 // SAFETY: `vkGetFenceStatus(device, fence)`.
                 if unsafe { call(self.f.get_fence_status, &[self.device, s.fence as usize]) } as i32 == VK_SUCCESS {

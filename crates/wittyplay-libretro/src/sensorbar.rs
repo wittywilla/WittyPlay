@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A Wii Remote finds where it points from what its camera sees: the two glowing ends of the
-//! sensor bar. Dolphin's core can take those dots from the frontend ("IR passthrough", the option
-//! below) instead of working them out from an angle it is told to turn the remote by, which leans
+//! A motion controller with a camera finds where it points from what the camera sees: the two
+//! glowing ends of a sensor bar. One console core can take those dots from the frontend ("IR
+//! passthrough", the option below) instead of working them out from an angle it is told to turn the remote by, which leans
 //! on three settings (yaw, pitch and the bar's height) that are wrong in a different way for
 //! every window and game. Here the dots are placed so that the pointer lands on the screen where
 //! the player's mouse or finger is.
@@ -16,8 +16,8 @@ use wittyplay_engine::PointerState;
 /// The core option that turns the passthrough on.
 pub(crate) const SENSOR_BAR_OPTION: &str = "dolphin_ir_passthrough";
 
-// Where the dots go, measured against the Wii's own pointer: the hand's fingertip in a game's
-// menus, which read it as every game built on the Wii's pointer library does. The camera sees the
+// Where the dots go, measured against the console's own pointer: the hand's fingertip in a
+// game's menus, which read it the way every game built on the console's pointer library does. The camera sees the
 // bar move the other way to the pointer across, and the same way up and down in the core's terms.
 // The screen spans SPAN of the camera's field, with the bar at REST when the pointer is in the
 // middle; the bar sits above the middle, as a bar on top of a television does. Both dots stay in
@@ -70,7 +70,10 @@ mod tests {
         assert!((cx - 0x7fff / 2).abs() <= 2, "pointer in the middle: bar at x {cx}, want the middle");
         let (rx, _) = mid(PointerState { x: 0x7fff, ..Default::default() });
         let (_, dy) = mid(PointerState { y: 0x7fff, ..Default::default() });
-        assert!(rx < cx && dy > cy, "the camera should see the bar move left as the pointer goes right, and down with it: right {rx}, down {dy}, middle {cx},{cy}");
+        assert!(
+            rx < cx && dy > cy,
+            "the camera should see the bar move left as the pointer goes right, and down with it: right {rx}, down {dy}, middle {cx},{cy}"
+        );
         // Both dots stay in the camera's view at every corner, and nothing else is seen.
         for p in [PointerState { x: -0x7fff, y: -0x7fff, pressed: false }, PointerState { x: 0x7fff, y: 0x7fff, pressed: false }] {
             for i in 0..2 {

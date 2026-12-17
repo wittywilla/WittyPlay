@@ -272,7 +272,13 @@ impl VkNv12 {
         let mut code = vec![0u32; NV12_SPIRV.len() / 4];
         // SAFETY: `code` has room for exactly these bytes.
         unsafe { std::ptr::copy_nonoverlapping(NV12_SPIRV.as_ptr(), code.as_mut_ptr().cast::<u8>(), code.len() * 4) };
-        let mi = ShaderModuleCreateInfo { s_type: VK_STRUCT_SHADER_MODULE_CREATE_INFO, p_next: 0, flags: 0, code_size: code.len() * 4, p_code: code.as_ptr() as usize };
+        let mi = ShaderModuleCreateInfo {
+            s_type: VK_STRUCT_SHADER_MODULE_CREATE_INFO,
+            p_next: 0,
+            flags: 0,
+            code_size: code.len() * 4,
+            p_code: code.as_ptr() as usize,
+        };
         // SAFETY: Vulkan's functions, called as the specification says, with room for what they write
         // and everything pointed to alive until each returns.
         unsafe {
@@ -299,10 +305,28 @@ impl VkNv12 {
             };
             check("vkCreateSampler", call(f.create_sampler, &[d, addr(&si), 0, addr_mut(&mut self.sampler)]))?;
             let bindings = [
-                DescriptorSetLayoutBinding { binding: 0, descriptor_type: VK_DESCRIPTOR_COMBINED_IMAGE_SAMPLER, descriptor_count: 1, stage_flags: VK_SHADER_STAGE_COMPUTE, p_immutable_samplers: 0 },
-                DescriptorSetLayoutBinding { binding: 1, descriptor_type: VK_DESCRIPTOR_STORAGE_BUFFER, descriptor_count: 1, stage_flags: VK_SHADER_STAGE_COMPUTE, p_immutable_samplers: 0 },
+                DescriptorSetLayoutBinding {
+                    binding: 0,
+                    descriptor_type: VK_DESCRIPTOR_COMBINED_IMAGE_SAMPLER,
+                    descriptor_count: 1,
+                    stage_flags: VK_SHADER_STAGE_COMPUTE,
+                    p_immutable_samplers: 0,
+                },
+                DescriptorSetLayoutBinding {
+                    binding: 1,
+                    descriptor_type: VK_DESCRIPTOR_STORAGE_BUFFER,
+                    descriptor_count: 1,
+                    stage_flags: VK_SHADER_STAGE_COMPUTE,
+                    p_immutable_samplers: 0,
+                },
             ];
-            let li = DescriptorSetLayoutCreateInfo { s_type: VK_STRUCT_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, p_next: 0, flags: 0, binding_count: 2, p_bindings: bindings.as_ptr() as usize };
+            let li = DescriptorSetLayoutCreateInfo {
+                s_type: VK_STRUCT_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+                p_next: 0,
+                flags: 0,
+                binding_count: 2,
+                p_bindings: bindings.as_ptr() as usize,
+            };
             check("vkCreateDescriptorSetLayout", call(f.create_descriptor_set_layout, &[d, addr(&li), 0, addr_mut(&mut self.set_layout)]))?;
             let pc = PushConstantRange { stage_flags: VK_SHADER_STAGE_COMPUTE, offset: 0, size: NV12_PUSH_SIZE as u32 };
             let pli = PipelineLayoutCreateInfo {
@@ -363,7 +387,18 @@ impl VkNv12 {
     /// Converts the image the core presented, `w` by `h`, into the slot's buffer as NV12 of `out_w`
     /// by `out_h` (padded to a multiple of 4 by an even number).
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn record(&self, v: &VkOut, cmd: usize, s: &VkSlot, img: &VkRetroImage, index: usize, w: usize, h: usize, out_w: usize, out_h: usize) {
+    pub(super) fn record(
+        &self,
+        v: &VkOut,
+        cmd: usize,
+        s: &VkSlot,
+        img: &VkRetroImage,
+        index: usize,
+        w: usize,
+        h: usize,
+        out_w: usize,
+        out_h: usize,
+    ) {
         let set = self.sets[index];
         let layout = img.layout;
         let ii = DescriptorImageInfo { sampler: self.sampler, image_view: img.image_view, image_layout: layout };
@@ -408,7 +443,14 @@ impl VkNv12 {
         if sr.layer_count == 0 {
             sr.layer_count = 1;
         }
-        let b = barrier(img.create_info.image, sr, layout, layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE | VK_ACCESS_MEMORY_WRITE, VK_ACCESS_SHADER_READ);
+        let b = barrier(
+            img.create_info.image,
+            sr,
+            layout,
+            layout,
+            VK_ACCESS_COLOR_ATTACHMENT_WRITE | VK_ACCESS_MEMORY_WRITE,
+            VK_ACCESS_SHADER_READ,
+        );
         v.cmd_barrier(cmd, VK_STAGE_ALL_COMMANDS, VK_STAGE_COMPUTE_SHADER, &b);
         let fmt = img.create_info.format;
         let srgb = u32::from(fmt == VK_FORMAT_B8G8R8A8_SRGB || fmt == VK_FORMAT_R8G8B8A8_SRGB);
@@ -428,7 +470,10 @@ impl VkNv12 {
         unsafe {
             call(f.cmd_bind_pipeline, &[cmd, VK_BIND_POINT_COMPUTE, self.pipeline as usize]);
             call(f.cmd_bind_descriptor_sets, &[cmd, VK_BIND_POINT_COMPUTE, self.layout as usize, 0, 1, addr(&set), 0, 0]);
-            call(f.cmd_push_constants, &[cmd, self.layout as usize, VK_SHADER_STAGE_COMPUTE as usize, 0, NV12_PUSH_SIZE, push.as_ptr() as usize]);
+            call(
+                f.cmd_push_constants,
+                &[cmd, self.layout as usize, VK_SHADER_STAGE_COMPUTE as usize, 0, NV12_PUSH_SIZE, push.as_ptr() as usize],
+            );
             // Each invocation does 4 by 2 pixels, in groups of 8 by 8.
             call(f.cmd_dispatch, &[cmd, (out_w / 4).div_ceil(8), (out_h / 2).div_ceil(8), 1]);
             call(v.f.cmd_pipeline_barrier, &[cmd, VK_STAGE_COMPUTE_SHADER as usize, VK_STAGE_HOST as usize, 0, 0, 0, 1, addr(&bb), 0, 0]);
