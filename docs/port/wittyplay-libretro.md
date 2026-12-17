@@ -16,7 +16,7 @@ that returns 0.
 |---|---|
 | `Load(path, Paths, options, Handlers)` | `Core::load(path, Paths, BTreeMap<String,String>, Handlers) -> Result<Core, Error>` |
 | `(*Core).LoadGame` | `Core::try_load_game(&str) -> Result<AvInfo, Error>` (the trait's `load_game` wraps it) |
-| `Core` methods (`SystemInfo`, `Run`, `Reset`, `SaveState`, `LoadState`, `SaveRAM`, `Close`) | `Engine for Core` |
+| `Core` methods (`SystemInfo`, `Run`, `Reset`, `SaveState`, `LoadState`, `SaveRAM`, `Close`) | `Engine for Core`; the Go's host wrote into the slice `SaveRAM` returned, so `Engine::load_save_ram` is the Rust form (bounded to the core's size and `MAX_BLOB`; test `a_battery_save_goes_into_the_cores_memory`, over the memory callbacks because `wittyplay-fakecore` has no save RAM) |
 | `Disc`, `ChangeDisc`; `ControllerPorts`, `SetDevice`; `Options`, `SetOption`, `OptionsChanged`; `Cheats`; `Output` | `Discs`, `Devices`, `Options`, `Cheats`, `Output` for `Core` (`devices.rs`, `options.rs`) |
 | `SaveStateInto`, `ProbeDetails`, `FinishFrame` | `StateInto`, `Prober`, `FrameFinisher` for `Core` |
 | `Core.Renderer()`, `Core.OptionList()` | `Core::renderer()`, `Core::option_list()` (also `Options::options`) |

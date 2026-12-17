@@ -349,6 +349,11 @@ pub trait Engine {
     fn load_state(&mut self, b: &[u8]) -> bool;
     /// The engine's own memory; `None` when the game has none.
     fn save_ram(&mut self) -> Option<Vec<u8>>;
+    /// Puts a battery save into the game's memory, as many bytes as fit; false when the engine
+    /// can't take one, or the game has none. An engine that can't never has a save given back to it.
+    fn load_save_ram(&mut self, _b: &[u8]) -> bool {
+        false
+    }
     /// Release everything.
     fn close(&mut self);
 

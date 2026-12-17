@@ -36,12 +36,6 @@ pub trait Player: Engine {
     fn renderer(&self) -> String {
         String::new()
     }
-
-    /// Puts a battery save into the game's memory; false when it can't, or the game has none.
-    /// A core that can't take one never has what the module saved given back to it.
-    fn load_save_ram(&mut self, _b: &[u8]) -> bool {
-        false
-    }
 }
 
 /// Makes the engine a load asks for. The error is what the module is told.

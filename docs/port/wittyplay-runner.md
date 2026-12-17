@@ -9,7 +9,7 @@ Port of Go `host/`, `testcore/testcore.go` and `cmd/wittyplay-game-runner/`: the
 |---|---|
 | `host.Run(in, out, open)` | `host::run(input, out, &mut Open) -> Result<(), RunError>` |
 | `host.Open` (`func(Load, Handlers) (Engine, error)`) | `host::Open`: returns `Result<Box<dyn Player>, String>` |
-| engine type assertions (`Renderer()`) | `Player: Engine` adds `renderer()` and `load_save_ram()`; the other abilities are the `Engine` trait's optional methods |
+| engine type assertions (`Renderer()`) | `Player: Engine` adds `renderer()`; `load_save_ram()` is on `Engine`; the other abilities are the `Engine` trait's optional methods |
 | `io.EOF` from the reader | `RunError::Eof` (not told to the module, as in Go) |
 | `runner` | `runner::Runner` (an `Rc` on the core thread; the cross-thread parts are `Arc<Pads>`, `Arc<Mutex<Point>>`, `Arc<Out>`, `Arc<FrameSender>`) |
 | `runner.handlers()` and `control.wrap` | `Runner::handlers()`: the gates (`drop_video`, `drop_audio`, `quiet`, `rewinding`) are `Cell`s in `runner::Gates` |
@@ -92,11 +92,6 @@ number).
 
 ## Gaps
 
-- **Battery saves go in but are not given to the core.** `Engine` has `save_ram() -> Option<Vec<u8>>` (a copy), and
-  `wittyplay-libretro` has no way to write into the core's memory, so `CMD_SAVE_RAM` cannot reach a real core. The runner asks
-  `Player::load_save_ram` (the test core takes it). When it is refused, the runner sends no `MSG_SAVE_RAM` for the rest of the
-  session, so a saved game is never overwritten by an empty one. The fix is an `Engine::load_save_ram` (or a setter on `Core`
-  in `wittyplay-libretro`), then `cli::BoundedClose` forwards it.
 - `testcore/fakecore/` (Go, the hostile core variants for the stream's probe tests) is kept: `wittyplay-fakecore` has the working
   core only. The stream's porter needs the variants (crash, hang, missing symbols, wrong API, hostile names) added to it, then
   `testcore/fakecore/` can go.

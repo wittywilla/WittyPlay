@@ -338,6 +338,12 @@ impl Engine for TestCore {
         Some(self.saved.to_vec())
     }
 
+    fn load_save_ram(&mut self, b: &[u8]) -> bool {
+        let n = b.len().min(self.saved.len());
+        self.saved[..n].copy_from_slice(&b[..n]);
+        true
+    }
+
     fn close(&mut self) {}
 
     fn devices(&mut self) -> Option<&mut dyn Devices> {
@@ -357,13 +363,7 @@ impl Engine for TestCore {
     }
 }
 
-impl Player for TestCore {
-    fn load_save_ram(&mut self, b: &[u8]) -> bool {
-        let n = b.len().min(self.saved.len());
-        self.saved[..n].copy_from_slice(&b[..n]);
-        true
-    }
-}
+impl Player for TestCore {}
 
 impl Devices for TestCore {
     /// Offers a choice of controller, as many real cores do.
