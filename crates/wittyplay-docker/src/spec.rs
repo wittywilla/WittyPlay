@@ -219,7 +219,7 @@ fn is_abs(p: &str) -> bool {
 }
 
 /// Go's `path.Clean`: lexical, with slashes.
-pub(crate) fn clean_slash(p: &str) -> String {
+pub fn clean_slash(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
     }

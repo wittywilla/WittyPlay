@@ -3216,6 +3216,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-local"
+version = "0.10.0-alpha"
+dependencies = [
+ "async-trait",
+ "rustix",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "wittyplay-docker",
+]
+
+[[package]]
 name = "wittyplay-meta"
 version = "0.10.0-alpha"
 dependencies = [

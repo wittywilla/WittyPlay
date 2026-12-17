@@ -42,7 +42,7 @@ pub use lifecycle::{Container, DEFAULT_IDLE, DEFAULT_LIFETIME, DEFAULT_MAX_CONTA
 pub use spec::{
     CONTAINER_APP_RUN, CONTAINER_BIOS, CONTAINER_EMU_HOME, CONTAINER_IO, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES, DEFAULT_APP_MB,
     DEFAULT_CPUS, DEFAULT_MEMORY_MB, DEFAULT_PIDS, DEFAULT_SHM_MB, DEFAULT_STOP, DEFAULT_TMP_MB, DEFAULT_UID, GPU, HOST_NETWORK,
-    LOCAL_NETWORK, LOCAL_RTP_AUDIO, LOCAL_RTP_VIDEO, Limits, Request, build, check, local_image, pinned,
+    LOCAL_NETWORK, LOCAL_RTP_AUDIO, LOCAL_RTP_VIDEO, Limits, Request, build, check, clean_slash as clean_path, local_image, pinned,
 };
 
 /// Labels every WittyPlay container carries, so that what a crash left behind can be found and removed at the
