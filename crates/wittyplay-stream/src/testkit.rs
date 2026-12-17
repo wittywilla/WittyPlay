@@ -41,6 +41,63 @@ pub(crate) fn runner() -> &'static Result<String, String> {
     })
 }
 
+/// The folder the test programs were built into (`target/debug`).
+fn profile_dir() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    exe.parent().and_then(|p| p.parent()).map(PathBuf::from).ok_or_else(|| "no target folder".to_string())
+}
+
+/// Builds the fake core (and its not-a-core example) once, and says where its library is.
+fn fakecore_lib() -> &'static Result<PathBuf, String> {
+    static L: OnceLock<Result<PathBuf, String>> = OnceLock::new();
+    L.get_or_init(|| {
+        let dir = profile_dir()?;
+        let target = dir.parent().ok_or("no target folder")?.to_path_buf();
+        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+            .args(["build", "-q", "-p", "wittyplay-fakecore", "--lib", "--examples"])
+            .env("CARGO_TARGET_DIR", &target)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !st.success() {
+            return Err("the fake core could not be built".into());
+        }
+        Ok(dir)
+    })
+}
+
+fn lib_name(stem: &str) -> String {
+    if cfg!(windows) {
+        format!("{stem}.dll")
+    } else if cfg!(target_os = "macos") {
+        format!("lib{stem}.dylib")
+    } else {
+        format!("lib{stem}.so")
+    }
+}
+
+/// A copy of the fake core that behaves as `variant` says, in a folder of its own; `None`, saying
+/// why, where there isn't one to be had. The empty variant is the one that works. The behaviour
+/// comes from the file name, which the core reads, so on Windows only the good one exists.
+pub(crate) fn fake_core(variant: &str) -> Option<(tempfile::TempDir, PathBuf)> {
+    let dir = match fakecore_lib() {
+        Ok(d) => d,
+        Err(e) => {
+            skip(&format!("no fake core: {e}"));
+            return None;
+        }
+    };
+    if cfg!(windows) && !variant.is_empty() {
+        skip("a variant of the fake core can't be made on Windows");
+        return None;
+    }
+    let (from, name) = if variant == "notacore" { (dir.join("examples").join(lib_name("notacore")), "notacore".to_string()) } else { (dir.join(lib_name("wittyplay_fakecore")), if variant.is_empty() { "fake_libretro".into() } else { format!("fake_libretro--{variant}") }) };
+    let out = tempfile::tempdir().ok()?;
+    let ext = from.extension()?.to_string_lossy().into_owned();
+    let to = out.path().join(format!("{name}.{ext}"));
+    std::fs::copy(&from, &to).ok()?;
+    Some((out, to))
+}
+
 /// FFmpeg, if there is one: `WMS_TEST_FFMPEG`, or the first on the path.
 pub(crate) fn ffmpeg() -> Option<String> {
     if let Ok(p) = std::env::var("WMS_TEST_FFMPEG") {

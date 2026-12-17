@@ -277,6 +277,136 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
+    use crate::testkit;
+
+    async fn probe_core(core: &std::path::Path, timeout: Duration) -> Option<Result<ProbeResult, ProbeError>> {
+        let runner = match testkit::runner() {
+            Ok(r) => r.clone(),
+            Err(e) => {
+                testkit::skip(&format!("no runner: {e}"));
+                return None;
+            }
+        };
+        let work = tempfile::tempdir().unwrap();
+        let sys = tempfile::tempdir().unwrap();
+        Some(probe(ProbeOptions { runner, core: core.to_string_lossy().into_owned(), work_dir: work.path().join("box"), system_dir: sys.path().to_string_lossy().into_owned(), timeout, ..ProbeOptions::default() }).await)
+    }
+
+    /// A good core reports itself.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_good_core_reports_itself() {
+        let Some((_d, core)) = testkit::fake_core("") else { return };
+        let Some(r) = probe_core(&core, Duration::from_secs(20)).await else { return };
+        let res = r.expect("a good core loads");
+        assert_eq!(res.probe.name, "WittyPlay fake core");
+        assert!(res.probe.extensions.contains(&"wittytest".to_string()) && res.probe.extensions.contains(&"fake".to_string()), "{:?}", res.probe.extensions);
+    }
+
+    async fn fails_as(variant: &str, kinds: &[&str], timeout: Duration, says: &str) {
+        let Some((_d, core)) = testkit::fake_core(variant) else { return };
+        let start = Instant::now();
+        let Some(r) = probe_core(&core, timeout).await else { return };
+        let e = r.expect_err("it should have failed plainly");
+        assert!(kinds.contains(&e.kind), "got {}: {}", e.kind, e.reason);
+        assert!(says.is_empty() || e.reason.contains(says), "got {}: {}", e.kind, e.reason);
+        assert!(start.elapsed() < timeout + Duration::from_secs(10), "that took {:?}", start.elapsed());
+    }
+
+    /// A core that crashes when started is a crash, with words.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_core_that_crashes_when_started_is_a_crash() {
+        fails_as("crash-init", &[PROBE_CRASHED], Duration::from_secs(90), "crashed").await;
+    }
+
+    /// A core that hangs when started is stopped.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_core_that_hangs_when_started_is_stopped() {
+        fails_as("hang-init", &[PROBE_HUNG], Duration::from_secs(2), "stopped").await;
+    }
+
+    /// A core that hangs when opened is stopped.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_core_that_hangs_when_opened_is_stopped() {
+        fails_as("hang-open", &[PROBE_HUNG], Duration::from_secs(2), "stopped").await;
+    }
+
+    /// A library with no libretro functions is refused, and says so.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_library_that_is_not_a_core_is_refused() {
+        fails_as("notacore", &[PROBE_REFUSED], Duration::from_secs(90), "libretro core").await;
+    }
+
+    /// A libretro version nobody speaks is refused, and says so.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_wrong_api_version_is_refused() {
+        fails_as("wrong-api", &[PROBE_REFUSED], Duration::from_secs(90), "version").await;
+    }
+
+    /// A crash while the library opens is either a crash or a refused load, depending on the system's
+    /// loader, and neither may come back as success.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_core_that_crashes_when_opened_never_succeeds() {
+        fails_as("crash-open", &[PROBE_CRASHED, PROBE_REFUSED], Duration::from_secs(20), "").await;
+    }
+
+    /// What a hostile core reports is still just text here; cleaning it is the cores crate's job.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn what_a_hostile_core_reports_comes_back_as_a_result() {
+        let Some((_d, core)) = testkit::fake_core("hostile-names") else { return };
+        let Some(r) = probe_core(&core, Duration::from_secs(20)).await else { return };
+        let res = r.expect("it loads");
+        assert!(res.probe.name.contains('\u{7}'), "the raw name is passed on for the cores crate to clean: {:?}", res.probe.name);
+    }
+
+    /// The runner missing is said plainly.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_runner_missing_is_said_plainly() {
+        let work = tempfile::tempdir().unwrap();
+        let e = probe(ProbeOptions { core: "x".into(), work_dir: work.path().to_path_buf(), ..ProbeOptions::default() }).await.unwrap_err();
+        assert_eq!(e.kind, PROBE_RUNNER);
+    }
+
+    /// A runner that writes nonsense on its protocol pipe, standing in for a core that takes over
+    /// stdout: what comes back is a refusal, and nothing is allocated for it.
+    #[test]
+    fn junk_output_is_invalid_and_an_empty_pipe_is_not_an_answer() {
+        match read_probe(std::io::Cursor::new(vec![250, 255, 255, 255, 255, 1, 2, 3])) {
+            Answer::Err(e) => assert_eq!(e.kind, PROBE_INVALID),
+            _ => panic!("junk should be invalid"),
+        }
+        assert!(matches!(read_probe(std::io::Cursor::new(Vec::new())), Answer::Nothing), "an empty pipe is a process that went away, not an answer");
+    }
+
+    /// Only an exit status has a detail.
+    #[test]
+    fn exit_detail_needs_a_status() {
+        assert_eq!(exit_detail(None), "");
+    }
+
+    /// The graphics card check, through the real runner and the real sandbox, on whatever this
+    /// machine has: it must answer cleanly, a card or "none" and why, never a runner that couldn't
+    /// check. Several times, as the crash it guards against came on half the checks under WSL.
+    #[test]
+    fn the_gpu_check_answers_cleanly() {
+        if cfg!(target_os = "macos") {
+            testkit::skip("a Mac's check makes a window server connection CI's runners may not have");
+            return;
+        }
+        let runner = match testkit::runner() {
+            Ok(r) => r.clone(),
+            Err(e) => {
+                testkit::skip(&format!("no runner: {e}"));
+                return;
+            }
+        };
+        for i in 0..5 {
+            let dir = tempfile::tempdir().unwrap();
+            let p = crate::gpu::probe_gpu(&runner, &dir.path().join("probe"));
+            assert!(!p.error.contains("could not check") && !p.again, "check {}: {p:?}", i + 1);
+            assert!(!(p.name.is_empty() && p.error.is_empty()), "check {} said nothing: {p:?}", i + 1);
+        }
+    }
 
     /// A system loader's words become what they mean here, and long ones are cut.
     #[test]
