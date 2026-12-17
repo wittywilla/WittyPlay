@@ -38,6 +38,7 @@ pub(crate) use imp::{
 pub(crate) enum CaptureError {
     /// Nothing will change this until the machine's owner gives permission, so the game ends with the reason
     /// rather than trying again every second.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     NoPermission(String),
     /// Anything else.
     Other(String),
@@ -60,7 +61,12 @@ pub(crate) trait Capture: Send + Sync {
     fn inputs(&self) -> Vec<String>;
     /// Writes into the pipes until `cancel` or capture fails. `video` or `audio` is `None` when that input isn't
     /// a pipe.
-    async fn run(&self, cancel: CancellationToken, video: Option<Box<dyn AsyncWrite + Send + Unpin>>, audio: Option<Box<dyn AsyncWrite + Send + Unpin>>) -> Result<(), String>;
+    async fn run(
+        &self,
+        cancel: CancellationToken,
+        video: Option<Box<dyn AsyncWrite + Send + Unpin>>,
+        audio: Option<Box<dyn AsyncWrite + Send + Unpin>>,
+    ) -> Result<(), String>;
     /// Lets go of the capture.
     fn close(&self);
 }
@@ -75,10 +81,16 @@ pub(crate) struct Spawned {
 
 /// All the emulator's environment besides its settings: a home and a temporary folder inside its own save
 /// folder, so what it keeps lands where it may write.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn base_env(pl: &crate::host::plan::Plan, system: &[&str]) -> Vec<(String, String)> {
     let save = std::path::Path::new(&pl.save_dir);
     let at = |d: &str| save.join(d).to_string_lossy().into_owned();
-    let mut env = vec![("HOME".to_string(), at("home")), ("TMPDIR".into(), at("tmp")), ("XDG_CONFIG_HOME".into(), at("config")), ("XDG_DATA_HOME".into(), at("data"))];
+    let mut env = vec![
+        ("HOME".to_string(), at("home")),
+        ("TMPDIR".into(), at("tmp")),
+        ("XDG_CONFIG_HOME".into(), at("config")),
+        ("XDG_DATA_HOME".into(), at("data")),
+    ];
     for kv in system {
         if let Some((k, v)) = kv.split_once('=') {
             env.push((k.to_string(), v.to_string()));

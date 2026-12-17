@@ -25,8 +25,8 @@
 
 mod encoder;
 mod game;
-mod platform;
 mod plan;
+mod platform;
 mod runtime;
 
 pub use encoder::{encoder_args, encoders};

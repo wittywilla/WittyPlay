@@ -5,9 +5,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use wittyplay_docker::{
-    CONTAINER_BIOS, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES, Error, Spec, check,
-};
+use wittyplay_docker::{CONTAINER_BIOS, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES, Error, Spec, check};
 
 /// A [`Spec`] turned into this machine's paths and numbers.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -153,11 +151,7 @@ pub fn plan_for(s: &Spec) -> Result<Plan, Error> {
             "WITTYPLAY_KBPS" => p.kbps = num(v),
             "WITTYPLAY_RTP_VIDEO" => p.rtp_video = num(v),
             "WITTYPLAY_RTP_AUDIO" => p.rtp_audio = num(v),
-            "WITTYPLAY_RTP_HOST" => {
-                if v != "127.0.0.1" {
-                    return Err(Error::msg("an emulator on this machine streams to loopback only"));
-                }
-            }
+            "WITTYPLAY_RTP_HOST" if v != "127.0.0.1" => return Err(Error::msg("an emulator on this machine streams to loopback only")),
             "WITTYPLAY_ENCODER" => p.encoder = v.to_string(),
             "WITTYPLAY_KEYS" => p.keys = v.to_string(),
             _ => {}

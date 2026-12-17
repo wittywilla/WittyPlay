@@ -18,7 +18,10 @@ fn here() -> Error {
 }
 
 pub(crate) fn unsupported() -> String {
-    format!("on {} an emulator on this machine runs in the local sandbox, with a display of its own, not on the desktop", std::env::consts::OS)
+    format!(
+        "on {} an emulator on this machine runs in the local sandbox, with a display of its own, not on the desktop",
+        std::env::consts::OS
+    )
 }
 
 pub(crate) fn platform_missing() -> Vec<String> {

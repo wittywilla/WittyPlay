@@ -18,8 +18,8 @@ use wittyplay_docker::Error;
 use wittyplay_inputagent::{Agent, CONTROL_MARK, CONTROL_SIZE, Sink, parse_keys};
 
 use super::encoder::encoder_args;
-use super::platform::{self, BoxGuard, Capture, CaptureError, Window};
 use super::plan::Plan;
+use super::platform::{self, BoxGuard, Capture, CaptureError, Window};
 use super::runtime::{PERM_SCREEN_RECORDING, Permission, log_permissions};
 
 /// How long an emulator has to show its window.
@@ -287,7 +287,13 @@ impl Game {
         let mut p = lock(&self.plan);
         let was = p.encoder.clone();
         if fall_back_to_processor(&mut p) {
-            tracing::warn!(session = self.tag.0, emulator = self.tag.1, encoder = was, why, "the graphics card's encoder failed, so the processor encodes this game");
+            tracing::warn!(
+                session = self.tag.0,
+                emulator = self.tag.1,
+                encoder = was,
+                why,
+                "the graphics card's encoder failed, so the processor encodes this game"
+            );
         }
     }
 
@@ -408,35 +414,56 @@ fn audio_pipe(cmd: &mut Command) -> std::io::Result<(Box<dyn AsyncWrite + Send +
     Ok((Box::new(tx), rx_fd))
 }
 
-async fn start_encoder(cancel: &CancellationToken, ff: &str, pl: &Plan, kbps: i64, win: &Window, log: &LogFile) -> Result<Arc<Encoder>, CaptureError> {
+async fn start_encoder(
+    cancel: &CancellationToken,
+    ff: &str,
+    pl: &Plan,
+    kbps: i64,
+    win: &Window,
+    log: &LogFile,
+) -> Result<Arc<Encoder>, CaptureError> {
     let feed: Arc<dyn Capture> = Arc::from(platform::new_capture(win, pl.width, pl.height, pl.fps)?);
-    let inputs = feed.inputs();
-    let args = encoder_args(&inputs, &pl.encoder, pl.fps, kbps, pl.rtp_video, pl.rtp_audio);
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut inputs = feed.inputs();
     let other = |e: std::io::Error| {
         feed.close();
         CaptureError::Other(e.to_string())
     };
+    let want_video = inputs.iter().any(|i| i == "pipe:0");
+    let want_audio = inputs.iter().any(|i| i == "pipe:3");
+    // Windows has no descriptor 3 to give FFmpeg: the sound goes through a named pipe it opens by name.
+    #[cfg(windows)]
+    let mut named = None;
+    #[cfg(windows)]
+    if want_audio {
+        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let name = format!(r"\\.\pipe\wittyplay-audio-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed));
+        let server = tokio::net::windows::named_pipe::ServerOptions::new()
+            .first_pipe_instance(true)
+            .access_inbound(false)
+            .access_outbound(true)
+            .create(&name)
+            .map_err(other)?;
+        for i in &mut inputs {
+            if i == "pipe:3" {
+                *i = name.clone();
+            }
+        }
+        named = Some(server);
+    }
+    let args = encoder_args(&inputs, &pl.encoder, pl.fps, kbps, pl.rtp_video, pl.rtp_audio);
     let mut cmd = Command::new(ff);
     cmd.args(&args).stdout(log.stdio().map_err(other)?).stderr(log.stdio().map_err(other)?).kill_on_drop(true);
     platform::hide_console(&mut cmd);
-    let want_video = inputs.iter().any(|i| i == "pipe:0");
-    let want_audio = inputs.iter().any(|i| i == "pipe:3");
     cmd.stdin(if want_video { Stdio::piped() } else { Stdio::null() });
     let mut audio: Option<Box<dyn AsyncWrite + Send + Unpin>> = None;
-    #[allow(unused_mut)]
-    let mut keep_fd: Option<Box<dyn std::any::Any + Send>> = None;
+    #[cfg(unix)]
+    let mut keep_fd: Option<std::os::fd::OwnedFd> = None;
+    #[cfg(unix)]
     if want_audio {
-        #[cfg(unix)]
-        {
-            let (w, fd) = audio_pipe(&mut cmd).map_err(other)?;
-            audio = Some(w);
-            keep_fd = Some(Box::new(fd));
-        }
-        #[cfg(not(unix))]
-        {
-            feed.close();
-            return Err(CaptureError::Other("this system has no descriptor 3 to give FFmpeg".into()));
-        }
+        let (w, fd) = audio_pipe(&mut cmd).map_err(other)?;
+        audio = Some(w);
+        keep_fd = Some(fd);
     }
     let mut child = match cmd.spawn() {
         Ok(c) => c,
@@ -445,7 +472,20 @@ async fn start_encoder(cancel: &CancellationToken, ff: &str, pl: &Plan, kbps: i6
             return Err(CaptureError::Other(e.to_string()));
         }
     };
+    #[cfg(unix)]
     drop(keep_fd); // FFmpeg has its own copy
+    #[cfg(windows)]
+    if let Some(server) = named {
+        // FFmpeg opens the pipe as it starts.
+        match tokio::time::timeout(Duration::from_secs(10), server.connect()).await {
+            Ok(Ok(())) => audio = Some(Box::new(server)),
+            _ => {
+                let _ = child.start_kill();
+                feed.close();
+                return Err(CaptureError::Other("FFmpeg didn't open the sound pipe".into()));
+            }
+        }
+    }
     let video: Option<Box<dyn AsyncWrite + Send + Unpin>> = child.stdin.take().map(|s| Box::new(s) as _);
     let (done, _) = watch::channel(false);
     let e = Arc::new(Encoder { feed: feed.clone(), closed: AtomicBool::new(false), kill: Notify::new(), done });
@@ -453,10 +493,10 @@ async fn start_encoder(cancel: &CancellationToken, ff: &str, pl: &Plan, kbps: i6
     let c2 = cctx.clone();
     let log2 = log.clone();
     tokio::spawn(async move {
-        if let Err(err) = feed.run(c2.clone(), video, audio).await {
-            if !c2.is_cancelled() {
-                log2.line(&format!("wittyplay: capture stopped: {err}"));
-            }
+        if let Err(err) = feed.run(c2.clone(), video, audio).await
+            && !c2.is_cancelled()
+        {
+            log2.line(&format!("wittyplay: capture stopped: {err}"));
         }
     });
     let e2 = e.clone();

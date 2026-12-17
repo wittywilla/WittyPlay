@@ -328,7 +328,8 @@ const EV_LEFT_DRAGGED: u32 = 6;
 
 impl Sink for MacSink {
     fn key(&mut self, name: &str, down: bool) -> Result<(), wittyplay_inputagent::Error> {
-        let code = wittyplay_emulators::inputmap::host_key("darwin", name).ok_or_else(|| wittyplay_inputagent::Error::Message(format!("no Mac key for {name:?}")))?;
+        let code = wittyplay_emulators::inputmap::host_key("darwin", name)
+            .ok_or_else(|| wittyplay_inputagent::Error::Message(format!("no Mac key for {name:?}")))?;
         // SAFETY: the event is made, posted and released here; a null (refused) event is not used.
         unsafe {
             let ev = CGEventCreateKeyboardEvent(std::ptr::null(), code as u16, down);
@@ -413,7 +414,16 @@ pub(crate) fn new_capture(win: &Window, w: i64, h: i64, fps: i64) -> Result<Box<
     let (w, h) = (w.max(1) as usize, h.max(1) as usize);
     let (tx, rx) = mpsc::channel(64);
     let shared = Arc::new(Shared { w, h, frame: Mutex::new(vec![0; w * h * 4]), audio: tx });
-    Ok(Box::new(SckCapture(Arc::new(Inner { win: *win, w, h, fps: fps.max(1) as usize, shared, audio_rx: Mutex::new(Some(rx)), stream: Mutex::new(None), closed: AtomicBool::new(false) }))))
+    Ok(Box::new(SckCapture(Arc::new(Inner {
+        win: *win,
+        w,
+        h,
+        fps: fps.max(1) as usize,
+        shared,
+        audio_rx: Mutex::new(Some(rx)),
+        stream: Mutex::new(None),
+        closed: AtomicBool::new(false),
+    }))))
 }
 
 /// The class ScreenCaptureKit hands its samples to.
@@ -429,7 +439,10 @@ fn output_class() -> Result<&'static AnyClass, String> {
             // SAFETY: the function's signature is the one ScreenCaptureKit calls: the object, the selector, the
             // stream, the sample buffer and its kind.
             unsafe {
-                b.add_method(sel!(stream:didOutputSampleBuffer:ofType:), sample_out as unsafe extern "C" fn(*const AnyObject, Sel, *mut AnyObject, *const c_void, isize));
+                b.add_method(
+                    sel!(stream:didOutputSampleBuffer:ofType:),
+                    sample_out as unsafe extern "C" fn(*const AnyObject, Sel, *mut AnyObject, *const c_void, isize),
+                );
             }
             Ok(b.register())
         })
@@ -467,7 +480,17 @@ unsafe extern "C" fn sample_out(this: *const AnyObject, _: Sel, _stream: *mut An
                 // Two channels of 32-bit floats, one buffer each: an AudioBufferList with room for two.
                 let mut list = [0u64; 5]; // 40 bytes, 8-aligned
                 let mut block: *const c_void = std::ptr::null();
-                if CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, std::ptr::null_mut(), list.as_mut_ptr().cast(), size_of_val(&list), std::ptr::null(), std::ptr::null(), 1, &mut block) != 0 {
+                if CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
+                    sbuf,
+                    std::ptr::null_mut(),
+                    list.as_mut_ptr().cast(),
+                    size_of_val(&list),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    1,
+                    &mut block,
+                ) != 0
+                {
                     return;
                 }
                 let n = *(list.as_ptr().cast::<u32>());
@@ -556,10 +579,12 @@ impl Inner {
             };
             let _ = tx.send(res);
         });
-        let sc = AnyClass::get(c"SCShareableContent").ok_or_else(|| CaptureError::Other("ScreenCaptureKit isn't here (macOS 13 or later)".into()))?;
+        let sc = AnyClass::get(c"SCShareableContent")
+            .ok_or_else(|| CaptureError::Other("ScreenCaptureKit isn't here (macOS 13 or later)".into()))?;
         // SAFETY: a class method with the two flags and a completion block that stays alive until it answers.
         unsafe {
-            let _: () = msg_send![sc, getShareableContentExcludingDesktopWindows: true, onScreenWindowsOnly: true, completionHandler: &*block];
+            let _: () =
+                msg_send![sc, getShareableContentExcludingDesktopWindows: true, onScreenWindowsOnly: true, completionHandler: &*block];
         }
         let win = match rx.recv_timeout(Duration::from_secs(10)) {
             Ok(Ok(w)) => w,
@@ -581,7 +606,8 @@ impl Inner {
             let _: () = msg_send![cfg, setSampleRate: 48000isize];
             let _: () = msg_send![cfg, setChannelCount: 2isize];
             let alloc: *mut AnyObject = msg_send![class(c"SCStream")?, alloc];
-            let stream: *mut AnyObject = msg_send![alloc, initWithFilter: filter, configuration: cfg, delegate: std::ptr::null::<AnyObject>()];
+            let stream: *mut AnyObject =
+                msg_send![alloc, initWithFilter: filter, configuration: cfg, delegate: std::ptr::null::<AnyObject>()];
             let _: () = msg_send![filter, release];
             let _: () = msg_send![cfg, release];
             let stream = Retained::from_raw(stream).ok_or_else(|| CaptureError::Other("ScreenCaptureKit wouldn't make a stream".into()))?;
@@ -633,7 +659,12 @@ impl Capture for SckCapture {
         self.0.inputs()
     }
 
-    async fn run(&self, cancel: CancellationToken, video: Option<Box<dyn AsyncWrite + Send + Unpin>>, audio: Option<Box<dyn AsyncWrite + Send + Unpin>>) -> Result<(), String> {
+    async fn run(
+        &self,
+        cancel: CancellationToken,
+        video: Option<Box<dyn AsyncWrite + Send + Unpin>>,
+        audio: Option<Box<dyn AsyncWrite + Send + Unpin>>,
+    ) -> Result<(), String> {
         let (Some(mut video), Some(audio)) = (video, audio) else { return Err("the capture needs both pipes".into()) };
         let i = self.0.clone();
         tokio::task::spawn_blocking(move || i.start()).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
@@ -660,7 +691,12 @@ impl Capture for SckCapture {
 
 impl Inner {
     fn inputs(&self) -> Vec<String> {
-        ["-f", "rawvideo", "-pix_fmt", "bgra", "-video_size"].iter().map(|s| s.to_string()).chain([format!("{}x{}", self.w, self.h), "-framerate".into(), self.fps.to_string(), "-i".into(), "pipe:0".into()]).chain(["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:3"].iter().map(|s| s.to_string())).collect()
+        ["-f", "rawvideo", "-pix_fmt", "bgra", "-video_size"]
+            .iter()
+            .map(|s| s.to_string())
+            .chain([format!("{}x{}", self.w, self.h), "-framerate".into(), self.fps.to_string(), "-i".into(), "pipe:0".into()])
+            .chain(["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:3"].iter().map(|s| s.to_string()))
+            .collect()
     }
 
     fn close(&self) {

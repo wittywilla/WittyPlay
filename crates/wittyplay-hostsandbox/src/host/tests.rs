@@ -111,12 +111,23 @@ fn encoder_args_for_this_machine() {
     let inputs: Vec<String> = ["-f", "rawvideo", "-i", "pipe:0", "-f", "s16le", "-i", "pipe:3"].iter().map(|s| s.to_string()).collect();
     let a = encoder_args(&inputs, "", 60, 6000, 5100, 5102).join(" ");
     for want in [
-        "-c:v libx264", "-tune zerolatency", "-bf 0", "-g 60", "-b:v 6000k", "-bufsize 1500k", "rtp://127.0.0.1:5100?pkt_size=1200", "-c:a libopus",
-        "-frame_duration 10", "rtp://127.0.0.1:5102?pkt_size=1200",
+        "-c:v libx264",
+        "-tune zerolatency",
+        "-bf 0",
+        "-g 60",
+        "-b:v 6000k",
+        "-bufsize 1500k",
+        "rtp://127.0.0.1:5100?pkt_size=1200",
+        "-c:a libopus",
+        "-frame_duration 10",
+        "rtp://127.0.0.1:5102?pkt_size=1200",
     ] {
         assert!(a.contains(want), "missing {want:?} in {a}");
     }
-    assert!(encoder_args(&[], "videotoolbox", 30, 3000, 1, 2).join(" ").contains("h264_videotoolbox -realtime 1"), "VideoToolbox isn't asked for real time");
+    assert!(
+        encoder_args(&[], "videotoolbox", 30, 3000, 1, 2).join(" ").contains("h264_videotoolbox -realtime 1"),
+        "VideoToolbox isn't asked for real time"
+    );
     for (enc, codec) in [("nvenc", "h264_nvenc"), ("qsv", "h264_qsv"), ("amf", "h264_amf")] {
         assert!(encoder_args(&[], enc, 30, 3000, 1, 2).join(" ").contains(codec));
     }
@@ -156,4 +167,24 @@ fn logs_are_the_tail_of_the_file() {
     std::fs::write(&f, format!("{big}\nlast\n")).unwrap();
     assert!(tail_file(&f, 0).unwrap().len() <= 64 << 10);
     assert!(tail_file(&f, 1).unwrap() == "last");
+}
+
+/// What the runtime does without a running emulator: it takes no images, names its one network, refuses a spec
+/// that isn't for this machine, and knows nothing it wasn't given.
+#[tokio::test]
+async fn the_runtime_refuses_what_isnt_its_own() {
+    use wittyplay_docker::{HOST_NETWORK, NetworkSpec, Runtime};
+    let dir = tempfile::tempdir().unwrap();
+    let h = super::Host::new(dir.path());
+    h.pull("anything:latest").await.unwrap();
+    assert_eq!(h.ensure_network(&NetworkSpec::default()).await.unwrap().id, HOST_NETWORK);
+    let mut s = host_spec(dir.path());
+    s.host = false;
+    assert!(h.create(&s).await.is_err());
+    assert!(h.inspect("host-0-0").await.is_err());
+    assert!(h.logs("host-0-0", 10).await.is_err());
+    assert!(h.input("host-0-0", &[0]).is_err());
+    assert!(h.list(&Default::default()).await.unwrap().is_empty());
+    let st = h.available().await;
+    assert!(st.rootless && st.host.starts_with("this machine"), "{st:?}");
 }

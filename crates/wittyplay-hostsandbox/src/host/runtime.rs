@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
-use wittyplay_docker::{Error, HOST_NETWORK, Info, NetworkInfo, NetworkSpec, Runtime, Spec, Status, LABEL_EMU, LABEL_SESSION};
+use wittyplay_docker::{Error, HOST_NETWORK, Info, LABEL_EMU, LABEL_SESSION, NetworkInfo, NetworkSpec, Runtime, Spec, Status};
 
 use super::game::{Game, LogFile, start_game};
 use super::plan::{Plan, plan_for};
@@ -90,7 +90,8 @@ fn now_secs() -> i64 {
 
 fn which(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    let exts: Vec<String> = if cfg!(windows) { vec![".exe".into(), ".cmd".into(), ".bat".into(), String::new()] } else { vec![String::new()] };
+    let exts: Vec<String> =
+        if cfg!(windows) { vec![".exe".into(), ".cmd".into(), ".bat".into(), String::new()] } else { vec![String::new()] };
     for dir in std::env::split_paths(&path) {
         for e in &exts {
             let p = dir.join(format!("{name}{e}"));
@@ -105,7 +106,14 @@ fn which(name: &str) -> Option<PathBuf> {
 impl Host {
     /// A runtime that keeps its logs in `dir`.
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Host { dir: dir.into(), ffmpeg: None, look: None, seq: AtomicU64::new(0), procs: Mutex::new(BTreeMap::new()), perms_seen: Mutex::new(String::new()) }
+        Host {
+            dir: dir.into(),
+            ffmpeg: None,
+            look: None,
+            seq: AtomicU64::new(0),
+            procs: Mutex::new(BTreeMap::new()),
+            perms_seen: Mutex::new(String::new()),
+        }
     }
 
     fn look(&self, name: &str) -> Option<PathBuf> {
@@ -246,8 +254,22 @@ impl Runtime for Host {
         }
         let n = self.seq.fetch_add(1, Ordering::SeqCst) + 1;
         let id = format!("host-{}-{n}", std::process::id());
-        let info = Info { id: id.clone(), name: s.name.clone(), state: "created".into(), labels: s.labels.clone(), created: now_secs(), ..Info::default() };
-        lock(&self.procs).insert(id.clone(), Arc::new(Proc { spec: s.clone(), plan, inner: Mutex::new(ProcInner { info, exited: None, log_path: None, cancel: None, game: None }) }));
+        let info = Info {
+            id: id.clone(),
+            name: s.name.clone(),
+            state: "created".into(),
+            labels: s.labels.clone(),
+            created: now_secs(),
+            ..Info::default()
+        };
+        lock(&self.procs).insert(
+            id.clone(),
+            Arc::new(Proc {
+                spec: s.clone(),
+                plan,
+                inner: Mutex::new(ProcInner { info, exited: None, log_path: None, cancel: None, game: None }),
+            }),
+        );
         Ok(id)
     }
 
@@ -262,10 +284,8 @@ impl Runtime for Host {
         let logf = open_log(&log_path)?;
         let log = LogFile::new(logf);
         let cancel = CancellationToken::new();
-        let tag = (
-            p.spec.labels.get(LABEL_SESSION).cloned().unwrap_or_default(),
-            p.spec.labels.get(LABEL_EMU).cloned().unwrap_or_default(),
-        );
+        let tag =
+            (p.spec.labels.get(LABEL_SESSION).cloned().unwrap_or_default(), p.spec.labels.get(LABEL_EMU).cloned().unwrap_or_default());
         let g = match start_game(cancel.clone(), p.plan.clone(), ff.to_string_lossy().into_owned(), log.clone(), tag.clone()) {
             Ok(g) => g,
             Err(e) => {
