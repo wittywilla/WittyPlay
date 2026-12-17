@@ -139,7 +139,7 @@ struct IgdbGame {
     alternative_names: Vec<IgdbAlt>,
 }
 
-fn round1(v: f64) -> f64 {
+pub(crate) fn round1(v: f64) -> f64 {
     ((v * 10.0 + 0.5) as i64) as f64 / 10.0
 }
 

@@ -24,10 +24,13 @@ pub mod merge;
 pub mod names;
 pub mod platforms;
 pub mod rahash;
+pub mod rawg;
 pub mod rdb;
 pub mod retroachievements;
 pub mod screenscraper;
+pub mod tgdb;
 pub mod types;
+pub mod wikidata;
 
 pub use ctx::Ctx;
 pub use error::{Error, RateLimited, Result};
