@@ -5,12 +5,14 @@
 import { boot } from '../boot'
 import { PageHead } from '../host/pages/settings/ui'
 import { GameSettingsPage } from '../pages/games/consoles'
+import { LookSetting } from '../shell/playPads'
 import { GameTitlesSetting } from '../pages/games/GameTitlesSetting'
 
 void boot('/', () => (
   <>
     <PageHead title="My game settings" desc="How your games look, sound and behave. Set something for every game, for one console or, from a game’s own page, for one game. It follows you to every device." />
     <GameTitlesSetting />
+    <LookSetting />
     <GameSettingsPage />
   </>
 ))

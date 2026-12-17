@@ -20,7 +20,7 @@ export const views = {
   store: { title: 'Games & emulators', entry: 'web/app/views/store.tsx' },
   metadata: { title: 'Game metadata', entry: 'web/app/views/metadata.tsx' },
   preferences: { title: 'My game settings', entry: 'web/app/views/preferences.tsx' },
-  setup: { title: 'Set up games', entry: 'web/app/views/setup.tsx' },
+  setup: { title: 'Games setup', entry: 'web/app/views/setup.tsx' },
 }
 
 const page = (title) => `<!doctype html>
@@ -54,7 +54,7 @@ export async function buildViews(out = join(root, 'web/dist'), only = Object.key
       platform: 'browser',
       target: ['es2022'],
       jsx: 'automatic',
-      minify: true,
+      minify: !process.env.WP_UNMINIFIED,
       sourcemap: false,
       legalComments: 'none',
       loader: { '.txt': 'text', '.svg': 'dataurl', '.png': 'dataurl' },
