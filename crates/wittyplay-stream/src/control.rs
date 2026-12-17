@@ -714,3 +714,59 @@ pub fn name_slot(dir: &Path, slot: i32, name: &str) -> Result<(), Error> {
     write_atomic(&dir.join(format!("{file}.json")), &b)?;
     Ok(())
 }
+
+impl crate::session::Manager {
+    /// Lists a core's settings without a game. Most cores say as soon as they load; a core that only
+    /// says with a game loaded gives an empty list, and the list comes at the next play. The runner
+    /// is boxed in as it always is, in a throwaway folder made under `tmp`.
+    pub async fn probe_options(&self, core: &str, system_dir: &str, tmp: &Path) -> Result<Vec<ipc::CoreOption>, Error> {
+        let cfg = self.config();
+        if cfg.runner.is_empty() {
+            return Err(Error::msg("the game runner is missing from this install"));
+        }
+        std::fs::create_dir_all(tmp)?;
+        let dir = tempfile::Builder::new().prefix("probe-").tempdir_in(tmp)?;
+        let memory = if cfg.memory_mb <= 0 { 2048 } else { cfg.memory_mb };
+        let mut args = cfg.runner_args.clone();
+        args.push("-own-home".into());
+        let r = crate::runner::start_runner(&cfg.runner, &args, dir.path(), memory).map_err(|e| Error::msg(format!("starting the game runner: {e}")))?;
+        let pid = r.child.id();
+        let mut child = r.child;
+        let mut stdin = r.stdin;
+        drop(r.stderr);
+        let load = serde_json::to_vec(&ipc::Load { core: core.into(), system: system_dir.into(), save: dir.path().to_string_lossy().into_owned(), probe: true, ..ipc::Load::default() }).unwrap_or_default();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let stdout = r.stdout;
+        std::thread::spawn(move || {
+            let mut rd = ipc::Reader::new(stdout);
+            let out = loop {
+                match rd.read_message() {
+                    Err(_) => break Err(Error::msg("the core could not be started to ask for its options")),
+                    Ok((ipc::MSG_EVENT, p)) => {
+                        if let Ok(e) = serde_json::from_slice::<ipc::Event>(p)
+                            && e.kind == "options"
+                        {
+                            break Ok(clean_offered(e.options));
+                        }
+                    }
+                    Ok((ipc::MSG_ERROR, p)) => break Err(Error::msg(truncate(&String::from_utf8_lossy(p), 300))),
+                    Ok(_) => {}
+                }
+            };
+            let _ = tx.send(out);
+        });
+        let sent = ipc::write(&mut stdin, ipc::CMD_LOAD, &[&load]);
+        let result = match sent {
+            Err(e) => Err(Error::msg(e.to_string())),
+            Ok(()) => match tokio::time::timeout(Duration::from_secs(10), rx).await {
+                Ok(Ok(r)) => r,
+                Ok(Err(_)) => Err(Error::msg("the core could not be started to ask for its options")),
+                Err(_) => Err(Error::msg("the core could not be started to ask for its options")),
+            },
+        };
+        drop(stdin);
+        crate::runner::kill_runner(pid);
+        let _ = tokio::task::spawn_blocking(move || child.wait()).await;
+        result
+    }
+}
