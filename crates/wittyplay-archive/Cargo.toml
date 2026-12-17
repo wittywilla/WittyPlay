@@ -21,7 +21,7 @@ regex = "1"
 ruzstd = "0.9"
 serde.workspace = true
 serde_json.workspace = true
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4", "zstd", "brotli"] }
+sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4", "compress", "zstd", "brotli"] }
 sha2.workspace = true
 tar = { version = "0.4", default-features = false }
 tokio.workspace = true
