@@ -197,6 +197,33 @@
       "fallback": "wittyplay-setup"
     }
   },
+  "settingsPage": {
+    "after": "channels",
+    "keywords": [
+      "cores",
+      "BIOS",
+      "region order",
+      "custom cores",
+      "game streaming",
+      "PCSX2",
+      "Dolphin",
+      "RPCS3",
+      "firmware",
+      "emulators",
+      "IGDB",
+      "ScreenScraper",
+      "RAWG",
+      "TheGamesDB",
+      "RetroAchievements",
+      "box art"
+    ],
+    "notes": [
+      {
+        "label": "Setting up consoles",
+        "text": "Consoles, cores and standalone emulators are set up in Settings, Consoles & cores and Standalone emulators."
+      }
+    ]
+  },
   "extends": {
     "scan": {
       "libraryKinds": [
@@ -208,8 +235,11 @@
       "extensions": [
         ".3ds",
         ".3dsx",
+        ".68k",
         ".a26",
         ".a78",
+        ".bcci",
+        ".bcxi",
         ".bs",
         ".bsx",
         ".cci",
@@ -232,6 +262,7 @@
         ".gen",
         ".gg",
         ".lnx",
+        ".lyx",
         ".md",
         ".n64",
         ".nds",
@@ -243,12 +274,15 @@
         ".nro",
         ".nsp",
         ".nsz",
+        ".nup",
         ".pbp",
+        ".pc2",
         ".pce",
         ".rpx",
         ".sfb",
         ".sfc",
         ".sgb",
+        ".sgd",
         ".smc",
         ".smd",
         ".sms",
@@ -269,7 +303,10 @@
         ".xci",
         ".xcz",
         ".xiso",
-        ".z64"
+        ".z3dsx",
+        ".z64",
+        ".zcci",
+        ".zcxi"
       ],
       "facets": [
         {
@@ -299,6 +336,12 @@
         "label": "Games",
         "run": {
           "page": "wittyplay-setup"
+        },
+        "after": "details",
+        "version": 2,
+        "later": {
+          "where": "Settings, Game metadata",
+          "to": "/settings/game-metadata"
         }
       }
     ],
@@ -346,11 +389,31 @@
       }
     ],
     "logTopics": [
-      "core",
-      "runner",
-      "capture",
-      "firmware",
-      "settings"
+      {
+        "id": "core",
+        "label": "Cores",
+        "description": "What each game's core says as it runs"
+      },
+      {
+        "id": "runner",
+        "label": "Game runner",
+        "description": "How each game runner ended, when it ended normally"
+      },
+      {
+        "id": "capture",
+        "label": "Streaming",
+        "description": "Frame rate and encoding time every half minute while a game is watched"
+      },
+      {
+        "id": "firmware",
+        "label": "Firmware",
+        "description": "Which BIOS, key and firmware files an emulator found, by name only"
+      },
+      {
+        "id": "settings",
+        "label": "Settings saved",
+        "description": "Which emulator settings were changed, by name only"
+      }
     ]
   },
   "events": {

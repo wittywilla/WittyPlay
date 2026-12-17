@@ -590,10 +590,21 @@
       "put": {
         "operationId": "putGameBackgroundImage",
         "summary": "Uploads a picture for the player background.",
-        "description": "May take up to 2m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "May take up to 2m. The body is the file itself, one file per call.",
         "x-witty-auth": "user",
         "x-witty-time-limit": "2m",
         "x-witty-max-body": 10485760,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The answer.",
@@ -990,7 +1001,7 @@
       "put": {
         "operationId": "importGameSave",
         "summary": "Uploads a save state.",
-        "description": "The server checks the person may see the game before the call reaches the module. May take up to 10m. The answer is at most 512MB. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 10m. The answer is at most 512MB. The body is the file itself, one file per call.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
         "x-witty-time-limit": "10m",
@@ -1015,6 +1026,17 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 268435456,
         "responses": {
           "200": {
@@ -1073,7 +1095,7 @@
       "put": {
         "operationId": "importGameBattery",
         "summary": "Uploads the game's battery save.",
-        "description": "The server checks the person may see the game before the call reaches the module. May take up to 5m. The answer is at most 64MB. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 5m. The answer is at most 64MB. The body is the file itself, one file per call.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
         "x-witty-time-limit": "5m",
@@ -1089,6 +1111,17 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 67108864,
         "responses": {
           "200": {
@@ -3029,7 +3062,7 @@
       "post": {
         "operationId": "addGamePatch",
         "summary": "Adds a patch (IPS or BPS) to a game.",
-        "description": "The server checks the person may see the game before the call reaches the module. May take up to 2m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 2m. The body is the file itself, one file per call.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
         "x-witty-time-limit": "2m",
@@ -3051,8 +3084,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, with its extension.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 67108864,
         "responses": {
           "200": {
@@ -3205,7 +3258,7 @@
       "post": {
         "operationId": "addGameBezel",
         "summary": "Uploads a bezel picture.",
-        "description": "May take up to 2m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "May take up to 2m. The body is the file itself, one file per call.",
         "x-witty-auth": "user",
         "x-witty-time-limit": "2m",
         "parameters": [
@@ -3217,8 +3270,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, with its extension.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 16777216,
         "responses": {
           "200": {
@@ -4228,11 +4301,22 @@
       "post": {
         "operationId": "stageCustomUpload",
         "summary": "Stages a custom core from an upload.",
-        "description": "Asks for the administrator's password (confirm). May take up to 30m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "Asks for the administrator's password (confirm). May take up to 30m. The body is the file itself, one file per call.",
         "x-witty-auth": "admin",
         "x-witty-confirm": true,
         "x-witty-time-limit": "30m",
         "x-witty-max-body": 1611661312,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The answer.",
@@ -4247,14 +4331,25 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, with its extension.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/gaming/custom/staged/url": {
       "post": {
         "operationId": "stageCustomUrl",
         "summary": "Stages a custom core from an address.",
-        "description": "Asks for the administrator's password (confirm). May take up to 30m.",
+        "description": "Asks for the administrator's password (confirm). May take up to 30m. The address is the setting customCoreUrl; the body names only the checksum and what it replaces.",
         "x-witty-auth": "admin",
         "x-witty-confirm": true,
         "x-witty-time-limit": "30m",
@@ -4585,7 +4680,7 @@
       "post": {
         "operationId": "addCustomCoreFiles",
         "summary": "Adds files to a custom core.",
-        "description": "Asks for the administrator's password (confirm). May take up to 30m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "Asks for the administrator's password (confirm). May take up to 30m. The body is the file itself, one file per call.",
         "x-witty-auth": "admin",
         "x-witty-confirm": true,
         "x-witty-time-limit": "30m",
@@ -4598,8 +4693,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, with its extension.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 1611661312,
         "responses": {
           "200": {
@@ -6067,7 +6182,7 @@
       "post": {
         "operationId": "importGameSidecar",
         "summary": "Reads a .wittyplay file into a game.",
-        "description": "May take up to 5m. The body is the file itself (multipart for the custom core uploads and bezels), which a module route document cannot describe: only JSON bodies can be named.",
+        "description": "May take up to 5m. The body is the file itself, one file per call.",
         "x-witty-auth": "admin",
         "x-witty-time-limit": "5m",
         "parameters": [
@@ -6090,6 +6205,17 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "x-witty-max-body": 67108864,
         "responses": {
           "200": {
@@ -6826,9 +6952,6 @@
       "StageCustomUrlBody": {
         "type": "object",
         "properties": {
-          "url": {
-            "type": "string"
-          },
           "sha256": {
             "type": "string"
           },
@@ -6836,10 +6959,7 @@
             "type": "string"
           }
         },
-        "additionalProperties": true,
-        "required": [
-          "url"
-        ]
+        "additionalProperties": true
       },
       "StageCustomPlacedBody": {
         "type": "object",

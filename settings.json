@@ -1777,6 +1777,14 @@
       "default": false,
       "description": "Fast-forward, rewind, quick save and quick load, beside the menu button. (Group hotkeys, Touch.)",
       "x-witty-scope": "person"
+    },
+    "customCoreUrl": {
+      "type": "string",
+      "format": "uri",
+      "title": "Custom core address",
+      "description": "The address an administrator gives to fetch a custom core from. \"Add a custom core from an address\" reads it; empty: none. The core is staged, checked and approved before anything runs it.",
+      "default": "",
+      "x-witty-egress": true
     }
   },
   "additionalProperties": false

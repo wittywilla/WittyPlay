@@ -10,17 +10,17 @@ It is now the module API 7 files at the repository root. The pages (`web/`) are 
 | `module.json` identity, `minServer`/`maxServer` | `witty.json`: id `wittyplay`, version `0.10.0-alpha`, `api: "7"`, `server: ">=0.10.0-alpha <0.11.0"` |
 | `module.json` `group`, `summary`, `needs`, `updates`, `stays` | `categories`, `summary`, `docs/description.md` (from README's "What it does") |
 | `module.json` `permissions` network, programs, devices, data | `permissions`, each with a `why` (below) |
-| `module.json` `capabilities.logTopics` | `declares.logTopics` (ids only) |
+| `module.json` `capabilities.logTopics` | `declares.logTopics` (id, label, description; waits on sdk/sockets) |
 | `module.json` `capabilities.doctor` (`host`) | `extends.checks` `host` |
 | `module.json` `capabilities.dockerSettings` | `settings.json`, every `docker.*` key |
 | `module.json` `capabilities.ipc` | nothing: the runner and the input agent are programs of the module, spoken to by the `wittyplay-ipc` crate |
-| `integration.json` `scan` | `extends.scan` (libraryKinds games, describe, identify, 64 extensions, facet `console`) and `declares.libraryKinds` |
+| `integration.json` `scan` | `extends.scan` (libraryKinds games, describe, identify, 74 extensions, facet `console`) and `declares.libraryKinds` |
 | `integration.json` `network.hosts` | `permissions` `network` `hosts` (11 hosts of the file, the libretro core download server and the emulator release hosts of `emulators/catalog.go`) |
 | `integration.json` `data`, `lifecycle` | `data` (`backup: saves`, `uninstall: ask`, `personal: true`) |
 | `integration.json` `http` (141 paths, 182 method-and-path pairs) | `api.json` with 182 operations |
 | `integration.json` `web.routes` | `views` (below) and the SDUI pages |
-| `integration.json` `web.settings` | `extends.menus` (admin: `gaming`, `game-metadata`; account: `games`), each opening a view |
-| `integration.json` `web.setup` | `extends.setup` `games`, running page `wittyplay-setup` |
+| `integration.json` `web.settings` | `extends.menus` (admin: `gaming`, `game-metadata`; account: `games`), each opening a view; `settingsPage` (placement, search words, the "Setting up consoles" note) |
+| `integration.json` `web.setup` | `extends.setup` `games`, running page `wittyplay-setup`, with `after`, `version` and `later` |
 | `integration.json` `web.takeover`, `cards`, `navFold` | the page `wittyplay-library` (match libraryKind games) with a NativeView, `cardStyles`, `folds` (see Gaps) |
 | `sdui.json` pages, inserts, presets, sources, navigation, theme | `screens.json`, the same ids; sdui 9 |
 | `sdui.json` `commands` (method and path) | `screens.json` `commands` with `call` (the operationId) |
@@ -37,7 +37,7 @@ It is now the module API 7 files at the repository root. The pages (`web/`) are 
 
 ## Files made
 
-`witty.json`, `api.json`, `settings.json`, `screens.json`, `native.json`, `docs/description.md`, this file.
+`witty.json`, `api.json`, `settings.json`, `screens.json`, `native.json`, `scripts/pin-native.mjs` (with its test), `docs/description.md`, this file.
 
 ## Views
 
@@ -78,13 +78,19 @@ The process `main` runs on demand and stops after 5 minutes idle; its limits (me
 
 ## Waiting on the SDK
 
-`witty check --strict` reports exactly these four, which the SDK branches have not merged. Each stays in the files.
+`witty check --strict` reports these, which the SDK branches have not merged (sdk/sockets). Each stays in the files.
 
 | Field | Where | Waits on |
 |---|---|---|
 | capability `sessions` | `witty.json` permissions | sdk/sockets |
 | capability `audit` | `witty.json` permissions | sdk/sockets |
 | capability `native.run` and `native.json` | `witty.json`, root | sdk/sockets |
+| `settingsPage` | `witty.json` | sdk/sockets |
+| `after`, `version`, `later` of an `extends.setup` entry | `witty.json` | sdk/sockets |
+| `declares.logTopics` as `{id, label, description}` objects | `witty.json` | sdk/sockets |
+| more than 64 `extends.scan.extensions` (74 are there; the limit is 256) | `witty.json` | sdk/sockets |
+| `requestBody` of `application/octet-stream` on the 8 upload routes (accepted today) | `api.json` | sdk/sockets |
+| `"format": "uri"`, `"x-witty-egress": true` on `customCoreUrl` (accepted today) | `settings.json` | sdk/sockets |
 | `ports` on the `network.listen.lan` permission | `witty.json` | sdk/sockets |
 | `x-witty-socket: true` on `openPlayStreamSocket`, `kasmSocket` | `api.json` | sdk/sockets (accepted by `witty check` today) |
 | the event `session.stopped` | `witty.json` `events.subscribe` | sdk/sockets (accepted today) |
@@ -345,20 +351,20 @@ State is `full`, `partly: what's missing` or `elsewhere: which crate`. The test 
 | PLAY-251 | full | `witty screens check --strict`; in `screens.json` `inserts`/`presets` |
 | PLAY-252 | full | `witty check --strict`; in `settings.json` |
 | PLAY-253 | full | `witty check --strict`; in `settings.json` (person scope) |
-| PLAY-254 | partly: `settings.json` has no information rows; the pointer to Consoles & cores is the menu entry `gaming` of `witty.json` | `witty check --strict`; in `witty.json` `extends.menus` |
-| PLAY-255 | partly: view `games` (frame fullscreen has no field: see Gaps) | `witty check --strict`; in `witty.json` `views.games` |
-| PLAY-256 | full: the pages are SDUI pages; frame fullscreen has no field (Gaps) | `witty screens check --strict`; in `screens.json` pages |
-| PLAY-257 | full: the pages are SDUI pages; frame fullscreen has no field (Gaps) | `witty screens check --strict`; in `screens.json` pages |
-| PLAY-258 | partly: view `games` (frame fullscreen: Gaps) | `witty check --strict`; in `witty.json` `views.games` |
+| PLAY-254 | full: `witty.json` `settingsPage.notes` carries the row "Setting up consoles" (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `extends.menus` |
+| PLAY-255 | full: view `games`; the page `wittyplay-game` (where a game plays) has `frame: fullscreen` | `witty check --strict`; in `witty.json` `views.games` |
+| PLAY-256 | full: the pages are SDUI pages; `wittyplay-game` has `frame: fullscreen` | `witty screens check --strict`; in `screens.json` pages |
+| PLAY-257 | full: the pages are SDUI pages; `wittyplay-game` has `frame: fullscreen` | `witty screens check --strict`; in `screens.json` pages |
+| PLAY-258 | full: view `games`; the page `wittyplay-game` (where a game plays) has `frame: fullscreen` | `witty check --strict`; in `witty.json` `views.games` |
 | PLAY-259 | partly: view `player` with features fullscreen, pointer-lock, gamepad, autoplay; the route `/game/:id` itself is the host's to open for `extends.players` (game) | `witty check --strict`; in `witty.json` `views.player`, `extends.players` |
 | PLAY-260 | full: view `controllers` | `witty check --strict`; in `witty.json` `views.controllers` |
-| PLAY-261 | partly: the TV frame is the SDUI library page and the detail page `wittyplay-game` (match mediaKind game); the web TV mode screens are not a view | `witty screens check --strict`; in `screens.json` |
-| PLAY-262 | partly: the TV frame is the SDUI library page and the detail page `wittyplay-game` (match mediaKind game); the web TV mode screens are not a view | `witty screens check --strict`; in `screens.json` |
-| PLAY-263 | partly: view `couch` (frame fullscreen: Gaps) | `witty check --strict`; in `witty.json` `views.couch` |
-| PLAY-264 | partly: a menu entry opening view `store` / `metadata` / `preferences`; where it is placed (after channels, metadata, appearance) and its search words have no field | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
-| PLAY-265 | partly: a menu entry opening view `store` / `metadata` / `preferences`; where it is placed (after channels, metadata, appearance) and its search words have no field | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
-| PLAY-266 | partly: a menu entry opening view `store` / `metadata` / `preferences`; where it is placed (after channels, metadata, appearance) and its search words have no field | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
-| PLAY-267 | partly: `extends.setup` entry `games` runs page `wittyplay-setup`; version 2, "after details" and the later pointer have no field | `witty check --strict`; in `witty.json` `extends.setup` |
+| PLAY-261 | partly: the library page and `wittyplay-game` have `tv: full`; the web TV mode screens are not a view, and the TV frame's own chrome (Gaps 4) | `witty screens check --strict`; in `screens.json` |
+| PLAY-262 | partly: the library page and `wittyplay-game` have `tv: full`; the web TV mode screens are not a view, and the TV frame's own chrome (Gaps 4) | `witty screens check --strict`; in `screens.json` |
+| PLAY-263 | full: view `couch`; its page frame is `fullscreen` (a view has no frame field) | `witty check --strict`; in `witty.json` `views.couch` |
+| PLAY-264 | partly: a menu entry opening view `store` / `metadata` / `preferences`; `settingsPage` holds the placement (after channels) and the search words of the module's settings, one for the module: the other two placements (after metadata, after appearance) have no field (Gaps 5) | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
+| PLAY-265 | partly: a menu entry opening view `store` / `metadata` / `preferences`; `settingsPage` holds the placement (after channels) and the search words of the module's settings, one for the module: the other two placements (after metadata, after appearance) have no field (Gaps 5) | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
+| PLAY-266 | partly: a menu entry opening view `store` / `metadata` / `preferences`; `settingsPage` holds the placement (after channels) and the search words of the module's settings, one for the module: the other two placements (after metadata, after appearance) have no field (Gaps 5) | `witty check --strict`; in `witty.json` `extends.menus`, `views` |
+| PLAY-267 | full: `extends.setup` entry `games` runs page `wittyplay-setup` with `after: details`, `version: 2` and `later` (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `extends.setup` |
 | PLAY-268 | partly: the page `wittyplay-library` (match libraryKind games) with NativeView; there is no takeover route field (Gaps) | `witty screens check --strict`; in `screens.json` |
 | PLAY-269 | partly: `cardStyles: {games: case}`; the art, detail and link flags of cards have no field | `witty screens check --strict`; in `screens.json` `cardStyles` |
 | PLAY-270 | full: `folds: ["games"]` on the navigation entry (waits on sdk/host-tv) | `witty screens check --strict`; in `screens.json` `navigation` |
@@ -375,28 +381,28 @@ State is `full`, `partly: what's missing` or `elsewhere: which crate`. The test 
 | PLAY-281 | full | `witty check --strict`; in `witty.json` `permissions` (network hosts) |
 | PLAY-282 | full: capability `data`, `data.backup` saves; the store is the module's own SQLite file | `witty check --strict`; in `witty.json` `data` |
 | PLAY-283 | partly: `data.uninstall: ask` (the Go "ask-keep-data" asks whether to keep; API 7 asks) | `witty check --strict`; in `witty.json` `data.uninstall` |
-| PLAY-590 | partly: the topic id is declared; its label and description have no field | `witty check --strict`; in `witty.json` `declares.logTopics` |
-| PLAY-591 | partly: the topic id is declared; its label and description have no field | `witty check --strict`; in `witty.json` `declares.logTopics` |
-| PLAY-592 | partly: the topic id is declared; its label and description have no field | `witty check --strict`; in `witty.json` `declares.logTopics` |
-| PLAY-593 | partly: the topic id is declared; its label and description have no field | `witty check --strict`; in `witty.json` `declares.logTopics` |
-| PLAY-594 | partly: the topic id is declared; its label and description have no field | `witty check --strict`; in `witty.json` `declares.logTopics` |
+| PLAY-590 | full: `declares.logTopics` holds the topic with its label and description (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `declares.logTopics` |
+| PLAY-591 | full: `declares.logTopics` holds the topic with its label and description (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `declares.logTopics` |
+| PLAY-592 | full: `declares.logTopics` holds the topic with its label and description (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `declares.logTopics` |
+| PLAY-593 | full: `declares.logTopics` holds the topic with its label and description (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `declares.logTopics` |
+| PLAY-594 | full: `declares.logTopics` holds the topic with its label and description (waits on sdk/sockets) | `witty check --strict`; in `witty.json` `declares.logTopics` |
 | PLAY-595 | full: `extends.checks` `host`, answered by `runCheck` of the crate | `witty check --strict`; in `witty.json` `extends.checks` |
 | PLAY-596 | full | `witty check --strict`; in `witty.json` |
 
 ## Gaps
 
-API 7 or the SDK can't express these yet. Each is either kept in the nearest form or left out, as said.
+API 7 or the SDK can't express these yet. Each is either kept in the nearest form or left out, as said. The SDK answered the first ones; the fields they use wait on sdk/sockets (listed above).
 
-1. **Binary request bodies.** A route document names only JSON bodies. The uploads (background image, save state, battery, bezel, patch, custom core upload and files, `.wittyplay` import) have no `requestBody`; their body limit is `x-witty-max-body` and the description says the body is the file.
+1. **Binary request bodies (answered).** The 8 uploads (background image, save state, battery, bezel, patch, custom core upload and files, `.wittyplay` import) have a `requestBody` of `application/octet-stream` and keep their `x-witty-max-body` (the Go limits, all at most 4 GB). One file per call, no multipart: the custom core upload, custom core files, bezel and patch routes take the file's name in the query parameter `name`, and the pages send one call per file.
 2. **`web.takeover`** (a games library opens at `/wittyplay/library/{library}`). The page `wittyplay-library` matches libraryKind games and holds a NativeView `wittyplay.games`; no field names a route.
 3. **`web.cards`** flags (art, detail, link). Only `cardStyles: {games: case}`.
-4. **Frames.** `frame: fullscreen` and `frame: tv` of the routes have no field for a view (`witty.json` views have `features: fullscreen` only). The pages could take `frame` of SDUI, which was not set.
-5. **Settings placement.** Where each menu entry goes ("after channels", "after metadata", "after appearance") and the search words of `gaming` and `game-metadata` have no field. Settings information rows (`wittyplay` "Setting up consoles") have no counterpart.
-6. **First-run step.** `version: 2`, `after: details` and `later` ("Settings, Game metadata") of `web.setup` have no field.
-7. **Log topic labels and descriptions.** `declares.logTopics` takes ids. The five labels and descriptions of `module.json` are in the Go and are lost.
-8. **Scan extensions.** `extends.scan.extensions` holds at most 64. The consoles have 74 unique ones; ten rare ones are left out (`.bcci .bcxi .zcci .zcxi .z3dsx .nup .pc2 .sgd .lyx .68k`). The host sends every file of a games library anyway.
-9. **Native hashes.** `api/corebuilds.txt` has no sha256 or size. The 248 core entries of `native.json` have `name`, `os`, `arch` and `kind`; hashes and sizes must be pinned at release. The emulators have all of them. Architecture names are those of the file (`x64`, `arm64`, `arm32`), not the SDK's.
-10. **A core from an address.** `stageCustomUrl` fetches a core from an address an administrator types, any host on the internet. A `network` permission with `any` could not stand beside the hosts one (WM2005), so it is not asked for. The route stays; it will be refused until the SDK has a way to ask for it.
+4. **Frames (answered in part).** There is no view field for a frame. The page where a game plays, `wittyplay-game`, has `frame: fullscreen`; it and the library page have `tv: full`. Not expressible: the web's `tv` frame (its own bars and focus order for `/games/library/:id` and `/games/game/:id`), a `controllers` page frame `app` as a separate rule, and a different layout of the pages on a television than on a phone (the SDUI 9 schema has page `variants`, but their conditions are for profiles, not devices; no device layout was set).
+5. **Settings placement (answered in part).** `settingsPage` holds one placement for the module: `after: channels`, 16 search words (the 10 of `gaming` and 6 of `game-metadata`; the Go had 19, the field allows 16) and the "Setting up consoles" note. The placements "after metadata" (`game-metadata`) and "after appearance" (`games`) have no field.
+6. **First-run step (answered).** `extends.setup` `games` has `after: details`, `version: 2` and `later` (Settings, Game metadata).
+7. **Log topic labels and descriptions (answered).** `declares.logTopics` holds the five of `module.json`.
+8. **Scan extensions (answered).** The limit is 256; all 74 console extensions are in `extends.scan.extensions`.
+9. **Native hashes.** `api/corebuilds.txt` has no sha256 or size. The 248 core entries of `native.json` have `name`, `os`, `arch` and `kind`; `node scripts/pin-native.mjs` (Node 24, no dependencies) downloads every build (a core from `buildbot.libretro.com/nightly/<platform>/latest/<id>_libretro.<ext>.zip`, as `cores.DownloadURL` did; an emulator from its `url`), and writes `sha256` and `size`; with `--check` it only verifies and exits 1 on a difference or a failed download. It is a release step: run it, and commit `native.json`, when the module is released. Its tests (`node --test scripts/pin-native.test.mjs`) use a local server. The emulators already have all of them. Architecture names are those of the file (`x64`, `arm64`, `arm32`), not the SDK's.
+10. **A core from an address (answered).** No `network: any`. The setting `customCoreUrl` (`settings.json`, server scope, `format: uri`, `x-witty-egress: true`) holds the address an administrator gives; `stageCustomUrl` reads it, and its body no longer has `url`. The host lets the module fetch only that address, over what the administrator typed.
 11. **A UDP port range.** Go has one `gamingUdpPort`. The manifest's range is 40000 to 40999 (at most 1024); the setting is not limited to it.
 12. **Live sockets from views.** The stream, input and control WebSocket, and WebRTC signalling (`offerPlayStream`) need `witty.socket(op)` of the view bridge.
 13. **Types of settings.** `docker.runtime` has a default per system (docker on Linux, local on FreeBSD, host on macOS and Windows); `settings.json` can have one default, `docker`. The player's settings are in layers (server, console, game); the schema gives the person's layer.
