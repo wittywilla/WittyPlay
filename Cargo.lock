@@ -1550,6 +1550,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-cores"
+version = "0.10.0-alpha"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "url",
+ "wittyplay-core",
+ "wittyplay-fakecore",
+ "wittyplay-ipc",
+ "zip",
+]
+
+[[package]]
 name = "wittyplay-emulators"
 version = "0.10.0-alpha"
 dependencies = [
@@ -1672,6 +1688,22 @@ name = "wittyplay-patch"
 version = "0.10.0-alpha"
 dependencies = [
  "crc32fast",
+]
+
+[[package]]
+name = "wittyplay-runner"
+version = "0.10.0-alpha"
+dependencies = [
+ "crc32fast",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "wittyplay-core",
+ "wittyplay-engine",
+ "wittyplay-hostsandbox",
+ "wittyplay-ipc",
+ "wittyplay-libretro",
 ]
 
 [[package]]
