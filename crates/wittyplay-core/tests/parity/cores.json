@@ -1,0 +1,416 @@
+[
+ {
+  "row": "PLAY-140",
+  "name": "FCEUmm",
+  "id": "fceumm",
+  "consoles": "NES",
+  "license": "GPL-2.0",
+  "strength": "balanced",
+  "note": "Fast and compatible, with the widest support for unusual cartridges and the Famicom Disk System."
+ },
+ {
+  "row": "PLAY-141",
+  "name": "Nestopia UE",
+  "id": "nestopia",
+  "consoles": "NES",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Accurate, and plays nearly every game, the Famicom Disk System too."
+ },
+ {
+  "row": "PLAY-142",
+  "name": "Mesen",
+  "id": "mesen",
+  "consoles": "NES",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "The most accurate, and plays every game. Uses more of the processor."
+ },
+ {
+  "row": "PLAY-143",
+  "name": "QuickNES",
+  "id": "quicknes",
+  "consoles": "NES",
+  "license": "LGPL-2.1-or-later",
+  "strength": "speed",
+  "note": "The lightest, for slow servers. Plays the well-known games, not unusual cartridges."
+ },
+ {
+  "row": "PLAY-144",
+  "name": "Beetle Supafaust",
+  "id": "mednafen_supafaust",
+  "consoles": "SNES",
+  "license": "GPL-2.0-or-later",
+  "strength": "speed",
+  "note": "Fast and accurate for nearly every game, spread over several processor cores."
+ },
+ {
+  "row": "PLAY-145",
+  "name": "bsnes 2014 Performance",
+  "id": "bsnes2014_performance",
+  "consoles": "SNES",
+  "license": "GPL-3.0",
+  "strength": "balanced",
+  "note": "bsnes's lighter profile from 2014: accurate, and easy on most servers."
+ },
+ {
+  "row": "PLAY-146",
+  "name": "Mesen-S",
+  "id": "mesen-s",
+  "consoles": "SNES",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "Very accurate, and the one that plays Satellaview games (with BS-X.bin)."
+ },
+ {
+  "row": "PLAY-147",
+  "name": "bsnes",
+  "id": "bsnes",
+  "consoles": "SNES",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "Today's bsnes, the reference for accuracy, and the heaviest on the processor."
+ },
+ {
+  "row": "PLAY-148",
+  "name": "Gambatte",
+  "id": "gambatte",
+  "consoles": "Game Boy",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Very accurate, and light."
+ },
+ {
+  "row": "PLAY-149",
+  "name": "SameBoy",
+  "id": "sameboy",
+  "consoles": "Game Boy",
+  "license": "MIT",
+  "strength": "accuracy",
+  "note": "The most accurate, with Super Game Boy borders and colours."
+ },
+ {
+  "row": "PLAY-150",
+  "name": "mGBA",
+  "id": "mgba",
+  "consoles": "Game Boy, GBA",
+  "license": "MPL-2.0",
+  "strength": "balanced",
+  "note": "Accurate and fast, with the most features."
+ },
+ {
+  "row": "PLAY-151",
+  "name": "Gearboy",
+  "id": "gearboy",
+  "consoles": "Game Boy",
+  "license": "GPL-3.0",
+  "strength": "speed",
+  "note": "Light and fast, with good compatibility."
+ },
+ {
+  "row": "PLAY-152",
+  "name": "VBA Next",
+  "id": "vba_next",
+  "consoles": "GBA",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Fast, for slower servers, and less accurate."
+ },
+ {
+  "row": "PLAY-153",
+  "name": "VBA-M",
+  "id": "vbam",
+  "consoles": "GBA",
+  "license": "GPL-2.0",
+  "strength": "balanced",
+  "note": "VisualBoyAdvance-M: long-tested, with good compatibility."
+ },
+ {
+  "row": "PLAY-154",
+  "name": "gpSP",
+  "id": "gpsp",
+  "consoles": "GBA",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "The lightest, for low-power servers, and the least accurate. Has a BIOS of its own built in."
+ },
+ {
+  "row": "PLAY-155",
+  "name": "BlastEm",
+  "id": "blastem",
+  "consoles": "Mega Drive",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "Very accurate."
+ },
+ {
+  "row": "PLAY-156",
+  "name": "ClownMDEmu",
+  "id": "clownmdemu",
+  "consoles": "Mega Drive",
+  "license": "AGPL-3.0",
+  "strength": "balanced",
+  "note": "A newer, accurate core."
+ },
+ {
+  "row": "PLAY-157",
+  "name": "Gearsystem",
+  "id": "gearsystem",
+  "consoles": "Master System, Game Gear",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "Accurate, for Master System, Game Gear and SG-1000."
+ },
+ {
+  "row": "PLAY-158",
+  "name": "SMS Plus GX",
+  "id": "smsplus",
+  "consoles": "Master System, Game Gear",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Light and fast."
+ },
+ {
+  "row": "PLAY-159",
+  "name": "PCSX ReARMed",
+  "id": "pcsx_rearmed",
+  "consoles": "PlayStation",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Fast and light, and plays most games without a BIOS file."
+ },
+ {
+  "row": "PLAY-160",
+  "name": "Beetle PSX",
+  "id": "mednafen_psx",
+  "consoles": "PlayStation",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "The most accurate, drawn by the processor at the console's own size."
+ },
+ {
+  "row": "PLAY-161",
+  "name": "SwanStation (graphics card)",
+  "id": "swanstation",
+  "consoles": "PlayStation",
+  "license": "GPL-3.0",
+  "strength": "balanced",
+  "note": "Fast, and sharper: drawn on a graphics card at higher resolutions."
+ },
+ {
+  "row": "PLAY-162",
+  "name": "Beetle PSX HW (graphics card)",
+  "id": "mednafen_psx_hw",
+  "consoles": "PlayStation",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Beetle PSX's accuracy, drawn on a graphics card at higher resolutions."
+ },
+ {
+  "row": "PLAY-163",
+  "name": "Beetle PCE Fast",
+  "id": "mednafen_pce_fast",
+  "consoles": "PC Engine",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Fast, and plays CD games with your System Card file."
+ },
+ {
+  "row": "PLAY-164",
+  "name": "Beetle PCE",
+  "id": "mednafen_pce",
+  "consoles": "PC Engine",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "The full Beetle PCE: more accurate, and plays SuperGrafx games too."
+ },
+ {
+  "row": "PLAY-165",
+  "name": "Beetle SuperGrafx",
+  "id": "mednafen_supergrafx",
+  "consoles": "PC Engine",
+  "license": "GPL-2.0",
+  "strength": "balanced",
+  "note": "Made for the SuperGrafx, and plays PC Engine games as well."
+ },
+ {
+  "row": "PLAY-166",
+  "name": "Stella 2014",
+  "id": "stella2014",
+  "consoles": "Atari 2600",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Stella from 2014: light, and plays nearly every game."
+ },
+ {
+  "row": "PLAY-167",
+  "name": "Stella",
+  "id": "stella",
+  "consoles": "Atari 2600",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Today's Stella: the most accurate, with the newest fixes."
+ },
+ {
+  "row": "PLAY-168",
+  "name": "ProSystem",
+  "id": "prosystem",
+  "consoles": "Atari 7800",
+  "license": "GPL-2.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-169",
+  "name": "Handy",
+  "id": "handy",
+  "consoles": "Lynx",
+  "license": "Zlib",
+  "strength": "speed",
+  "note": "Light, and plays most games; better with the Lynx's boot ROM."
+ },
+ {
+  "row": "PLAY-170",
+  "name": "Beetle Lynx",
+  "id": "mednafen_lynx",
+  "consoles": "Lynx",
+  "license": "GPL-2.0 AND Zlib",
+  "strength": "accuracy",
+  "note": "Mednafen's version of Handy: more accurate."
+ },
+ {
+  "row": "PLAY-171",
+  "name": "Beetle WonderSwan",
+  "id": "mednafen_wswan",
+  "consoles": "WonderSwan",
+  "license": "GPL-2.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-172",
+  "name": "Beetle NeoPop",
+  "id": "mednafen_ngp",
+  "consoles": "Neo Geo Pocket",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Accurate Neo Geo Pocket and Color."
+ },
+ {
+  "row": "PLAY-173",
+  "name": "RACE",
+  "id": "race",
+  "consoles": "Neo Geo Pocket",
+  "license": "GPL-2.0",
+  "strength": "speed",
+  "note": "Light and fast, with good compatibility."
+ },
+ {
+  "row": "PLAY-174",
+  "name": "Beetle VB",
+  "id": "mednafen_vb",
+  "consoles": "Virtual Boy",
+  "license": "GPL-2.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-175",
+  "name": "Mupen64Plus-Next",
+  "id": "mupen64plus_next",
+  "consoles": "N64",
+  "license": "GPL-2.0",
+  "strength": "balanced",
+  "note": "Plays most games, and sharper at higher resolutions on a graphics card."
+ },
+ {
+  "row": "PLAY-176",
+  "name": "ParaLLEl N64",
+  "id": "parallel_n64",
+  "consoles": "N64",
+  "license": "GPL-2.0",
+  "strength": "accuracy",
+  "note": "Its own graphics plugins, for games Mupen64Plus-Next draws wrongly. Plays libdragon homebrew too."
+ },
+ {
+  "row": "PLAY-177",
+  "name": "melonDS",
+  "id": "melonds",
+  "consoles": "DS",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "Accurate, with the DS's own start-up menu when you add its firmware."
+ },
+ {
+  "row": "PLAY-178",
+  "name": "DeSmuME",
+  "id": "desmume",
+  "consoles": "DS",
+  "license": "GPL-2.0",
+  "strength": "balanced",
+  "note": "Long-tested, and plays most games."
+ },
+ {
+  "row": "PLAY-179",
+  "name": "Azahar",
+  "id": "azahar",
+  "consoles": "3DS",
+  "license": "GPL-2.0-or-later",
+  "strength": "accuracy",
+  "note": "Carries on from Citra, and plays the most games."
+ },
+ {
+  "row": "PLAY-180",
+  "name": "Panda3DS",
+  "id": "panda3ds",
+  "consoles": "3DS",
+  "license": "GPL-3.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-181",
+  "name": "LRPS2 (PCSX2)",
+  "id": "pcsx2",
+  "consoles": "PS2",
+  "license": "GPL-3.0",
+  "strength": "accuracy",
+  "note": "LRPS2, made from PCSX2: plays the most games. Needs a BIOS from your console."
+ },
+ {
+  "row": "PLAY-182",
+  "name": "Play!",
+  "id": "play",
+  "consoles": "PS2",
+  "license": "MIT",
+  "strength": "balanced",
+  "note": "Play!: needs no BIOS, and plays fewer games."
+ },
+ {
+  "row": "PLAY-183",
+  "name": "PPSSPP",
+  "id": "ppsspp",
+  "consoles": "PSP",
+  "license": "GPL-2.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-184",
+  "name": "Flycast",
+  "id": "flycast",
+  "consoles": "Dreamcast",
+  "license": "GPL-2.0",
+  "strength": "",
+  "note": ""
+ },
+ {
+  "row": "PLAY-185",
+  "name": "Dolphin",
+  "id": "dolphin",
+  "consoles": "GameCube, Wii",
+  "license": "GPL-2.0-or-later",
+  "strength": "accuracy",
+  "note": "Dolphin, as a core: plays GameCube and Wii games on the server's graphics card."
+ }
+]
