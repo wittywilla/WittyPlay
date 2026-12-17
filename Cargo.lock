@@ -569,6 +569,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-core"
+version = "0.10.0-alpha"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "wittyplay-ipc",
+]
+
+[[package]]
+name = "wittyplay-engine"
+version = "0.10.0-alpha"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "wittyplay-file"
 version = "0.10.0-alpha"
 dependencies = [
@@ -610,6 +629,16 @@ dependencies = [
  "libc",
  "tempfile",
  "windows-sys",
+]
+
+[[package]]
+name = "wittyplay-ipc"
+version = "0.10.0-alpha"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "wittyplay-engine",
 ]
 
 [[package]]
