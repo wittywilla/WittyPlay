@@ -11,10 +11,10 @@ use wittyplay_libretro::{Core, Paths};
 /// A frame: data, width, height, stride, format.
 type Frame = (Vec<u8>, i32, i32, i32, i32);
 
-/// Where cargo put the fake core: beside the test program.
+/// Where cargo put the fake core: beside the test program, or (with cargo's newer build-dir
+/// layout) in `deps` of a folder above it.
 fn fake_core() -> PathBuf {
     let exe = std::env::current_exe().unwrap();
-    let deps = exe.parent().unwrap();
     let name = if cfg!(windows) {
         "wittyplay_fakecore.dll"
     } else if cfg!(target_os = "macos") {
@@ -22,10 +22,14 @@ fn fake_core() -> PathBuf {
     } else {
         "libwittyplay_fakecore.so"
     };
-    // Cargo builds a library a test depends on into the same folder as the test program.
-    let p = deps.join(name);
-    assert!(p.exists(), "the fake core isn't built at {}", p.display());
-    p
+    for dir in exe.ancestors().skip(1) {
+        for p in [dir.join(name), dir.join("deps").join(name)] {
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    panic!("the fake core isn't built beside {} or above it", exe.display());
 }
 
 #[test]
