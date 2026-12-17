@@ -55,7 +55,10 @@ pub fn with_fixed(options: &BTreeMap<String, String>, fixed: &BTreeMap<String, S
 /// What ParaLLEl N64 takes to run a libdragon game on a graphics card: parallel-RDP and its RSP,
 /// which emulate the real graphics processor over Vulkan rather than guessing at what's drawn.
 pub fn libdragon_card_options() -> BTreeMap<String, String> {
-    [("parallel-n64-gfxplugin", "parallel"), ("parallel-n64-rspplugin", "parallel"), ("parallel-n64-cpucore", "cached_interpreter")].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    [("parallel-n64-gfxplugin", "parallel"), ("parallel-n64-rspplugin", "parallel"), ("parallel-n64-cpucore", "cached_interpreter")]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }
 
 #[cfg(test)]
@@ -92,7 +95,12 @@ mod tests {
     fn libdragon_game_on_a_card_gets_parallel_rdp() {
         let (_d, rom) = n64_file("Libdragon IPL3");
         let start = map(&[("parallel-n64-gfxplugin", "gliden64"), ("parallel-n64-screensize", "1280x960")]);
-        let got = for_this_game(Options { gpu: true, runner_args: strs(&["-gpu", "-normal-priority", "-vulkan"]), core_options: start.clone(), ..base(&rom) });
+        let got = for_this_game(Options {
+            gpu: true,
+            runner_args: strs(&["-gpu", "-normal-priority", "-vulkan"]),
+            core_options: start.clone(),
+            ..base(&rom)
+        });
         for (k, v) in libdragon_card_options() {
             assert_eq!(got.core_options.get(&k), Some(&v), "{k}");
         }
@@ -145,7 +153,10 @@ mod tests {
         let gone = PathBuf::from("/definitely/not/there/gone.z64").to_string_lossy().into_owned();
         let cases = [
             ("a commercial game", Options { console: "n64".into(), core_id: LIBDRAGON_CORE.into(), rom: commercial, ..Options::default() }),
-            ("another core", Options { console: "n64".into(), core_id: "mupen64plus_next".into(), rom: drag.clone(), ..Options::default() }),
+            (
+                "another core",
+                Options { console: "n64".into(), core_id: "mupen64plus_next".into(), rom: drag.clone(), ..Options::default() },
+            ),
             ("another console", Options { console: "nes".into(), core_id: LIBDRAGON_CORE.into(), rom: drag, ..Options::default() }),
             ("a file that's gone", Options { console: "n64".into(), core_id: LIBDRAGON_CORE.into(), rom: gone, ..Options::default() }),
         ];

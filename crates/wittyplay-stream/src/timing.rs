@@ -107,7 +107,16 @@ impl FrameTrace {
         for v in [self.timing.seq, self.timing.input_seq, self.rtp, self.size as u32] {
             b.extend_from_slice(&v.to_le_bytes());
         }
-        for v in [self.input_server, self.timing.input_at, self.timing.run_start, self.timing.run_end, self.server_in, self.enc_in, self.enc_out, self.sent] {
+        for v in [
+            self.input_server,
+            self.timing.input_at,
+            self.timing.run_start,
+            self.timing.run_end,
+            self.server_in,
+            self.enc_in,
+            self.enc_out,
+            self.sent,
+        ] {
             b.extend_from_slice(&(v as u64).to_le_bytes());
         }
         b
@@ -380,7 +389,15 @@ mod tests {
             f.add(i as f64, 1.0, i * 16_000_000 + (i / 50) * 84_000_000);
         }
         let got = f.take();
-        assert!(got.frames == 100 && got.core_p50 == 51.0 && got.core_p95 == 96.0 && got.transit_p50 == 1.0 && got.gap_max == 100.0 && got.gap_p99 == 100.0, "got {got:?}");
+        assert!(
+            got.frames == 100
+                && got.core_p50 == 51.0
+                && got.core_p95 == 96.0
+                && got.transit_p50 == 1.0
+                && got.gap_max == 100.0
+                && got.gap_p99 == 100.0,
+            "got {got:?}"
+        );
         assert_eq!(f.take().frames, 0, "taking starts again");
     }
 }

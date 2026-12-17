@@ -113,7 +113,16 @@ fn copy_support(system_dir: &Path, top: &Path, saves: &Path, bios: &Path, bios_n
 }
 
 #[allow(clippy::too_many_arguments)]
-fn walk(dir: &Path, system_dir: &Path, saves: &Path, bios: &Path, bios_name: &str, wanted: &str, left: &mut i64, to: &Path) -> io::Result<()> {
+fn walk(
+    dir: &Path,
+    system_dir: &Path,
+    saves: &Path,
+    bios: &Path,
+    bios_name: &str,
+    wanted: &str,
+    left: &mut i64,
+    to: &Path,
+) -> io::Result<()> {
     let rel_dir = dir.strip_prefix(system_dir).unwrap_or(dir);
     make_dir(&to.join(rel_dir))?;
     for e in fs::read_dir(dir)? {
@@ -159,7 +168,10 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
     }
     let mut out = opts.open(to)?;
     let mut buf = Vec::new();
-    input.read_to_end(&mut buf).and_then(|_| out.write_all(&buf)).map_err(|e| io::Error::new(e.kind(), format!("copying {}: {e}", from.file_name().unwrap_or_default().to_string_lossy())))
+    input
+        .read_to_end(&mut buf)
+        .and_then(|_| out.write_all(&buf))
+        .map_err(|e| io::Error::new(e.kind(), format!("copying {}: {e}", from.file_name().unwrap_or_default().to_string_lossy())))
 }
 
 #[cfg(test)]
@@ -181,7 +193,8 @@ mod tests {
         fs::create_dir_all(system.path().join("pcsx2/resources")).unwrap();
         let support = Path::new("pcsx2/resources/support.yaml");
         fs::write(system.path().join(support), "support").unwrap();
-        let (own, err) = own_system("pcsx2", &system.path().to_string_lossy(), &save.path().to_string_lossy(), &opts("pcsx2_bios", "chosen.BIN"));
+        let (own, err) =
+            own_system("pcsx2", &system.path().to_string_lossy(), &save.path().to_string_lossy(), &opts("pcsx2_bios", "chosen.BIN"));
         err.unwrap();
         let dir = PathBuf::from(&own.dir);
         assert_eq!(dir, save.path().join("system"));
@@ -200,7 +213,8 @@ mod tests {
         assert!(!dir.join(support).exists(), "the support files stayed in the save folder");
         assert_eq!(fs::read_to_string(&card).unwrap(), "a save", "the memory card went with it");
         // The next time, the card is still there and the BIOS is back.
-        let (_own, err) = own_system("pcsx2", &system.path().to_string_lossy(), &save.path().to_string_lossy(), &opts("pcsx2_bios", "chosen.BIN"));
+        let (_own, err) =
+            own_system("pcsx2", &system.path().to_string_lossy(), &save.path().to_string_lossy(), &opts("pcsx2_bios", "chosen.BIN"));
         err.unwrap();
         assert_eq!(fs::read_to_string(copies.join("chosen.BIN")).unwrap(), "chosen.BIN");
         assert_eq!(fs::read_to_string(&card).unwrap(), "a save", "the memory card changed");

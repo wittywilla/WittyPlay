@@ -119,7 +119,8 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&opt.work_dir, std::fs::Permissions::from_mode(0o700));
     }
-    let r = runner::start_runner(&opt.runner, &[], &opt.work_dir, memory).map_err(|e| perr(PROBE_RUNNER, format!("the game runner couldn't start: {e}")))?;
+    let r = runner::start_runner(&opt.runner, &[], &opt.work_dir, memory)
+        .map_err(|e| perr(PROBE_RUNNER, format!("the game runner couldn't start: {e}")))?;
     let pid = r.child.id();
     let mut guard = Killer { pid, armed: true };
     let stderr = Arc::new(Mutex::new(Capped { b: Vec::new(), left: 1 << 16 }));
@@ -137,7 +138,13 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
             c.left -= take;
         }
     });
-    let load = serde_json::to_vec(&ipc::Load { core: opt.core.clone(), system: opt.system_dir.clone(), save: opt.work_dir.to_string_lossy().into_owned(), ..ipc::Load::default() }).unwrap_or_default();
+    let load = serde_json::to_vec(&ipc::Load {
+        core: opt.core.clone(),
+        system: opt.system_dir.clone(),
+        save: opt.work_dir.to_string_lossy().into_owned(),
+        ..ipc::Load::default()
+    })
+    .unwrap_or_default();
     let (atx, arx) = tokio::sync::oneshot::channel::<Answer>();
     let stdout = r.stdout;
     std::thread::spawn(move || {
@@ -192,7 +199,10 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
     }
     match got {
         Answer::Err(e) => Err(e),
-        _ => Err(perr(PROBE_CRASHED, format!("It crashed while loading{}. The server is fine; only the test process stopped.", exit_detail(status.ok())))),
+        _ => Err(perr(
+            PROBE_CRASHED,
+            format!("It crashed while loading{}. The server is fine; only the test process stopped.", exit_detail(status.ok())),
+        )),
     }
 }
 
@@ -204,7 +214,9 @@ fn read_probe<R: Read>(r: R) -> Answer {
         let (t, p) = match rd.read_message() {
             Ok(x) => x,
             Err(ipc::Error::Io(_)) => return Answer::Nothing,
-            Err(_) => return Answer::Err(perr(PROBE_INVALID, "It wrote something the runner's protocol doesn't allow, so it was stopped.")),
+            Err(_) => {
+                return Answer::Err(perr(PROBE_INVALID, "It wrote something the runner's protocol doesn't allow, so it was stopped."));
+            }
         };
         match t {
             ipc::MSG_PROBE => {
@@ -236,8 +248,15 @@ pub fn explain_load_error(msg: &str) -> String {
         format!("This isn't a libretro core: {msg}")
     } else if has("api version") {
         format!("It's built for a libretro version this server doesn't speak: {msg}")
-    } else if has("not a valid win32") || has("wrong elf class") || has("invalid elf header") || has("mach-o") || (has("cannot open shared object file: no such file") && has("opening core")) {
-        format!("It couldn't be opened on this server. It may be built for another kind of computer, or it may need a library this server doesn't have: {msg}")
+    } else if has("not a valid win32")
+        || has("wrong elf class")
+        || has("invalid elf header")
+        || has("mach-o")
+        || (has("cannot open shared object file: no such file") && has("opening core"))
+    {
+        format!(
+            "It couldn't be opened on this server. It may be built for another kind of computer, or it may need a library this server doesn't have: {msg}"
+        )
     } else if has("specified module could not be found") || has("cannot open shared object") {
         format!("It needs another library that this server doesn't have: {msg}")
     } else if has("failed to map segment") || has("operation not permitted") {
@@ -274,11 +293,19 @@ impl Session {
     }
 }
 
+impl crate::session::Manager {
+    /// Counts the games running with this core file. On Windows a loaded file can't be deleted, and
+    /// nobody wants a game pulled out from under them.
+    pub fn using_core(&self, path: &str) -> usize {
+        self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner()).values().filter(|s| s.opt.core == path).count()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
     use crate::testkit;
+    use std::time::Instant;
 
     async fn probe_core(core: &std::path::Path, timeout: Duration) -> Option<Result<ProbeResult, ProbeError>> {
         let runner = match testkit::runner() {
@@ -290,7 +317,17 @@ mod tests {
         };
         let work = tempfile::tempdir().unwrap();
         let sys = tempfile::tempdir().unwrap();
-        Some(probe(ProbeOptions { runner, core: core.to_string_lossy().into_owned(), work_dir: work.path().join("box"), system_dir: sys.path().to_string_lossy().into_owned(), timeout, ..ProbeOptions::default() }).await)
+        Some(
+            probe(ProbeOptions {
+                runner,
+                core: core.to_string_lossy().into_owned(),
+                work_dir: work.path().join("box"),
+                system_dir: sys.path().to_string_lossy().into_owned(),
+                timeout,
+                ..ProbeOptions::default()
+            })
+            .await,
+        )
     }
 
     /// A good core reports itself.
@@ -300,7 +337,11 @@ mod tests {
         let Some(r) = probe_core(&core, Duration::from_secs(20)).await else { return };
         let res = r.expect("a good core loads");
         assert_eq!(res.probe.name, "WittyPlay fake core");
-        assert!(res.probe.extensions.contains(&"wittytest".to_string()) && res.probe.extensions.contains(&"fake".to_string()), "{:?}", res.probe.extensions);
+        assert!(
+            res.probe.extensions.contains(&"wittytest".to_string()) && res.probe.extensions.contains(&"fake".to_string()),
+            "{:?}",
+            res.probe.extensions
+        );
     }
 
     async fn fails_as(variant: &str, kinds: &[&str], timeout: Duration, says: &str) {
@@ -375,7 +416,10 @@ mod tests {
             Answer::Err(e) => assert_eq!(e.kind, PROBE_INVALID),
             _ => panic!("junk should be invalid"),
         }
-        assert!(matches!(read_probe(std::io::Cursor::new(Vec::new())), Answer::Nothing), "an empty pipe is a process that went away, not an answer");
+        assert!(
+            matches!(read_probe(std::io::Cursor::new(Vec::new())), Answer::Nothing),
+            "an empty pipe is a process that went away, not an answer"
+        );
     }
 
     /// Only an exit status has a detail.
@@ -426,13 +470,5 @@ mod tests {
         assert_eq!(sandbox_note("a\nsandbox: no landlock\nb"), "sandbox: no landlock");
         assert_eq!(sandbox_note("nothing"), "");
         assert!(sandbox_note(&format!("sandbox: {}", "x".repeat(500))).len() <= 300);
-    }
-}
-
-impl crate::session::Manager {
-    /// Counts the games running with this core file. On Windows a loaded file can't be deleted, and
-    /// nobody wants a game pulled out from under them.
-    pub fn using_core(&self, path: &str) -> usize {
-        self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner()).values().filter(|s| s.opt.core == path).count()
     }
 }

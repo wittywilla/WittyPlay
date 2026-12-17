@@ -77,7 +77,7 @@ impl RateControl {
     pub fn start_at(&self, share: f64) {
         let mut c = self.st.lock().unwrap_or_else(|e| e.into_inner());
         if c.scale == 0.0 || (c.scale == 1.0 && c.last_change.is_none()) {
-            c.scale = share.max(RATE_FLOOR).min(1.0);
+            c.scale = share.clamp(RATE_FLOOR, 1.0);
         }
     }
 
@@ -220,7 +220,10 @@ mod tests {
         }
         for _ in 0..10 {
             now += Duration::from_secs(1);
-            assert!(!c.note(0.0, Duration::from_secs(4), now), "a round trip of seconds on a network that usually takes milliseconds is a stalled machine");
+            assert!(
+                !c.note(0.0, Duration::from_secs(4), now),
+                "a round trip of seconds on a network that usually takes milliseconds is a stalled machine"
+            );
         }
     }
 

@@ -44,7 +44,13 @@ fn user_namespaces_allowed() -> bool {
         let Some((uid, gid)) = ids() else { return false };
         let mut args = unshare_args(uid, gid, false);
         args.push("true".into());
-        Command::new("unshare").args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+        Command::new("unshare")
+            .args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
     })
 }
 
@@ -62,7 +68,10 @@ pub(super) fn wrap(program: &str, args: &[String], _save_dir: &Path, private_shm
 }
 
 pub(super) fn sandbox_strength() -> (String, bool) {
-    ("namespaces where allowed, a seccomp filter and Landlock: no network, no new programs, and writing only to its save folder".into(), true)
+    (
+        "namespaces where allowed, a seccomp filter and Landlock: no network, no new programs, and writing only to its save folder".into(),
+        true,
+    )
 }
 
 pub(super) fn runner_flags(_for_probe: bool) -> u32 {

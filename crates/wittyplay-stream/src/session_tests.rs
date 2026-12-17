@@ -276,7 +276,7 @@ async fn stopping_an_encoder_early_is_no_failure() {
         return;
     }
     let (s, _dir) = start_game(&m, tempfile::tempdir().unwrap().keep(), false).await;
-    let hdr = ipc::VideoHeader { width: 64, height: 64, format: 1, ..ipc::VideoHeader::default() };
+    let hdr = ipc::VideoHeader { width: 64, height: 64, format: 1 };
     let e = {
         let st = s.view();
         s.start_video_encoder_for_test(&st, "h264", "libx264", hdr, 60.0).expect("starts")
@@ -327,7 +327,8 @@ async fn another_encoder_takes_over_without_a_gap() {
     let (mut during, took);
     during = 0;
     loop {
-        let at = tokio::time::timeout(Duration::from_secs(60), frx.recv()).await.expect("the second encoder never took over").expect("frames");
+        let at =
+            tokio::time::timeout(Duration::from_secs(60), frx.recv()).await.expect("the second encoder never took over").expect("frames");
         let now = s.view().h264.clone();
         if now.is_some_and(|n| std::sync::Arc::ptr_eq(&n, &old)) {
             during += 1;
@@ -339,10 +340,15 @@ async fn another_encoder_takes_over_without_a_gap() {
     eprintln!("took over {:?} after being asked, with {during} frames from the first meanwhile", took.duration_since(asked));
     // At 60 frames a second, a hand-over this long should let several through. One that held up the
     // loop while the second started let one through in 181 ms.
-    assert!(!(took.duration_since(asked) > Duration::from_millis(150) && during < 2), "the picture stopped while the second encoder started");
+    assert!(
+        !(took.duration_since(asked) > Duration::from_millis(150) && during < 2),
+        "the picture stopped while the second encoder started"
+    );
     assert!(old.asked.load(Ordering::Acquire), "the first encoder wasn't stopped once the second took over");
-    let v = s.view();
-    assert!(v.video_starts == starts + 1 && v.h264_next.is_none(), "encoders started: {} more; one still starting: {}", v.video_starts - starts, v.h264_next.is_some());
-    drop(v);
+    let (now_starts, next_left) = {
+        let v = s.view();
+        (v.video_starts, v.h264_next.is_some())
+    };
+    assert!(now_starts == starts + 1 && !next_left, "encoders started: {} more; one still starting: {next_left}", now_starts - starts);
     s.stop().await;
 }

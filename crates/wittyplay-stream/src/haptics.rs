@@ -86,7 +86,10 @@ impl Session {
     /// Tells the device holding a player, or every device when nobody holds it.
     fn send_rumble(&self, port: i32, effect: i32, strength: i32) {
         let ms = if strength > 0 { RUMBLE_HOLD.as_millis() as i32 } else { 0 };
-        let Ok(b) = serde_json::to_vec(&RumbleEvent { kind: "rumble", port, effect, motor: MOTOR_NAMES[effect as usize], strength, ms }) else { return };
+        let Ok(b) = serde_json::to_vec(&RumbleEvent { kind: "rumble", port, effect, motor: MOTOR_NAMES[effect as usize], strength, ms })
+        else {
+            return;
+        };
         let holder = self.view().seat_of[port as usize].clone();
         match holder {
             Some(h) => h.send_event(&b),

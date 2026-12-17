@@ -234,7 +234,15 @@ impl Manager {
         if self.inner.janitor.set(()).is_ok() {
             self.start_sweeper();
         }
-        let mine: Vec<Arc<Session>> = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner()).values().filter(|s| s.opt.user_id == opt.user_id).cloned().collect();
+        let mine: Vec<Arc<Session>> = self
+            .inner
+            .sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .filter(|s| s.opt.user_id == opt.user_id)
+            .cloned()
+            .collect();
         for s in mine {
             s.stop().await;
         }
@@ -300,27 +308,29 @@ impl Manager {
         }
         let cfg = self.config();
         let id = new_id();
-        let mut sessions = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner());
-        if sessions.len() >= cfg.max_sessions {
-            return (Err(Error::Busy), String::new());
-        }
-        if opt.gpu {
-            let n = sessions.values().filter(|o| o.opt.gpu).count();
-            let max_gpu = if cfg.max_gpu == 0 { 2 } else { cfg.max_gpu };
-            if n >= max_gpu {
-                return (Err(Error::GpuBusy), String::new());
+        let (s, n) = {
+            let mut sessions = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            if sessions.len() >= cfg.max_sessions {
+                return (Err(Error::Busy), String::new());
             }
-        }
-        if more_to_try {
-            let kept = KeptCleanup::new(opt.cleanup.take());
-            let k2 = kept.clone();
-            opt.cleanup = Some(Arc::new(move || k2.on_end()));
-            opt.keep = Some(kept);
-        }
-        let s = Session::new(self.inner.clone(), id.clone(), opt.clone(), cfg);
-        sessions.insert(id.clone(), s.clone());
-        let n = sessions.len();
-        drop(sessions);
+            if opt.gpu {
+                let n = sessions.values().filter(|o| o.opt.gpu).count();
+                let max_gpu = if cfg.max_gpu == 0 { 2 } else { cfg.max_gpu };
+                if n >= max_gpu {
+                    return (Err(Error::GpuBusy), String::new());
+                }
+            }
+            if more_to_try {
+                let kept = KeptCleanup::new(opt.cleanup.take());
+                let k2 = kept.clone();
+                opt.cleanup = Some(Arc::new(move || k2.on_end()));
+                opt.keep = Some(kept);
+            }
+            let s = Session::new(self.inner.clone(), id.clone(), opt.clone(), cfg);
+            sessions.insert(id.clone(), s.clone());
+            let n = sessions.len();
+            (s, n)
+        };
         crate::sandbox::games_playing(n);
         match s.start().await {
             Ok(()) => {
@@ -868,7 +878,8 @@ impl Session {
                 self.opt.rom.clone()
             }
         };
-        let (system, err) = crate::ownsystem::own_system(&self.opt.core_id, &self.opt.system_dir, &self.opt.save_dir, &self.opt.core_options);
+        let (system, err) =
+            crate::ownsystem::own_system(&self.opt.core_id, &self.opt.system_dir, &self.opt.save_dir, &self.opt.core_options);
         if let Err(e) = err {
             // It can still be played, and saved with save slots.
             tracing::warn!(session = %self.id, "no folder of its own for memory cards: {e}");
@@ -955,7 +966,13 @@ impl Session {
                             return;
                         }
                     };
-                    if info.fps.is_nan() || info.fps <= 0.0 || info.fps > 240.0 || info.sample_rate < 0.0 || info.sample_rate > 384000.0 || info.sample_rate.is_nan() {
+                    if info.fps.is_nan()
+                        || info.fps <= 0.0
+                        || info.fps > 240.0
+                        || info.sample_rate < 0.0
+                        || info.sample_rate > 384000.0
+                        || info.sample_rate.is_nan()
+                    {
                         fail(&mut ready, &mut is_ready, Error::msg("the runner described the game in a way that makes no sense"));
                         self.kill();
                         return;
@@ -991,10 +1008,19 @@ impl Session {
                         changed = hdr.width != f.frame_hdr.width || hdr.height != f.frame_hdr.height;
                         f.frame_hdr = hdr;
                         f.fresh = true;
-                        f.trace = FrameTrace { timing, input_server: self.inputs.when(timing.input_seq), server_in: now, ..FrameTrace::default() };
+                        f.trace = FrameTrace {
+                            timing,
+                            input_server: self.inputs.when(timing.input_seq),
+                            server_in: now,
+                            ..FrameTrace::default()
+                        };
                     }
                     if timing.run_start > 0 && timing.run_end >= timing.run_start {
-                        self.frame_times.add((timing.run_end - timing.run_start) as f64 / 1e6, (now - timing.run_end) as f64 / 1e6, timing.run_end);
+                        self.frame_times.add(
+                            (timing.run_end - timing.run_start) as f64 / 1e6,
+                            (now - timing.run_end) as f64 / 1e6,
+                            timing.run_end,
+                        );
                     }
                     self.last_frame.store(now, Ordering::Relaxed);
                     self.stats.made.fetch_add(1, Ordering::Relaxed);
@@ -1005,24 +1031,25 @@ impl Session {
                     let now = unix_nanos();
                     {
                         let mut f = self.frames();
-                        f.trace = FrameTrace { timing, input_server: self.inputs.when(timing.input_seq), server_in: now, ..FrameTrace::default() };
+                        f.trace = FrameTrace {
+                            timing,
+                            input_server: self.inputs.when(timing.input_seq),
+                            server_in: now,
+                            ..FrameTrace::default()
+                        };
                         f.dupe = true;
                     }
                     self.last_frame.store(now, Ordering::Relaxed);
                     self.stats.made.fetch_add(1, Ordering::Relaxed);
                     self.signal_frame();
                 }
-                ipc::MSG_AUDIO => {
-                    if p.len() % 4 == 0 {
-                        // a stalled encoder drops sound rather than the game
-                        let _ = self.audio_tx.try_send(p.to_vec());
-                    }
+                ipc::MSG_AUDIO if p.len() % 4 == 0 => {
+                    // a stalled encoder drops sound rather than the game
+                    let _ = self.audio_tx.try_send(p.to_vec());
                 }
-                ipc::MSG_STATE => {
-                    if p.len() >= 4 {
-                        let id = u32::from_le_bytes([p[0], p[1], p[2], p[3]]);
-                        self.deliver_state(id, &p[4..]);
-                    }
+                ipc::MSG_STATE if p.len() >= 4 => {
+                    let id = u32::from_le_bytes([p[0], p[1], p[2], p[3]]);
+                    self.deliver_state(id, &p[4..]);
                 }
                 ipc::MSG_SAVE_RAM => {
                     if let Err(e) = write_atomic(&Path::new(&self.opt.save_dir).join("save.srm"), p) {

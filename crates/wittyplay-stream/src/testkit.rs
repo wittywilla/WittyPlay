@@ -90,7 +90,14 @@ pub(crate) fn fake_core(variant: &str) -> Option<(tempfile::TempDir, PathBuf)> {
         skip("a variant of the fake core can't be made on Windows");
         return None;
     }
-    let (from, name) = if variant == "notacore" { (dir.join("examples").join(lib_name("notacore")), "notacore".to_string()) } else { (dir.join(lib_name("wittyplay_fakecore")), if variant.is_empty() { "fake_libretro".into() } else { format!("fake_libretro--{variant}") }) };
+    let (from, name) = if variant == "notacore" {
+        (dir.join("examples").join(lib_name("notacore")), "notacore".to_string())
+    } else {
+        (
+            dir.join(lib_name("wittyplay_fakecore")),
+            if variant.is_empty() { "fake_libretro".into() } else { format!("fake_libretro--{variant}") },
+        )
+    };
     let out = tempfile::tempdir().ok()?;
     let ext = from.extension()?.to_string_lossy().into_owned();
     let to = out.path().join(format!("{name}.{ext}"));
@@ -104,7 +111,9 @@ pub(crate) fn ffmpeg() -> Option<String> {
         return Some(p);
     }
     let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
-    std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|d| d.join(name)).find(|p| p.is_file())).map(|p| p.to_string_lossy().into_owned())
+    std::env::var_os("PATH")
+        .and_then(|paths| std::env::split_paths(&paths).map(|d| d.join(name)).find(|p| p.is_file()))
+        .map(|p| p.to_string_lossy().into_owned())
 }
 
 /// Says why a test is being skipped, and that it was.
@@ -127,7 +136,11 @@ pub(crate) fn manager(with_ffmpeg: bool) -> Option<Manager> {
             skip("no FFmpeg on PATH; set WMS_TEST_FFMPEG to run this");
             return None;
         };
-        let text = std::process::Command::new(&ff).args(["-hide_banner", "-encoders"]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+        let text = std::process::Command::new(&ff)
+            .args(["-hide_banner", "-encoders"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
         cfg.ffmpeg = ff;
         cfg.have_encoder = Arc::new(move |n| text.contains(&format!(" {n} ")));
     } else {

@@ -10,7 +10,9 @@ pub enum Error {
     #[error("this server is already running as many games as it allows; stop one first")]
     Busy,
     /// As many games on the graphics card as the server allows are running.
-    #[error("The graphics card is already running as many games as this server allows; stop one first, or raise the limit in Settings, Consoles & cores")]
+    #[error(
+        "The graphics card is already running as many games as this server allows; stop one first, or raise the limit in Settings, Consoles & cores"
+    )]
     GpuBusy,
     /// The game has ended.
     #[error("the game has stopped")]

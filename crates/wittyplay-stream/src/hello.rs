@@ -286,7 +286,12 @@ mod tests {
 
     #[test]
     fn a_hello_is_cleaned() {
-        let h = Hello { v: STREAM_VERSION, name: "Liv\u{7}ing".into(), video: vec!["H264".into(), "bogus".into(), "h264".into()], ..Default::default() };
+        let h = Hello {
+            v: STREAM_VERSION,
+            name: "Liv\u{7}ing".into(),
+            video: vec!["H264".into(), "bogus".into(), "h264".into()],
+            ..Default::default()
+        };
         let h = clean_hello(h).unwrap();
         assert_eq!(h.name, "Living");
         assert_eq!(h.video, vec!["h264"]);

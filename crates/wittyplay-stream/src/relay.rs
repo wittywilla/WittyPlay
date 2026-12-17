@@ -20,7 +20,9 @@ use wittyplay_ipc as ipc;
 
 use crate::MAX_PLAYERS;
 use crate::error::Error;
-use crate::hello::{CODE_FAILED, CODE_NO_SESSION, CODE_TOO_LARGE, Connected, Hello, STREAM_VERSION, StreamError, StreamInfo, clean_hello, stream_err};
+use crate::hello::{
+    CODE_FAILED, CODE_NO_SESSION, CODE_TOO_LARGE, Connected, Hello, STREAM_VERSION, StreamError, StreamInfo, clean_hello, stream_err,
+};
 use crate::ratelad::RateLadder;
 use crate::rtc::{PeerHandle, PeerHandler, PeerParams};
 use crate::session::{Manager, new_id};
@@ -357,7 +359,11 @@ impl Relay {
         let failed = |e: String| stream_err(500, CODE_FAILED, e);
         let mux = self.m.udp_mux().await.map_err(|e| failed(format!("the WebRTC UDP port is unavailable: {e}")))?;
         let cfg = self.m.config();
-        let v = Arc::new(RelayViewer { peer: OnceLock::new(), conn: format!("k{}", self.seq.fetch_add(1, Ordering::AcqRel) + 1), closed: AtomicBool::new(false) });
+        let v = Arc::new(RelayViewer {
+            peer: OnceLock::new(),
+            conn: format!("k{}", self.seq.fetch_add(1, Ordering::AcqRel) + 1),
+            closed: AtomicBool::new(false),
+        });
         let info = self.stream_info(&v, hello.watching());
         let handler = Arc::new(RelayPeer { r: Arc::downgrade(self), v: Arc::downgrade(&v), info: info.clone() });
         let params = PeerParams { codec: "h264".into(), public_ips: cfg.offered_ips(&hello.reached), rtp_mode: true };

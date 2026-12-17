@@ -66,7 +66,8 @@ fn variant() -> &'static str {
     V.get_or_init(|| {
         #[cfg(unix)]
         {
-            let mut info = DlInfo { fname: std::ptr::null(), fbase: std::ptr::null_mut(), sname: std::ptr::null(), saddr: std::ptr::null_mut() };
+            let mut info =
+                DlInfo { fname: std::ptr::null(), fbase: std::ptr::null_mut(), sname: std::ptr::null(), saddr: std::ptr::null_mut() };
             // SAFETY: `info` is a valid, writable `Dl_info`, and the address is one of this library's.
             let found = unsafe { dladdr(variant as *const () as *const c_void, &mut info) };
             if found != 0 && !info.fname.is_null() {
@@ -182,7 +183,13 @@ pub extern "C" fn retro_get_system_info(si: *mut SystemInfo) {
         let name: &'static std::ffi::CStr = Box::leak(name.into_boxed_c_str());
         // SAFETY: the host passes room for a `retro_system_info`.
         unsafe {
-            *si = SystemInfo { name: name.as_ptr(), version: c"1.0\n\u{7}".as_ptr(), exts: c"fake|wittytest".as_ptr(), need_full_path: false, block_extract: false };
+            *si = SystemInfo {
+                name: name.as_ptr(),
+                version: c"1.0\n\u{7}".as_ptr(),
+                exts: c"fake|wittytest".as_ptr(),
+                need_full_path: false,
+                block_extract: false,
+            };
         }
         return;
     }

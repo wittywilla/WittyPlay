@@ -38,7 +38,10 @@ mod tests {
     #[test]
     fn runner_profile_lets_the_runner_start_and_holds_its_limits() {
         let got = runner_profile("/app/wittyplay-game-runner", "/data/x\"))(allow network*)(allow file-write* (subpath \"/");
-        assert!(got.contains("(deny process-exec*)(allow process-exec (literal \"/app/wittyplay-game-runner\"))"), "the runner itself can't start: {got}");
+        assert!(
+            got.contains("(deny process-exec*)(allow process-exec (literal \"/app/wittyplay-game-runner\"))"),
+            "the runner itself can't start: {got}"
+        );
         assert!(!got.contains("(allow network*)(") || got.contains("\\\"))(allow network*)"), "a folder's name added a rule: {got}");
         assert!(got.contains("(deny network*)") && got.contains("(deny file-write*)"), "a limit went missing: {got}");
     }

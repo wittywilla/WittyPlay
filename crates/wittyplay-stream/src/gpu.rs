@@ -222,7 +222,10 @@ mod tests {
     #[test]
     fn parse_gpu_probe_reads_a_card_and_a_refusal() {
         let p = parse_gpu_probe("gpu: Some Card\nvendor: A Maker\nversion: 4.6\nvram-mb: 8192\nvulkan: Some Card\n");
-        assert_eq!((p.name.as_str(), p.vendor.as_str(), p.version.as_str(), p.vram_mb, p.vulkan.as_str()), ("Some Card", "A Maker", "4.6", 8192, "Some Card"));
+        assert_eq!(
+            (p.name.as_str(), p.vendor.as_str(), p.version.as_str(), p.vram_mb, p.vulkan.as_str()),
+            ("Some Card", "A Maker", "4.6", 8192, "Some Card")
+        );
         let n = parse_gpu_probe("none: no usable graphics card");
         assert_eq!(n.error, "no usable graphics card");
         assert!(parse_gpu_probe("").name.is_empty());

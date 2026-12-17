@@ -79,7 +79,13 @@ pub(crate) struct ControlState {
 impl ControlState {
     pub(crate) fn new() -> ControlState {
         ControlState {
-            inner: Mutex::new(CtlInner { speed: 1.0, want: ipc::Control::default(), options: Vec::new(), run: ipc::RunStats::default(), prev: StatSample::default() }),
+            inner: Mutex::new(CtlInner {
+                speed: 1.0,
+                want: ipc::Control::default(),
+                options: Vec::new(),
+                run: ipc::RunStats::default(),
+                prev: StatSample::default(),
+            }),
             rewinding: AtomicBool::new(false),
             options_set: tokio::sync::watch::channel(false).0,
             no_auto_save: AtomicBool::new(false),
@@ -168,7 +174,11 @@ impl Session {
     pub fn stats(&self) -> Stats {
         let mut c = self.ctl.lock();
         let now = Instant::now();
-        let (enc, enc_ns, bytes) = (self.stats.all_frames.load(Ordering::Relaxed), self.stats.all_us.load(Ordering::Relaxed) * 1000, self.ctl.bytes_out.load(Ordering::Relaxed));
+        let (enc, enc_ns, bytes) = (
+            self.stats.all_frames.load(Ordering::Relaxed),
+            self.stats.all_us.load(Ordering::Relaxed) * 1000,
+            self.ctl.bytes_out.load(Ordering::Relaxed),
+        );
         let p = &mut c.prev;
         if let Some(at) = p.at {
             let dt = now.duration_since(at).as_secs_f64();
@@ -313,7 +323,19 @@ impl Session {
         // The cores whose whole state saves in a fraction of a millisecond to a few milliseconds,
         // measured on real games, so running a frame ahead costs next to nothing. A frame is about
         // as much as all the rest of the path put together.
-        const QUICK_STATES: &[&str] = &["fceumm", "nestopia", "gambatte", "mgba", "vba_next", "smsplus", "mesen-s", "mednafen_pce_fast", "mednafen_wswan", "mednafen_ngp", "handy"];
+        const QUICK_STATES: &[&str] = &[
+            "fceumm",
+            "nestopia",
+            "gambatte",
+            "mgba",
+            "vba_next",
+            "smsplus",
+            "mesen-s",
+            "mednafen_pce_fast",
+            "mednafen_wswan",
+            "mednafen_ngp",
+            "handy",
+        ];
         let frames = i32::from(QUICK_STATES.contains(&self.opt.core_id.as_str()) && crate::frames::num_cpu() >= 4);
         c.run_ahead = Some(frames);
         c.quiet_ahead = Some(true);

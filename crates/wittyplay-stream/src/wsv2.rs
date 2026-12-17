@@ -300,7 +300,11 @@ impl Session {
         // client's word stands until it says something else, or for a second: it reports twice a
         // second, and this looks four times.
         let at = v.client_delay_at.load(Ordering::Relaxed);
-        let said = if at != 0 && Duration::from_nanos((crate::unix_nanos() - at).max(0) as u64) < Duration::from_secs(1) { Duration::from_nanos(v.client_delay.load(Ordering::Relaxed).max(0) as u64) } else { Duration::ZERO };
+        let said = if at != 0 && Duration::from_nanos((crate::unix_nanos() - at).max(0) as u64) < Duration::from_secs(1) {
+            Duration::from_nanos(v.client_delay.load(Ordering::Relaxed).max(0) as u64)
+        } else {
+            Duration::ZERO
+        };
         self.note_ws_delay(v, (*worst).max(said), lost);
         *worst = Duration::ZERO;
     }
@@ -343,7 +347,10 @@ mod tests {
     #[test]
     fn same_origin_lets_in_the_servers_own_pages() {
         assert!(same_origin("", "", ""), "an app sends no origin");
-        assert!(!same_origin("https://x.example", "", ""), "a browser's request without the reached address didn't come through the server");
+        assert!(
+            !same_origin("https://x.example", "", ""),
+            "a browser's request without the reached address didn't come through the server"
+        );
         assert!(same_origin("https://x.example", "x.example", "same-origin"));
         assert!(!same_origin("https://x.example", "x.example", "cross-site"));
         assert!(!same_origin("https://x.example", "x.example", "same-site"));

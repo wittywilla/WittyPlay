@@ -73,7 +73,15 @@ impl Manager {
         }
         let mut out = Vec::new();
         if !codecs.is_empty() && cfg.web_rtc_reachable(reached) {
-            out.push(Mode { id: "webrtc".into(), video: codecs, audio: "opus".into(), input: "datachannel".into(), needs: "A WebRTC stack with a data channel".into(), browser_only: false, stream: STREAM_VERSION });
+            out.push(Mode {
+                id: "webrtc".into(),
+                video: codecs,
+                audio: "opus".into(),
+                input: "datachannel".into(),
+                needs: "A WebRTC stack with a data channel".into(),
+                browser_only: false,
+                stream: STREAM_VERSION,
+            });
         }
         if h264 {
             out.push(Mode {
@@ -87,7 +95,15 @@ impl Manager {
             });
         }
         // JPEG is encoded here, so it works even with no usable FFmpeg encoder.
-        out.push(Mode { id: "ws-jpeg".into(), video: vec!["jpeg".into()], audio: "pcm".into(), input: "websocket".into(), needs: "A WebSocket and a JPEG decoder".into(), browser_only: false, stream: STREAM_VERSION });
+        out.push(Mode {
+            id: "ws-jpeg".into(),
+            video: vec!["jpeg".into()],
+            audio: "pcm".into(),
+            input: "websocket".into(),
+            needs: "A WebSocket and a JPEG decoder".into(),
+            browser_only: false,
+            stream: STREAM_VERSION,
+        });
         if client == ClientKind::Native {
             out.retain(|m| !m.browser_only);
         }

@@ -183,7 +183,6 @@ impl UdpMux {
         &self.key
     }
 
-
     /// Stops reading; connections on it end.
     pub(crate) fn close(&self) {
         for t in self.tasks.lock().unwrap_or_else(|e| e.into_inner()).drain(..) {
@@ -331,11 +330,29 @@ pub(crate) trait PeerHandler: Send + Sync + 'static {
 
 enum Cmd {
     /// One RTP packet, as a container's FFmpeg made it (see [`PeerParams::rtp_mode`]).
-    Rtp { video: bool, seq: u16, time: u32, marker: bool, payload: Arc<[u8]> },
-    Video { data: Arc<[u8]>, rtp: u32 },
-    Audio { data: Arc<[u8]>, rtp: u32 },
-    Text { label: &'static str, text: String },
-    Binary { label: &'static str, data: Vec<u8> },
+    Rtp {
+        video: bool,
+        seq: u16,
+        time: u32,
+        marker: bool,
+        payload: Arc<[u8]>,
+    },
+    Video {
+        data: Arc<[u8]>,
+        rtp: u32,
+    },
+    Audio {
+        data: Arc<[u8]>,
+        rtp: u32,
+    },
+    Text {
+        label: &'static str,
+        text: String,
+    },
+    Binary {
+        label: &'static str,
+        data: Vec<u8>,
+    },
 }
 
 struct Shared {
@@ -413,7 +430,12 @@ fn rtc_error(e: impl std::fmt::Display) -> String {
 }
 
 /// Answers an offer: builds the connection, starts its task, and returns the handle and the SDP.
-pub(crate) async fn accept(mux: &Arc<UdpMux>, p: PeerParams, offer: &str, handler: Arc<dyn PeerHandler>) -> Result<(PeerHandle, String), String> {
+pub(crate) async fn accept(
+    mux: &Arc<UdpMux>,
+    p: PeerParams,
+    offer: &str,
+    handler: Arc<dyn PeerHandler>,
+) -> Result<(PeerHandle, String), String> {
     let mut b = Rtc::builder().clear_codecs().enable_opus(true, false).set_stats_interval(Some(Duration::from_secs(1)));
     match p.codec.as_str() {
         "vp8" => b = b.enable_vp8(true),
@@ -437,7 +459,14 @@ pub(crate) async fn accept(mux: &Arc<UdpMux>, p: PeerParams, offer: &str, handle
         }
     } else {
         for ip in &public {
-            let Some(i) = mux.socks.iter().position(|s| s.local.is_ipv4() == ip.is_ipv4() && !s.local.ip().is_loopback()).or_else(|| mux.socks.iter().position(|s| s.local.is_ipv4() == ip.is_ipv4())) else { continue };
+            let Some(i) = mux
+                .socks
+                .iter()
+                .position(|s| s.local.is_ipv4() == ip.is_ipv4() && !s.local.ip().is_loopback())
+                .or_else(|| mux.socks.iter().position(|s| s.local.is_ipv4() == ip.is_ipv4()))
+            else {
+                continue;
+            };
             let adv = SocketAddr::new(*ip, mux.port);
             mux.sources.lock().unwrap_or_else(|e| e.into_inner()).insert(adv, i);
             dest_map.insert(mux.socks[i].local, adv);
@@ -461,8 +490,29 @@ pub(crate) async fn accept(mux: &Arc<UdpMux>, p: PeerParams, offer: &str, handle
     let (dg_tx, dg_rx) = mpsc::channel(512);
     let id = mux.register(dg_tx);
     let (tx, rx) = mpsc::channel(128);
-    let shared = Arc::new(Shared { closing: AtomicBool::new(false), wake: Notify::new(), playout: AtomicU32::new(u32::MAX), open: Mutex::new(HashSet::new()) });
-    let actor = Actor { rtp_state: [RtpState::default(), RtpState::default()], rtc, mux: mux.clone(), id, dg_rx, rx, shared: shared.clone(), handler, dest_map, video: None, audio: None, channels: HashMap::new(), by_label: HashMap::new(), fail_at: None, connected: false };
+    let shared = Arc::new(Shared {
+        closing: AtomicBool::new(false),
+        wake: Notify::new(),
+        playout: AtomicU32::new(u32::MAX),
+        open: Mutex::new(HashSet::new()),
+    });
+    let actor = Actor {
+        rtp_state: [RtpState::default(), RtpState::default()],
+        rtc,
+        mux: mux.clone(),
+        id,
+        dg_rx,
+        rx,
+        shared: shared.clone(),
+        handler,
+        dest_map,
+        video: None,
+        audio: None,
+        channels: HashMap::new(),
+        by_label: HashMap::new(),
+        fail_at: None,
+        connected: false,
+    };
     tokio::spawn(actor.run());
     Ok((PeerHandle { tx, shared }, sdp))
 }
@@ -628,11 +678,9 @@ impl Actor {
 
     fn event(&mut self, e: Event) {
         match e {
-            Event::Connected => {
-                if !self.connected {
-                    self.connected = true;
-                    self.handler.connected();
-                }
+            Event::Connected if !self.connected => {
+                self.connected = true;
+                self.handler.connected();
             }
             Event::IceConnectionStateChange(s) => match s {
                 IceConnectionState::Disconnected => {
@@ -643,7 +691,9 @@ impl Actor {
                 _ => self.fail_at = None,
             },
             Event::MediaAdded(m) => {
-                let mut want = |codec: Codec| -> Option<Pt> { self.rtc.writer(m.mid)?.payload_params().find(|p| p.spec().codec == codec).map(|p| p.pt()) };
+                let mut want = |codec: Codec| -> Option<Pt> {
+                    self.rtc.writer(m.mid)?.payload_params().find(|p| p.spec().codec == codec).map(|p| p.pt())
+                };
                 match m.kind {
                     MediaKind::Video => {
                         let pt = want(Codec::H264).or_else(|| want(Codec::Vp8));
@@ -680,10 +730,8 @@ impl Actor {
                     self.shared.open.lock().unwrap_or_else(|e| e.into_inner()).remove(&label);
                 }
             }
-            Event::KeyframeRequest(r) => {
-                if self.video.is_some_and(|(m, _)| m == r.mid) {
-                    self.handler.keyframe_request();
-                }
+            Event::KeyframeRequest(r) if self.video.is_some_and(|(m, _)| m == r.mid) => {
+                self.handler.keyframe_request();
             }
             Event::MediaEgressStats(s) => {
                 if self.video.is_some_and(|(m, _)| m == s.mid)

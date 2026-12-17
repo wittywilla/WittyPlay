@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize};
 use wittyplay_ipc as ipc;
 
 use crate::frames::{is_hardware, scale_for};
-use crate::hello::{CODE_BAD_MSG, CODE_BAD_SEAT, CODE_FAILED, CODE_NO_CODEC, CODE_NO_SESSION, CODE_SEAT_TAKEN, CODE_TOO_LARGE, Connected, Hello, Seat, StreamInfo, clean_hello, stream_err};
+use crate::hello::{
+    CODE_BAD_MSG, CODE_BAD_SEAT, CODE_FAILED, CODE_NO_CODEC, CODE_NO_SESSION, CODE_SEAT_TAKEN, CODE_TOO_LARGE, Connected, Hello, Seat,
+    StreamInfo, clean_hello, stream_err,
+};
 use crate::hello::{STREAM_VERSION, StreamError};
 use crate::session::{Session, ViewState};
 use crate::timing::LatencyMode;
@@ -198,7 +201,13 @@ impl Session {
     /// Gives `v` exactly these players, or as many of them as it can have, and says which it
     /// couldn't and which nobody holds any more. A player held by another device is refused unless
     /// `take` is set, or it's the same device connecting again.
-    pub(crate) fn claim_seats_locked(&self, st: &mut ViewState, v: &Arc<Viewer>, ports: Option<&[i32]>, take: bool) -> (Vec<i32>, Vec<i32>) {
+    pub(crate) fn claim_seats_locked(
+        &self,
+        st: &mut ViewState,
+        v: &Arc<Viewer>,
+        ports: Option<&[i32]>,
+        take: bool,
+    ) -> (Vec<i32>, Vec<i32>) {
         let Some(ports) = ports else { return (Vec::new(), Vec::new()) };
         v.any_seat.store(false, Ordering::Relaxed);
         let mut released = Vec::new();
@@ -264,7 +273,12 @@ impl Session {
         let mut out = Vec::new();
         for (p, holder) in st.seat_of.iter().enumerate() {
             if let Some(h) = holder {
-                out.push(Seat { port: p as i32, conn: h.conn.clone(), name: h.hello.name.clone(), you: v.is_some_and(|v| Arc::ptr_eq(v, h)) });
+                out.push(Seat {
+                    port: p as i32,
+                    conn: h.conn.clone(),
+                    name: h.hello.name.clone(),
+                    you: v.is_some_and(|v| Arc::ptr_eq(v, h)),
+                });
             }
         }
         out
@@ -398,7 +412,9 @@ impl Session {
             if asking.is_empty() {
                 // Nobody wants them: nothing wakes until someone asks again.
                 self.stats_once.store(false, Ordering::Release);
-                if self.snapshot_viewers().iter().any(|v| v.stats_on.load(Ordering::Relaxed)) && !self.stats_once.swap(true, Ordering::AcqRel) {
+                if self.snapshot_viewers().iter().any(|v| v.stats_on.load(Ordering::Relaxed))
+                    && !self.stats_once.swap(true, Ordering::AcqRel)
+                {
                     continue;
                 }
                 return;

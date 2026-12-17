@@ -98,24 +98,115 @@ pub fn encoder_args(name: &str, bps: i64, gop: i64) -> EncoderArgs {
     let mut upload = String::new();
     let mut args = match name {
         // -delay 0: left alone, NVENC keeps several finished frames in a queue.
-        "h264_nvenc" => s(&["-preset", "p1", "-tune", "ull", "-zerolatency", "1", "-delay", "0", "-rc", "cbr", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-bf", "0", "-profile:v", "baseline"]),
-        "h264_qsv" => s(&["-preset", "veryfast", "-async_depth", "1", "-look_ahead", "0", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-bf", "0", "-profile:v", "baseline"]),
-        "h264_amf" => s(&["-usage", "ultralowlatency", "-quality", "speed", "-rc", "cbr", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-bf", "0", "-profile:v", "constrained_baseline"]),
+        "h264_nvenc" => s(&[
+            "-preset",
+            "p1",
+            "-tune",
+            "ull",
+            "-zerolatency",
+            "1",
+            "-delay",
+            "0",
+            "-rc",
+            "cbr",
+            "-b:v",
+            &b,
+            "-maxrate",
+            &b,
+            "-bufsize",
+            &vbv,
+            "-bf",
+            "0",
+            "-profile:v",
+            "baseline",
+        ]),
+        "h264_qsv" => s(&[
+            "-preset",
+            "veryfast",
+            "-async_depth",
+            "1",
+            "-look_ahead",
+            "0",
+            "-b:v",
+            &b,
+            "-maxrate",
+            &b,
+            "-bufsize",
+            &vbv,
+            "-bf",
+            "0",
+            "-profile:v",
+            "baseline",
+        ]),
+        "h264_amf" => s(&[
+            "-usage",
+            "ultralowlatency",
+            "-quality",
+            "speed",
+            "-rc",
+            "cbr",
+            "-b:v",
+            &b,
+            "-maxrate",
+            &b,
+            "-bufsize",
+            &vbv,
+            "-bf",
+            "0",
+            "-profile:v",
+            "constrained_baseline",
+        ]),
         "h264_vaapi" => {
             input_args = s(&["-vaapi_device", "/dev/dri/renderD128"]);
             upload = "hwupload".to_string();
             s(&["-rc_mode", "CBR", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-bf", "0", "-profile:v", "constrained_baseline"])
         }
-        "h264_videotoolbox" => s(&["-realtime", "1", "-prio_speed", "1", "-b:v", &b, "-bf", "0", "-profile:v", "baseline", "-allow_sw", "1"]),
+        "h264_videotoolbox" => {
+            s(&["-realtime", "1", "-prio_speed", "1", "-b:v", &b, "-bf", "0", "-profile:v", "baseline", "-allow_sw", "1"])
+        }
         // Sliced threads, a few at most: frame threads hold back a frame per thread, which came to a
         // quarter of a second on a machine with many cores.
         "libx264" => {
             let threads = num_cpu().min(4).to_string();
             let x = format!("scenecut=0:rc-lookahead=0:sync-lookahead=0:sliced-threads=1:threads={threads}");
-            s(&["-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-x264-params", &x])
+            s(&[
+                "-preset",
+                "ultrafast",
+                "-tune",
+                "zerolatency",
+                "-profile:v",
+                "baseline",
+                "-b:v",
+                &b,
+                "-maxrate",
+                &b,
+                "-bufsize",
+                &vbv,
+                "-x264-params",
+                &x,
+            ])
         }
         "libopenh264" => s(&["-b:v", &b, "-profile:v", "constrained_baseline", "-rc_mode", "bitrate"]),
-        "libvpx" => s(&["-deadline", "realtime", "-cpu-used", "8", "-lag-in-frames", "0", "-error-resilient", "1", "-b:v", &b, "-maxrate", &b, "-minrate", &half, "-bufsize", &vbv, "-threads", "2"]),
+        "libvpx" => s(&[
+            "-deadline",
+            "realtime",
+            "-cpu-used",
+            "8",
+            "-lag-in-frames",
+            "0",
+            "-error-resilient",
+            "1",
+            "-b:v",
+            &b,
+            "-maxrate",
+            &b,
+            "-minrate",
+            &half,
+            "-bufsize",
+            &vbv,
+            "-threads",
+            "2",
+        ]),
         _ => Vec::new(),
     };
     args.extend(s(&["-g", &g, "-keyint_min", &g]));
@@ -131,7 +222,9 @@ pub fn nv12_filter(name: &str, codec: &str, scale: i32) -> String {
     if scale == 1 && out == "nv12" && matrix == "bt709" {
         return "null".to_string();
     }
-    format!("scale=trunc(iw*{scale}/2)*2:trunc(ih*{scale}/2)*2:flags=neighbor:in_color_matrix=bt709:in_range=tv:out_color_matrix={matrix}:out_range=tv,format={out}")
+    format!(
+        "scale=trunc(iw*{scale}/2)*2:trunc(ih*{scale}/2)*2:flags=neighbor:in_color_matrix=bt709:in_range=tv:out_color_matrix={matrix}:out_range=tv,format={out}"
+    )
 }
 
 /// The pixel format the encoder takes.

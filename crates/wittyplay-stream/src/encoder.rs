@@ -14,7 +14,9 @@ use tokio::sync::{Notify, mpsc};
 use wittyplay_engine as engine;
 use wittyplay_ipc as ipc;
 
-use crate::frames::{self, Au, bitrate, encoder_args, encoder_pix_fmt, is_hardware, nv12_filter, pix_fmt, read_flv, read_ivf, read_ogg, scale_for};
+use crate::frames::{
+    self, Au, bitrate, encoder_args, encoder_pix_fmt, is_hardware, nv12_filter, pix_fmt, read_flv, read_ivf, read_ogg, scale_for,
+};
 use crate::session::{Session, ViewState};
 use crate::timing::{FrameTrace, TraceRing, frame_index};
 use crate::unix_nanos;
@@ -105,7 +107,7 @@ impl VideoEncoder {
     /// waiting here, and the newest goes in as soon as there's room. FFmpeg reads a few frames
     /// before it starts anything, so until the first comes out it gets what it needs to begin.
     pub(crate) fn room_for_frame(&self) -> bool {
-        if self.begun() { self.inside.len() < 1 } else { self.inside.len() < 16 }
+        if self.begun() { self.inside.is_empty() } else { self.inside.len() < 16 }
     }
 
     /// Says the encoder has a frame and has stopped answering.
@@ -172,7 +174,11 @@ pub(crate) struct JpegEncoder {
 
 impl JpegEncoder {
     fn new(s: &Arc<Session>) -> Arc<JpegEncoder> {
-        let j = Arc::new(JpegEncoder { slot: Mutex::new((ipc::VideoHeader::default(), Vec::new())), wake: Notify::new(), quit: AtomicBool::new(false) });
+        let j = Arc::new(JpegEncoder {
+            slot: Mutex::new((ipc::VideoHeader::default(), Vec::new())),
+            wake: Notify::new(),
+            quit: AtomicBool::new(false),
+        });
         let (j2, s2) = (j.clone(), s.clone());
         s.rt().spawn(async move {
             loop {
@@ -259,7 +265,14 @@ impl Session {
         self.m.bad_enc.lock().unwrap_or_else(|e| e.into_inner()).insert(name.to_string());
     }
 
-    fn start_video_encoder(&self, st: &ViewState, codec: &str, name: &str, hdr: ipc::VideoHeader, fps: f64) -> std::io::Result<Arc<VideoEncoder>> {
+    fn start_video_encoder(
+        &self,
+        st: &ViewState,
+        codec: &str,
+        name: &str,
+        hdr: ipc::VideoHeader,
+        fps: f64,
+    ) -> std::io::Result<Arc<VideoEncoder>> {
         let this = self.me();
         let _g = self.rt().enter();
         let hardware = is_hardware(name);
@@ -275,7 +288,10 @@ impl Session {
         // browser assumes BT.709, FFmpeg's scaler uses BT.601, and red comes out orange. VP8 has
         // only the one: BT.601.
         let (matrix, tag) = if codec == "vp8" { ("bt601", "smpte170m") } else { ("bt709", "bt709") };
-        let mut vf = format!("scale=trunc(iw*{scale}/2)*2:trunc(ih*{scale}/2)*2:flags=neighbor:out_color_matrix={matrix}:out_range=tv,format={}", encoder_pix_fmt(name));
+        let mut vf = format!(
+            "scale=trunc(iw*{scale}/2)*2:trunc(ih*{scale}/2)*2:flags=neighbor:out_color_matrix={matrix}:out_range=tv,format={}",
+            encoder_pix_fmt(name)
+        );
         if hdr.format == engine::FORMAT_NV12 {
             vf = nv12_filter(name, codec, scale);
         }
@@ -288,13 +304,34 @@ impl Session {
         for a in ["-fflags", "+nobuffer", "-flags", "+low_delay", "-f", "rawvideo", "-pix_fmt", pix_fmt(hdr.format)] {
             args.push(a.into());
         }
-        args.extend(["-video_size".into(), format!("{}x{}", hdr.width, hdr.height), "-framerate".into(), format!("{fps:.4}"), "-i".into(), "pipe:0".into(), "-an".into()]);
+        args.extend([
+            "-video_size".into(),
+            format!("{}x{}", hdr.width, hdr.height),
+            "-framerate".into(),
+            format!("{fps:.4}"),
+            "-i".into(),
+            "pipe:0".into(),
+            "-an".into(),
+        ]);
         // NVENC would convert colours by itself on the graphics card, but only ever with BT.601,
         // and browsers show unmarked frames as BT.709 and don't all read the mark. So it gets
         // frames that are already right.
         args.extend(["-vf".into(), vf, "-c:v".into(), name.to_string()]);
         args.extend(ea.args.iter().cloned());
-        for a in ["-colorspace", tag, "-color_primaries", tag, "-color_trc", tag, "-color_range", "tv", "-fps_mode", "passthrough", "-flush_packets", "1"] {
+        for a in [
+            "-colorspace",
+            tag,
+            "-color_primaries",
+            tag,
+            "-color_trc",
+            tag,
+            "-color_range",
+            "tv",
+            "-fps_mode",
+            "passthrough",
+            "-flush_packets",
+            "1",
+        ] {
             args.push(a.into());
         }
         if codec == "vp8" {
@@ -417,7 +454,14 @@ impl Session {
 
     /// Starts one encoder, for a test.
     #[cfg(test)]
-    pub(crate) fn start_video_encoder_for_test(&self, st: &ViewState, codec: &str, name: &str, hdr: ipc::VideoHeader, fps: f64) -> std::io::Result<Arc<VideoEncoder>> {
+    pub(crate) fn start_video_encoder_for_test(
+        &self,
+        st: &ViewState,
+        codec: &str,
+        name: &str,
+        hdr: ipc::VideoHeader,
+        fps: f64,
+    ) -> std::io::Result<Arc<VideoEncoder>> {
         self.start_video_encoder(st, codec, name, hdr, fps)
     }
 
@@ -562,20 +606,25 @@ impl Session {
     /// Starts what the viewers need and restarts anything whose frame size has changed. Consoles
     /// change resolution now and then; a restart costs a moment, and the decoder picks up the new
     /// size at the next keyframe.
-    fn sync_encoders_locked(&self, st: &mut ViewState, hdr: ipc::VideoHeader) -> (Option<Arc<VideoEncoder>>, Option<Arc<VideoEncoder>>, Option<Arc<JpegEncoder>>) {
+    #[allow(clippy::type_complexity)]
+    fn sync_encoders_locked(
+        &self,
+        st: &mut ViewState,
+        hdr: ipc::VideoHeader,
+    ) -> (Option<Arc<VideoEncoder>>, Option<Arc<VideoEncoder>>, Option<Arc<JpegEncoder>>) {
         let want = |c: &str| st.viewers.iter().any(|v| v.codec == c);
         let (want_h264, want_vp8, want_jpeg) = (want("h264"), want("vp8"), want("jpeg"));
         for (codec, wanted) in [("h264", want_h264), ("vp8", want_vp8)] {
             let (cur, next) = slots(st, codec);
-            if next.as_ref().is_some_and(|n| !wanted || n.hdr != hdr) {
-                if let Some(n) = next.take() {
-                    n.stop();
-                }
+            if next.as_ref().is_some_and(|n| !wanted || n.hdr != hdr)
+                && let Some(n) = next.take()
+            {
+                n.stop();
             }
-            if cur.as_ref().is_some_and(|c| !wanted || c.hdr != hdr) {
-                if let Some(c) = cur.take() {
-                    c.stop();
-                }
+            if cur.as_ref().is_some_and(|c| !wanted || c.hdr != hdr)
+                && let Some(c) = cur.take()
+            {
+                c.stop();
             }
             if !wanted || slots(st, codec).0.is_some() {
                 continue;
@@ -727,18 +776,39 @@ impl Session {
         let this = self.me();
         let _g = self.rt().enter();
         let rate = (self.pcm_rate_locked(st) + 0.5) as i64;
-        let args: Vec<String> = [
-            "-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "+nobuffer", "-f", "s16le", "-ar",
-        ]
-        .iter()
-        .map(|s| s.to_string())
-        .chain([rate.to_string()])
-        .chain(
-            ["-ac", "2", "-i", "pipe:0", "-vn", "-c:a", "libopus", "-ar", "48000", "-b:a", "96k", "-application", "lowdelay", "-frame_duration", "10", "-flush_packets", "1", "-page_duration", "10000", "-f", "ogg", "pipe:1"]
+        let args: Vec<String> = ["-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "+nobuffer", "-f", "s16le", "-ar"]
+            .iter()
+            .map(|s| s.to_string())
+            .chain([rate.to_string()])
+            .chain(
+                [
+                    "-ac",
+                    "2",
+                    "-i",
+                    "pipe:0",
+                    "-vn",
+                    "-c:a",
+                    "libopus",
+                    "-ar",
+                    "48000",
+                    "-b:a",
+                    "96k",
+                    "-application",
+                    "lowdelay",
+                    "-frame_duration",
+                    "10",
+                    "-flush_packets",
+                    "1",
+                    "-page_duration",
+                    "10000",
+                    "-f",
+                    "ogg",
+                    "pipe:1",
+                ]
                 .iter()
                 .map(|s| s.to_string()),
-        )
-        .collect();
+            )
+            .collect();
         let mut child = match encoder_command(&self.cfg.ffmpeg, &args).spawn() {
             Ok(c) => c,
             Err(e) => {
@@ -748,7 +818,12 @@ impl Session {
         };
         let (Some(mut stdin), Some(mut stdout)) = (child.stdin.take(), child.stdout.take()) else { return };
         let (tx, mut rx) = mpsc::channel::<Vec<u8>>(32);
-        let me = Arc::new(AudioEncoder { pid: child.id().unwrap_or(0), tx: Mutex::new(Some(tx)), kill: Notify::new(), stopped: AtomicBool::new(false) });
+        let me = Arc::new(AudioEncoder {
+            pid: child.id().unwrap_or(0),
+            tx: Mutex::new(Some(tx)),
+            kill: Notify::new(),
+            stopped: AtomicBool::new(false),
+        });
         self.opus_started.store(unix_nanos(), Ordering::Relaxed);
         st.opus = Some(me.clone());
         tokio::spawn(async move {

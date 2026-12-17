@@ -25,9 +25,7 @@ pub fn disc_folder(rom: &str, save_dir: &Path) -> io::Result<String> {
     let _ = fs::remove_dir_all(&folder); // whatever the last game left, if it was killed
     let mut links: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut sheets: Vec<PathBuf> = Vec::new();
-    if let Err(e) = collect_names(Path::new(rom), 0, &mut links, &mut sheets) {
-        return Err(e);
-    }
+    collect_names(Path::new(rom), 0, &mut links, &mut sheets)?;
     if links.is_empty() {
         return Ok(rom.to_string());
     }
@@ -155,23 +153,17 @@ fn sheet_names(sheet: &Path, ext: &str) -> io::Result<Vec<String>> {
             continue;
         }
         match ext {
-            ".m3u" => {
-                if !line.starts_with('#') {
-                    names.push(line.to_string());
-                }
+            ".m3u" if !line.starts_with('#') => {
+                names.push(line.to_string());
             }
-            ".cue" => {
-                if line.len() > 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("FILE ") {
-                    names.push(first_field(&line[5..]));
-                }
+            ".cue" if line.len() > 5 && line.is_char_boundary(5) && line[..5].eq_ignore_ascii_case("FILE ") => {
+                names.push(first_field(&line[5..]));
             }
-            ".gdi" => {
-                if !first {
-                    // the first line says how many tracks there are
-                    let f: Vec<&str> = line.split_whitespace().collect();
-                    if f.len() >= 6 {
-                        names.push(f[4..f.len() - 1].join(" ").trim_matches('"').to_string());
-                    }
+            ".gdi" if !first => {
+                // the first line says how many tracks there are
+                let f: Vec<&str> = line.split_whitespace().collect();
+                if f.len() >= 6 {
+                    names.push(f[4..f.len() - 1].join(" ").trim_matches('"').to_string());
                 }
             }
             _ => {}

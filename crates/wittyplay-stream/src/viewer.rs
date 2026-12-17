@@ -17,7 +17,10 @@ use crate::frames::Au;
 use crate::hello::{END_EVICTED, Hello, StreamError, stream_err};
 use crate::rtc::{PeerHandle, PeerHandler, PeerParams, UdpMux};
 use crate::session::{Manager, Session, ViewState};
-use crate::timing::{FrameTrace, LatencyMode, TIMING_DIRECT, TIMING_KEYFRAME, TIMING_LATENCY, TIMING_PING, TIMING_PONG, TIMING_SHIFT, TIMING_SUBSCRIBE, TRACE_RECORD_SIZE};
+use crate::timing::{
+    FrameTrace, LatencyMode, TIMING_DIRECT, TIMING_KEYFRAME, TIMING_LATENCY, TIMING_PING, TIMING_PONG, TIMING_SHIFT, TIMING_SUBSCRIBE,
+    TRACE_RECORD_SIZE,
+};
 use crate::wsv2::{WsKind, WsMessage};
 
 /// How many browsers one game takes watching. Each offer costs a peer connection, with its sockets
@@ -352,7 +355,8 @@ impl Viewer {
                 p.close();
             }
             if let Some(q) = me.queue() {
-                let reason = if me.evicted.load(Ordering::Acquire) { "too many people are watching this game" } else { "the game has ended" };
+                let reason =
+                    if me.evicted.load(Ordering::Acquire) { "too many people are watching this game" } else { "the game has ended" };
                 q.close(reason);
             }
         });
@@ -467,7 +471,11 @@ impl Session {
             v.seq.store(st.view_seq, Ordering::Relaxed);
             st.viewers.push(v.clone());
             self.update_pace_locked(&mut st);
-            oldest = if st.viewers.len() > MAX_VIEWERS { st.viewers.iter().min_by_key(|o| o.seq.load(Ordering::Relaxed)).cloned() } else { None };
+            oldest = if st.viewers.len() > MAX_VIEWERS {
+                st.viewers.iter().min_by_key(|o| o.seq.load(Ordering::Relaxed)).cloned()
+            } else {
+                None
+            };
             st.last_input = Instant::now();
             // A running encoder's next keyframe may be a second away, and this viewer can show
             // nothing until then. Another one starts with one, and everyone else's picture carries
