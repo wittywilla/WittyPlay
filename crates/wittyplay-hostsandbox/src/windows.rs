@@ -11,8 +11,14 @@ use std::os::windows::io::{FromRawHandle, RawHandle};
 use windows_sys::Win32::Foundation::{CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle};
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject,
+};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
-use windows_sys::Win32::System::Threading::{ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass};
+use windows_sys::Win32::System::Threading::{
+    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass,
+};
 
 use crate::{Error, Limits};
 
@@ -44,6 +50,62 @@ pub fn apply(l: &Limits) -> Result<(), Error> {
         if unsafe { SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS) } == 0 {
             return Err(io::Error::last_os_error().into());
         }
+    }
+    Ok(())
+}
+
+/// Makes a job object with the limits a worker that reads untrusted files lives under: this process
+/// may use `memory_mb` MiB (none when 0 or less), no process may be started from it (the job
+/// allows one process, and nothing breaks away), and the job's end kills what is in it.
+fn create_worker_job(memory_mb: i64) -> io::Result<HANDLE> {
+    // SAFETY: no security attributes and no name: a new, unnamed job.
+    let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+    if job.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: the structure is plain data, and all zero is a valid "nothing set".
+    let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+    info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+    info.BasicLimitInformation.ActiveProcessLimit = 1;
+    if memory_mb > 0 {
+        info.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_PROCESS_MEMORY;
+        info.ProcessMemoryLimit = usize::try_from(memory_mb).unwrap_or(usize::MAX).saturating_mul(1 << 20);
+    }
+    // SAFETY: job is the handle just made; info is a valid structure of the size given.
+    let ok = unsafe {
+        SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            (&raw const info).cast(),
+            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    };
+    if ok == 0 {
+        let e = io::Error::last_os_error();
+        // SAFETY: job was made here and is not used again.
+        unsafe { CloseHandle(job) };
+        return Err(e);
+    }
+    Ok(job)
+}
+
+/// For a worker process that decodes untrusted files (the archive reader): below-normal priority,
+/// and a job object that limits its memory to `limits.memory_mb`, allows no child process and ends
+/// with the process, as the Go `gamearchive` worker did. Call it first thing in the worker.
+///
+/// The job's handle is kept open for the life of the process: closing it would kill the worker.
+pub fn confine_worker(limits: &Limits) -> Result<(), Error> {
+    // SAFETY: the pseudo handle for this process is always valid.
+    let me = unsafe { GetCurrentProcess() };
+    // SAFETY: as above. A failure is no reason to run unboxed, but the job below still matters.
+    let _ = unsafe { SetPriorityClass(me, BELOW_NORMAL_PRIORITY_CLASS) };
+    let job = create_worker_job(limits.memory_mb)?;
+    // SAFETY: job is the handle just made, and me is this process.
+    if unsafe { AssignProcessToJobObject(job, me) } == 0 {
+        let e = io::Error::last_os_error();
+        // SAFETY: job was made here and is not used again.
+        unsafe { CloseHandle(job) };
+        return Err(e.into());
     }
     Ok(())
 }
@@ -189,5 +251,46 @@ mod tests {
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(stdout.ends_with("protocol"), "the pipe received {stdout:?}");
         assert!(!stdout.contains("noise"), "the pipe received {stdout:?}");
+    }
+
+    /// The job a worker lives in has the memory limit, one process, and kill on close.
+    #[test]
+    fn the_worker_job_has_its_limits() {
+        use windows_sys::Win32::System::JobObjects::QueryInformationJobObject;
+        let job = create_worker_job(512).unwrap();
+        // SAFETY: the structure is plain data.
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: job is a valid handle; info is a valid buffer of the size given.
+        let ok = unsafe {
+            QueryInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                (&raw mut info).cast(),
+                size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        assert_ne!(ok, 0, "{}", io::Error::last_os_error());
+        let want = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS | JOB_OBJECT_LIMIT_PROCESS_MEMORY;
+        assert_eq!(info.BasicLimitInformation.LimitFlags & want, want);
+        assert_eq!(info.BasicLimitInformation.ActiveProcessLimit, 1);
+        assert_eq!(info.ProcessMemoryLimit, 512 << 20);
+        // SAFETY: the job was made here and is not used again.
+        unsafe { CloseHandle(job) };
+        // No memory limit asked for: no memory flag.
+        let job = create_worker_job(0).unwrap();
+        // SAFETY: as above.
+        unsafe {
+            QueryInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                (&raw mut info).cast(),
+                size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        assert_eq!(info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY, 0);
+        // SAFETY: as above.
+        unsafe { CloseHandle(job) };
     }
 }

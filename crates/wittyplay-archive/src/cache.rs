@@ -717,13 +717,13 @@ impl Drop for TempFolder {
 }
 
 fn make_dir_private(p: &Path) -> Result<()> {
-    let mut b = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
-        b.mode(0o700);
+        std::fs::DirBuilder::new().mode(0o700).create(p)?;
     }
-    b.create(p)?;
+    #[cfg(not(unix))]
+    std::fs::DirBuilder::new().create(p)?;
     Ok(())
 }
 

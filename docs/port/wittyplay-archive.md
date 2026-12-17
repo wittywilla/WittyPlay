@@ -66,7 +66,7 @@ archives game collections come in, choosing the game inside, and unpacking it in
 | `ParseRegions, ValidRegionOrder, SetRegionOrder, RegionOrder, RankRegion*` | `region::*` (`valid_region_order, set_region_order, rank_region` public) |
 | `zipCheck, zipCheckNames, zipLimits` | `zipsafe::zip_check, zip_check_names, ZipLimits` |
 | `goSafe` (goroutines.go) | tokio tasks; a panic in a job's task is caught by its `JoinHandle` and reported as "this archive could not be unpacked" |
-| `worker_unix.go, worker_windows.go` | `worker::worker_command` (`creation_flags` on Windows) |
+| `worker_unix.go, worker_windows.go` | `worker::worker_command` (`creation_flags` on Windows); `confine` (Windows) is `wittyplay_hostsandbox::confine_worker`, called first in both worker modes: below-normal priority, a job object with the worker's memory limit, one active process, kill on close |
 
 ## Go test to Rust test
 
@@ -152,10 +152,6 @@ A few `#[doc(hidden)]` methods on `Cache` (`builds`, `set_abandon_in`, `set_befo
 
 ## Gaps and deliberate differences
 
-- **Worker confinement on Windows.** The Go worker was put in a job object with a memory limit and no child
-  processes. Setting a job object needs unsafe calls, which this crate may not make. `wittyplay-hostsandbox`'s
-  `apply` is what should do it: the lead should have its Windows `apply` honour `memory_mb` (and keep the
-  no-child-process limit). What is done here: no console window, below-normal priority, a cleared environment.
 - **macOS memory limit.** `confine`/`apply` set `RLIMIT_DATA`, which macOS barely enforces. A header that claims
   billions of files makes the 7z reader fill the 4 GB it is allowed before it fails, so
   `an_archive_that_kills_the_worker_only_kills_the_worker` gives its lister a 5 second wait. On Linux (the platform
