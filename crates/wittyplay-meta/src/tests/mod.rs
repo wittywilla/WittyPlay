@@ -5,6 +5,7 @@ mod base;
 mod files;
 mod igdb_etc;
 mod libretro;
+mod logos;
 mod ra;
 
 use std::sync::Arc;

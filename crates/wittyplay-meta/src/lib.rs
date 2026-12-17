@@ -20,6 +20,7 @@ pub mod identify;
 pub mod igdb;
 pub(crate) mod lazy;
 pub mod libretro;
+pub mod logos;
 pub mod merge;
 pub mod names;
 pub mod platforms;
