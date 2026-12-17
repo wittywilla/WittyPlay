@@ -148,9 +148,22 @@ fn traits_match_go() {
     // The golden file was written on macOS. On Windows and Linux the Go turned Dolphin's fast
     // memory on (traits_fastmem.go, built only there), so that is what is expected there.
     if cfg!(any(windows, target_os = "linux")) {
-        let o = &mut want["dolphin"]["Options"];
-        o["dolphin_fastmem"] = json!("enabled");
-        o["dolphin_fastmem_arena"] = json!("enabled");
+        fn fastmem_on(v: &mut Value) {
+            match v {
+                Value::Object(m) => {
+                    for (k, v) in m.iter_mut() {
+                        if k == "dolphin_fastmem" || k == "dolphin_fastmem_arena" {
+                            *v = json!("enabled");
+                        } else {
+                            fastmem_on(v);
+                        }
+                    }
+                }
+                Value::Array(a) => a.iter_mut().for_each(fastmem_on),
+                _ => {}
+            }
+        }
+        fastmem_on(&mut want["dolphin"]);
     }
     let mut bad = Vec::new();
     for (id, w) in want.as_object().unwrap() {
