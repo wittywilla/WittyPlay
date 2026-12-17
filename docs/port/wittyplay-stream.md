@@ -70,7 +70,7 @@ Rust names are in snake_case in the module named.
 
 | Go test | Rust test |
 |---|---|
-| TestWebRTCEndToEnd | not ported (gap 1) |
+| TestWebRTCEndToEnd | `webrtc_tests::web_rtc_end_to_end` (a second str0m peer over loopback UDP: offer/answer, H.264 video and Opus arrive, the first `events` message, input on the `input` channel reaches the core, states, stop and resume); also `a_web_rtc_controller_gets_the_channels_and_no_picture` |
 | TestWebSocketFallbacks (h264, jpeg) | `session_tests::web_socket_fallbacks_h264`, `..._jpeg` |
 | TestViewerJoiningWhilePaused | `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
 | TestAPausedGameRepeatsItsPictureSlowly | `session_tests::a_paused_game_repeats_its_picture_slowly` |
@@ -110,15 +110,15 @@ Rust names are in snake_case in the module named.
 | TestForUserFindsOnlyThatPersonsGame | `control_tests::for_user_finds_only_that_persons_game` |
 | TestCleanSlotName, TestNameSlot | `control_tests::clean_slot_name_cleans`, `name_slot_writes_the_note` |
 | TestAGameTakesOnlySoManyViewersOverWebSocket | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket` |
-| TestOffersThatNeverConnectAreLetGo | not ported (gap 1) |
+| TestOffersThatNeverConnectAreLetGo | `webrtc_tests::offers_that_never_connect_are_let_go` (40 offers: the sockets' peer slots and the viewers held stay within `MAX_PENDING_VIEWERS` + 1) |
 | TestProbeHostileCores (8 subtests) | `probe::tests::a_good_core_reports_itself`, `a_core_that_crashes_when_started_is_a_crash`, `a_core_that_hangs_when_started_is_stopped`, `a_core_that_hangs_when_opened_is_stopped`, `a_library_that_is_not_a_core_is_refused`, `a_wrong_api_version_is_refused`, `a_core_that_crashes_when_opened_never_succeeds`, `what_a_hostile_core_reports_comes_back_as_a_result`, `the_runner_missing_is_said_plainly` |
 | TestProbeJunkOutput, TestExitDetail, TestProbeGPUAnswersCleanly | `probe::tests::junk_output_is_invalid_and_an_empty_pipe_is_not_an_answer`, `exit_detail_needs_a_status`, `the_gpu_check_answers_cleanly` |
 | discnames_test (7) | `discnames::tests::disc_folder_*` |
 | ownsystem_test (3) | `ownsystem::tests::*` |
 | libdragon_test | `forgame::tests::*` |
 | feedback_test, ratelad_test, timing_test, nv12_test, parse_test, perf_test, reached_test, sandbox_profile_test | `feedback`, `ratelad`, `timing`, `frames`, `stun`/`net`, `gpu`, `net`, `sandbox::profile` tests |
-| TestRelayCarriesRTPToWebRTC | not ported (gap 1) |
-| TestRelayRefusesPublicAddresses and the third relay test | not ported (gap 3) |
+| TestRelayCarriesRTPToWebRTC | `webrtc_tests::relay_carries_rtp_to_web_rtc` (this found a real bug: a relay peer in RTP mode asked str0m for a frame writer and panicked on `MediaAdded`; fixed in `rtc.rs`) |
+| TestRelayRefusesPublicAddresses, TestRelayDropsStrangers | `webrtc_tests::relay_refuses_public_addresses`, `relay_drops_strangers` |
 | runner_linux_test (`TestWhatARunnerIsStartedWith`) | `runner::tests::what_a_runner_is_started_with`, `start_and_kill_a_runner` |
 | kill_test, sandbox_darwin_test (`TestATracedRunnerKeepsRunning`), sandbox_windows_test | in `wittyplay-hostsandbox` (`runbox` tests, see its doc); `TestProbeGPUInSandbox` is `probe::tests::the_gpu_check_answers_cleanly` |
 | crash_test (7), runner_faults_test (13), timing_e2e_test (2), docker_test (3), loopback_test, fork_*_test | not ported yet (gap 3) |
@@ -128,32 +128,29 @@ Rust names are in snake_case in the module named.
 | Row | Status | Rust tests |
 |---|---|---|
 | PLAY-306 | full | `control_tests::for_user_finds_only_that_persons_game` |
-| PLAY-308 | partly: connect, answer and channels are built on str0m but no WebRTC test peer yet (gap 1) | `session_tests::bad_input_is_ignored` (oversized offer) |
+| PLAY-308 | full | `webrtc_tests::web_rtc_end_to_end`, `session_tests::bad_input_is_ignored` (oversized offer) |
 | PLAY-309 | full | `session_tests::web_socket_fallbacks_h264`, `web_socket_fallbacks_jpeg`, `connect_tests::a_web_socket_must_say_hello_first` |
 | PLAY-310 | full | `control_tests::*`, `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
 | PLAY-311 | full | `control_tests::stats_with_nobody_watching` |
 | PLAY-373 | full | `modes::tests::modes` |
 | PLAY-470 | full | `control_tests::speed_is_held_to_the_limit_given` |
 | PLAY-477, 478, 479 | full | `net::tests::*`, `stun::tests::*` |
-| PLAY-500 | partly: relay built, no relay test (gap 1); the container side is elsewhere (docker/sandbox crates) | none yet |
+| PLAY-500 | full here (the container side is elsewhere: docker/sandbox crates) | `webrtc_tests::relay_carries_rtp_to_web_rtc`, `relay_refuses_public_addresses`, `relay_drops_strangers` |
 | PLAY-520, 521, 522, 523, 524 | full | `control_tests::*` |
 | PLAY-530 | full | `session_tests::a_paused_game_repeats_its_picture_slowly` |
 | PLAY-576 | full | `probe::tests::the_gpu_check_answers_cleanly`, `gpu::tests::*` |
 | PLAY-577 | partly: the 30 s log line is built, untested | `gpu::tests::*` |
 | PLAY-578 | partly: the ladder and rate control are tested; the WebSocket delay test is not (gap 2) | `ratelad::tests::*`, `feedback::*` |
-| PLAY-603 | partly: WebSocket modes tested, WebRTC untested (gap 1) | `session_tests::web_socket_fallbacks_*` |
+| PLAY-603 | full | `webrtc_tests::web_rtc_end_to_end`, `session_tests::web_socket_fallbacks_*` |
 | PLAY-604 | full | `modes::tests::modes` |
-| PLAY-605 | partly: the viewer limit is tested; "stale offers are let go" is not (gap 1) | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket` |
+| PLAY-605 | full | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket`, `webrtc_tests::offers_that_never_connect_are_let_go` |
 | PLAY-606 | full | `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
 | PLAY-607 | full over a WebSocket | `connect_tests::touch_motion_lights_rumble_and_a_sixth_player`, `session_tests::a_pointer_reaches_the_core_and_shows` |
-| PLAY-609 | partly: relay and bridge detection are built; no relay test (gap 1) | `net::tests::web_rtc_behind_a_bridge_at_the_reached_address` |
+| PLAY-609 | full | `net::tests::web_rtc_behind_a_bridge_at_the_reached_address`, `webrtc_tests::relay_carries_rtp_to_web_rtc` |
 
 ## Gaps
 
-1. No WebRTC test peer yet. A two-peer str0m loopback test (a client on a loopback UDP socket) would cover
-   the WebRTC end to end, the relay, and the "offers that never connect are let go" test. str0m itself was
-   able to do everything the Go did (codecs, channels, RTP mode, playout delay, loss and rtt feedback), so
-   nothing falls back to webrtc-rs.
+1. Done: `peer_kit.rs` is a test viewer on `str0m`; `webrtc_tests.rs` runs it against the module over loopback UDP.
 2. `TestAWebSocketFallingBehindBringsTheRateDown` needs a session without a runner. Add a constructor for a
    bare `Session` and port it (the logic is `wsv2::report_queue` and `Session::note_ws_delay`).
 3. Not ported: crash_test, runner_faults_test, timing_e2e_test, docker_test, kill_test, loopback_test,

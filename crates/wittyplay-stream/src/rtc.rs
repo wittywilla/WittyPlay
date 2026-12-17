@@ -281,6 +281,12 @@ impl UdpMux {
         let _ = tokio::time::timeout(GATHER_WAIT, waiting).await;
     }
 
+    /// How many connections are using the sockets now.
+    #[cfg(test)]
+    pub(crate) fn peer_count(&self) -> usize {
+        self.peers.lock().unwrap_or_else(|e| e.into_inner()).len()
+    }
+
     /// Takes a slot for a new connection.
     fn register(&self, tx: mpsc::Sender<Datagram>) -> u64 {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
@@ -512,6 +518,7 @@ pub(crate) async fn accept(
         by_label: HashMap::new(),
         fail_at: None,
         connected: false,
+        rtp_mode: p.rtp_mode,
     };
     tokio::spawn(actor.run());
     Ok((PeerHandle { tx, shared }, sdp))
@@ -556,6 +563,8 @@ struct Actor {
     by_label: HashMap<String, ChannelId>,
     fail_at: Option<Instant>,
     connected: bool,
+    /// Passed-through RTP: the frame writer must not be asked for (str0m refuses it).
+    rtp_mode: bool,
 }
 
 impl Actor {
@@ -691,7 +700,13 @@ impl Actor {
                 _ => self.fail_at = None,
             },
             Event::MediaAdded(m) => {
+                let rtp_mode = self.rtp_mode;
                 let mut want = |codec: Codec| -> Option<Pt> {
+                    if rtp_mode {
+                        // There is no frame writer in this mode: the payload type is the one the
+                        // negotiation settled on.
+                        return self.rtc.codec_config().params().iter().find(|p| p.spec().codec == codec).map(|p| p.pt());
+                    }
                     self.rtc.writer(m.mid)?.payload_params().find(|p| p.spec().codec == codec).map(|p| p.pt())
                 };
                 match m.kind {
