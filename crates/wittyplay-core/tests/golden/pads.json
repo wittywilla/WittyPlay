@@ -1,0 +1,10746 @@
+{
+ "gamepad": {
+  "0": {
+   "b": 0
+  },
+  "1": {
+   "b": 2
+  },
+  "10": {
+   "b": 4
+  },
+  "11": {
+   "b": 5
+  },
+  "12": {
+   "b": 6
+  },
+  "13": {
+   "b": 7
+  },
+  "14": {
+   "b": 10
+  },
+  "15": {
+   "b": 11
+  },
+  "2": {
+   "b": 8
+  },
+  "3": {
+   "b": 9
+  },
+  "4": {
+   "b": 12
+  },
+  "5": {
+   "b": 13
+  },
+  "6": {
+   "b": 14
+  },
+  "7": {
+   "b": 15
+  },
+  "8": {
+   "b": 1
+  },
+  "9": {
+   "b": 3
+  }
+ },
+ "keyboard": {
+  "0": "KeyZ",
+  "1": "KeyA",
+  "10": "KeyQ",
+  "11": "KeyW",
+  "12": "KeyE",
+  "13": "KeyR",
+  "14": "KeyD",
+  "15": "KeyF",
+  "2": "ShiftRight",
+  "3": "Enter",
+  "4": "ArrowUp",
+  "5": "ArrowDown",
+  "6": "ArrowLeft",
+  "7": "ArrowRight",
+  "8": "KeyX",
+  "9": "KeyS"
+ },
+ "pads": {
+  "3ds": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "ZL"
+     },
+     {
+      "id": 13,
+      "label": "ZR"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "pointer": true,
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "ZL",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "ZR",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "ZL",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "ZR",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "a2600": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "Fire"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Reset"
+     }
+    ],
+    "art": "one"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "Fire",
+     "kind": "face"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Reset",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "Fire",
+     "group": "face"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Reset",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "a7800": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "A"
+     },
+     {
+      "id": 8,
+      "label": "B"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Pause"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Pause",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Pause",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "dc": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "X"
+     },
+     {
+      "id": 9,
+      "label": "Y"
+     },
+     {
+      "id": 0,
+      "label": "A"
+     },
+     {
+      "id": 8,
+      "label": "B"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 12,
+      "label": "L"
+     },
+     {
+      "id": 13,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 12,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "12": "KeyE",
+    "13": "KeyR",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "gb": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "gba": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "gc": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "B"
+     },
+     {
+      "id": 9,
+      "label": "Y"
+     },
+     {
+      "id": 0,
+      "label": "A"
+     },
+     {
+      "id": 8,
+      "label": "X"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 12,
+      "label": "L"
+     },
+     {
+      "id": 13,
+      "label": "R"
+     },
+     {
+      "id": 11,
+      "label": "Z"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "right": [
+     {
+      "id": 20,
+      "label": "C left"
+     },
+     {
+      "id": 21,
+      "label": "C right"
+     },
+     {
+      "id": 22,
+      "label": "C up"
+     },
+     {
+      "id": 23,
+      "label": "C down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "Z",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 12,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "Z",
+     "group": "shoulder"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "C left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "C right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "C up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "C down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.95075,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.78925,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.87,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9025,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.6175,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.76,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "gg": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "1"
+     },
+     {
+      "id": 8,
+      "label": "2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "1",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "2",
+     "kind": "face"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "1",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "2",
+     "group": "face"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "lynx": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "Opt 1"
+     },
+     {
+      "id": 11,
+      "label": "Opt 2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Pause"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "Opt 1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "Opt 2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Pause",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "Opt 1",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "Opt 2",
+     "group": "shoulder"
+    },
+    {
+     "id": 3,
+     "label": "Pause",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "md": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "A"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "C"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "X"
+     },
+     {
+      "id": 9,
+      "label": "Y"
+     },
+     {
+      "id": 11,
+      "label": "Z"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Mode"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "six"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "C",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "X",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "Y",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "Z",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Mode",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "C",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "X",
+     "group": "shoulder"
+    },
+    {
+     "id": 9,
+     "label": "Y",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "Z",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Mode",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.654,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.705,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.78925,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.95075,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.603,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.737,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.7625,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.6175,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9025,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.7115,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "n64": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "B"
+     },
+     {
+      "id": 0,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "Z"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "right": [
+     {
+      "id": 20,
+      "label": "C left"
+     },
+     {
+      "id": 21,
+      "label": "C right"
+     },
+     {
+      "id": 22,
+      "label": "C up"
+     },
+     {
+      "id": 23,
+      "label": "C down"
+     }
+    ],
+    "art": "handle",
+    "stickFirst": true
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad",
+     "stick": true
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "Z",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    },
+    {
+     "key": "b20",
+     "id": 20,
+     "label": "C left",
+     "kind": "face"
+    },
+    {
+     "key": "b21",
+     "id": 21,
+     "label": "C right",
+     "kind": "face"
+    },
+    {
+     "key": "b22",
+     "id": 22,
+     "label": "C up",
+     "kind": "face"
+    },
+    {
+     "key": "b23",
+     "id": 23,
+     "label": "C down",
+     "kind": "face"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "Z",
+     "group": "shoulder"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "C left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "C right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "C up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "C down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "16": "ArrowLeft",
+    "17": "ArrowRight",
+    "18": "ArrowUp",
+    "19": "ArrowDown",
+    "20": "KeyJ",
+    "21": "KeyL",
+    "22": "KeyI",
+    "23": "KeyK",
+    "3": "Enter",
+    "4": "KeyT",
+    "5": "KeyG",
+    "6": "KeyF",
+    "7": "KeyH"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.78925,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.87,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.95075,
+     "y": 0.24000000000000002,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b20": {
+     "x": 0.6689999999999999,
+     "y": 0.32,
+     "size": 0.105,
+     "opacity": 0.55
+    },
+    "b21": {
+     "x": 0.771,
+     "y": 0.32,
+     "size": 0.105,
+     "opacity": 0.55
+    },
+    "b22": {
+     "x": 0.72,
+     "y": 0.218,
+     "size": 0.105,
+     "opacity": 0.55
+    },
+    "b23": {
+     "x": 0.72,
+     "y": 0.42200000000000004,
+     "size": 0.105,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.6175,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.76,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.9025,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b20": {
+     "x": 0.41000000000000003,
+     "y": 0.62,
+     "size": 0.0875,
+     "opacity": 0.55
+    },
+    "b21": {
+     "x": 0.59,
+     "y": 0.62,
+     "size": 0.0875,
+     "opacity": 0.55
+    },
+    "b22": {
+     "x": 0.5,
+     "y": 0.569,
+     "size": 0.0875,
+     "opacity": 0.55
+    },
+    "b23": {
+     "x": 0.5,
+     "y": 0.671,
+     "size": 0.0875,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "nds": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "pointer": true,
+    "art": "four"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "nes": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "ngp": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "A"
+     },
+     {
+      "id": 8,
+      "label": "B"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Option"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Option",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 3,
+     "label": "Option",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "nonexistent-console": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "L2"
+     },
+     {
+      "id": 13,
+      "label": "R2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "L2",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R2",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "pce": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "II"
+     },
+     {
+      "id": 8,
+      "label": "I"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Run"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "II",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "I",
+     "kind": "face"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Run",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "II",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "I",
+     "group": "face"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Run",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "ps1": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "□"
+     },
+     {
+      "id": 9,
+      "label": "△"
+     },
+     {
+      "id": 0,
+      "label": "✕"
+     },
+     {
+      "id": 8,
+      "label": "○"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L1"
+     },
+     {
+      "id": 11,
+      "label": "R1"
+     },
+     {
+      "id": 12,
+      "label": "L2"
+     },
+     {
+      "id": 13,
+      "label": "R2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": [
+    "dualshock",
+    "analog"
+   ],
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "□",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "△",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "✕",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "○",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "□",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "△",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "✕",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "○",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L1",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R1",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "L2",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R2",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55,
+     "hidden": true
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55,
+     "hidden": true
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "ps2": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "□"
+     },
+     {
+      "id": 9,
+      "label": "△"
+     },
+     {
+      "id": 0,
+      "label": "✕"
+     },
+     {
+      "id": 8,
+      "label": "○"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L1"
+     },
+     {
+      "id": 11,
+      "label": "R1"
+     },
+     {
+      "id": 12,
+      "label": "L2"
+     },
+     {
+      "id": 13,
+      "label": "R2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "□",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "△",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "✕",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "○",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "□",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "△",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "✕",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "○",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L1",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R1",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "L2",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R2",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "ps3": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "□"
+     },
+     {
+      "id": 9,
+      "label": "△"
+     },
+     {
+      "id": 0,
+      "label": "✕"
+     },
+     {
+      "id": 8,
+      "label": "○"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L1"
+     },
+     {
+      "id": 11,
+      "label": "R1"
+     },
+     {
+      "id": 12,
+      "label": "L2"
+     },
+     {
+      "id": 13,
+      "label": "R2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "□",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "△",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "✕",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "○",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R1",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "L2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "R2",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "□",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "△",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "✕",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "○",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L1",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R1",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "L2",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "R2",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "psp": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "□"
+     },
+     {
+      "id": 9,
+      "label": "△"
+     },
+     {
+      "id": 0,
+      "label": "✕"
+     },
+     {
+      "id": 8,
+      "label": "○"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "□",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "△",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "✕",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "○",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "□",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "△",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "✕",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "○",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "sms": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "1"
+     },
+     {
+      "id": 8,
+      "label": "2"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Pause"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "1",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "2",
+     "kind": "face"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Pause",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "1",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "2",
+     "group": "face"
+    },
+    {
+     "id": 3,
+     "label": "Pause",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "snes": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "four"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "switch": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "ZL"
+     },
+     {
+      "id": 13,
+      "label": "ZR"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "−"
+     },
+     {
+      "id": 3,
+      "label": "+"
+     }
+    ],
+    "sticks": true,
+    "pointer": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "ZL",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "ZR",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "−",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "+",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "ZL",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "ZR",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "−",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "+",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "switch2": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "ZL"
+     },
+     {
+      "id": 13,
+      "label": "ZR"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "−"
+     },
+     {
+      "id": 3,
+      "label": "+"
+     }
+    ],
+    "sticks": true,
+    "pointer": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "ZL",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "ZR",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "−",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "+",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "ZL",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "ZR",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "−",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "+",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "vb": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "wii": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Z"
+     },
+     {
+      "id": 9,
+      "label": "C"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "−"
+     },
+     {
+      "id": 11,
+      "label": "+"
+     },
+     {
+      "id": 12,
+      "label": "Shake Nunchuk"
+     },
+     {
+      "id": 13,
+      "label": "Shake"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "2"
+     },
+     {
+      "id": 3,
+      "label": "1"
+     }
+    ],
+    "sticks": true,
+    "pointer": true,
+    "aim": true,
+    "aimPress": 8,
+    "extra": [
+     {
+      "id": 15,
+      "label": "Home"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": [
+    "wiimote + nunchuk"
+   ],
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Z",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "C",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "−",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "+",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "Shake Nunchuk",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "Shake",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "2",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "1",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Z",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "C",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "−",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "+",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "Shake Nunchuk",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "Shake",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "2",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "1",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "Home",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12,
+    "pointerStick": "right",
+    "pointerSpeed": 1
+   }
+  },
+  "wiiu": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     },
+     {
+      "id": 12,
+      "label": "ZL"
+     },
+     {
+      "id": 13,
+      "label": "ZR"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "−"
+     },
+     {
+      "id": 3,
+      "label": "+"
+     }
+    ],
+    "sticks": true,
+    "pointer": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "ZL",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "ZR",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "−",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "+",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "ZL",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "ZR",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "−",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "+",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  },
+  "wittytest": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "Y"
+     },
+     {
+      "id": 9,
+      "label": "X"
+     },
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "L"
+     },
+     {
+      "id": 11,
+      "label": "R"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Select"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "pointer": true,
+    "art": "four"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "L",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "R",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Select",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "L",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "R",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Select",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "2": {
+     "b": 8
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "ws": {
+   "pad": {
+    "face": [
+     {
+      "id": 0,
+      "label": "B"
+     },
+     {
+      "id": 8,
+      "label": "A"
+     }
+    ],
+    "meta": [
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "art": "two"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 0,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.80625,
+     "y": 0.6880000000000001,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.93375,
+     "y": 0.5519999999999999,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.6475,
+     "y": 0.754,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.5,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.8725,
+     "y": 0.6859999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": true,
+    "turboHz": 12
+   }
+  },
+  "xbox": {
+   "pad": {
+    "face": [
+     {
+      "id": 1,
+      "label": "X"
+     },
+     {
+      "id": 9,
+      "label": "Y"
+     },
+     {
+      "id": 0,
+      "label": "A"
+     },
+     {
+      "id": 8,
+      "label": "B"
+     }
+    ],
+    "shoulder": [
+     {
+      "id": 10,
+      "label": "White"
+     },
+     {
+      "id": 11,
+      "label": "Black"
+     },
+     {
+      "id": 12,
+      "label": "LT"
+     },
+     {
+      "id": 13,
+      "label": "RT"
+     }
+    ],
+    "meta": [
+     {
+      "id": 2,
+      "label": "Back"
+     },
+     {
+      "id": 3,
+      "label": "Start"
+     }
+    ],
+    "sticks": true,
+    "extra": [
+     {
+      "id": 14,
+      "label": "L3"
+     },
+     {
+      "id": 15,
+      "label": "R3"
+     }
+    ],
+    "right": [
+     {
+      "id": 20,
+      "label": "Right stick left"
+     },
+     {
+      "id": 21,
+      "label": "Right stick right"
+     },
+     {
+      "id": 22,
+      "label": "Right stick up"
+     },
+     {
+      "id": 23,
+      "label": "Right stick down"
+     }
+    ],
+    "art": "dual"
+   },
+   "prefer": null,
+   "controls": [
+    {
+     "key": "dpad",
+     "id": -1,
+     "label": "D-pad",
+     "kind": "dpad"
+    },
+    {
+     "key": "lstick",
+     "id": -2,
+     "label": "Stick",
+     "kind": "stick"
+    },
+    {
+     "key": "b1",
+     "id": 1,
+     "label": "X",
+     "kind": "face"
+    },
+    {
+     "key": "b9",
+     "id": 9,
+     "label": "Y",
+     "kind": "face"
+    },
+    {
+     "key": "b0",
+     "id": 0,
+     "label": "A",
+     "kind": "face"
+    },
+    {
+     "key": "b8",
+     "id": 8,
+     "label": "B",
+     "kind": "face"
+    },
+    {
+     "key": "b10",
+     "id": 10,
+     "label": "White",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b11",
+     "id": 11,
+     "label": "Black",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b12",
+     "id": 12,
+     "label": "LT",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b13",
+     "id": 13,
+     "label": "RT",
+     "kind": "shoulder"
+    },
+    {
+     "key": "b2",
+     "id": 2,
+     "label": "Back",
+     "kind": "meta"
+    },
+    {
+     "key": "b3",
+     "id": 3,
+     "label": "Start",
+     "kind": "meta"
+    }
+   ],
+   "targets": [
+    {
+     "id": 4,
+     "label": "D-pad up",
+     "group": "dpad"
+    },
+    {
+     "id": 5,
+     "label": "D-pad down",
+     "group": "dpad"
+    },
+    {
+     "id": 6,
+     "label": "D-pad left",
+     "group": "dpad"
+    },
+    {
+     "id": 7,
+     "label": "D-pad right",
+     "group": "dpad"
+    },
+    {
+     "id": 1,
+     "label": "X",
+     "group": "face"
+    },
+    {
+     "id": 9,
+     "label": "Y",
+     "group": "face"
+    },
+    {
+     "id": 0,
+     "label": "A",
+     "group": "face"
+    },
+    {
+     "id": 8,
+     "label": "B",
+     "group": "face"
+    },
+    {
+     "id": 10,
+     "label": "White",
+     "group": "shoulder"
+    },
+    {
+     "id": 11,
+     "label": "Black",
+     "group": "shoulder"
+    },
+    {
+     "id": 12,
+     "label": "LT",
+     "group": "shoulder"
+    },
+    {
+     "id": 13,
+     "label": "RT",
+     "group": "shoulder"
+    },
+    {
+     "id": 2,
+     "label": "Back",
+     "group": "meta"
+    },
+    {
+     "id": 3,
+     "label": "Start",
+     "group": "meta"
+    },
+    {
+     "id": 14,
+     "label": "L3",
+     "group": "meta"
+    },
+    {
+     "id": 15,
+     "label": "R3",
+     "group": "meta"
+    },
+    {
+     "id": 18,
+     "label": "Stick up",
+     "group": "stick"
+    },
+    {
+     "id": 19,
+     "label": "Stick down",
+     "group": "stick"
+    },
+    {
+     "id": 16,
+     "label": "Stick left",
+     "group": "stick"
+    },
+    {
+     "id": 17,
+     "label": "Stick right",
+     "group": "stick"
+    },
+    {
+     "id": 20,
+     "label": "Right stick left",
+     "group": "stick"
+    },
+    {
+     "id": 21,
+     "label": "Right stick right",
+     "group": "stick"
+    },
+    {
+     "id": 22,
+     "label": "Right stick up",
+     "group": "stick"
+    },
+    {
+     "id": 23,
+     "label": "Right stick down",
+     "group": "stick"
+    }
+   ],
+   "gamepad": {
+    "0": {
+     "b": 0
+    },
+    "1": {
+     "b": 2
+    },
+    "10": {
+     "b": 4
+    },
+    "11": {
+     "b": 5
+    },
+    "12": {
+     "b": 6
+    },
+    "13": {
+     "b": 7
+    },
+    "14": {
+     "b": 10
+    },
+    "15": {
+     "b": 11
+    },
+    "16": {
+     "a": 0,
+     "d": -1
+    },
+    "17": {
+     "a": 0,
+     "d": 1
+    },
+    "18": {
+     "a": 1,
+     "d": -1
+    },
+    "19": {
+     "a": 1,
+     "d": 1
+    },
+    "2": {
+     "b": 8
+    },
+    "20": {
+     "a": 2,
+     "d": -1
+    },
+    "21": {
+     "a": 2,
+     "d": 1
+    },
+    "22": {
+     "a": 3,
+     "d": -1
+    },
+    "23": {
+     "a": 3,
+     "d": 1
+    },
+    "3": {
+     "b": 9
+    },
+    "4": {
+     "b": 12
+    },
+    "5": {
+     "b": 13
+    },
+    "6": {
+     "b": 14
+    },
+    "7": {
+     "b": 15
+    },
+    "8": {
+     "b": 1
+    },
+    "9": {
+     "b": 3
+    }
+   },
+   "keyboard": {
+    "0": "KeyZ",
+    "1": "KeyA",
+    "10": "KeyQ",
+    "11": "KeyW",
+    "12": "KeyE",
+    "13": "KeyR",
+    "14": "KeyD",
+    "15": "KeyF",
+    "16": "KeyJ",
+    "17": "KeyL",
+    "18": "KeyI",
+    "19": "KeyK",
+    "2": "ShiftRight",
+    "3": "Enter",
+    "4": "ArrowUp",
+    "5": "ArrowDown",
+    "6": "ArrowLeft",
+    "7": "ArrowRight",
+    "8": "KeyX",
+    "9": "KeyS"
+   },
+   "touchLandscape": {
+    "b0": {
+     "x": 0.87,
+     "y": 0.79,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.785,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.21000000000000002,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.79,
+     "y": 0.14,
+     "size": 0.12,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.435,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.565,
+     "y": 0.91,
+     "size": 0.108,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.955,
+     "y": 0.62,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.87,
+     "y": 0.44999999999999996,
+     "size": 0.15,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.13,
+     "y": 0.62,
+     "size": 0.36,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.3,
+     "y": 0.84,
+     "size": 0.28,
+     "opacity": 0.55
+    }
+   },
+   "touchPortrait": {
+    "b0": {
+     "x": 0.76,
+     "y": 0.8049999999999999,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b1": {
+     "x": 0.61,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b10": {
+     "x": 0.1,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b11": {
+     "x": 0.9,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b12": {
+     "x": 0.28,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b13": {
+     "x": 0.72,
+     "y": 0.56,
+     "size": 0.1,
+     "opacity": 0.55
+    },
+    "b2": {
+     "x": 0.39,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b3": {
+     "x": 0.61,
+     "y": 0.93,
+     "size": 0.09,
+     "opacity": 0.55
+    },
+    "b8": {
+     "x": 0.91,
+     "y": 0.72,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "b9": {
+     "x": 0.76,
+     "y": 0.635,
+     "size": 0.125,
+     "opacity": 0.55
+    },
+    "dpad": {
+     "x": 0.24,
+     "y": 0.72,
+     "size": 0.3,
+     "opacity": 0.55
+    },
+    "lstick": {
+     "x": 0.5,
+     "y": 0.585,
+     "size": 0.2,
+     "opacity": 0.55
+    }
+   },
+   "options": {
+    "deadzone": 0.15,
+    "threshold": 0.5,
+    "stickDpad": false,
+    "turboHz": 12
+   }
+  }
+ },
+ "remote": {
+  "0": "MediaPlayPause",
+  "2": "MediaRewind",
+  "3": "MediaFastForward",
+  "4": "ArrowUp",
+  "5": "ArrowDown",
+  "6": "ArrowLeft",
+  "7": "ArrowRight",
+  "8": "Enter"
+ }
+}

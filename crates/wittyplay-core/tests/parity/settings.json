@@ -1,0 +1,1193 @@
+{
+ "settings": [
+  {
+   "row": "PLAY-001",
+   "key": "display.scaling",
+   "label": "Scaling",
+   "help": "Sharp keeps pixels crisp at any size. Pixel is exact squares, which can look uneven unless the size is a whole number. Smooth blurs them.",
+   "caution": "",
+   "default": "sharp",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "sharp",
+     "Sharp"
+    ],
+    [
+     "pixel",
+     "Pixel"
+    ],
+    [
+     "smooth",
+     "Smooth"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-002",
+   "key": "display.integer",
+   "label": "Whole-number scale",
+   "help": "Every game pixel is the same size. The picture may not fill the screen.",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-003",
+   "key": "display.aspect",
+   "label": "Shape",
+   "help": "",
+   "caution": "",
+   "default": "original",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "original",
+     "As the game says"
+    ],
+    [
+     "4:3",
+     "4:3"
+    ],
+    [
+     "16:9",
+     "16:9"
+    ],
+    [
+     "square",
+     "Square pixels"
+    ],
+    [
+     "stretch",
+     "Fill the screen"
+    ],
+    [
+     "custom",
+     "Custom"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-004",
+   "key": "display.aspectCustom",
+   "label": "Custom shape",
+   "help": "Width divided by height, used when Shape is Custom.",
+   "caution": "",
+   "default": 1.33,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.5,
+   "max": 3.0,
+   "step": 0.01,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-005",
+   "key": "display.cropX",
+   "label": "Crop the sides",
+   "help": "Old consoles drew past the edge of a TV. This hides that part.",
+   "caution": "",
+   "default": 0.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.5,
+   "unit": "%"
+  },
+  {
+   "row": "PLAY-006",
+   "key": "display.cropY",
+   "label": "Crop top and bottom",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 20.0,
+   "step": 0.5,
+   "unit": "%"
+  },
+  {
+   "row": "PLAY-007",
+   "key": "display.rotate",
+   "label": "Rotate",
+   "help": "",
+   "caution": "",
+   "default": "0",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "0",
+     "None"
+    ],
+    [
+     "90",
+     "90° clockwise"
+    ],
+    [
+     "180",
+     "180°"
+    ],
+    [
+     "270",
+     "90° anticlockwise"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-008",
+   "key": "display.scanlines",
+   "label": "Scanlines",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-009",
+   "key": "display.curve",
+   "label": "CRT curve",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-010",
+   "key": "display.mask",
+   "label": "CRT phosphor pattern",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-011",
+   "key": "display.glow",
+   "label": "Glow",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-012",
+   "key": "display.vignette",
+   "label": "Dark corners",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-013",
+   "key": "display.lcdGrid",
+   "label": "LCD grid",
+   "help": "The gaps between pixels on a handheld's screen.",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-014",
+   "key": "display.blend",
+   "label": "Frame blend",
+   "help": "Mixes each picture with the last, as a slow LCD did. Handheld games that flicker sprites on purpose look right with it.",
+   "caution": "",
+   "default": 0.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 0.8,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-015",
+   "key": "display.flicker",
+   "label": "Tube flicker",
+   "help": "",
+   "caution": "This makes the picture flicker. Leave it off if flashing or flickering light affects you. It stays off when your device asks for reduced motion.",
+   "default": 0.0,
+   "shader": true,
+   "motion": true,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-016",
+   "key": "display.brightness",
+   "label": "Brightness",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.5,
+   "max": 1.5,
+   "step": 0.01,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-017",
+   "key": "display.contrast",
+   "label": "Contrast",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.5,
+   "max": 1.5,
+   "step": 0.01,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-018",
+   "key": "display.saturation",
+   "label": "Colour strength",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.01,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-019",
+   "key": "display.gamma",
+   "label": "Gamma",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": true,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.5,
+   "max": 2.0,
+   "step": 0.01,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-020",
+   "key": "display.bezel",
+   "label": "Around the picture",
+   "help": "",
+   "caution": "",
+   "default": "none",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "none",
+     "Black"
+    ],
+    [
+     "color",
+     "A colour"
+    ],
+    [
+     "image",
+     "An image of yours"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-021",
+   "key": "display.bezelColor",
+   "label": "Colour",
+   "help": "",
+   "caution": "",
+   "default": "#14161e",
+   "shader": false,
+   "motion": false,
+   "kind": "color"
+  },
+  {
+   "row": "PLAY-022",
+   "key": "display.bezelImage",
+   "label": "Image",
+   "help": "",
+   "caution": "",
+   "default": 0.0,
+   "shader": false,
+   "motion": false,
+   "kind": "bezel"
+  },
+  {
+   "row": "PLAY-023",
+   "key": "display.bezelInset",
+   "label": "Picture size inside it",
+   "help": "Makes room for what's around the picture.",
+   "caution": "",
+   "default": 0.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 45.0,
+   "step": 1.0,
+   "unit": "%"
+  },
+  {
+   "row": "PLAY-024",
+   "key": "display.crosshair",
+   "label": "Crosshair over the game",
+   "help": "Shows where the mouse is over games you point at. Turn it off for games that draw their own pointer.",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-025",
+   "key": "osd.on",
+   "label": "Show numbers while playing",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-026",
+   "key": "osd.corner",
+   "label": "Corner",
+   "help": "",
+   "caution": "",
+   "default": "tl",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "tl",
+     "Top left"
+    ],
+    [
+     "tr",
+     "Top right"
+    ],
+    [
+     "bl",
+     "Bottom left"
+    ],
+    [
+     "br",
+     "Bottom right"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-027",
+   "key": "osd.size",
+   "label": "Text size",
+   "help": "",
+   "caution": "",
+   "default": "normal",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "small",
+     "Small"
+    ],
+    [
+     "normal",
+     "Normal"
+    ],
+    [
+     "large",
+     "Large"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-028",
+   "key": "osd.fps",
+   "label": "Frames shown here",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-029",
+   "key": "osd.gameFps",
+   "label": "Frames the game ran",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-030",
+   "key": "osd.latency",
+   "label": "Network delay",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-031",
+   "key": "osd.stages",
+   "label": "Where the delay goes",
+   "help": "From a press to the screen, and each stage on the way: the game, the encoder, the network, decoding and the display.",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-032",
+   "key": "osd.encode",
+   "label": "Encode time",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-033",
+   "key": "osd.bitrate",
+   "label": "Bitrate",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-034",
+   "key": "osd.dropped",
+   "label": "Dropped frames",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-035",
+   "key": "osd.resolution",
+   "label": "Resolution",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-036",
+   "key": "osd.core",
+   "label": "Core and encoder",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-037",
+   "key": "emulation.frameSkip",
+   "label": "Frame skip",
+   "help": "Runs every frame but sends fewer. Helps a slow server. Automatic skips only when it falls behind.",
+   "caution": "",
+   "default": "off",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "off",
+     "Off"
+    ],
+    [
+     "auto",
+     "Automatic"
+    ],
+    [
+     "1",
+     "Skip 1"
+    ],
+    [
+     "2",
+     "Skip 2"
+    ],
+    [
+     "3",
+     "Skip 3"
+    ],
+    [
+     "4",
+     "Skip 4"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-038",
+   "key": "emulation.ffSpeed",
+   "label": "Fast-forward speed",
+   "help": "This server may hold it lower.",
+   "caution": "Fast-forward can make a game flash quickly.",
+   "default": 4.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 1.5,
+   "max": 16.0,
+   "step": 0.5,
+   "unit": "×"
+  },
+  {
+   "row": "PLAY-039",
+   "key": "emulation.ffMode",
+   "label": "Fast-forward button",
+   "help": "",
+   "caution": "",
+   "default": "hold",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "hold",
+     "Hold it"
+    ],
+    [
+     "toggle",
+     "Press on, press off"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-040",
+   "key": "emulation.slowSpeed",
+   "label": "Slow-motion speed",
+   "help": "",
+   "caution": "",
+   "default": 0.5,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.1,
+   "max": 0.9,
+   "step": 0.05,
+   "unit": "×"
+  },
+  {
+   "row": "PLAY-041",
+   "key": "emulation.rewind",
+   "label": "Rewind",
+   "help": "Keeps the last few seconds in memory on the server. Off by default, as it costs a little all the time.",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-042",
+   "key": "emulation.rewindSeconds",
+   "label": "How far back",
+   "help": "The server's memory limit can make it less.",
+   "caution": "",
+   "default": 20.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 5.0,
+   "max": 120.0,
+   "step": 5.0,
+   "unit": "s"
+  },
+  {
+   "row": "PLAY-043",
+   "key": "emulation.latency",
+   "label": "Speed or steadiness",
+   "help": "Fastest shows every frame the moment it arrives. Steadiest lets your browser hold frames back to smooth out a poor connection, which adds delay. Automatic is Fastest until the connection turns uneven, then Balanced until it settles.",
+   "caution": "",
+   "default": "auto",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "auto",
+     "Automatic"
+    ],
+    [
+     "fastest",
+     "Fastest"
+    ],
+    [
+     "balanced",
+     "Balanced"
+    ],
+    [
+     "steady",
+     "Steadiest"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-044",
+   "key": "emulation.runAheadAuto",
+   "label": "Automatic run-ahead",
+   "help": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the server can't keep up. A rare game may show a small glitch, and this is what to turn off if one does.",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-045",
+   "key": "emulation.runAhead",
+   "label": "Run-ahead",
+   "help": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs the server more, and can glitch on some games. It turns itself off when it doesn't fit.",
+   "caution": "",
+   "default": 0.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 3.0,
+   "step": 1.0,
+   "unit": "frames"
+  },
+  {
+   "row": "PLAY-046",
+   "key": "emulation.pauseHidden",
+   "label": "Pause when this tab is hidden",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-047",
+   "key": "audio.volume",
+   "label": "Volume",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "unit": ""
+  },
+  {
+   "row": "PLAY-048",
+   "key": "audio.mute",
+   "label": "Mute",
+   "help": "",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-049",
+   "key": "audio.latency",
+   "label": "Sound buffer",
+   "help": "A bigger buffer stops crackling on a poor connection, and puts the sound a little behind the picture.",
+   "caution": "",
+   "default": "lowest",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "lowest",
+     "Lowest delay"
+    ],
+    [
+     "balanced",
+     "Balanced"
+    ],
+    [
+     "smooth",
+     "Smoothest"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-050",
+   "key": "states.autoSave",
+   "label": "Save automatically on exit",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-051",
+   "key": "states.resume",
+   "label": "When a game is opened",
+   "help": "",
+   "caution": "",
+   "default": "ask",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "ask",
+     "Offer to resume"
+    ],
+    [
+     "always",
+     "Always resume"
+    ],
+    [
+     "never",
+     "Start from the beginning"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-052",
+   "key": "states.quickSlot",
+   "label": "Quick-save slot",
+   "help": "",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "noRange": true
+  },
+  {
+   "row": "PLAY-053",
+   "key": "states.confirm",
+   "label": "Ask before replacing a saved state",
+   "help": "",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-054",
+   "key": "hotkeys.padCombos",
+   "label": "Controller shortcuts",
+   "help": "Hold the shortcut button and press another. Start and Select together, or Guide, always opens the menu.",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
+   "row": "PLAY-055",
+   "key": "hotkeys.padModifier",
+   "label": "Shortcut button",
+   "help": "Held for every shortcut. The game also sees it, unless it's a button the console doesn't have.",
+   "caution": "",
+   "default": "select",
+   "shader": false,
+   "motion": false,
+   "kind": "choice",
+   "choices": [
+    [
+     "select",
+     "Select"
+    ],
+    [
+     "l3",
+     "Left stick press"
+    ],
+    [
+     "r3",
+     "Right stick press"
+    ]
+   ]
+  },
+  {
+   "row": "PLAY-056",
+   "key": "hotkeys.pad.fastForward",
+   "label": "Fast-forward",
+   "help": "",
+   "caution": "",
+   "default": "r",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-057",
+   "key": "hotkeys.pad.rewind",
+   "label": "Rewind",
+   "help": "",
+   "caution": "",
+   "default": "l",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-058",
+   "key": "hotkeys.pad.quickSave",
+   "label": "Quick save",
+   "help": "",
+   "caution": "",
+   "default": "r2",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-059",
+   "key": "hotkeys.pad.quickLoad",
+   "label": "Quick load",
+   "help": "",
+   "caution": "",
+   "default": "l2",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-060",
+   "key": "hotkeys.pad.slow",
+   "label": "Slow motion",
+   "help": "",
+   "caution": "",
+   "default": "x",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-061",
+   "key": "hotkeys.pad.pause",
+   "label": "Pause",
+   "help": "",
+   "caution": "",
+   "default": "y",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-062",
+   "key": "hotkeys.pad.advance",
+   "label": "Next frame",
+   "help": "",
+   "caution": "",
+   "default": "right",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-063",
+   "key": "hotkeys.pad.screenshot",
+   "label": "Screenshot",
+   "help": "",
+   "caution": "",
+   "default": "a",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-064",
+   "key": "hotkeys.pad.menu",
+   "label": "Menu",
+   "help": "",
+   "caution": "",
+   "default": "b",
+   "shader": false,
+   "motion": false,
+   "kind": "padbutton"
+  },
+  {
+   "row": "PLAY-065",
+   "key": "hotkeys.key.fastForward",
+   "label": "Fast-forward",
+   "help": "",
+   "caution": "",
+   "default": "Space",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-066",
+   "key": "hotkeys.key.rewind",
+   "label": "Rewind",
+   "help": "",
+   "caution": "",
+   "default": "Backspace",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-067",
+   "key": "hotkeys.key.quickSave",
+   "label": "Quick save",
+   "help": "",
+   "caution": "",
+   "default": "F2",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-068",
+   "key": "hotkeys.key.quickLoad",
+   "label": "Quick load",
+   "help": "",
+   "caution": "",
+   "default": "F4",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-069",
+   "key": "hotkeys.key.slow",
+   "label": "Slow motion",
+   "help": "",
+   "caution": "",
+   "default": "KeyB",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-070",
+   "key": "hotkeys.key.pause",
+   "label": "Pause",
+   "help": "",
+   "caution": "",
+   "default": "KeyP",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-071",
+   "key": "hotkeys.key.advance",
+   "label": "Next frame",
+   "help": "",
+   "caution": "",
+   "default": "KeyN",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-072",
+   "key": "hotkeys.key.screenshot",
+   "label": "Screenshot",
+   "help": "",
+   "caution": "",
+   "default": "F8",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-073",
+   "key": "hotkeys.key.mute",
+   "label": "Mute",
+   "help": "",
+   "caution": "",
+   "default": "KeyM",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-074",
+   "key": "hotkeys.key.osd",
+   "label": "Show numbers",
+   "help": "",
+   "caution": "",
+   "default": "KeyO",
+   "shader": false,
+   "motion": false,
+   "kind": "keyboardkey"
+  },
+  {
+   "row": "PLAY-075",
+   "key": "hotkeys.touchBar",
+   "label": "Shortcut buttons on screen",
+   "help": "Fast-forward, rewind, quick save and quick load, beside the menu button.",
+   "caution": "",
+   "default": false,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  }
+ ],
+ "presets": [
+  {
+   "row": "PLAY-076",
+   "name": "Clean",
+   "description": "Sharp pixels and nothing else.",
+   "values": {
+    "display.scaling": "sharp",
+    "display.scanlines": 0.0,
+    "display.curve": 0.0,
+    "display.mask": 0.0,
+    "display.glow": 0.0,
+    "display.vignette": 0.0,
+    "display.lcdGrid": 0.0,
+    "display.blend": 0.0,
+    "display.flicker": 0.0
+   }
+  },
+  {
+   "row": "PLAY-077",
+   "name": "Scanlines",
+   "description": "The dark lines of a TV picture, on a flat screen.",
+   "values": {
+    "display.scaling": "sharp",
+    "display.scanlines": 0.45,
+    "display.curve": 0.0,
+    "display.mask": 0.0,
+    "display.glow": 0.1,
+    "display.vignette": 0.0,
+    "display.lcdGrid": 0.0,
+    "display.blend": 0.0
+   }
+  },
+  {
+   "row": "PLAY-078",
+   "name": "CRT TV",
+   "description": "Scanlines, a curved glass front and a phosphor pattern.",
+   "values": {
+    "display.scaling": "sharp",
+    "display.scanlines": 0.5,
+    "display.curve": 0.35,
+    "display.mask": 0.35,
+    "display.glow": 0.25,
+    "display.vignette": 0.3,
+    "display.lcdGrid": 0.0,
+    "display.blend": 0.0
+   }
+  },
+  {
+   "row": "PLAY-079",
+   "name": "Arcade",
+   "description": "Strong scanlines and glow on a flat tube.",
+   "values": {
+    "display.scaling": "sharp",
+    "display.scanlines": 0.7,
+    "display.curve": 0.1,
+    "display.mask": 0.5,
+    "display.glow": 0.4,
+    "display.vignette": 0.1,
+    "display.lcdGrid": 0.0,
+    "display.blend": 0.0
+   }
+  },
+  {
+   "row": "PLAY-080",
+   "name": "Handheld LCD",
+   "description": "A pixel grid and the slow fade of an old handheld's screen.",
+   "values": {
+    "display.scaling": "sharp",
+    "display.scanlines": 0.0,
+    "display.curve": 0.0,
+    "display.mask": 0.0,
+    "display.glow": 0.0,
+    "display.vignette": 0.0,
+    "display.lcdGrid": 0.45,
+    "display.blend": 0.4,
+    "display.integer": true
+   }
+  }
+ ]
+}

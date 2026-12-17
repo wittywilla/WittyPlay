@@ -1,0 +1,69 @@
+{
+  "id": "wittyplay",
+  "name": "WittyPlay",
+  "version": "0.8.2",
+  "repo": "wittywilla/WittyPlay",
+  "license": "AGPL-3.0-or-later",
+  "delivery": "helper",
+  "entry": "wittyplay-module",
+  "api": 6,
+  "dataFormat": 1,
+  "dataFrom": 1,
+  "minServer": "0.9.0-alpha",
+  "maxServer": "0.9.x",
+  "status": "stable",
+  "capabilities": {
+    "ipc": [
+      "1"
+    ],
+    "dockerSettings": [
+      "docker.enabled",
+      "docker.runtime",
+      "docker.network",
+      "docker.internal",
+      "docker.publishLoopback",
+      "docker.maxContainers",
+      "docker.memoryMB",
+      "docker.cpus",
+      "docker.pids",
+      "docker.idleMinutes",
+      "docker.maxHours",
+      "docker.gpu",
+      "docker.backend",
+      "docker.images",
+      "docker.hostPaths"
+    ],
+    "logTopics": [
+      "core|Cores|What each game's core says as it runs",
+      "runner|Game runner|How each game runner ended, when it ended normally",
+      "capture|Streaming|Frame rate and encoding time every half minute while a game is watched",
+      "firmware|Firmware|Which BIOS, key and firmware files an emulator found, by name only",
+      "settings|Settings saved|Which emulator settings were changed, by name only"
+    ],
+    "doctor": [
+      "host|Can standalone emulators run here, with the permissions they need?"
+    ]
+  },
+  "group": "games",
+  "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",
+  "libraries": [
+    "games"
+  ],
+  "needs": [
+    "FFmpeg, which comes with the server",
+    "Game cores, which you add in Settings, Consoles & cores"
+  ],
+  "updates": "All of it: the console tables, the game runner, streaming, controllers, the player, and every WittyPlay screen in the web app (its frame, pages, game pictures and settings).",
+  "stays": "The games library, its metadata and where saves are kept stay with the server.",
+  "programs": [
+    "wittyplay-game-runner"
+  ],
+  "webEntry": "index.js",
+  "webStyle": "style.css",
+  "permissions": [
+    "network",
+    "programs",
+    "devices",
+    "data"
+  ]
+}
