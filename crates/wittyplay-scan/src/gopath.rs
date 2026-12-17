@@ -4,11 +4,16 @@
 //! Lexical path helpers that behave as Go's `path` and `filepath` do, so that a library path
 //! sorts the same way in Rust as it did in Go. Paths here use `/`.
 
-/// Go's `path.Clean`.
+/// Go's `path.Clean`. On Windows a `\\` is a separator too, as it is to Go's `filepath`, and comes out
+/// as `/`, so every helper here can split on `/` alone.
 pub fn clean(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
     }
+    #[cfg(windows)]
+    let owned = p.replace('\\', "/");
+    #[cfg(windows)]
+    let p = owned.as_str();
     let rooted = p.starts_with('/');
     let mut out: Vec<&str> = Vec::new();
     for part in p.split('/') {
