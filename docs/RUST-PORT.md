@@ -164,3 +164,10 @@ Wave 1 started 2026-12-16.
   - `witty.cast({item, view, params})` plays on another device.
   - `hello.person.id` gives the person's id, which seats and invites use (so no `me` in seat routes).
   - The standalone emulator's desktop (VNC) comes over `witty.socket`.
+- `sdk/host-tv` was pushed at WittyModule 0806de6 (2026-12-17) and merges into `sdk/witty-0.10` next:
+  - `startSession`, `changeSession` and `endSession`, with the event `session.stopped`, whose reasons are
+    screen-time, kind-off, signed-out and server (WM4012 to WM4014);
+  - `addAudit` and `listAudit`;
+  - raw `application/octet-stream` bodies.
+
+  The shapes are in the shared notes' module-port-guide.md. The module crate (wave 4) uses them.
