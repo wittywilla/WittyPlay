@@ -123,6 +123,9 @@ Also from the SDK:
 - On 2026-12-16 the owner's checkout `D:\WittyDev\Github\WittyPlay` was switched to `rust-0.10`, and
   `cargo test --workspace` passes there for every merged crate. The one failure was a test that compared paths as
   text (`gameid` sheets), and it was fixed.
+- On 2026-12-17 the whole workspace (sandbox, gameid, store, formats, foundation, emulators) passes on Windows. A
+  test recorded on macOS expected Dolphin's fast memory off; the Go turns it on for Windows and Linux, and the test
+  now expects that.
 - Helpers run at most two at a time, so the usage limit lasts its window.
 - Still to check on Windows: a game runs in the sandboxed runner and streams to a browser (the table in README,
   "Windows").
