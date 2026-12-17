@@ -304,7 +304,7 @@ impl ArchiveIndex {
             let Some(rel) = self.wanted(f) else { continue };
             self.sent.insert(f.path.clone());
             let mut s = Scanned {
-                path: f.path.clone(),
+                path: gopath::inner(&f.path),
                 root: gopath::clean(&f.root),
                 rel,
                 size: f.size,

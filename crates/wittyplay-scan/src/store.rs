@@ -113,7 +113,7 @@ pub fn decide_reviewed(db: &Db, library: i64, review_id: i64, action: &str, cons
         .optional()?;
     let p = p.ok_or(ScanError::NotFound)?;
     decide(db, library, &p, action, console)?;
-    Ok(p)
+    Ok(gopath::native(&p))
 }
 
 /// Says which file in a game's archive someone chose, or "".
