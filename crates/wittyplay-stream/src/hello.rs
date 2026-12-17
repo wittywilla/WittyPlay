@@ -297,4 +297,40 @@ mod tests {
         assert_eq!(h.video, vec!["h264"]);
         assert!(clean_hello(Hello { v: 1, ..Default::default() }).is_err());
     }
+
+    /// A hello that can't be right is refused with the bad-hello code and a 400.
+    #[test]
+    fn the_hello_is_checked() {
+        let base = || Hello { v: 2, ..Hello::default() };
+        let bad = [
+            Hello { v: 1, ..base() },
+            Hello { v: 3, ..base() },
+            Hello { device: "has spaces".into(), ..base() },
+            Hello { device: "a".repeat(65), ..base() },
+            Hello { seats: Some(vec![8]), ..base() },
+            Hello { seats: Some(vec![-1]), ..base() },
+            Hello { latency: "soon".into(), ..base() },
+        ];
+        for h in bad {
+            let e = clean_hello(h.clone()).expect_err(&format!("{h:?} should be refused"));
+            assert!(e.code == CODE_BAD_HELLO && e.status == 400, "{h:?}: {e:?}");
+        }
+        let h = clean_hello(Hello {
+            name: format!("Living\nroom {}", "x".repeat(60)),
+            video: ["H264", "mpeg2", "h264", "vp8"].map(String::from).to_vec(),
+            audio: ["aac", "opus"].map(String::from).to_vec(),
+            seats: Some(vec![1, 1, 0]),
+            display: Display { hz: 1000.0, ..Display::default() },
+            max_kbps: -5,
+            ..base()
+        })
+        .unwrap();
+        assert!(!h.name.contains('\n') && h.name.chars().count() == 40, "name {:?}: no control characters, at most 40", h.name);
+        assert_eq!((h.video.join(","), h.audio.join(",")), ("h264,vp8".to_string(), "opus".to_string()), "known codecs, once, in order");
+        assert_eq!(h.seats, Some(vec![1, 0]), "each seat once");
+        assert!(h.display.hz == 0.0 && h.max_kbps == 0, "a refresh rate or a limit that can't be is none: {h:?}");
+        // No seats may drive any player nobody holds; an empty list is a device that drives nobody.
+        assert!(clean_hello(base()).unwrap().seats.is_none(), "no seats should stay none");
+        assert_eq!(clean_hello(Hello { seats: Some(vec![]), ..base() }).unwrap().seats, Some(vec![]), "an empty list of seats should stay a list");
+    }
 }

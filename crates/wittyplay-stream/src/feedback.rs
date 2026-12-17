@@ -242,3 +242,25 @@ mod tests {
         assert_eq!(c.rate(), RATE_FLOOR, "it reached {}", c.rate());
     }
 }
+
+#[cfg(test)]
+mod away_tests {
+    use super::*;
+
+    /// A device away starts lower, until the network says otherwise; what's been learnt isn't undone.
+    #[test]
+    fn away_starts_lower_until_the_network_says_otherwise() {
+        let c = RateControl::default();
+        c.start_at(crate::connect::AWAY_START);
+        assert_eq!(c.rate(), crate::connect::AWAY_START);
+        // Once something has been learnt, a new device away doesn't undo it.
+        c.note(0.0, Duration::from_millis(10), Instant::now());
+        {
+            let mut st = c.st.lock().unwrap();
+            st.scale = 0.8;
+            st.last_change = Some(Instant::now());
+        }
+        c.start_at(crate::connect::AWAY_START);
+        assert_eq!(c.rate(), 0.8, "after learning");
+    }
+}

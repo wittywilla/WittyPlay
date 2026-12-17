@@ -603,3 +603,37 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::viewer::WsQueue;
+    use crate::wsv2::WsKind;
+
+    /// A frame keeps to the screen when it's close; the runner's side is in the host, this decides
+    /// when and says so in `pace`.
+    #[test]
+    fn a_frame_keeps_to_the_screen_when_its_close() {
+        for (game, screen, want) in [(60.0988, 60.0, true), (59.8261, 59.94, true), (50.007, 60.0, false), (60.0, 0.0, false), (60.0, 120.0, false)] {
+            let pace = pace_for(game, screen);
+            let got = pace != 0.0;
+            assert!(got == want && (!got || pace == screen), "game {game} on a {screen} Hz screen: pace {pace}");
+        }
+    }
+
+    /// A WebSocket's queue drops rather than waits.
+    #[test]
+    fn a_web_socket_queue_drops_rather_than_waits() {
+        let q = WsQueue::default();
+        let now = Instant::now();
+        assert!(q.push_video(vec![1], true, now) && q.push_video(vec![2], false, now), "two frames may wait");
+        assert!(!q.push_video(vec![3], false, now), "a third must be dropped, not queued");
+        q.push_ctrl(WsKind::Text, b"event".to_vec());
+        let (m, f) = q.next().unwrap();
+        assert!(f.is_none() && m.data == b"event", "sound and events go before frames");
+        assert!(q.push_video(vec![4], true, now), "a keyframe is always taken");
+        let (m, f) = q.next().unwrap();
+        assert!(f.is_some() && m.data == [4], "a keyframe replaces the frames waiting before it, which nothing needs any more");
+        assert_eq!(q.dropped.load(Ordering::Relaxed), 3);
+    }
+}
