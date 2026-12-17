@@ -61,7 +61,7 @@ WebSocket upgrade. The host sets `Hello.reached` from `X-Witty-Reached` before c
 | `Manager.ProbeOptions` | `Manager::probe_options` |
 | `SlotName`, `CleanSlotName`, `NameSlot` | `control::{slot_name, clean_slot_name, name_slot}` |
 | `discFolder`, `ownSystem`, `forThisGame` | `discnames::disc_folder`, `ownsystem::own_system`, `forgame::for_this_game` |
-| `startRunner`, `prepareSandbox`, `lockDown` | `runner::start_runner`, `sandbox::wrap` (see gaps) |
+| `startRunner`, `prepareSandbox`, `lockDown`, `killRunner`, `gamesPlaying` | `runner::start_runner`, `sandbox::command` / `sandbox::wrap`, `wittyplay_hostsandbox::runbox`, `runner::kill_runner` |
 | `behindBridge`, `networking`, `reachedIP` | `net::*`, `rtc::UdpMux`, `stun::*` |
 
 ## Go tests to Rust tests
@@ -119,7 +119,9 @@ Rust names are in snake_case in the module named.
 | feedback_test, ratelad_test, timing_test, nv12_test, parse_test, perf_test, reached_test, sandbox_profile_test | `feedback`, `ratelad`, `timing`, `frames`, `stun`/`net`, `gpu`, `net`, `sandbox::profile` tests |
 | TestRelayCarriesRTPToWebRTC | not ported (gap 1) |
 | TestRelayRefusesPublicAddresses and the third relay test | not ported (gap 3) |
-| crash_test (7), runner_faults_test (13), timing_e2e_test (2), docker_test (3), kill_test, loopback_test, fork_*_test, runner_linux_test, sandbox_darwin_test, sandbox_windows_test | not ported (gap 3) |
+| runner_linux_test (`TestWhatARunnerIsStartedWith`) | `runner::tests::what_a_runner_is_started_with`, `start_and_kill_a_runner` |
+| kill_test, sandbox_darwin_test (`TestATracedRunnerKeepsRunning`), sandbox_windows_test | in `wittyplay-hostsandbox` (`runbox` tests, see its doc); `TestProbeGPUInSandbox` is `probe::tests::the_gpu_check_answers_cleanly` |
+| crash_test (7), runner_faults_test (13), timing_e2e_test (2), docker_test (3), loopback_test, fork_*_test | not ported yet (gap 3) |
 
 ## Parity rows
 
@@ -158,11 +160,10 @@ Rust names are in snake_case in the module named.
    fork_*_test, runner_linux_test, sandbox_darwin_test, sandbox_windows_test, relay tests 2 and 3. The runner
    fault tests need a fake runner program that speaks the protocol and misbehaves (a second binary in
    `wittyplay-fakecore`).
-4. Without `unsafe` the stream crate cannot do: the Windows job object, low-integrity token and priority
-   raise; Linux `PR_SET_PDEATHSIG` and ambient capabilities (replaced by `unshare --keep-caps`); a group
-   kill (`runner::kill_runner` runs `kill -KILL -- -pid` or `taskkill /F /T`). The lead should decide whether
-   the runner's own sandbox covers these or a small unsafe-allowed crate should. The runner applies seccomp and
-   Landlock itself.
+4. Done: the runner's sandbox at start is in `wittyplay-hostsandbox::runbox` (see its doc): Windows job object
+   and priority raise, the low-integrity token (lowered by the runner itself, since `Command` can't take a
+   token), Linux `PR_SET_PDEATHSIG`, namespaces and the ambient capability exactly as the Go set them, and a
+   signal group kill with no `kill` or `taskkill`. Linux and Windows tests compile but did not run here.
 5. `cargo check --target x86_64-unknown-linux-gnu` and `x86_64-pc-windows-msvc` could not complete here:
    `str0m-rust-crypto` pulls in `aws-lc-sys`, which needs a C cross compiler for the target. They have not been run; CI
    with the real toolchains should. All `cfg(windows)` and `cfg(target_os)` code is written but not built.

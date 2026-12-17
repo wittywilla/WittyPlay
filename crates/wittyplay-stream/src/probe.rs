@@ -154,6 +154,7 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
     let _ = ipc::write(&mut stdin, ipc::CMD_PROBE, &[&load]);
     let _ = stdin.flush();
     let mut child = r.child;
+    let _job = r.job; // closing it ends the runner, so it is kept until the runner has gone
     let log_err = || stderr.lock().map(|c| String::from_utf8_lossy(&c.b).into_owned()).unwrap_or_default();
 
     let got = match tokio::time::timeout(timeout, arx).await {

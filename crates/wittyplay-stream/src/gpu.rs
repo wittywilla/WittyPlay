@@ -5,7 +5,7 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
@@ -59,14 +59,9 @@ pub fn probe_gpu(runner: &str, dir: &Path) -> GpuProbe {
         return GpuProbe { error: e.to_string(), ..GpuProbe::default() };
     }
     let args = vec!["-probe-gpu".to_string(), "-save".to_string(), dir.to_string_lossy().into_owned()];
-    let w = sandbox::wrap(runner, &args, dir, false);
-    let mut cmd = Command::new(&w.program);
-    cmd.args(&w.args).current_dir(dir).env_clear();
-    for (k, v) in sandbox::runner_env() {
-        cmd.env(k, v);
-    }
+    let mut cmd = sandbox::command(runner, &args, dir, false).cmd;
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = match cmd.spawn() {
+    let mut child = match wittyplay_hostsandbox::spawn(cmd) {
         Ok(c) => c,
         Err(e) => return GpuProbe { error: format!("the runner could not check: {e}"), again: true, ..GpuProbe::default() },
     };

@@ -88,12 +88,9 @@ async fn a_game_takes_only_so_many_viewers_over_web_socket() {
     let end = std::time::Instant::now() + Duration::from_secs(5);
     let mut closed = false;
     while std::time::Instant::now() < end {
-        match tokio::time::timeout(Duration::from_millis(500), first.rx.recv()).await {
-            Ok(None) => {
-                closed = true;
-                break;
-            }
-            Ok(Some(_)) | Err(_) => {}
+        if let Ok(None) = tokio::time::timeout(Duration::from_millis(500), first.rx.recv()).await {
+            closed = true;
+            break;
         }
     }
     assert!(closed, "the oldest viewer is still connected");
@@ -249,5 +246,5 @@ async fn touch_motion_lights_rumble_and_a_sixth_player() {
 /// The stream takes as many players as the runner does.
 #[test]
 fn players_are_as_many_as_the_runner_takes() {
-    assert_eq!(crate::MAX_PLAYERS, wittyplay_engine::MAX_PORTS as usize);
+    assert_eq!(crate::MAX_PLAYERS, wittyplay_engine::MAX_PORTS);
 }

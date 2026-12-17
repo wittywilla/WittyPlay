@@ -18,12 +18,12 @@ pub(super) fn runner_env() -> Vec<(String, String)> {
 pub(super) fn wrap(program: &str, args: &[String], save_dir: &Path, _private_shm: bool) -> Wrapped {
     if !Path::new(TOOL).exists() {
         tracing::warn!("sandbox: sandbox-exec is missing; the runner has only its resource limits");
-        return Wrapped { program: program.to_string(), args: args.to_vec(), env: Vec::new(), private_shm: false };
+        return Wrapped { program: program.to_string(), args: args.to_vec(), env: Vec::new() };
     }
     let prof = profile::runner_profile(&profile::real_path(program), &profile::real_path(&save_dir.to_string_lossy()));
     let mut all = vec!["-p".to_string(), prof, program.to_string()];
     all.extend(args.iter().cloned());
-    Wrapped { program: TOOL.into(), args: all, env: Vec::new(), private_shm: false }
+    Wrapped { program: TOOL.into(), args: all, env: Vec::new() }
 }
 
 pub(super) fn sandbox_strength() -> (String, bool) {
@@ -42,4 +42,3 @@ pub(super) fn encoder_flags() -> u32 {
 pub(super) fn path_too_long(_folder: &str, _file: &str) -> String {
     String::new()
 }
-pub(super) fn games_playing(_n: usize) {}

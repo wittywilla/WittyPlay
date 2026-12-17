@@ -770,12 +770,14 @@ impl Session {
         {
             let s = self.clone();
             let mut child = rn.child;
+            let job = rn.job;
             let _ = std::thread::Builder::new().name("runner-wait".into()).spawn(move || {
                 // Waiting closes the pipes, so it comes after the last save has been read.
                 for t in [reader_thread, stderr_thread].into_iter().flatten() {
                     let _ = t.join();
                 }
                 let status = child.wait();
+                job.close();
                 let failed = !status.as_ref().is_ok_and(|st| st.success());
                 if failed && s.exit_err.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
                     *s.exit_err.lock().unwrap_or_else(|e| e.into_inner()) = Some(describe_exit(&s.stderr.string()));

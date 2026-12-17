@@ -226,7 +226,7 @@ async fn safe_mode_takes_no_settings() {
     let opts = Options {
         safe_mode: true,
         control: Some(ipc::Control { rewind_bytes: on, ..ipc::Control::default() }),
-        cheats: vec![ipc::Cheat { code: "x=1".into(), enabled: true, ..ipc::Cheat::default() }],
+        cheats: vec![ipc::Cheat { code: "x=1".into(), enabled: true }],
         ..Options::default()
     };
     let (s, _d) = game(&m, &dir, opts).await.unwrap();

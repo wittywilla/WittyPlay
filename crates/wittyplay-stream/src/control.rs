@@ -733,6 +733,7 @@ impl crate::session::Manager {
             .map_err(|e| Error::msg(format!("starting the game runner: {e}")))?;
         let pid = r.child.id();
         let mut child = r.child;
+        let _job = r.job; // closing it ends the runner, so it is kept until the runner has gone
         let mut stdin = r.stdin;
         drop(r.stderr);
         let load = serde_json::to_vec(&ipc::Load {

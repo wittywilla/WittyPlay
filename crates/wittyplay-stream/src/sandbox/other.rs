@@ -13,7 +13,7 @@ pub(super) fn runner_env() -> Vec<(String, String)> {
 
 pub(super) fn wrap(program: &str, args: &[String], _save_dir: &Path, _private_shm: bool) -> Wrapped {
     tracing::info!("sandbox: this platform has resource limits only");
-    Wrapped { program: program.to_string(), args: args.to_vec(), env: Vec::new(), private_shm: false }
+    Wrapped { program: program.to_string(), args: args.to_vec(), env: Vec::new() }
 }
 
 pub(super) fn sandbox_strength() -> (String, bool) {
@@ -29,4 +29,3 @@ pub(super) fn encoder_flags() -> u32 {
 pub(super) fn path_too_long(_folder: &str, _file: &str) -> String {
     String::new()
 }
-pub(super) fn games_playing(_n: usize) {}

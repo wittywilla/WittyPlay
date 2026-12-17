@@ -8,6 +8,7 @@
 //! environment it gets.
 
 use std::path::Path;
+use std::process::Command;
 
 mod profile;
 
@@ -40,10 +41,47 @@ pub struct Wrapped {
     pub program: String,
     /// Its arguments.
     pub args: Vec<String>,
-    /// Environment to add: the one that tells the runner it has a private shared memory folder.
+    /// Environment to add (Windows: the one that tells the runner to lower its own token).
     pub env: Vec<(String, String)>,
+}
+
+/// A runner's command, made ready: its sandbox is on it, and it only needs its pipes.
+pub struct Prepared {
+    /// The command.
+    pub cmd: Command,
     /// The runner has a mount namespace of its own for a private shared memory folder.
     pub private_shm: bool,
+}
+
+/// Makes the command for a runner: the program (wrapped, where the system has a wrapper), the
+/// arguments, the save folder as its working directory, only the environment a runner gets, and the
+/// system's own box (a group of its own and a signal when the server ends everywhere, namespaces
+/// on Linux where they're allowed, a hidden window on Windows).
+pub fn command(program: &str, args: &[String], save_dir: &Path, want_private_shm: bool) -> Prepared {
+    let wrapped = wrap(program, args, save_dir, want_private_shm);
+    let mut cmd = Command::new(&wrapped.program);
+    cmd.args(&wrapped.args).current_dir(save_dir).env_clear();
+    for (k, v) in runner_env() {
+        cmd.env(k, v);
+    }
+    for (k, v) in &wrapped.env {
+        cmd.env(k, v);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(runner_flags(false));
+    }
+    let boxed = wittyplay_hostsandbox::confine_child(&mut cmd, want_private_shm);
+    if !boxed.namespaces {
+        #[cfg(target_os = "linux")]
+        tracing::info!("sandbox: user namespaces are unavailable here; relying on seccomp and Landlock");
+    }
+    #[cfg(target_os = "linux")]
+    if boxed.private_shm {
+        cmd.env(wittyplay_hostsandbox::PRIVATE_SHARED_MEMORY_ENV, "1");
+    }
+    Prepared { cmd, private_shm: boxed.private_shm }
 }
 
 /// All a runner gets of the environment.
@@ -82,5 +120,5 @@ pub fn path_too_long(folder: &str, file: &str) -> String {
 
 /// Told how many games are playing now (Windows raises this process's priority while any is).
 pub fn games_playing(n: usize) {
-    imp::games_playing(n);
+    wittyplay_hostsandbox::games_playing(n);
 }

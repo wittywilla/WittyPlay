@@ -5,7 +5,7 @@
 
 use std::io;
 use std::path::Path;
-use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Stdio};
 
 use crate::sandbox;
 
@@ -19,6 +19,9 @@ pub struct Runner {
     pub stdout: ChildStdout,
     /// What it says on its error stream.
     pub stderr: ChildStderr,
+    /// What the sandbox holds on to (the Windows job): keep it until the runner has gone, as closing
+    /// it ends the runner.
+    pub job: wittyplay_hostsandbox::Job,
 }
 
 /// Starts one runner with its sandbox on. Sessions start theirs here, and so does the module's
@@ -26,77 +29,97 @@ pub struct Runner {
 pub fn start_runner(program: &str, args: &[String], save_dir: &Path, memory_mb: i64) -> io::Result<Runner> {
     let mut all: Vec<String> = args.to_vec();
     all.extend(["-save".into(), save_dir.to_string_lossy().into_owned(), "-memory-mb".into(), memory_mb.to_string()]);
-    match spawn(program, &all, save_dir, true) {
-        Err(e) if all.iter().any(|a| a == "-shared-memory") && sandbox::wrap(program, &all, save_dir, true).private_shm => {
+    match spawn(program, &all, save_dir, memory_mb, true) {
+        Err((e, true)) => {
             // Some systems allow a namespace and then refuse what a private folder takes.
             tracing::info!("sandbox: a private shared memory folder isn't possible here; using the system's: {e}");
-            spawn(program, &all, save_dir, false)
+            spawn(program, &all, save_dir, memory_mb, false).map_err(|(e, _)| e)
         }
-        other => other,
+        Err((e, false)) => Err(e),
+        Ok(r) => Ok(r),
     }
 }
 
-fn spawn(program: &str, all: &[String], save_dir: &Path, try_private: bool) -> io::Result<Runner> {
+/// The command for a runner, with what a core asked for by name (a private shared memory folder, a
+/// home folder) and nothing else.
+fn prepare(program: &str, all: &[String], save_dir: &Path, try_private: bool) -> sandbox::Prepared {
     let want_private = try_private && all.iter().any(|a| a == "-shared-memory");
-    let wrapped = sandbox::wrap(program, all, save_dir, want_private);
-    let mut cmd = Command::new(&wrapped.program);
-    cmd.args(&wrapped.args).current_dir(save_dir).env_clear();
-    for (k, v) in sandbox::runner_env() {
-        cmd.env(k, v);
-    }
+    let mut p = sandbox::command(program, all, save_dir, want_private);
     if all.iter().any(|a| a == "-own-home") {
         // A core that keeps its files under the home folder has that in its save folder, the one
         // place it can write and where its saves belong.
-        cmd.env("HOME", save_dir);
+        p.cmd.env("HOME", save_dir);
     }
-    for (k, v) in &wrapped.env {
-        cmd.env(k, v);
+    p
+}
+
+/// Starts the runner, and says with an error whether a private shared memory folder was asked for.
+fn spawn(program: &str, all: &[String], save_dir: &Path, memory_mb: i64, try_private: bool) -> Result<Runner, (io::Error, bool)> {
+    let mut p = prepare(program, all, save_dir, try_private);
+    let private = p.private_shm;
+    p.cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let fail = |e: io::Error| (io::Error::new(e.kind(), format!("starting the game runner: {e}")), private);
+    let mut child = wittyplay_hostsandbox::spawn(p.cmd).map_err(fail)?;
+    // The job comes after the start: the runner loads nothing until told to, so nothing has run
+    // outside it.
+    let (job, warnings) = wittyplay_hostsandbox::lock_down(child.id(), memory_mb);
+    for w in warnings {
+        tracing::warn!("sandbox: the job object: {w}");
     }
-    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    configure(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| io::Error::new(e.kind(), format!("starting the game runner: {e}")))?;
-    let stdin = child.stdin.take().ok_or_else(|| io::Error::other("no stdin"))?;
-    let stdout = child.stdout.take().ok_or_else(|| io::Error::other("no stdout"))?;
-    let stderr = child.stderr.take().ok_or_else(|| io::Error::other("no stderr"))?;
-    Ok(Runner { child, stdin, stdout, stderr })
+    let stdin = child.stdin.take().ok_or_else(|| (io::Error::other("no stdin"), private))?;
+    let stdout = child.stdout.take().ok_or_else(|| (io::Error::other("no stdout"), private))?;
+    let stderr = child.stderr.take().ok_or_else(|| (io::Error::other("no stderr"), private))?;
+    Ok(Runner { child, stdin, stdout, stderr, job })
 }
 
-#[cfg(unix)]
-fn configure(cmd: &mut Command) {
-    use std::os::unix::process::CommandExt;
-    // In a group of its own, so that killing it reaches any children it made.
-    cmd.process_group(0);
-}
-
-#[cfg(windows)]
-fn configure(cmd: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    cmd.creation_flags(sandbox::runner_flags(false));
-}
-
-#[cfg(not(any(unix, windows)))]
-fn configure(_cmd: &mut Command) {}
-
-/// Ends the runner and anything it started. The standard library can only kill a child through
-/// its handle, which the thread waiting on it owns, and has no call for a whole group, so the
-/// system's own tools are asked.
+/// Ends the runner and anything it started: the process group on Unix, and on Windows the process,
+/// whose job takes anything it started along. No tool is run for it.
 pub fn kill_runner(pid: u32) {
-    let quiet = |mut c: Command| {
-        let _ = c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-    };
-    #[cfg(unix)]
-    {
-        let mut group = Command::new("kill");
-        group.args(["-KILL", "--"]).arg(format!("-{pid}"));
-        quiet(group);
-        let mut one = Command::new("kill");
-        one.args(["-KILL", "--"]).arg(pid.to_string());
-        quiet(one);
+    wittyplay_hostsandbox::kill_tree(pid);
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    fn env_of(p: &sandbox::Prepared, key: &str) -> Option<String> {
+        p.cmd.get_envs().filter(|(k, _)| *k == key).last().and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned())
     }
-    #[cfg(windows)]
-    {
-        let mut c = Command::new("taskkill");
-        c.args(["/F", "/T", "/PID"]).arg(pid.to_string());
-        quiet(c);
+
+    /// What a core asks for by name reaches its runner, and nothing else gets it. Only how it was
+    /// started is looked at.
+    #[test]
+    fn what_a_runner_is_started_with() {
+        let save = tempfile::tempdir().unwrap();
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let plain = prepare("true", &args(&[]), save.path(), true);
+        assert_eq!(env_of(&plain, "HOME").as_deref(), Some("/nonexistent"), "an ordinary core has another home folder");
+        assert_eq!(env_of(&plain, "WITTYPLAY_PRIVATE_SHM"), None, "an ordinary core was told to make private shared memory");
+        assert!(!plain.private_shm);
+        let own = prepare("true", &args(&["-own-home"]), save.path(), true);
+        assert_eq!(env_of(&own, "HOME").as_deref(), save.path().to_str(), "a core that asked for a home folder has another");
+        let private = prepare("true", &args(&["-shared-memory"]), save.path(), true);
+        #[cfg(target_os = "linux")]
+        if wittyplay_hostsandbox::namespaces_allowed() {
+            assert!(private.private_shm);
+            assert_eq!(env_of(&private, "WITTYPLAY_PRIVATE_SHM").as_deref(), Some("1"), "the runner wasn't told it has a mount namespace");
+        }
+        // The retry without one asks for none, even for a core that wants it.
+        assert!(!prepare("true", &args(&["-shared-memory"]), save.path(), false).private_shm);
+        let _ = private;
+    }
+
+    /// A runner started as a core's host is: it reads the load, replies, and the group kill takes it
+    /// down with what it started, with no tool run to do it.
+    #[test]
+    fn start_and_kill_a_runner() {
+        let save = tempfile::tempdir().unwrap();
+        // `sleep` takes the extra arguments as more durations, so it only needs to start.
+        let mut r = start_runner("sleep", &["30".to_string()], save.path(), 64).unwrap_or_else(|e| panic!("{e}"));
+        let pid = r.child.id();
+        assert!(r.child.try_wait().unwrap().is_none());
+        kill_runner(pid);
+        let st = r.child.wait().unwrap();
+        assert!(!st.success());
     }
 }

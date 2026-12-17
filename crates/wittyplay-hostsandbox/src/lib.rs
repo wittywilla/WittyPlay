@@ -37,9 +37,11 @@ pub use stdout_unix::claim_stdout;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use windows::{apply, claim_stdout, confine, confine_worker};
+pub use windows::{apply, claim_stdout, confine, confine_worker, lower_integrity};
 
 pub mod lowlabel;
+pub mod runbox;
+pub use runbox::{Boxed, Job, LOW_INTEGRITY_ENV, confine_child, games_playing, kill_tree, lock_down, namespaces_allowed, spawn};
 
 /// Limits are the boundaries a host sets for itself.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -104,6 +106,11 @@ pub struct Error {
 }
 
 impl Error {
+    #[cfg(windows)]
+    pub(crate) fn from_errors(errors: Vec<io::Error>) -> Self {
+        Self { errors }
+    }
+
     #[cfg(target_os = "linux")]
     pub(crate) fn new(errors: Vec<io::Error>) -> Option<Self> {
         if errors.is_empty() { None } else { Some(Self { errors }) }
