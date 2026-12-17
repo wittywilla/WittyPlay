@@ -106,10 +106,10 @@ fn apply_refuses() {
         ("a json path through a value", "json", r#"{"a": 1}"#, e(&["a", "b"], "1")),
         ("a json array", "json", "[1]", e(&["a"], "1")),
         ("an unknown format", "csv", "", e(&["a"], "1")),
-        ("a file that isn't UTF-8", "ini", "\u{0}", e(&["a", "b"], "1")),
+        ("a file that isn't UTF-16", "ini", "\u{0}", e(&["a", "b"], "1")),
     ];
     for (name, format, old, edit) in cases {
-        let old: Vec<u8> = if name.contains("UTF-8") { vec![0xff, 0xfe] } else { old.as_bytes().to_vec() };
+        let old: Vec<u8> = if name.contains("UTF-16") { vec![0xff, 0xfe, 0x00, 0xd8] } else { old.as_bytes().to_vec() };
         assert!(apply(format, &old, &[edit]).is_err(), "{name}: accepted");
     }
     let big = vec![b'a'; MAX_SIZE + 1];
@@ -301,4 +301,69 @@ fn go_number_helpers() {
     assert_eq!(float_text(123456789.0), "1.23456789e+08");
     assert_eq!(float_text(0.00001), "1e-05");
     assert_eq!(float_text(1234.5), "1234.5");
+}
+
+/// The bytes an edit doesn't touch come back exactly, whatever the file's encoding.
+#[test]
+fn bytes_that_are_not_changed_round_trip() {
+    // Latin-1: stray bytes in a comment, a key and a value the edit leaves alone.
+    let latin1: &[u8] = b"; caf\xe9 settings\r\n[Gr\xe4t]\r\nname=Ren\xe9e\r\nvolume=5\r\n";
+    let got = apply("ini", latin1, &[e(&["Gr\u{e4}t", "volume"], 7i64)]);
+    // The section's name has a stray byte, so an edit by its Latin-1 spelling doesn't find it and
+    // adds a section of its own; the old bytes stay.
+    let got = got.unwrap();
+    assert!(got.starts_with(latin1), "{got:?}");
+    let got = apply("ini", latin1, &[e(&["Audio", "volume"], 7i64)]).unwrap();
+    assert!(got.starts_with(latin1), "{got:?}");
+    assert!(got.ends_with(b"[Audio]\r\nvolume = 7\r\n"), "{got:?}");
+    // A value with a stray byte is replaced: the rest is the same bytes, and the new text is UTF-8.
+    let got = apply("ini", b"[a]\nname=Ren\xe9e\nx=1\n", &[e(&["a", "x"], "\u{4e16}")]).unwrap();
+    assert_eq!(got, "[a]\nname=Ren".as_bytes().iter().copied().chain(*b"\xe9").chain(*b"e\nx = \xe4\xb8\x96\n").collect::<Vec<u8>>());
+    // Read back, a stray byte is its Latin-1 letter.
+    let en = entries("ini", latin1).unwrap();
+    assert_eq!(en[0], Entry::new(&["Gr\u{e4}t", "name"], "Ren\u{e9}e"));
+    // The same through every format.
+    for (format, old) in [
+        ("toml", &b"# caf\xe9\n[t]\nname = \"Ren\xe9e\"\nn = 1\n"[..]),
+        ("yaml", &b"# caf\xe9\nt:\n  name: Ren\xe9e\n  n: 1\n"[..]),
+        ("json", &b"{\"t\": {\"name\": \"Ren\xe9e\", \"n\": 1}}"[..]),
+        ("xml", &b"<t><!-- caf\xe9 --><name>Ren\xe9e</name><n>1</n></t>"[..]),
+    ] {
+        let got = apply(format, old, &[e(&["t", "n"], 2i64)]).unwrap_or_else(|err| panic!("{format}: {err}"));
+        let kept = old.iter().zip(&got).take_while(|(a, b)| a == b).count();
+        assert!(got.windows(4).any(|w| w == b"Ren\xe9"), "{format}: {got:?}");
+        // JSON is written out whole, as laid out by the writer; the others keep what they had.
+        assert!(format == "json" || kept > 20, "{format}: only {kept} bytes kept: {got:?}");
+        let en = entries(format, &got).unwrap();
+        assert!(en.iter().any(|x| x.value == Value::from("Ren\u{e9}e")), "{format}: {en:?}");
+    }
+    // A file that already uses the stand-in characters can't be told from stray bytes.
+    assert!(apply("ini", b"[a]\nk=\xef\x9f\xa9\xff\n", &[e(&["a", "x"], "1")]).is_err());
+    assert!(apply("ini", b"[a]\nk=\xff\n", &[e(&["a", "x"], "\u{f7e9}")]).is_err());
+}
+
+/// A UTF-16 file keeps its byte order mark and byte order, and its own line ends.
+#[test]
+fn utf16_files_are_edited_as_utf16() {
+    fn utf16(s: &str, be: bool) -> Vec<u8> {
+        let mut out = if be { vec![0xfe, 0xff] } else { vec![0xff, 0xfe] };
+        for u in s.encode_utf16() {
+            out.extend_from_slice(&if be { u.to_be_bytes() } else { u.to_le_bytes() });
+        }
+        out
+    }
+    for be in [false, true] {
+        let old = utf16("; caf\u{e9} \u{4e16}\r\n[a]\r\nname=Ren\u{e9}e\r\nx=1\r\n", be);
+        let got = apply("ini", &old, &[e(&["a", "x"], 2i64), e(&["b", "y"], "\u{1f600}")]).unwrap();
+        assert_eq!(
+            got,
+            utf16("; caf\u{e9} \u{4e16}\r\n[a]\r\nname=Ren\u{e9}e\r\nx = 2\r\n\r\n[b]\r\ny = \u{1f600}\r\n", be),
+            "be={be}: {got:?}"
+        );
+        let en = entries("ini", &old).unwrap();
+        assert_eq!(en, vec![Entry::new(&["a", "name"], "Ren\u{e9}e"), Entry::new(&["a", "x"], "1")]);
+    }
+    // A mark and nothing after it is an empty file; half a character is damage.
+    assert_eq!(apply("ini", &[0xff, 0xfe], &[e(&["a", "b"], "1")]).unwrap(), utf16("[a]\nb = 1\n", false));
+    assert!(apply("ini", &[0xff, 0xfe, 0x41], &[e(&["a", "b"], "1")]).is_err());
 }

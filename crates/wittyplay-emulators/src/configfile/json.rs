@@ -490,8 +490,7 @@ fn node_of(v: &Value) -> Node {
 }
 
 /// Says whether the file holds a list or an object at `path`, equal to `v`.
-pub(super) fn holds(data: &[u8], path: &[String], v: &Value) -> bool {
-    let Ok(text) = std::str::from_utf8(data) else { return false };
+pub(super) fn holds(text: &str, path: &[String], v: &Value) -> bool {
     let Ok(root) = parse(text) else { return false };
     let mut n = &root;
     for k in path {

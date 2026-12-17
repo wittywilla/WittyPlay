@@ -11,7 +11,15 @@
 //! over [`MAX_SIZE`], never panics, and a value can never add a line, a section or an element of
 //! its own.
 //!
-//! A file must be UTF-8 text; one that isn't is refused with a message rather than rewritten.
+//! # Files that aren't UTF-8
+//!
+//! The bytes an edit doesn't touch come back exactly as they were, whatever their encoding, as in
+//! the Go (which worked on bytes). A file with a UTF-16 byte order mark is read as UTF-16 and
+//! written back as UTF-16 with the same mark and byte order. Any other file that isn't valid UTF-8
+//! (Latin-1, a code page) keeps its stray bytes: each one is held as a private-use stand-in
+//! while the file is parsed (see [`Wire`]) and put back as the same byte when it's written, and
+//! what an edit adds is written as UTF-8. A file whose text already uses those stand-ins, or a UTF-16 file that
+//! isn't well-formed, is refused with a message.
 
 mod ini;
 mod json;
@@ -137,8 +145,104 @@ fn too_large() -> Error {
     Error::new(format!("a settings file over {MAX_SIZE} bytes"))
 }
 
-fn as_text(data: &[u8]) -> Result<&str> {
-    std::str::from_utf8(data).map_err(|_| Error::new("the file isn't UTF-8 text"))
+/// How a file's bytes were turned into the text the parsers read, so the same bytes can come back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wire {
+    /// Valid UTF-8, used as it is.
+    Utf8,
+    /// UTF-16 with a byte order mark; `be` is true for the big-endian mark.
+    Utf16 { be: bool },
+    /// Not valid UTF-8: each byte that isn't part of a valid sequence is held as `STAND_IN + byte`.
+    Bytes,
+}
+
+/// The stand-ins for stray bytes 0x80..=0xFF are U+F780..=U+F7FF, in the private use area.
+const STAND_IN: u32 = 0xF700;
+
+fn is_stand_in(c: char) -> bool {
+    (STAND_IN + 0x80..=STAND_IN + 0xFF).contains(&(c as u32))
+}
+
+/// The file as text, and how to turn text back into the file's own bytes.
+fn decode(data: &[u8]) -> Result<(String, Wire)> {
+    if let [a, b, rest @ ..] = data {
+        let be = match (a, b) {
+            (0xFF, 0xFE) => Some(false),
+            (0xFE, 0xFF) => Some(true),
+            _ => None,
+        };
+        if let Some(be) = be {
+            if rest.len() % 2 != 0 {
+                return Err(Error::new("the file isn't well-formed UTF-16 text"));
+            }
+            let units = rest.chunks_exact(2).map(|p| if be { u16::from_be_bytes([p[0], p[1]]) } else { u16::from_le_bytes([p[0], p[1]]) });
+            let text: std::result::Result<String, _> = char::decode_utf16(units).collect();
+            return text.map(|t| (t, Wire::Utf16 { be })).map_err(|_| Error::new("the file isn't well-formed UTF-16 text"));
+        }
+    }
+    if let Ok(t) = std::str::from_utf8(data) {
+        return Ok((t.to_string(), Wire::Utf8));
+    }
+    let mut out = String::with_capacity(data.len());
+    for chunk in data.utf8_chunks() {
+        if chunk.valid().chars().any(is_stand_in) {
+            return Err(Error::new("the file isn't UTF-8 text, and uses the characters its stray bytes are held as"));
+        }
+        out.push_str(chunk.valid());
+        for &b in chunk.invalid() {
+            out.push(char::from_u32(STAND_IN + u32::from(b)).unwrap_or('\u{FFFD}'));
+        }
+    }
+    Ok((out, Wire::Bytes))
+}
+
+/// The text a parser wrote, as the file's own bytes.
+fn encode(text: &str, wire: Wire) -> Vec<u8> {
+    match wire {
+        Wire::Utf8 => text.as_bytes().to_vec(),
+        Wire::Utf16 { be } => {
+            let mut out = if be { vec![0xFE, 0xFF] } else { vec![0xFF, 0xFE] };
+            for u in text.encode_utf16() {
+                out.extend_from_slice(&if be { u.to_be_bytes() } else { u.to_le_bytes() });
+            }
+            out
+        }
+        Wire::Bytes => {
+            let mut out = Vec::with_capacity(text.len());
+            let mut buf = [0u8; 4];
+            for c in text.chars() {
+                if is_stand_in(c) {
+                    out.push((c as u32 - STAND_IN) as u8);
+                } else {
+                    out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+                }
+            }
+            out
+        }
+    }
+}
+
+/// A stray byte shown as the character of the same number (Latin-1), for a value handed back.
+fn shown(s: &str) -> String {
+    s.chars().map(|c| if is_stand_in(c) { char::from((c as u32 - STAND_IN) as u8) } else { c }).collect()
+}
+
+fn show_value(v: Value) -> Value {
+    match v {
+        Value::Str(s) => Value::Str(shown(&s)),
+        Value::List(l) => Value::List(l.into_iter().map(show_value).collect()),
+        Value::Map(m) => Value::Map(m.into_iter().map(|(k, v)| (shown(&k), show_value(v))).collect()),
+        v => v,
+    }
+}
+
+fn has_stand_in(v: &Value) -> bool {
+    match v {
+        Value::Str(s) => s.chars().any(is_stand_in),
+        Value::List(l) => l.iter().any(has_stand_in),
+        Value::Map(m) => m.iter().any(|(k, v)| k.chars().any(is_stand_in) || has_stand_in(v)),
+        _ => false,
+    }
 }
 
 /// Makes edits to a file's text and returns the new text. `old` may be empty: the file is then
@@ -160,13 +264,21 @@ pub fn apply(format: &str, old: &[u8], edits: &[Edit]) -> Result<Vec<u8>> {
     for e in edits {
         check_edit(format, e)?;
     }
+    let (text, wire) = decode(old)?;
+    if wire == Wire::Bytes && edits.iter().any(|e| e.path.iter().any(|p| p.chars().any(is_stand_in)) || has_stand_in(&e.value)) {
+        return Err(Error::new("a value can't use the characters this file's stray bytes are held as"));
+    }
     let out = match format {
-        "ini" => ini::apply(as_text(old)?, edits)?,
-        "toml" => toml::apply(as_text(old)?, edits)?,
-        "yaml" => yaml::apply(as_text(old)?, edits)?,
-        "xml" => xml::apply(old, edits)?,
-        "json" => json::apply(as_text(old)?, edits)?,
+        "ini" => ini::apply(&text, edits)?,
+        "toml" => toml::apply(&text, edits)?,
+        "yaml" => yaml::apply(&text, edits)?,
+        "xml" => xml::apply(text.as_bytes(), edits)?,
+        "json" => json::apply(&text, edits)?,
         _ => return Err(Error::new(format!("no format {format:?}"))),
+    };
+    let out = match std::str::from_utf8(&out) {
+        Ok(t) => encode(t, wire),
+        Err(_) => return Err(Error::new("the edited file isn't text")),
     };
     if out.len() > MAX_SIZE {
         return Err(too_large());
@@ -178,15 +290,20 @@ pub fn apply(format: &str, old: &[u8], edits: &[Edit]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// The text of a file the parsers just wrote, for the checks that read it back.
+fn text_of(out: &[u8]) -> String {
+    decode(out).map(|(t, _)| t).unwrap_or_default()
+}
+
 fn reads_back(format: &str, out: &[u8], edits: &[Edit]) -> Result<()> {
-    let got = entries(format, out).map_err(|e| Error::new(format!("the edited file doesn't read: {}", e.0)))?;
+    let (got, _) = entries_raw(format, out).map_err(|e| Error::new(format!("the edited file doesn't read: {}", e.0)))?;
     for (i, e) in edits.iter().enumerate() {
         if edits[i + 1..].iter().any(|later| same_path(&later.path, &e.path) || has_prefix(&later.path, &e.path)) {
             continue; // a later edit of the same value (or of a value inside it) wins
         }
         let bad = || Error::new(format!("{} doesn't read back as written", e.path.join("/")));
         if format == "json" && is_composite(&e.value) {
-            if !json::holds(out, &e.path, &e.value) {
+            if !json::holds(&text_of(out), &e.path, &e.value) {
                 return Err(bad());
             }
             continue;
@@ -213,17 +330,28 @@ pub fn same_value(format: &str, read: &Value, written: &Value) -> bool {
 /// format types them (TOML, YAML, JSON); INI and XML values are text. A list or a table written
 /// in one value is given as its text.
 pub fn entries(format: &str, data: &[u8]) -> Result<Vec<Entry>> {
+    let (got, wire) = entries_raw(format, data)?;
+    if wire != Wire::Bytes {
+        return Ok(got);
+    }
+    Ok(got.into_iter().map(|e| Entry { path: e.path.iter().map(|p| shown(p)).collect(), value: show_value(e.value) }).collect())
+}
+
+/// [`entries`], with a file's stray bytes still held as their stand-ins, and how the file was read.
+fn entries_raw(format: &str, data: &[u8]) -> Result<(Vec<Entry>, Wire)> {
     if data.len() > MAX_SIZE {
         return Err(too_large());
     }
-    match format {
-        "ini" => Ok(ini::entries(as_text(data)?)),
-        "toml" => toml::entries(as_text(data)?),
-        "yaml" => yaml::entries(as_text(data)?),
-        "xml" => xml::entries(data),
-        "json" => json::entries(as_text(data)?),
+    let (text, wire) = decode(data)?;
+    let got = match format {
+        "ini" => Ok(ini::entries(&text)),
+        "toml" => toml::entries(&text),
+        "yaml" => yaml::entries(&text),
+        "xml" => xml::entries(text.as_bytes()),
+        "json" => json::entries(&text),
         _ => Err(Error::new(format!("no format {format:?}"))),
-    }
+    }?;
+    Ok((got, wire))
 }
 
 /// Refuses what no format may hold: a part of a path or a value that could start a line of its
@@ -399,7 +527,7 @@ pub(crate) fn parse_float(s: &str) -> Option<f64> {
         return None;
     }
     let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
-    if unsigned.len() >= 2 && unsigned[..2].eq_ignore_ascii_case("0x") {
+    if unsigned.len() >= 2 && unsigned.as_bytes()[..2].eq_ignore_ascii_case(b"0x") {
         return None;
     }
     let word = unsigned.eq_ignore_ascii_case("inf") || unsigned.eq_ignore_ascii_case("infinity");
