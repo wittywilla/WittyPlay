@@ -1,0 +1,33 @@
+[package]
+name = "wittyplay-emulators"
+description = "The list of standalone emulators WittyPlay knows, what installs one, and how their own settings files are written"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tempfile.workspace = true
+url = "2"
+regex = "1"
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
+zip = { version = "4", default-features = false, features = ["deflate"] }
+sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std"] }
+quick-xml = "0.38"
+cap-std = "3"
+getrandom = "0.3"
+
+[dev-dependencies]
+lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }
+sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress"] }
