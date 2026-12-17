@@ -120,6 +120,10 @@ Also from the SDK:
 - Run on real Windows 2026-12-16: `wittyplay-hostsandbox` (4 tests, including both low-integrity label tests and
   the check that printing can't reach the protocol pipe) and `wittyplay-appcontrol` (9 tests, including the Smart
   App Control state and the signature checks). All pass.
+- On 2026-12-16 the owner's checkout `D:\WittyDev\Github\WittyPlay` was switched to `rust-0.10`, and
+  `cargo test --workspace` passes there for every merged crate. The one failure was a test that compared paths as
+  text (`gameid` sheets), and it was fixed.
+- Helpers run at most two at a time, so the usage limit lasts its window.
 - Still to check on Windows: a game runs in the sandboxed runner and streams to a browser (the table in README,
   "Windows").
 
