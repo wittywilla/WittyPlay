@@ -130,6 +130,11 @@ Also from the SDK:
   card): GL by WGL (a hardware frame, and one as NV12) and Vulkan (read-back and NV12) ran for real. The test that
   runs a real GPU core waits on `WITTYPLAY_TEST_GPU_CORE` and `WITTYPLAY_TEST_GPU_ROM`. On macOS, GL by CGL ran on
   the M3 Pro. Linux (EGL, exec-stack, memfd) still runs first in CI.
+- On 2026-12-17 the whole workspace passed on Windows again after the runner, archives and parity fixes merged. That
+  includes the archive worker's job object. The archive cache tests take turns: the unpack workers run at
+  below-normal priority, as in the Go, and starve when 18 tests start them at once on a busy machine.
+- The archive crate's zstd (for 7z) is C, so cross builds for arm64, armv7 and FreeBSD need a C cross compiler.
+  Native builds need nothing extra.
 - Helpers run at most two at a time, so the usage limit lasts its window.
 - Still to check on Windows: a game runs in the sandboxed runner and streams to a browser (the table in README,
   "Windows").
