@@ -21,8 +21,6 @@ wittyplay-gameid = { path = "../wittyplay-gameid" }
 wittyplay-store = { path = "../wittyplay-store" }
 
 [dev-dependencies]
-# wittyplay-archive asks sevenz-rust2 for its brotli method without `compress`, which 0.19.4 does not build alone.
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["compress"] }
 tempfile = { workspace = true }
 zip = { version = "4", default-features = false }
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
