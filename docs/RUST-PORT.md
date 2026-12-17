@@ -130,3 +130,11 @@ Also from the SDK:
 ## State
 
 Wave 1 started 2026-12-16.
+
+## Follow-ups found while merging
+
+- `wittyplay-emulators` `configfile` refuses an emulator settings file that isn't UTF-8. The Go kept its bytes as they
+  were. That falls short of parity, so it must keep the bytes it doesn't change, as the Go did.
+- Three rows of the inventory say something the Go doesn't do: the hotkey rows' "33 names" (there are 16), the Wii row
+  leaving out buttons 1 and 2, and PLAY-505 (only the N64 moves the D-pad to T/G/F/H). The tests follow the Go. The
+  row texts get corrected in the parity PR.
