@@ -95,7 +95,7 @@ struct SsSysteme {
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct SsGame {
+pub(crate) struct SsGame {
     #[serde(deserialize_with = "nd")]
     id: Value,
     #[serde(deserialize_with = "nd")]
@@ -317,7 +317,7 @@ impl ScreenScraper {
         })
     }
 
-    fn info(&self, g: &SsGame) -> Info {
+    pub(crate) fn info(&self, g: &SsGame) -> Info {
         let id = raw_id(&g.id);
         let sys = raw_id(&g.systeme.id);
         let mut inf = Info {

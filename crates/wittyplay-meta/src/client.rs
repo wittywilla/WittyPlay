@@ -26,14 +26,17 @@ struct GateState {
 
 /// Spaces out requests to one service.
 pub struct Gate {
-    gap: Duration,
+    gap: std::sync::atomic::AtomicU64,
     state: Mutex<GateState>,
 }
 
 impl Gate {
     /// A gate that leaves `gap` between requests.
     pub fn new(gap: Duration) -> Gate {
-        Gate { gap, state: Mutex::new(GateState { next: Instant::now(), until: None, why: String::new() }) }
+        Gate {
+            gap: std::sync::atomic::AtomicU64::new(gap.as_nanos() as u64),
+            state: Mutex::new(GateState { next: Instant::now(), until: None, why: String::new() }),
+        }
     }
 
     /// Waits for this request's turn. A service that asked us to stop gets `RateLimited` at once.
@@ -48,7 +51,7 @@ impl Gate {
             }
             let now = Instant::now();
             wait = g.next.saturating_duration_since(now);
-            g.next = now + wait + self.gap;
+            g.next = now + wait + Duration::from_nanos(self.gap.load(std::sync::atomic::Ordering::Relaxed));
         }
         if wait.is_zero() {
             return match ctx.err() {
@@ -57,6 +60,11 @@ impl Gate {
             };
         }
         ctx.sleep(wait)
+    }
+
+    /// Changes the time left between requests.
+    pub fn set_gap(&self, gap: Duration) {
+        self.gap.store(gap.as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Adds to the wait before the next request.

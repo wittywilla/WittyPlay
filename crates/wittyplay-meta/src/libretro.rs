@@ -100,7 +100,7 @@ pub struct Libretro {
 /// One console's list, indexed.
 #[derive(Default)]
 pub struct LibDb {
-    recs: Vec<RdbRecord>,
+    pub(crate) recs: Vec<RdbRecord>,
     rec_file: Vec<u8>,
     by_crc: HashMap<u32, i32>,
     by_serial: HashMap<String, i32>,
@@ -111,7 +111,7 @@ pub struct LibDb {
 }
 
 impl LibDb {
-    fn add(&mut self, r: RdbRecord, file: u8) {
+    pub(crate) fn add(&mut self, r: RdbRecord, file: u8) {
         if r.name.is_empty() {
             return;
         }
@@ -303,7 +303,7 @@ pub fn normal_serial(s: &str) -> String {
 
 /// Reads a developer or publisher. The list says "Unknown" for some, which isn't a name to show as
 /// who made a game or look a logo up for.
-fn company(s: &str) -> String {
+pub(crate) fn company(s: &str) -> String {
     let s = line(s);
     if s.eq_ignore_ascii_case("unknown") { String::new() } else { s }
 }
@@ -355,7 +355,7 @@ impl Libretro {
 
     /// Gets a console's list, reusing what's on disk when it's recent, and when the host can't be
     /// reached. Lists aren't secret: a plain file in the cache folder.
-    fn fetch_file(&self, ctx: &Ctx, name: &str) -> Result<Vec<u8>> {
+    pub(crate) fn fetch_file(&self, ctx: &Ctx, name: &str) -> Result<Vec<u8>> {
         if self.dir.as_os_str().is_empty() {
             return Err(Error::other("no cache folder"));
         }
@@ -437,6 +437,13 @@ impl Libretro {
         Ok(b)
     }
 
+    /// Puts a console's list in memory, as if it had been loaded. Only tests do.
+    #[cfg(test)]
+    pub(crate) fn preload(&self, console: &str, db: LibDb) {
+        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        st.dbs.insert(0, LoadedDb { console: console.to_string(), db: Arc::new(db), partial: false, at: Instant::now() });
+    }
+
     /// Gets a console's list ready. A few consoles stay in memory.
     fn load(&self, ctx: &Ctx, console: &str) -> Result<Arc<LibDb>> {
         let names = rdb_names(console).ok_or(Error::NotFound)?;
@@ -485,7 +492,7 @@ impl Libretro {
 
     /// What `lookup` and the art source share: which record a file is. Returns the list, the
     /// record, how the match was made and how sure it is.
-    fn find(&self, ctx: &Ctx, q: &Query) -> Result<(Arc<LibDb>, i32, &'static str, i32)> {
+    pub(crate) fn find(&self, ctx: &Ctx, q: &Query) -> Result<(Arc<LibDb>, i32, &'static str, i32)> {
         let d = self.load(ctx, &q.console)?;
         for crc in &q.crcs {
             if let Some(&i) = d.by_crc.get(crc) {

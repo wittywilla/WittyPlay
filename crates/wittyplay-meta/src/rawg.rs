@@ -38,7 +38,7 @@ struct RawgShot {
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct RawgGame {
+pub(crate) struct RawgGame {
     #[serde(deserialize_with = "nd")]
     id: i64,
     #[serde(deserialize_with = "nd")]
@@ -139,7 +139,7 @@ impl Rawg {
         Ok(o.results)
     }
 
-    fn info(&self, g: &RawgGame) -> Info {
+    pub(crate) fn info(&self, g: &RawgGame) -> Info {
         let mut inf = Info {
             id: g.id.to_string(),
             title: line(&g.name),

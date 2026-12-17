@@ -123,12 +123,14 @@ pub mod mock {
         handler: Box<Handler>,
         /// Every request seen, in order.
         pub seen: Mutex<Vec<Request>>,
+        /// While set, every request fails as if the host were down.
+        pub down: std::sync::atomic::AtomicBool,
     }
 
     impl MockHttp {
         /// A network whose every answer is the closure's.
         pub fn new(f: impl Fn(&Request) -> Response + Send + Sync + 'static) -> MockHttp {
-            MockHttp { handler: Box::new(f), seen: Mutex::new(Vec::new()) }
+            MockHttp { handler: Box::new(f), seen: Mutex::new(Vec::new()), down: Default::default() }
         }
 
         /// How many requests were made.
@@ -148,6 +150,9 @@ pub mod mock {
                 return Err(e.to_string());
             }
             self.seen.lock().unwrap().push(req.clone());
+            if self.down.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err("connection refused".into());
+            }
             let mut r = (self.handler)(req);
             r.body.truncate(max_body);
             Ok(r)

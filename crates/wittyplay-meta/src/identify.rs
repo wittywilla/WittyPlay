@@ -382,7 +382,7 @@ fn iso_layout(f: &dyn ReadAt) -> Option<(i64, i64)> {
 }
 
 /// Finds a file in a disc's root folder, and reads up to `limit` bytes of it.
-fn iso_file(f: &dyn ReadAt, want: &str, limit: usize) -> Vec<u8> {
+pub(crate) fn iso_file(f: &dyn ReadAt, want: &str, limit: usize) -> Vec<u8> {
     let Some((sector, offset)) = iso_layout(f) else { return Vec::new() };
     let mut pvd = vec![0u8; 2048];
     if !read_exact_at(f, &mut pvd, 16 * sector + offset) {
@@ -443,7 +443,7 @@ static UMD_RE: std::sync::LazyLock<BytesRegex> = std::sync::LazyLock::new(|| byt
 static GC_ID_RE: std::sync::LazyLock<BytesRegex> = std::sync::LazyLock::new(|| bytes_re(r"^[A-Z0-9]{6}$"));
 
 /// Reads SYSTEM.CNF, which names the program to start after the disc.
-fn play_station_serial(f: &dyn ReadAt) -> String {
+pub(crate) fn play_station_serial(f: &dyn ReadAt) -> String {
     let cnf = iso_file(f, "SYSTEM.CNF", 2048);
     match BOOT_LINE_RE.captures(&cnf) {
         Some(m) => format!(
@@ -484,7 +484,7 @@ fn game_cube_serial(f: &dyn ReadAt) -> String {
 
 /// Reads the product code from the IP header at the start of a Sega disc, which is at a fixed place
 /// after the name of the system.
-fn sega_serial(f: &dyn ReadAt, magic: &str) -> String {
+pub(crate) fn sega_serial(f: &dyn ReadAt, magic: &str) -> String {
     for off in [0i64, 16, 24] {
         let mut b = vec![0u8; 0x200];
         if !read_exact_at(f, &mut b, off) {

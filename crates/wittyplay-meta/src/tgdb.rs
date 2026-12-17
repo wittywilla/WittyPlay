@@ -65,7 +65,7 @@ struct TgdbIncl {
 /// The wrapper round every answer.
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct TgdbAnswer {
+pub(crate) struct TgdbAnswer {
     #[serde(deserialize_with = "nd")]
     data: Value,
     #[serde(rename = "include", deserialize_with = "nd")]
@@ -80,7 +80,7 @@ struct TgdbAnswer {
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct TgdbGame {
+pub(crate) struct TgdbGame {
     #[serde(deserialize_with = "nd")]
     id: i64,
     #[serde(rename = "game_title", deserialize_with = "nd")]
@@ -104,7 +104,7 @@ struct TgdbGame {
 }
 
 /// How much of the month's allowance is left alone.
-const TGDB_FLOOR: i64 = 50;
+pub(crate) const TGDB_FLOOR: i64 = 50;
 const TGDB_GAME_FIELDS: &str = "players,publishers,genres,overview,rating,platform,alternates";
 
 fn games_of(a: &TgdbAnswer) -> Vec<TgdbGame> {
@@ -159,6 +159,12 @@ impl Tgdb {
         Tgdb { key: key.to_string(), base: "https://api.thegamesdb.net".into(), c, names: Mutex::new([None, None, None]) }
     }
 
+    /// Changes the least time between requests. Only tests do.
+    #[cfg(test)]
+    pub(crate) fn c_gap(&self, gap: Duration) {
+        self.c.gate().set_gap(gap);
+    }
+
     /// Changes where the API is. Only tests do.
     pub fn with_base(mut self, base: &str) -> Tgdb {
         self.base = base.to_string();
@@ -209,7 +215,7 @@ impl Tgdb {
         ids.iter().filter_map(|id| m.get(&id.to_string()).filter(|n| !n.is_empty()).cloned()).collect()
     }
 
-    fn info(&self, ctx: &Ctx, g: &TgdbGame, a: &TgdbAnswer) -> Info {
+    pub(crate) fn info(&self, ctx: &Ctx, g: &TgdbGame, a: &TgdbAnswer) -> Info {
         let mut inf = Info {
             id: g.id.to_string(),
             title: line(&g.title),

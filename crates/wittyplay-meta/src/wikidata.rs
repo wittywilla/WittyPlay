@@ -54,7 +54,7 @@ pub struct WdGame {
     pub wiki: String,
 }
 
-struct WdList {
+pub(crate) struct WdList {
     games: Vec<WdGame>,
     by_key: HashMap<String, Vec<i32>>,
     keys: Vec<String>,
@@ -202,7 +202,7 @@ struct WdSite {
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct WdEntityData {
+pub(crate) struct WdEntityData {
     #[serde(deserialize_with = "nd")]
     id: String,
     #[serde(deserialize_with = "nd")]
@@ -345,7 +345,7 @@ fn title_words(s: &str) -> String {
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct WdSearchHit {
+pub(crate) struct WdSearchHit {
     #[serde(deserialize_with = "nd")]
     id: String,
     #[serde(deserialize_with = "nd")]
@@ -367,6 +367,12 @@ impl WikidataSource {
         }
     }
 
+    /// Changes the least time between requests. Only tests do.
+    pub fn with_gap(self, gap: Duration) -> WikidataSource {
+        self.c.gate().set_gap(gap);
+        self
+    }
+
     /// Changes where the query service and the two APIs are. Only tests do.
     pub fn with_urls(mut self, query: &str, api: &str, wikipedia: &str) -> WikidataSource {
         self.query = query.to_string();
@@ -381,7 +387,7 @@ impl WikidataSource {
 
     /// Gets a console's list, from disk if it's recent. Failing to refresh an old one isn't a
     /// problem.
-    fn get_list(&self, ctx: &Ctx, console: &str) -> Result<Arc<WdList>> {
+    pub(crate) fn get_list(&self, ctx: &Ctx, console: &str) -> Result<Arc<WdList>> {
         {
             let st = self.st();
             if st.console == console
@@ -550,7 +556,7 @@ impl WikidataSource {
         self.st().labels.get(id).cloned().unwrap_or_default()
     }
 
-    fn info(&self, e: &WdEntityData) -> Info {
+    pub(crate) fn info(&self, e: &WdEntityData) -> Info {
         let mut inf = Info {
             id: e.id.clone(),
             title: line(e.label("en")),
@@ -723,7 +729,7 @@ impl WikidataSource {
         (out, err)
     }
 
-    fn search_names(&self, ctx: &Ctx, title: &str) -> Result<Vec<WdSearchHit>> {
+    pub(crate) fn search_names(&self, ctx: &Ctx, title: &str) -> Result<Vec<WdSearchHit>> {
         #[derive(Deserialize, Default)]
         #[serde(default)]
         struct Res {

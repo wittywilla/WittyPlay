@@ -36,3 +36,6 @@ pub use ctx::Ctx;
 pub use error::{Error, RateLimited, Result};
 pub use http::{Http, Request, Response};
 pub use types::*;
+
+#[cfg(test)]
+mod tests;

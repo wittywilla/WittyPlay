@@ -25,7 +25,7 @@ pub struct Igdb {
     token: Mutex<(String, Option<Instant>)>,
 }
 
-const IGDB_FIELDS: &str = "fields id,name,slug,url,summary,storyline,first_release_date,aggregated_rating,aggregated_rating_count,rating,rating_count,cover.image_id,screenshots.image_id,artworks.image_id,genres.name,franchises.name,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,multiplayer_modes.offlinemax,multiplayer_modes.offlinecoopmax,game_modes.slug,age_ratings.organization.name,age_ratings.rating_category.rating,platforms,alternative_names.name,alternative_names.comment;";
+pub(crate) const IGDB_FIELDS: &str = "fields id,name,slug,url,summary,storyline,first_release_date,aggregated_rating,aggregated_rating_count,rating,rating_count,cover.image_id,screenshots.image_id,artworks.image_id,genres.name,franchises.name,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,multiplayer_modes.offlinemax,multiplayer_modes.offlinecoopmax,game_modes.slug,age_ratings.organization.name,age_ratings.rating_category.rating,platforms,alternative_names.name,alternative_names.comment;";
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
@@ -95,7 +95,7 @@ struct IgdbAlt {
 
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
-struct IgdbGame {
+pub(crate) struct IgdbGame {
     #[serde(deserialize_with = "nd")]
     id: i64,
     #[serde(deserialize_with = "nd")]
@@ -143,7 +143,7 @@ pub(crate) fn round1(v: f64) -> f64 {
     ((v * 10.0 + 0.5) as i64) as f64 / 10.0
 }
 
-fn escape_apicalypse(s: &str) -> String {
+pub(crate) fn escape_apicalypse(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"").replace(['\n', '\r'], " ")
 }
 
@@ -230,7 +230,7 @@ impl Igdb {
         format!("{}/t_{}/{}.jpg", self.image_base, size, path_escape(id))
     }
 
-    fn info(&self, g: &IgdbGame) -> Info {
+    pub(crate) fn info(&self, g: &IgdbGame) -> Info {
         let mut inf = Info {
             id: g.id.to_string(),
             title: line(&g.name),

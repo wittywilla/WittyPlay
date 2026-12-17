@@ -315,9 +315,9 @@ impl RetroAchievements {
         #[derive(Deserialize, Default)]
         #[serde(default)]
         struct Raw {
-            #[serde(rename = "ID")]
+            #[serde(rename = "ID", deserialize_with = "null_default")]
             id: i32,
-            #[serde(rename = "Title")]
+            #[serde(rename = "Title", deserialize_with = "null_default")]
             title: String,
             // An object keyed by achievement, or an empty list when there are none.
             #[serde(rename = "Achievements")]
