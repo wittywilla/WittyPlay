@@ -7,8 +7,8 @@ import type { GameConsole, GameDetailsInfo, GameImport, GameReview, GameReviewIt
 import { Button, Dialog, EmptyState, Notice, Progress, Spinner, Tabs, toast } from '../host/ui/index'
 import { isBackKey } from '../host/ui/spatial'
 import SpecPage from '../host/spec/SpecPage'
-import { fixGameSpec, versionLinksSpec } from '../spec/specs/fixgame'
-import { reviewSpec } from '../spec/specs/gameReview'
+import { fixGameSpec, versionLinksSpec } from './games/specs/fixgame'
+import { reviewSpec } from './games/specs/gameReview'
 import './gamereview.css'
 
 // Putting a games library right. A scan lists what it can prove and asks about the rest:

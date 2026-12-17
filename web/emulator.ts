@@ -32,7 +32,8 @@ export interface EmulatorHost {
   // The console's controller, as for a core's game. Without it the usual layout is used.
   controls?(device: string): Promise<ControlsData>
   controllers?(): Promise<ControllerData>
-  // A server address made ready for an <iframe>, where the app has to add anything to it.
+  // A server address made ready for an <iframe>. A view has none (its frame reaches only the host's bridge), so the desktop of
+  // an emulator that has no stream isn't shown there; an app that frames the server itself provides it.
   mediaUrl?(path: string): string
   report?(level: 'error' | 'warn', message: string): void
 }

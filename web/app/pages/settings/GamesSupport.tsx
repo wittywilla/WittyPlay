@@ -86,7 +86,7 @@ export default function GamesSupport() {
       })}
       {user?.isAdmin && (
         <p className="muted">
-          Set up consoles in <Link to="/settings/gaming">Consoles &amp; cores</Link>, and the emulators that are whole programs of their own in <Link to="/settings/emulators">Standalone emulators</Link>.
+          Set up consoles in <Link to="/gaming">Consoles &amp; cores</Link>, and the emulators that are whole programs of their own in <Link to="/emulators">Standalone emulators</Link>.
         </p>
       )}
     </div>

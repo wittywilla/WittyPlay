@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import type { GameConsole } from '../../gameTypes'
-import { useMemo } from 'react'
-import SpecPage from '../../host/spec/SpecPage'
-import { coresSpec } from '../../spec/specs/consoleCores'
+import './choices.css'
 import { drawsWords, platformName, type CoreSupport, type Draws, type PlatformSupport } from './platforms'
 
 // A console's cores on its collection page: how each draws on this server, and which other server platforms it
@@ -36,16 +34,23 @@ function runsOnLine(s: CoreSupport) {
 
 export function ConsoleCores({ c }: { c: GameConsole }) {
   const support = (c as WithSupport).coreSupport
-  const page = useMemo(() => {
-    if (!support || Object.keys(support).length === 0) return null
-    const names = new Map([...c.cores, ...(c.customCores || [])].map((x) => [x.id, x.name]))
-    return coresSpec(c.short, Object.entries(support).map(([id, s]) => ({ id, name: names.get(id) || id, installed: c.installed.some((x) => x.id === id), here: hereWords(s.here), runs: runsOnLine(s) })))
-  }, [c, support])
-  if (!page) return null
+  if (!support || Object.keys(support).length === 0) return null
+  const names = new Map([...c.cores, ...(c.customCores || [])].map((x) => [x.id, x.name]))
   return (
     <section className="gm-cores gm-section" aria-labelledby="gm-cores-h">
       <h2 id="gm-cores-h">Where {c.short} games run</h2>
-      <SpecPage bare page={page} />
+      <ul className="wp-choices">
+        {Object.entries(support).map(([id, s]) => {
+          const installed = c.installed.some((x) => x.id === id)
+          return (
+            <li key={id} className="wp-choice">
+              <span className="wp-choice-main"><b>{names.get(id) || id}</b><small>{`On this server: ${hereWords(s.here)} ${runsOnLine(s)}`}</small></span>
+              {installed && <span className="wp-choice-tag">Installed</span>}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="wp-choice-note">Every device plays them: the server runs the game and streams it.</p>
     </section>
   )
 }

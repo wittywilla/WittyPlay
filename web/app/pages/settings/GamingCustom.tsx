@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { fmtDateTime, api, ApiError, getToken, serverBase } from '../../host/api'
+import { api, upload } from '../../api'
+import { fmtDateTime } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
 import { Spinner } from '../../host/components/common'
 import LegalNote from '../../host/components/LegalNote'
@@ -56,24 +57,14 @@ export function licenseText(c: { license?: string; licenseSource?: string; nonCo
   return known + whose
 }
 
-// Multipart with a progress bar. The password goes first, so a wrong one stops the
-// upload before it starts.
-function upload<T>(path: string, form: FormData, onProgress: (fraction: number) => void): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const x = new XMLHttpRequest()
-    x.open('POST', serverBase() + '/api' + path)
-    const tok = getToken()
-    if (tok) x.setRequestHeader('Authorization', 'Bearer ' + tok)
-    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
-    x.onload = () => {
-      let data: any = null
-      try { data = x.responseText ? JSON.parse(x.responseText) : null } catch { data = { error: x.responseText } }
-      if (x.status >= 200 && x.status < 300) resolve(data as T)
-      else reject(new ApiError(x.status, data?.error || x.statusText, data))
-    }
-    x.onerror = () => reject(new ApiError(0, "The upload stopped. Check that the server is still running and try again."))
-    x.send(form)
-  })
+// A core goes up as one file per call (the bridge has no progress events), so the bar is indeterminate. The password,
+// the file it replaces and the checksum go in the call's query, ahead of the bytes: a wrong password stops the call
+// before anything is read.
+const q = (o: Record<string, string | undefined>) => {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(o)) if (v) p.set(k, v)
+  const s = p.toString()
+  return s ? `?${s}` : ''
 }
 
 function Warning({ children }: { children: ReactNode }) {
@@ -182,7 +173,7 @@ function AddCoreDialog({ status, replaces, onClose, onDone, onReload }: { status
   const [picked, setPicked] = useState('')
   const [password, setPassword] = useState('')
   const [phase, setPhase] = useState<'source' | 'working' | 'review'>('source')
-  const [progress, setProgress] = useState<number | null>(null)
+  const [uploading, setUploading] = useState(false)
   const [err, setErr] = useState('')
   const [staged, setStaged] = useState<Staged | null>(null)
   const [consoles, setConsoles] = useState<GameConsole[]>([])
@@ -201,17 +192,12 @@ function AddCoreDialog({ status, replaces, onClose, onDone, onReload }: { status
     e.preventDefault()
     setErr('')
     setPhase('working')
-    setProgress(source === 'upload' ? 0 : null)
+    setUploading(source === 'upload')
     try {
       let res: Staged
       if (source === 'upload') {
         if (!file) throw new Error('Choose a file first.')
-        const form = new FormData()
-        form.append('password', password) // first, so nothing is read from someone without it
-        if (replaces) form.append('replaces', replaces.id)
-        if (sha.trim()) form.append('sha256', sha.trim())
-        form.append('file', file, file.name)
-        res = await upload<Staged>('/modules/wittyplay/gaming/custom/staged/upload', form, (f) => setProgress(f >= 1 ? null : f))
+        res = await upload<Staged>('POST', `/modules/wittyplay/gaming/custom/staged/upload${q({ password, replaces: replaces?.id, sha256: sha.trim(), name: file.name })}`, file)
       } else if (source === 'url') {
         res = await api.post<Staged>('/modules/wittyplay/gaming/custom/staged/url', { password, url: url.trim(), sha256: sha.trim(), replaces: replaces?.id })
       } else {
@@ -308,8 +294,8 @@ function AddCoreDialog({ status, replaces, onClose, onDone, onReload }: { status
         {phase === 'working' ? (
           <div className="custom-working" role="status">
             <Spinner />
-            <p>{progress !== null ? `Uploading: ${Math.round(progress * 100)}%` : source === 'url' ? 'Downloading it, then testing it in the sandbox…' : 'Testing it in the sandbox…'}</p>
-            {progress !== null && <progress value={progress} max={1} aria-label="Upload progress" />}
+            <p>{uploading ? 'Uploading it, then testing it in the sandbox…' : source === 'url' ? 'Downloading it, then testing it in the sandbox…' : 'Testing it in the sandbox…'}</p>
+            {uploading && <progress aria-label="Uploading" />}
             <p className="muted">A core gets up to two minutes to load, and a virus scanner may want a look first. If it crashes or hangs, only the test stops.</p>
           </div>
         ) : (
@@ -507,10 +493,7 @@ function CoreCard({ core, status, onReload, onReplace }: { core: CustomCore; sta
       )}
       {dialog && typeof dialog === 'object' && 'files' in dialog && (
         <PasswordDialog title={`Add ${dialog.files.name}?`} action="Add" onClose={() => setDialog(null)} onSubmit={async (password) => {
-          const form = new FormData()
-          form.append('password', password)
-          form.append('file', dialog.files, dialog.files.name)
-          const res = await upload<{ kept: string[] }>(`/modules/wittyplay/gaming/custom/cores/${core.id}/files`, form, () => {})
+          const res = await upload<{ kept: string[] }>('POST', `/modules/wittyplay/gaming/custom/cores/${core.id}/files${q({ password, name: dialog.files.name })}`, dialog.files)
           toast(res.kept?.length ? `Added. ${res.kept.length} already in the BIOS folder and left alone.` : 'Added')
           setDialog(null)
           await onReload()

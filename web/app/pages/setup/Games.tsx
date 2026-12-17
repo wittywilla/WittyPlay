@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useState } from 'react'
-import { api, type Library } from '../../host/api'
+import { api } from '../../api'
+import type { Library } from '../../host/api'
 import type { GameConsole, GameSource } from '../../gameTypes'
 import { GameKeyFields, saveGameKeys } from '../GameMeta'
 import { IconCheck } from '../../host/icons'

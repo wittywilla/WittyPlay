@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { api } from '../../host/api'
+import { api, ApiError } from '../../api'
 import type { GameConsole, GameCore } from '../../gameTypes'
 import { LoadError, Spinner } from '../../host/components/common'
 import { IconCheck, IconGamepad, IconInfo } from '../../host/icons'
@@ -12,6 +11,7 @@ import { getConsoles } from '../games/consoles'
 import CustomCoresSection, { licenseText } from './GamingCustom'
 import { TvPart } from '../../shell/tvLevels'
 import RegionOrder from './RegionOrder'
+import { OpenLink } from './OpenLink'
 import { PerformanceSetting, type ProfilesState } from './Performance'
 import { PageHead, Section } from '../../host/pages/settings/ui'
 import LegalNote from '../../host/components/LegalNote'
@@ -107,8 +107,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
       } catch (e: any) {
         // Not every core is built for every system (Beetle Supafaust has no build for a Mac with
         // Apple silicon): offer the console's next one, with its licence in view as always.
-        const alt = e?.data?.alternative as CoreAlternative | undefined
-        const next = alt ? st?.consoles.flatMap((x) => x.cores).find((x) => x.id === alt.id) : /404/.test(String(e.message)) ? nextCore(c.id) : undefined
+        const next = e instanceof ApiError && e.status === 404 ? nextCore(c.id) : undefined
         if (next) {
           toast(`${c.name} isn’t built for this server. ${next.name} is the next choice.`)
           if (!instead.some((x) => x.id === next.id)) instead.push(next)
@@ -260,7 +259,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
         actions={uniqueMissing.length > 1 ? <button type="button" className="btn primary" disabled={!!busy} onClick={() => setConfirm(uniqueMissing)}>{busy ? 'Installing…' : `Install all ${uniqueMissing.length} recommended cores`}</button> : undefined}>
         {withGames.length > 0
           ? <div className="gm-setups">{withGames.map(card)}</div>
-          : <p className="muted"><IconGamepad size={16} /> Add a games library in <Link to="/settings/libraries">Libraries</Link>, and this page will show what it needs.</p>}
+          : <p className="muted"><IconGamepad size={16} /> Add a games library in <OpenLink to={{ page: 'libraries' }}>Libraries</OpenLink>, and this page will show what it needs.</p>}
         <details className="gm-adv">
           <summary>Every other console ({others.length})</summary>
           <div className="gm-setups">{others.map(card)}</div>
@@ -294,7 +293,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
               <small className="muted">Each game takes one CPU core or more. Two is a safe start.</small>
             </label>
           </div>
-          <p><Link to="/settings/games">Open My game settings</Link>. To set a picture or shortcuts as the starting point for everyone, choose <b>Everyone</b> at the top of a panel there.</p>
+          <p><OpenLink to={{ view: 'preferences' }}>Open My game settings</OpenLink>. To set a picture or shortcuts as the starting point for everyone, choose <b>Everyone</b> at the top of a panel there.</p>
           <details className="gm-adv">
             <summary>Advanced</summary>
             <div className="set-form gaming-form">
@@ -367,7 +366,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
               </label>
             </div>
             <dl className="gaming-facts">
-              <dt>Game runner</dt><dd>{st.runner || <><b>Missing from this install</b><br /><span className="muted">Games can’t start without it. It ships with the release downloads; if you built this server yourself, build the runner too (see <Link to="/help/games#cores">the games guide</Link>).</span></>}</dd>
+              <dt>Game runner</dt><dd>{st.runner || <><b>Missing from this install</b><br /><span className="muted">Games can’t start without it. It ships with the release downloads; if you built this server yourself, build the runner too (see the games guide).</span></>}</dd>
               <dt>Encoders</dt><dd>{st.encoders.join(', ') || 'None found'}</dd>
               <dt>Graphics card</dt><dd>{st.gpu?.name || (checking && !st.gpu?.error ? 'Checking…' : <><b>None this server can use</b><br /><span className="muted">{st.gpu?.error ? `${st.gpu.error}. ` : ''}Consoles that draw with a graphics card won’t start. Older consoles still play.</span></>)}</dd>
               <dt>Games running</dt><dd>{st.running}</dd>

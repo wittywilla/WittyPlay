@@ -6,7 +6,9 @@
 // confirms the warning (shell/brandLogos.ts).
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, downloadFile, type Item } from '../host/api'
+import { api, type Item } from '../host/api'
+import { saveText } from '../host/download'
+import { saveModuleText } from '../shell/saveFile'
 import { useApp } from '../host/state'
 import { ask, Button, Dialog, Notice, Segmented, Switch } from '../host/ui/index'
 import { WebLink } from '../host/components/WebLink'
@@ -16,7 +18,7 @@ import {
   CASE_STYLES, LABELS, PICTURES, cleanLook, emptyLook, exportName, importDoc, lookFor, prefToDoc, readDoc, withLook,
   WITTYPLAY_EXT, WITTYPLAY_TYPE, type Look, type PicturesPref, type Resolved, type ServerPictures, type WittyplayDoc,
 } from '../shell/gamePictures'
-import { logoImageUrl } from '../host/components/BrandLogo'
+import { BrandLogoPicture } from '../shell/ItemPicture'
 import { PageHead } from '../host/pages/settings/ui'
 import { TvPart } from '../shell/tvLevels'
 
@@ -191,22 +193,16 @@ function Share({ scope, pref, setPref, onSaid, onErr }: { scope: Scope; pref: Pi
   const id = useId()
   const input = useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = useState(false)
-  const save = (doc: WittyplayDoc, name: string) => {
-    const blob = new Blob([JSON.stringify(doc, null, 2) + '\n'], { type: WITTYPLAY_TYPE })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = exportName(name)
-    document.body.appendChild(a); a.click(); a.remove()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }
+  // A view can't download: the host asks the person where to put the file (witty.save).
+  const save = (doc: WittyplayDoc, name: string) => saveText(exportName(name), WITTYPLAY_TYPE, JSON.stringify(doc, null, 2) + '\n')
   const exportMine = async () => {
     onErr(''); setBusy(true)
     try {
-      if (scope === 'server') { await downloadFile('/modules/wittyplay/games/pictures/file', 'server-game-pictures' + WITTYPLAY_EXT); onSaid('Saved this server’s choices as a .wittyplay file.'); return }
+      if (scope === 'server') { await saveModuleText('/modules/wittyplay/games/pictures/file', 'server-game-pictures' + WITTYPLAY_EXT, WITTYPLAY_TYPE); onSaid('Saved this server’s choices as a .wittyplay file.'); return }
       // Each game's name and console go with it, so another server can find it.
       const games: Record<string, { title?: string; console?: string; file?: string }> = {}
       await Promise.all(Object.keys(pref.games || {}).map((g) => api.get<Item>(`/items/${encodeURIComponent(g)}`).then((it) => { games[g] = { title: it.title, console: it.console || undefined, file: it.path ? it.path.split(/[/\\]/).pop() : undefined } }).catch(() => {})))
-      save(prefToDoc(pref, { name: 'My game pictures', generator: 'WittyMediaServer', games }), 'my-game-pictures')
+      await save(prefToDoc(pref, { name: 'My game pictures', generator: 'WittyMediaServer', games }), 'my-game-pictures')
       onSaid('Saved your choices as a .wittyplay file.')
     } catch (e: any) { onErr(e.message) } finally { setBusy(false) }
   }
@@ -292,7 +288,7 @@ function BrandLogos() {
           <ul className="gpic-credits">
             {credits.map(([cid, l]) => (
               <li key={cid}>
-                <span className="gpic-credit-logo"><img src={logoImageUrl(l, l.opaque ? 'original' : 'white')} alt={`Logo of ${l.name}`} loading="lazy" /></span>
+                <span className="gpic-credit-logo"><BrandLogoPicture logo={l} alt={`Logo of ${l.name}`} loading="lazy" /></span>
                 <span><b>{consoles.find(cid)?.name || l.name}</b>{' '}
                   <span className="muted">{l.licenseUrl ? <WebLink href={l.licenseUrl}>{l.license}</WebLink> : l.license || 'Licence not recorded'}{l.credit ? `, by ${l.credit}` : ''}.{' '}
                     {l.sourceUrl && <WebLink href={l.sourceUrl}>Source</WebLink>}</span></span>

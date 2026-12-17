@@ -8,7 +8,9 @@
 // /api/modules/wittyplay/games/consoles (pages/games/consoles.tsx getConsoles).
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, mediaUrl } from '../host/api'
+import { api } from '../host/api'
+import { useModulePicture } from '../shell/ItemPicture'
+import { WebLink } from '../host/components/WebLink'
 import type { GameConsole } from '../gameTypes'
 import { ConsoleMark } from './games/ConsoleMark'
 import { IconCheck, IconGamepad, IconInfo, IconSettings } from '../host/icons'
@@ -65,7 +67,8 @@ function useConsolePhoto(id: string): ConsolePhoto | null {
 function ConsoleArt({ c, size }: { c: GameConsole; size: 'md' | 'lg' }) {
   const photo = useConsolePhoto(c.id)
   const [broken, setBroken] = useState(false)
-  if (photo && !broken) return <img className="wplay-console-photo" src={mediaUrl(photo.imageUrl)} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
+  const src = useModulePicture(photo?.imageUrl)
+  if (photo && src && !broken) return <img className="wplay-console-photo" src={src} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
   return <ConsoleMark console={c} size={size} on="dark" />
 }
 
@@ -74,7 +77,7 @@ function PhotoCredit({ id }: { id: string }) {
   const photo = useConsolePhoto(id)
   if (!photo) return null
   return (
-    <p className="wplay-photo-credit">Photo: {photo.credit || 'unknown author'}{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a> : photo.license}</> : null}, {photo.pageUrl ? <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> : 'Wikimedia Commons'}{photo.changed ? `, ${photo.changed}` : ''}</p>
+    <p className="wplay-photo-credit">Photo: {photo.credit || 'unknown author'}{photo.license ? <>, {photo.licenseUrl ? <WebLink href={photo.licenseUrl}>{photo.license}</WebLink> : photo.license}</> : null}, {photo.pageUrl ? <WebLink href={photo.pageUrl}>Wikimedia Commons</WebLink> : 'Wikimedia Commons'}{photo.changed ? `, ${photo.changed}` : ''}</p>
   )
 }
 

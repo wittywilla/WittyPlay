@@ -14,8 +14,8 @@ import { ConfirmPanel, MenuFrame, Tile, TileGrid } from './QuickMenu'
 import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
-import { CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
-import { downloadBlob, fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
+import { BezelImage, CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
+import { downloadBlob, downloadRoute, fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation } from './TouchControls'
@@ -48,9 +48,9 @@ export interface PlayHost extends SettingsHost {
   relaunch(opts: { resume: boolean; safeMode: boolean }): void // start this game again
   stop(sessionId: string, save: boolean): Promise<void> // save false: Quit without saving, the resume state isn't written
   // The stream (the server's docs/GAMING-STREAM.md): WebRTC's hello and offer in, the stream
-  // and the answer out; and the WebSocket's address.
+  // and the answer out; and the WebSocket, opened by the host (the stream route's socket).
   stream(sessionId: string, hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
-  streamUrl(sessionId: string): string
+  openStream(sessionId: string): Promise<WebSocket>
   action(sessionId: string, type: string, slot?: number, on?: boolean, extra?: { port?: number; device?: number; value?: number; key?: string; text?: string; name?: string }): Promise<any>
   controls(device: string): Promise<ControlsData>
   saveControl(s: SaveControl): Promise<void>
@@ -254,7 +254,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     }
     const signal: Signal = {
       stream: (hello: Hello, sdp: string) => host.stream(s.id, hello, sdp),
-      streamUrl: () => host.streamUrl(s.id),
+      openSocket: () => host.openStream(s.id),
       hello: (): Hello => ({ v: 2, app: 'WittyPlay web', device: deviceId(), seats: input.ports(), display: screenNow(), latency: (valuesRef.current['emulation.latency'] as string) || 'auto' }),
     }
     let last = ''
@@ -529,13 +529,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const name = `${fileName(host.title)} ${stamp}.png`
     const b = await engine.current?.capture()
-    if (b) { downloadBlob(b, name); say('Screenshot saved') } else {
+    if (b) { void downloadBlob(b, name).then((ok) => { if (ok) say('Screenshot saved') }) } else {
       const s = session()
       if (!s) return
-      const a = document.createElement('a')
-      a.href = host.mediaUrl(`/api/modules/wittyplay/play/${s.id}/screenshot`)
-      a.download = name
-      a.click()
+      // The server's own picture of the game, for a way of connecting that draws nothing in this page.
+      void downloadRoute(`/modules/wittyplay/play/${s.id}/screenshot`, name).then(() => say('Screenshot saved'), () => say('The screenshot could not be taken'))
     }
   }, [host, say])
   const clip = useRef<{ rec: MediaRecorder; timer: number } | null>(null)
@@ -555,7 +553,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         if (c) window.clearTimeout(c.timer)
         setRecording(false)
         const ext = (type || '').includes('mp4') ? 'mp4' : 'webm'
-        if (chunks.length) { downloadBlob(new Blob(chunks, { type: type || 'video/webm' }), `${fileName(host.title)} clip.${ext}`); say('Clip saved') }
+        if (chunks.length) void downloadBlob(new Blob(chunks, { type: type || 'video/webm' }), `${fileName(host.title)} clip.${ext}`).then((ok) => { if (ok) say('Clip saved') })
       }
       rec.start(1000)
       // Clips stay short: they're kept in this device's memory until they're saved.
@@ -754,7 +752,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   return (
     <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}`}>
       <div ref={areaRef} className="wp-video-area" style={bezel === 'color' ? { background: String(values['display.bezelColor'] || '#000') } : undefined}>
-        {bezel === 'image' && !!values['display.bezelImage'] && <img className="wp-bezel-img" src={host.mediaUrl(`/api/modules/wittyplay/game-bezels/${values['display.bezelImage']}`)} alt="" />}
+        {bezel === 'image' && !!values['display.bezelImage'] && <BezelImage className="wp-bezel-img" id={String(values['display.bezelImage'])} />}
         <div className={'wp-stage' + (hasPointer ? ' wp-has-pointer' : '') + (hasPointer && values['display.crosshair'] === false ? ' wp-no-crosshair' : '')} style={{ width: layout.boxW, height: layout.boxH }}
           onPointerDown={stageDown} onPointerMove={stageMove} onPointerUp={stageUp} onPointerCancel={stageUp}>
           <div ref={pic} className="wp-pic" style={{ width: layout.picW, height: layout.picH, transform: `translate(-50%, -50%) rotate(${turns * 90}deg)` }} />

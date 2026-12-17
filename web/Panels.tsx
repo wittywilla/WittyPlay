@@ -5,7 +5,8 @@ import { reducedMotion } from './display'
 import { ago } from './words'
 import { ConfirmPanel } from './QuickMenu'
 import { cleanSaveName, defaultSaveName, MAX_SAVE_NAME, replaceQuestion, saveNameFits, saveTitle, slotName as slotNameOf, type SaveSlot } from './saves'
-import { downloadBlob, fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
+import { useBinaryUrl } from './app/pictures'
+import { downloadBlob, downloadRoute, fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
 
 // The panels of the game menu and of the settings page. They're drawn from what the
 // server describes, and every control works with touch, a mouse, arrow keys, a TV remote
@@ -116,6 +117,17 @@ function KeyCapture({ def, value, onChange }: { def: SettingDef; value: string; 
   return <button type="button" className="wp-btn wp-keycap" onClick={() => setListening(true)} aria-label={`${def.label}: ${shown || 'not set'}. Press to change.`}>{listening ? 'Press a key…' : shown || 'Not set'}</button>
 }
 
+// The module's own pictures are asked for, not linked: a view has no address for a route (app/pictures.ts).
+export function BezelImage({ id, className }: { id: number | string; className?: string }) {
+  const src = useBinaryUrl(`/modules/wittyplay/game-bezels/${id}`)
+  return src ? <img className={className} src={src} alt="" loading="lazy" /> : <span className="wp-bezel-wait" aria-hidden="true" />
+}
+
+function SlotThumb({ itemId, slot, version }: { itemId: number; slot: number; version: number }) {
+  const src = useBinaryUrl(`/modules/wittyplay/games/${itemId}/saves/${slot}/thumb`, version)
+  return src ? <img src={src} alt="" /> : <span className="wp-slot-empty" />
+}
+
 function BezelPicker({ host, value, onChange, say }: { host: SettingsHost; value: number; onChange: (id: number) => void; say: (t: string) => void }) {
   type Bezel = { id: number; name: string; width: number; height: number }
   const [list, setList] = useState<Bezel[]>([])
@@ -124,7 +136,7 @@ function BezelPicker({ host, value, onChange, say }: { host: SettingsHost; value
     const f = await pickFile('image/png,image/jpeg,image/webp')
     if (!f) return
     try {
-      const r = await host.upload<{ id: number; bezels: Bezel[] }>(`/modules/wittyplay/game-bezels?name=${encodeURIComponent(f.name)}`, f)
+      const r = await host.upload<{ id: number; bezels: Bezel[] }>('POST', `/modules/wittyplay/game-bezels?name=${encodeURIComponent(f.name)}`, f)
       setList(r.bezels)
       onChange(r.id)
     } catch (e: any) { say(e?.message || 'That image couldn’t be used') }
@@ -140,7 +152,7 @@ function BezelPicker({ host, value, onChange, say }: { host: SettingsHost; value
     <div className="wp-bezels">
       {list.map((b) => (
         <span key={b.id} className={'wp-bezel-pick' + (b.id === value ? ' on' : '')}>
-          <button type="button" onClick={() => onChange(b.id)} aria-pressed={b.id === value} aria-label={`Use ${b.name}`}><img src={host.mediaUrl(`/api/modules/wittyplay/game-bezels/${b.id}`)} alt="" loading="lazy" /></button>
+          <button type="button" onClick={() => onChange(b.id)} aria-pressed={b.id === value} aria-label={`Use ${b.name}`}><BezelImage id={b.id} /></button>
           <button type="button" className="wp-link" onClick={() => void remove(b.id)} aria-label={`Remove ${b.name}`}>Remove</button>
         </span>
       ))}
@@ -458,7 +470,7 @@ export function JsonEditor({ host, api, view, scope, level, levels, onLevel, con
     void check(t)
     say('Check it, then press Save')
   }
-  const exportFile = () => downloadBlob(new Blob([text], { type: 'application/json' }), `${fileName(title)}.wittyplay.json`)
+  const exportFile = () => { void downloadBlob(new Blob([text], { type: 'application/json' }), `${fileName(title)}.wittyplay.json`) }
   const insert = (snippet: string) => {
     const el = box.current
     if (!el) return
@@ -553,7 +565,7 @@ export function CheatsPanel({ host, itemId, title, say }: { host: SettingsHost; 
     const f = await pickFile('.cht,.txt,text/plain')
     if (!f || !list) return
     try {
-      const r = await host.upload<{ cheats: Cheat[]; skipped: number }>(`/modules/wittyplay/games/${itemId}/cheats/import`, f)
+      const r = await host.upload<{ cheats: Cheat[]; skipped: number }>('POST', `/modules/wittyplay/games/${itemId}/cheats/import`, f)
       if (await put([...list, ...r.cheats])) say(`${r.cheats.length} added${r.skipped ? `, ${r.skipped} couldn’t be read` : ''}`)
     } catch (e: any) { say(e?.message || 'That file couldn’t be read') }
   }
@@ -578,7 +590,7 @@ export function CheatsPanel({ host, itemId, title, say }: { host: SettingsHost; 
       </div>
       <div className="wp-row wp-wrap">
         <button type="button" className="wp-btn" onClick={() => void importFile()}>Add from a file…</button>
-        <button type="button" className="wp-btn" disabled={!list.length} onClick={() => downloadBlob(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }), `${fileName(title)} cheats.json`)}>Download</button>
+        <button type="button" className="wp-btn" disabled={!list.length} onClick={() => void downloadBlob(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }), `${fileName(title)} cheats.json`)}>Download</button>
       </div>
     </>
   )
@@ -596,7 +608,7 @@ export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsH
     const f = await pickFile('.ips,.bps')
     if (!f) return
     try {
-      setList(await host.upload<Patch[]>(`/modules/wittyplay/games/${itemId}/patches?name=${encodeURIComponent(f.name)}`, f))
+      setList(await host.upload<Patch[]>('POST', `/modules/wittyplay/games/${itemId}/patches?name=${encodeURIComponent(f.name)}`, f))
       setChanged(true)
     } catch (e: any) { say(e?.message || 'That patch couldn’t be used') }
   }
@@ -640,7 +652,6 @@ export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsH
 
 export type { SaveSlot } from './saves'
 
-const withQuery = (u: string, q: string) => u + (u.includes('?') ? '&' : '?') + q
 
 export const slotName = (n: number, schema?: Schema | null) => slotNameOf(n, schema)
 
@@ -695,7 +706,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
     const f = await pickFile('.wpstate,.state,.state1,.state2,.state3,.bin')
     if (!f) return
     try {
-      const r = await host.upload<{ warning?: string }>(`/modules/wittyplay/games/${itemId}/saves/${n}/file`, f)
+      const r = await host.upload<{ warning?: string }>('PUT', `/modules/wittyplay/games/${itemId}/saves/${n}/file`, f)
       say(r.warning || `Imported into ${slotName(n, schema).toLowerCase()}`)
       void load()
     } catch (e: any) { say(e?.message || 'That file couldn’t be used') }
@@ -743,7 +754,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
               <button type="button" className="wp-slot" data-slot={n} disabled={busy} onClick={() => void go(n)}
                 aria-label={`${kind === 'load' ? 'Load' : s ? 'Save over' : 'Save to'} ${title}${s && s.name ? `, slot ${n}` : ''}: ${when}`}>
                 <span className="wp-slot-pic">
-                  {s?.hasThumb ? <img src={withQuery(host.mediaUrl(`/api/modules/wittyplay/games/${itemId}/saves/${n}/thumb`), `v=${s.updatedAt}`)} alt="" /> : <span className={'wp-slot-empty' + (s ? '' : ' none')} />}
+                  {s?.hasThumb ? <SlotThumb itemId={itemId} slot={n} version={s.updatedAt} /> : <span className={'wp-slot-empty' + (s ? '' : ' none')} />}
                   {numbered && <span className="wp-slot-num" aria-hidden="true">{n}</span>}
                 </span>
                 <span className="wp-slot-text">
@@ -766,7 +777,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
               {manage && s && renaming !== n && (
                 <span className="wp-slot-tools">
                   {numbered && <button type="button" className="wp-mini" data-rename={n} onClick={() => { setNewName(s.name || ''); setRenaming(n) }} aria-label={`Rename ${title}`} title="Rename"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zm15.7-9.5a1 1 0 000-1.4l-2-2a1 1 0 00-1.4 0l-1.6 1.6 2.8 2.8z" /></svg></button>}
-                  <a className="wp-mini" href={host.mediaUrl(`/api/modules/wittyplay/games/${itemId}/saves/${n}/file`)} download aria-label={`Download ${title}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></a>
+                  <button type="button" className="wp-mini" onClick={() => void downloadRoute(`/modules/wittyplay/games/${itemId}/saves/${n}/file`, `${fileName(title)}.wpstate`).catch((e) => say(e?.message || 'That didn’t work'))} aria-label={`Download ${title}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></button>
                   <button type="button" className="wp-mini danger" onClick={() => void remove(n)} aria-label={`Delete ${title}`} title="Delete"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.6v-8zm2.4 0v8H14v-8z" /></svg></button>
                 </span>
               )}

@@ -25,13 +25,23 @@ const SEATS_KEY = 'wittyplay.seats'
 // lost stop can't leave a pad shaking for good.
 const RUMBLE_MS = 1000
 
-// Browser storage can be blocked or empty; losing a preference is never an error.
+// Browser storage can be blocked or empty; losing a preference is never an error. A view's frame has an opaque
+// origin and no storage at all (docs/port/web-player.md, gaps): its choices are then kept until the page closes.
 // Only this device's own choices live here. Controller layouts are on the server.
+const kept = new Map<string, string>()
 export function load<T>(key: string): T | null {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) as T : null } catch { return null }
+  let v: string | null | undefined
+  try { v = localStorage.getItem(key) } catch { v = kept.get(key) }
+  try { return v ? JSON.parse(v) as T : null } catch { return null }
 }
 export function save(key: string, value: unknown) {
-  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)) } catch { /* not kept */ }
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    if (value === null) kept.delete(key)
+    else kept.set(key, JSON.stringify(value))
+  }
 }
 
 // This device's name for itself, which touch layouts are saved under.

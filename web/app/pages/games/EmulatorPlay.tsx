@@ -3,11 +3,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
 import { api, ApiError, type Item } from '../../host/api'
 import { Spinner } from '../../host/components/common'
-import { ModuleMissing } from '../../host/components/ModuleMissing'
 import { reportClient } from '../../host/errorReport'
 import { IconGamepad } from '../../host/icons'
 import { EmptyState } from '../../host/ui/index'
-import type { ControllerData, ControlsData, EmulatorHost, EmulatorSession } from '../../../index'
+import type { ControlsData } from '../../../consoles'
+import type { EmulatorHost, EmulatorSession } from '../../../emulator'
+import type { ControllerData } from '../../../mapping'
 import { emulatorsApi, sessionHost } from './emulatorsApi'
 import './emulators.css'
 
@@ -17,17 +18,7 @@ import './emulators.css'
 
 type PlayerProps = { host: EmulatorHost; session: EmulatorSession; title: string; onExit: () => void }
 
-// Any WittyPlay bundle is accepted, so one from before standalone emulators isn't taken for a
-// broken one and reported: it just has no player for this, and the page says so.
-const Player = lazy(async () => {
-  const m = await import('../../../EmulatorPlayer') as Record<string, unknown> // in WittyPlay itself (module API 5)
-  const found = m?.EmulatorPlayer as ComponentType<PlayerProps> | undefined
-  if (found) return { default: found }
-  const Missing = ({ onExit }: PlayerProps) => (m
-    ? <div className="emu-start"><EmptyState icon={<IconGamepad />} title="WittyPlay needs updating" text="This server’s WittyPlay is from before standalone emulators. An administrator can update it in Settings, under Modules." action={<button type="button" className="btn" onClick={onExit}>Back</button>} /></div>
-    : <ModuleMissing ids={['wittyplay']} onReady={() => window.location.reload()} />)
-  return { default: Missing }
-})
+const Player = lazy(() => import('../../../EmulatorPlayer').then((m) => ({ default: m.EmulatorPlayer as ComponentType<PlayerProps> })))
 
 // Starting a game takes a container, so one press starts one game: a page drawn twice (as React
 // does while developing) shares the first request, and a game that arrives after its page has

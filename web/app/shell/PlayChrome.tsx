@@ -284,8 +284,10 @@ export function PlayFrame({ children }: { children: ReactNode }) {
       if (!back || (typing && e.key !== 'Escape')) return
       // A dialog, menu or list open over the page closes first.
       if (document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], .modal-backdrop')) return
-      const does = backKeyDoes(top, e.key === 'Escape', typing)
-      if (does === 'nothing') return // Back and Backspace on a page further in are the app's own to step back with
+      // A view has no app around it to step back with Back or Backspace on a page further in, so they step back here, as Esc does
+      // (never while typing: Backspace there deletes, and Esc leaves the box).
+      const does = backKeyDoes(top, e.key === 'Escape', typing) === 'nothing' && !typing ? 'step-back' : backKeyDoes(top, e.key === 'Escape', typing)
+      if (does === 'nothing') return
       e.preventDefault()
       e.stopImmediatePropagation()
       if (does === 'exit') exit()
@@ -300,7 +302,7 @@ export function PlayFrame({ children }: { children: ReactNode }) {
         <StatusBar parts={regions?.statusBar || PLAY_STATUS} onExit={exit} onHelp={() => setTip(true)} />
         <main className="wplay-stage" id="main" data-nav-zone="stage" tabIndex={-1}>
           {loc.pathname === PLAY_CONTROLLERS && <PadsSetting />}
-          {top && <PlayReviewNotice />}
+          {(top || loc.pathname === PLAY_CONSOLES) && <PlayReviewNotice />}
           {children}
         </main>
         <SystemDock entries={dockFor(regions?.systemDock)} />

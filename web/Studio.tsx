@@ -10,6 +10,8 @@ import {
 } from './mapping'
 import { PadPicture, type Callout } from './padart'
 import { KeyGlyph, PhysGlyph, StickGlyph, physName } from './padglyph'
+import { useBinaryUrl } from './app/pictures'
+import { downloadBlob } from './settings'
 import { PromptBar } from './prompts'
 import { familyOf, type PadFamily } from './words'
 import './studio.css'
@@ -34,7 +36,6 @@ export interface ProfileHost {
   setBackground(b: Background): Promise<Background>
   uploadBackground(f: File): Promise<Background>
   removeBackground(): Promise<Background>
-  backgroundUrl(version: number): string
 }
 
 export type PortChoice = { port: number; types: { id: number; name: string }[]; current: number }
@@ -892,11 +893,7 @@ function ProfilesSection({ ed, props, say }: { ed: Editor; props: Props; say: (t
   const exportProfiles = async (ids?: number[]) => {
     try {
       const text = await host.exportFile(ids)
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-      a.download = 'wittyplay-controller-profiles.json'
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      if (!(await downloadBlob(new Blob([text], { type: 'application/json' }), 'wittyplay-controller-profiles.json'))) return
       say('Saved to your downloads')
     } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
@@ -962,6 +959,8 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
   const [busy, setBusy] = useState(false)
   const timer = useRef(0)
   const tv = useMemo(onTV, [])
+  // The picture is asked for from the module's route; a new version asks again (app/pictures.ts).
+  const bgSrc = useBinaryUrl(bg.version > 0 ? '/modules/wittyplay/game-background/image' : null, bg.version)
   useEffect(() => () => clearTimeout(timer.current), [])
   const change = (patch: Partial<Background>) => {
     const next = { ...bg, ...patch }
@@ -990,7 +989,7 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
         <div className="wps-stage" inert>
           {bg.version > 0 && (
             <>
-              <img className="wps-bg" src={host.backgroundUrl(bg.version)} alt="" style={{ objectFit: bg.fit, objectPosition: `${bg.x}% ${bg.y}%` }} />
+              <img className="wps-bg" src={bgSrc} alt="" style={{ objectFit: bg.fit, objectPosition: `${bg.x}% ${bg.y}%` }} />
               <div className="wps-dim" style={{ opacity: bg.dim / 100 }} />
             </>
           )}

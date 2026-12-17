@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { api, fmtDateTime, profileName, type UserView } from '../../host/api'
+import { api } from '../../api'
+import { fmtDateTime, profileName, type UserView } from '../../host/api'
 import { LoadError, Spinner } from '../../host/components/common'
 import { WebLink } from '../../host/components/WebLink'
 import { IconCheck, IconInfo, IconRefresh } from '../../host/icons'

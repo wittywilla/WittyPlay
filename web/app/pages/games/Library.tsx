@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import SpecPage from '../../host/spec/SpecPage'
 import { handledIds, withIds } from '../../host/spec/model'
-import { gameFiltersSpec, letterSpec, splitFilterId } from '../../spec/specs/gameLibrary'
+import { gameFiltersSpec, letterSpec, splitFilterId } from './specs/gameLibrary'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PromptBar, type Prompt } from './prompts'
@@ -17,13 +17,14 @@ import { Chip, Sheet } from '../../host/ui/index'
 import { GameMetaNotice } from '../GameMeta'
 import { GameImportBar, GameReviewBanner } from '../GameReview'
 import { CoverFlow } from './CoverFlow'
-import { cachedHome, cardCover, consoleMap, forgetHome, getHome, heroCover, setCouchOn, useCoverTint, useGameLinks, type GameHome } from './data'
+import { cachedHome, consoleMap, forgetHome, getHome, setCouchOn, useCoverTint, useHeroCover, useGameLinks, type GameHome } from './data'
 import { VirtualGames, type VirtualHandle } from './VirtualGames'
 import { useConsoleLogos } from './ConsoleMark'
 import { CollectionBand, GamesDock, OnTheGo, ResumeCard, Shelf, useShelfView, ViewSwitch, YoursOn } from './Shelves'
 import { ConsoleCores } from './ConsoleCores'
 import { GameName, useGameName } from './GameName'
 import { RefreshLibraryDetails } from './RefreshDetails'
+import { Cover } from '../../shell/ItemPicture'
 import { findingDetail, findingWords, useGamesScan } from './scanning'
 import './games-ui.css'
 
@@ -52,7 +53,7 @@ export function GameCard({ item, console: c, fav, to }: { item: Item; console?: 
   return (
     <Link to={to || links.item(item.id)} className="card gm-card" title={label} data-gm-item={item.id}>
       <div className="poster">
-        {item.poster ? <img src={cardCover(item)} alt="" loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('in')} /> : <Placeholder title={name} label={c?.short} />}
+        {item.poster ? <Cover item={item} loading="lazy" decoding="async" onLoad={(e) => e.currentTarget.classList.add('in')} /> : <Placeholder title={name} label={c?.short} />}
         {fav && <span className="gm-card-fav" role="img" aria-label="Favourite"><IconStar size={14} /></span>}
         <div className="play"><span><IconPlay /></span></div>
       </div>
@@ -107,7 +108,7 @@ function Hero({ items: list, consoles, resumable, title, place }: { items: Item[
   const nav = useNavigate()
   const index = Math.min(at ?? (items.length - 1) >> 1, items.length - 1)
   const it = items[index]
-  const tint = useCoverTint(it?.poster ? heroCover(it) : null)
+  const tint = useCoverTint(useHeroCover(it) || null)
   const heroName = useGameName(it)
   if (!it) return null
   const c = consoles.get(it.console || '')

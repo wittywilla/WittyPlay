@@ -5,7 +5,7 @@
 // on WittyPlay's Settings and first-run step). Turning it off deletes every photo downloaded. In WittyPlay's Settings and the setup
 // wizard's Games step.
 import { useEffect, useId, useState } from 'react'
-import { api } from '../../host/api'
+import { api } from '../../api'
 import { useApp } from '../../host/state'
 import { ask, Notice } from '../../host/ui/index'
 import { SwitchRow } from './SwitchRow'
