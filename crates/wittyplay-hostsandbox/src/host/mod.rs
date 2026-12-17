@@ -31,7 +31,12 @@ mod runtime;
 
 pub use encoder::{encoder_args, encoders};
 pub use plan::{Plan, plan_for};
+#[cfg(target_os = "macos")]
+pub use platform::profile;
 pub use runtime::{Host, PERM_ACCESSIBILITY, PERM_SCREEN_RECORDING, Permission};
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, target_os = "macos"))]
+mod profile_tests;

@@ -9,7 +9,6 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use tokio::io::AsyncWrite;
-use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(windows)]
@@ -17,9 +16,16 @@ mod windows;
 #[cfg(windows)]
 use windows as imp;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos as imp;
+#[cfg(target_os = "macos")]
+pub use macos::profile;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod other;
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 use other as imp;
 
 pub(crate) use imp::{
@@ -67,5 +73,16 @@ pub(crate) struct Spawned {
     pub boxed: Arc<BoxGuard>,
 }
 
-/// Wakes whatever waits on an emulator so it ends it at once.
-pub(crate) type Killer = Arc<Notify>;
+/// All the emulator's environment besides its settings: a home and a temporary folder inside its own save
+/// folder, so what it keeps lands where it may write.
+pub(crate) fn base_env(pl: &crate::host::plan::Plan, system: &[&str]) -> Vec<(String, String)> {
+    let save = std::path::Path::new(&pl.save_dir);
+    let at = |d: &str| save.join(d).to_string_lossy().into_owned();
+    let mut env = vec![("HOME".to_string(), at("home")), ("TMPDIR".into(), at("tmp")), ("XDG_CONFIG_HOME".into(), at("config")), ("XDG_DATA_HOME".into(), at("data"))];
+    for kv in system {
+        if let Some((k, v)) = kv.split_once('=') {
+            env.push((k.to_string(), v.to_string()));
+        }
+    }
+    env
+}

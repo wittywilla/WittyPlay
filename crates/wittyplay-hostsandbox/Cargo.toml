@@ -12,7 +12,7 @@ publish.workspace = true
 # The Docker-style runtime that runs a standalone emulator on this machine's own desktop (the Go package
 # sandbox/host). Off by default: the game runner and the worker link this crate for the process's own limits,
 # and must not pull in an async runtime, the emulator list or the container types.
-runtime = ["dep:async-trait", "dep:tokio", "dep:tracing", "dep:tokio-util", "dep:wittyplay-docker", "dep:wittyplay-emulators", "dep:wittyplay-inputagent"]
+runtime = ["dep:async-trait", "dep:tokio", "dep:tracing", "dep:tokio-util", "dep:wittyplay-docker", "dep:wittyplay-emulators", "dep:wittyplay-inputagent", "dep:objc2", "dep:block2"]
 
 [dependencies]
 async-trait = { version = "0.1", optional = true }
@@ -25,6 +25,10 @@ wittyplay-inputagent = { path = "../wittyplay-inputagent", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+block2 = { version = "0.6", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
