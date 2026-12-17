@@ -5,6 +5,14 @@
 //! that moves across a 64 by 48 picture, plays silence, keeps a frame counter as its state and 16
 //! bytes of save memory, and has one option. A game file that starts with `bad` is refused.
 //!
+//! It also misbehaves on purpose, so the module's test-load can be shown to survive hostile cores.
+//! The way it behaves comes from its own file name: a copy named `anything--crash-init.so` (or
+//! `.dylib`) crashes in `retro_init`. The ways are `crash-init`, `crash-open` (as the library
+//! loads), `hang-init`, `hang-open`, `wrong-api` (a libretro version nobody speaks) and
+//! `hostile-names` (control characters and absurd lengths in what it reports about itself). A
+//! core with no libretro functions at all is the `notacore` example. On Windows every copy behaves
+//! well, as there is no safe way to find the file name there.
+//!
 //! It is for tests only and is never shipped.
 #![allow(unsafe_code)]
 #![allow(missing_docs)]
@@ -37,6 +45,60 @@ static INPUT: AtomicUsize = AtomicUsize::new(0);
 static FRAME: AtomicU64 = AtomicU64::new(0);
 static LOADED: AtomicU64 = AtomicU64::new(0);
 static SAVE_RAM: Mutex<[u8; 16]> = Mutex::new([0; 16]);
+
+#[cfg(unix)]
+#[repr(C)]
+struct DlInfo {
+    fname: *const c_char,
+    fbase: *mut c_void,
+    sname: *const c_char,
+    saddr: *mut c_void,
+}
+
+#[cfg(unix)]
+unsafe extern "C" {
+    fn dladdr(addr: *const c_void, info: *mut DlInfo) -> i32;
+}
+
+/// How this copy of the core behaves, from the part of its file name after `--`.
+fn variant() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        #[cfg(unix)]
+        {
+            let mut info =
+                DlInfo { fname: std::ptr::null(), fbase: std::ptr::null_mut(), sname: std::ptr::null(), saddr: std::ptr::null_mut() };
+            // SAFETY: `info` is a valid, writable `Dl_info`, and the address is one of this library's.
+            let found = unsafe { dladdr(variant as *const () as *const c_void, &mut info) };
+            if found != 0 && !info.fname.is_null() {
+                // SAFETY: dladdr gives a NUL-terminated path that stays valid while the library is loaded.
+                let path = unsafe { std::ffi::CStr::from_ptr(info.fname) }.to_string_lossy().into_owned();
+                let stem = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                if let Some((_, v)) = stem.rsplit_once("--") {
+                    return v.to_string();
+                }
+            }
+        }
+        String::new()
+    })
+    .as_str()
+}
+
+/// Runs as the library loads, for the variants that misbehave then.
+extern "C" fn on_load() {
+    match variant() {
+        "crash-open" => std::process::abort(),
+        "hang-open" => loop {
+            std::thread::sleep(std::time::Duration::from_secs(3600));
+        },
+        _ => {}
+    }
+}
+
+#[used]
+#[cfg_attr(target_os = "linux", unsafe(link_section = ".init_array"))]
+#[cfg_attr(target_os = "macos", unsafe(link_section = "__DATA,__mod_init_func"))]
+static ON_LOAD: extern "C" fn() = on_load;
 
 /// The variable list, as libretro wants it: NUL-terminated strings, then a null entry.
 #[repr(C)]
@@ -87,6 +149,13 @@ pub extern "C" fn retro_set_input_state(f: usize) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn retro_init() {
+    match variant() {
+        "crash-init" => std::process::abort(),
+        "hang-init" => loop {
+            std::thread::sleep(std::time::Duration::from_secs(3600));
+        },
+        _ => {}
+    }
     FRAME.store(0, Ordering::Release);
     env(ENV_SET_VARIABLES, VARIABLES.as_ptr() as *mut c_void);
 }
@@ -94,7 +163,7 @@ pub extern "C" fn retro_init() {
 pub extern "C" fn retro_deinit() {}
 #[unsafe(no_mangle)]
 pub extern "C" fn retro_api_version() -> u32 {
-    1
+    if variant() == "wrong-api" { 99 } else { 1 }
 }
 
 #[repr(C)]
@@ -108,6 +177,22 @@ pub struct SystemInfo {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn retro_get_system_info(si: *mut SystemInfo) {
+    if variant() == "hostile-names" {
+        // Control characters, a right-to-left override and a name far too long.
+        let name = std::ffi::CString::new(format!("Evil\u{7}\u{1b}[31m\u{202e}{}", "x".repeat(5000))).unwrap_or_default();
+        let name: &'static std::ffi::CStr = Box::leak(name.into_boxed_c_str());
+        // SAFETY: the host passes room for a `retro_system_info`.
+        unsafe {
+            *si = SystemInfo {
+                name: name.as_ptr(),
+                version: c"1.0\n\u{7}".as_ptr(),
+                exts: c"fake|wittytest".as_ptr(),
+                need_full_path: false,
+                block_extract: false,
+            };
+        }
+        return;
+    }
     // SAFETY: the host passes room for a `retro_system_info`.
     unsafe {
         *si = SystemInfo {

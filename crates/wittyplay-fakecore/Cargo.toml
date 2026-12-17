@@ -11,5 +11,9 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[[example]]
+name = "notacore"
+crate-type = ["cdylib"]
+
 [lints]
 workspace = true
