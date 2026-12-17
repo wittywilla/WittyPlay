@@ -144,7 +144,14 @@ fn known_controllers_match_go() {
 
 #[test]
 fn traits_match_go() {
-    let want = golden("traits");
+    let mut want = golden("traits");
+    // The golden file was written on macOS. On Windows and Linux the Go turned Dolphin's fast
+    // memory on (traits_fastmem.go, built only there), so that is what is expected there.
+    if cfg!(any(windows, target_os = "linux")) {
+        let o = &mut want["dolphin"]["Options"];
+        o["dolphin_fastmem"] = json!("enabled");
+        o["dolphin_fastmem_arena"] = json!("enabled");
+    }
     let mut bad = Vec::new();
     for (id, w) in want.as_object().unwrap() {
         let t = traits(id);
