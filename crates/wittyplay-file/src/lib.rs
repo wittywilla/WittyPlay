@@ -588,6 +588,11 @@ pub struct Doc {
 }
 
 impl Doc {
+    /// An empty document of the given version (its fields are all public to set).
+    pub fn new(version: i64) -> Doc {
+        Doc { version, ..Doc::default() }
+    }
+
     /// Reads one file from `r`, archive or bare JSON, refusing anything over `MAX_FILE`.
     pub fn read(r: &mut impl Read) -> Result<Doc, Error> {
         let mut b = Vec::new();

@@ -1,0 +1,20 @@
+[package]
+name = "wittyplay-gamefiles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Converts between a game's .wittyplay and the standard files other game programs keep beside games."
+
+[dependencies]
+wittyplay-file = { path = "../wittyplay-file" }
+serde.workspace = true
+quick-xml = "0.37"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
