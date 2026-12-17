@@ -197,33 +197,6 @@
       "fallback": "wittyplay-setup"
     }
   },
-  "settingsPage": {
-    "after": "channels",
-    "keywords": [
-      "cores",
-      "BIOS",
-      "region order",
-      "custom cores",
-      "game streaming",
-      "PCSX2",
-      "Dolphin",
-      "RPCS3",
-      "firmware",
-      "emulators",
-      "IGDB",
-      "ScreenScraper",
-      "RAWG",
-      "TheGamesDB",
-      "RetroAchievements",
-      "box art"
-    ],
-    "notes": [
-      {
-        "label": "Setting up consoles",
-        "text": "Consoles, cores and standalone emulators are set up in Settings, Consoles & cores and Standalone emulators."
-      }
-    ]
-  },
   "extends": {
     "scan": {
       "libraryKinds": [
@@ -433,5 +406,51 @@
     "backup": "saves",
     "uninstall": "ask",
     "personal": true
-  }
+  },
+  "settingsPages": [
+    {
+      "id": "gaming",
+      "title": "Games & emulators",
+      "after": "channels",
+      "keywords": [
+        "cores",
+        "BIOS",
+        "region order",
+        "custom cores",
+        "game streaming",
+        "PCSX2",
+        "Dolphin",
+        "RPCS3",
+        "firmware",
+        "emulators"
+      ],
+      "notes": [
+        {
+          "label": "Setting up consoles",
+          "text": "Consoles, cores and standalone emulators are set up in Settings, Consoles & cores and Standalone emulators."
+        }
+      ]
+    },
+    {
+      "id": "game-metadata",
+      "title": "Game metadata",
+      "after": "metadata",
+      "keywords": [
+        "IGDB",
+        "ScreenScraper",
+        "RAWG",
+        "TheGamesDB",
+        "RetroAchievements",
+        "libretro",
+        "game keys",
+        "box art",
+        "age ratings"
+      ]
+    },
+    {
+      "id": "games",
+      "title": "My game settings",
+      "after": "appearance"
+    }
+  ]
 }

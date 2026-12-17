@@ -6,14 +6,16 @@
       "type": "boolean",
       "title": "Show which consoles play here",
       "description": "A row on the Games page, for everyone, of the consoles this server plays.",
-      "default": true
+      "default": true,
+      "x-witty-page": "gaming"
     },
     "onlyPlayable": {
       "type": "boolean",
       "title": "Only consoles that play here",
       "description": "On the page of every console, leave out those this server can't play yet. Each profile chooses its own.",
       "default": false,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "gamingRegionOrder": {
       "type": "array",
@@ -31,7 +33,8 @@
       },
       "uniqueItems": true,
       "maxItems": 6,
-      "default": []
+      "default": [],
+      "x-witty-page": "gaming"
     },
     "gamingQuality": {
       "type": "string",
@@ -42,7 +45,8 @@
         "low",
         "high"
       ],
-      "default": ""
+      "default": "",
+      "x-witty-page": "gaming"
     },
     "gamingMaxSessions": {
       "type": "integer",
@@ -50,7 +54,8 @@
       "description": "How many games may run at the same time on this server.",
       "minimum": 1,
       "maximum": 16,
-      "default": 2
+      "default": 2,
+      "x-witty-page": "gaming"
     },
     "gamingMaxGpuSessions": {
       "type": "integer",
@@ -58,7 +63,8 @@
       "description": "How many games may be converted and encoded on the graphics card at the same time.",
       "minimum": 1,
       "maximum": 16,
-      "default": 2
+      "default": 2,
+      "x-witty-page": "gaming"
     },
     "gamingResolution": {
       "type": "string",
@@ -73,39 +79,45 @@
         "native",
         "up"
       ],
-      "default": ""
+      "default": "",
+      "x-witty-page": "gaming"
     },
     "gamingMaxSpeed": {
       "type": "number",
       "title": "Fastest fast-forward",
       "description": "The most a person may fast-forward, as a multiple of normal speed.",
       "minimum": 1,
-      "maximum": 16
+      "maximum": 16,
+      "x-witty-page": "gaming"
     },
     "gamingRewindMB": {
       "type": "integer",
       "title": "Memory for rewind",
       "description": "Megabytes each game may hold for rewind. 0 turns rewind off.",
       "minimum": 0,
-      "maximum": 512
+      "maximum": 512,
+      "x-witty-page": "gaming"
     },
     "gamingRunAhead": {
       "type": "boolean",
       "title": "Allow run-ahead",
       "description": "Off stops every person from using run-ahead.",
-      "default": true
+      "default": true,
+      "x-witty-page": "gaming"
     },
     "gamingGpuFrames": {
       "type": "boolean",
       "title": "Convert frames on the graphics card",
       "description": "Frames are converted on the graphics card when there is one that can.",
-      "default": true
+      "default": true,
+      "x-witty-page": "gaming"
     },
     "gamingCoreFixes": {
       "type": "boolean",
       "title": "Apply the runner's core fixes",
       "description": "The runner changes how some cores are started so that known games work.",
-      "default": true
+      "default": true,
+      "x-witty-page": "gaming"
     },
     "gamingRunner": {
       "type": "string",
@@ -116,7 +128,8 @@
         "builtin",
         "retroarch"
       ],
-      "default": "auto"
+      "default": "auto",
+      "x-witty-page": "gaming"
     },
     "gamingUnpackGB": {
       "type": "integer",
@@ -124,7 +137,8 @@
       "description": "Games kept in archives are unpacked here. Free disk space always comes first.",
       "minimum": 1,
       "maximum": 100000,
-      "default": 16
+      "default": 16,
+      "x-witty-page": "gaming"
     },
     "gamingUdpPort": {
       "type": "integer",
@@ -132,7 +146,8 @@
       "description": "One UDP port every game shares for its stream. 0: each game picks its own. Open the same number in a container or a firewall; the manifest allows UDP ports 40000 to 40999.",
       "minimum": 0,
       "maximum": 65535,
-      "default": 0
+      "default": 0,
+      "x-witty-page": "gaming"
     },
     "gamingPublicIp": {
       "type": "array",
@@ -142,7 +157,8 @@
         "type": "string"
       },
       "maxItems": 16,
-      "default": []
+      "default": [],
+      "x-witty-page": "gaming"
     },
     "gamingStun": {
       "type": "array",
@@ -154,88 +170,101 @@
         "maxLength": 256
       },
       "maxItems": 16,
-      "default": []
+      "default": [],
+      "x-witty-page": "gaming"
     },
     "hwEncoders": {
       "type": "string",
       "title": "Hardware encoders",
       "description": "auto: every hardware encoder found. Otherwise the ones to use, separated by commas.",
-      "default": "auto"
+      "default": "auto",
+      "x-witty-page": "gaming"
     },
     "wikidata": {
       "type": "boolean",
       "title": "Ask Wikidata",
       "description": "Wikidata may be asked for games' details and console photos.",
-      "default": true
+      "default": true,
+      "x-witty-page": "game-metadata"
     },
     "igdbClientId": {
       "type": "string",
       "title": "IGDB client ID",
       "description": "The Twitch client ID for IGDB. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "igdbClientSecret": {
       "type": "string",
       "title": "IGDB client secret",
       "description": "The Twitch client secret for IGDB. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "rawgKey": {
       "type": "string",
       "title": "RAWG key",
       "description": "An API key for RAWG. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "tgdbKey": {
       "type": "string",
       "title": "TheGamesDB key",
       "description": "An API key for TheGamesDB. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "ssUser": {
       "type": "string",
       "title": "ScreenScraper user",
       "description": "A ScreenScraper account name. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "ssPassword": {
       "type": "string",
       "title": "ScreenScraper password",
       "description": "The ScreenScraper account's password. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "ssDevId": {
       "type": "string",
       "title": "ScreenScraper developer ID",
       "description": "A ScreenScraper developer ID, when you have one. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "ssDevPassword": {
       "type": "string",
       "title": "ScreenScraper developer password",
       "description": "A ScreenScraper developer password, when you have one. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "retroAchievementsKey": {
       "type": "string",
       "title": "RetroAchievements key",
       "description": "An API key for RetroAchievements. Only administrators set it; it is never shown again.",
       "maxLength": 200,
-      "x-witty-secret": true
+      "x-witty-secret": true,
+      "x-witty-page": "game-metadata"
     },
     "docker.enabled": {
       "type": "boolean",
       "title": "Run standalone emulators",
       "description": "Off by default. Libretro cores always run in WittyPlay's own sandbox, whatever this says.",
-      "default": false
+      "default": false,
+      "x-witty-page": "gaming"
     },
     "docker.runtime": {
       "type": "string",
@@ -246,7 +275,8 @@
         "local",
         "host"
       ],
-      "default": "docker"
+      "default": "docker",
+      "x-witty-page": "gaming"
     },
     "docker.network": {
       "type": "string",
@@ -254,18 +284,21 @@
       "description": "The name of WittyPlay's own network. Not host, bridge or none, and no / : @ or space.",
       "maxLength": 64,
       "pattern": "^[^/:@ ]+$",
-      "default": "wittyplay"
+      "default": "wittyplay",
+      "x-witty-page": "gaming"
     },
     "docker.internal": {
       "type": "boolean",
       "title": "No internet for emulators",
       "description": "Makes WittyPlay's network internal. Needs a host that reaches container addresses directly (Linux without Docker Desktop).",
-      "default": false
+      "default": false,
+      "x-witty-page": "gaming"
     },
     "docker.publishLoopback": {
       "type": "boolean",
       "title": "Publish on 127.0.0.1 (Docker Desktop)",
-      "default": false
+      "default": false,
+      "x-witty-page": "gaming"
     },
     "docker.maxContainers": {
       "type": "integer",
@@ -273,7 +306,8 @@
       "description": "Each person plays one at a time. 0 means 2.",
       "minimum": 0,
       "maximum": 32,
-      "default": 2
+      "default": 2,
+      "x-witty-page": "gaming"
     },
     "docker.memoryMB": {
       "type": "integer",
@@ -281,7 +315,8 @@
       "description": "0 means 4096. An emulator that needs more than this, or than the machine has, isn't started.",
       "minimum": 0,
       "maximum": 65536,
-      "default": 4096
+      "default": 4096,
+      "x-witty-page": "gaming"
     },
     "docker.cpus": {
       "type": "number",
@@ -289,7 +324,8 @@
       "description": "0 means 2.",
       "minimum": 0,
       "maximum": 64,
-      "default": 2
+      "default": 2,
+      "x-witty-page": "gaming"
     },
     "docker.pids": {
       "type": "integer",
@@ -297,21 +333,24 @@
       "description": "0 means 512.",
       "minimum": 0,
       "maximum": 65536,
-      "default": 512
+      "default": 512,
+      "x-witty-page": "gaming"
     },
     "docker.idleMinutes": {
       "type": "integer",
       "title": "Stop after no input for (minutes)",
       "minimum": 0,
       "maximum": 1440,
-      "default": 10
+      "default": 10,
+      "x-witty-page": "gaming"
     },
     "docker.maxHours": {
       "type": "integer",
       "title": "Longest session (hours)",
       "minimum": 0,
       "maximum": 48,
-      "default": 6
+      "default": 6,
+      "x-witty-page": "gaming"
     },
     "docker.gpu": {
       "type": "object",
@@ -328,7 +367,8 @@
         }
       },
       "additionalProperties": false,
-      "default": {}
+      "default": {},
+      "x-witty-page": "gaming"
     },
     "docker.backend": {
       "type": "object",
@@ -341,7 +381,8 @@
           "process"
         ]
       },
-      "default": {}
+      "default": {},
+      "x-witty-page": "gaming"
     },
     "docker.images": {
       "type": "object",
@@ -350,7 +391,8 @@
       "additionalProperties": {
         "type": "string"
       },
-      "default": {}
+      "default": {},
+      "x-witty-page": "gaming"
     },
     "docker.hostPaths": {
       "type": "object",
@@ -365,7 +407,8 @@
         }
       },
       "additionalProperties": false,
-      "default": {}
+      "default": {},
+      "x-witty-page": "gaming"
     },
     "display.scaling": {
       "title": "Scaling",
@@ -377,14 +420,16 @@
         "smooth"
       ],
       "description": "Sharp keeps pixels crisp at any size. Pixel is exact squares, which can look uneven unless the size is a whole number. Smooth blurs them. (Group display, Scaling; choices: sharp = Sharp, pixel = Pixel, smooth = Smooth.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.integer": {
       "title": "Whole-number scale",
       "type": "boolean",
       "default": false,
       "description": "Every game pixel is the same size. The picture may not fill the screen. (Group display, Scaling.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.aspect": {
       "title": "Shape",
@@ -399,7 +444,8 @@
         "custom"
       ],
       "description": "(Group display, Scaling; choices: original = As the game says, 4:3 = 4:3, 16:9 = 16:9, square = Square pixels, stretch = Fill the screen, custom = Custom.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.aspectCustom": {
       "title": "Custom shape",
@@ -408,7 +454,8 @@
       "maximum": 3,
       "default": 1.33,
       "description": "Width divided by height, used when Shape is Custom. (Group display, Scaling; step 0.01.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.cropX": {
       "title": "Crop the sides",
@@ -417,7 +464,8 @@
       "maximum": 20,
       "default": 0,
       "description": "Old consoles drew past the edge of a TV. This hides that part. (Group display, Scaling; unit %; step 0.5.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.cropY": {
       "title": "Crop top and bottom",
@@ -426,7 +474,8 @@
       "maximum": 20,
       "default": 0,
       "description": "(Group display, Scaling; unit %; step 0.5.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.rotate": {
       "title": "Rotate",
@@ -439,7 +488,8 @@
         "270"
       ],
       "description": "(Group display, Scaling; choices: 0 = None, 90 = 90° clockwise, 180 = 180°, 270 = 90° anticlockwise.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.scanlines": {
       "title": "Scanlines",
@@ -448,7 +498,8 @@
       "maximum": 1,
       "default": 0,
       "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.curve": {
       "title": "CRT curve",
@@ -457,7 +508,8 @@
       "maximum": 1,
       "default": 0,
       "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.mask": {
       "title": "CRT phosphor pattern",
@@ -466,7 +518,8 @@
       "maximum": 1,
       "default": 0,
       "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.glow": {
       "title": "Glow",
@@ -475,7 +528,8 @@
       "maximum": 1,
       "default": 0,
       "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.vignette": {
       "title": "Dark corners",
@@ -484,7 +538,8 @@
       "maximum": 1,
       "default": 0,
       "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.lcdGrid": {
       "title": "LCD grid",
@@ -493,7 +548,8 @@
       "maximum": 1,
       "default": 0,
       "description": "The gaps between pixels on a handheld's screen. (Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.blend": {
       "title": "Frame blend",
@@ -502,7 +558,8 @@
       "maximum": 0.8,
       "default": 0,
       "description": "Mixes each picture with the last, as a slow LCD did. Handheld games that flicker sprites on purpose look right with it. (Group display, Screen effects; step 0.05; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.flicker": {
       "title": "Tube flicker",
@@ -511,7 +568,8 @@
       "maximum": 1,
       "default": 0,
       "description": "Careful: This makes the picture flicker. Leave it off if flashing or flickering light affects you. It stays off when your device asks for reduced motion. (Group display, Screen effects; step 0.05; needs the shader drawing path; stays off for people who ask for less motion.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.brightness": {
       "title": "Brightness",
@@ -520,7 +578,8 @@
       "maximum": 1.5,
       "default": 1,
       "description": "(Group display, Colour; step 0.01.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.contrast": {
       "title": "Contrast",
@@ -529,7 +588,8 @@
       "maximum": 1.5,
       "default": 1,
       "description": "(Group display, Colour; step 0.01.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.saturation": {
       "title": "Colour strength",
@@ -538,7 +598,8 @@
       "maximum": 2,
       "default": 1,
       "description": "(Group display, Colour; step 0.01.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.gamma": {
       "title": "Gamma",
@@ -547,7 +608,8 @@
       "maximum": 2,
       "default": 1,
       "description": "(Group display, Colour; step 0.01; needs the shader drawing path.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.bezel": {
       "title": "Around the picture",
@@ -559,7 +621,8 @@
         "image"
       ],
       "description": "(Group display, Around the picture; choices: none = Black, color = A colour, image = An image of yours.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.bezelColor": {
       "title": "Colour",
@@ -567,7 +630,8 @@
       "pattern": "^#[0-9a-fA-F]{6}$",
       "default": "#14161e",
       "description": "(Group display, Around the picture.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.bezelImage": {
       "title": "Image",
@@ -575,7 +639,8 @@
       "minimum": 0,
       "default": 0,
       "description": "(Group display, Around the picture.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.bezelInset": {
       "title": "Picture size inside it",
@@ -584,21 +649,24 @@
       "maximum": 45,
       "default": 0,
       "description": "Makes room for what's around the picture. (Group display, Around the picture; unit %; step 1.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "display.crosshair": {
       "title": "Crosshair over the game",
       "type": "boolean",
       "default": true,
       "description": "Shows where the mouse is over games you point at. Turn it off for games that draw their own pointer. (Group display, Pointer.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.on": {
       "title": "Show numbers while playing",
       "type": "boolean",
       "default": false,
       "description": "(Group osd.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.corner": {
       "title": "Corner",
@@ -611,7 +679,8 @@
         "br"
       ],
       "description": "(Group osd; choices: tl = Top left, tr = Top right, bl = Bottom left, br = Bottom right.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.size": {
       "title": "Text size",
@@ -623,70 +692,80 @@
         "large"
       ],
       "description": "(Group osd; choices: small = Small, normal = Normal, large = Large.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.fps": {
       "title": "Frames shown here",
       "type": "boolean",
       "default": true,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.gameFps": {
       "title": "Frames the game ran",
       "type": "boolean",
       "default": true,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.latency": {
       "title": "Network delay",
       "type": "boolean",
       "default": true,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.stages": {
       "title": "Where the delay goes",
       "type": "boolean",
       "default": true,
       "description": "From a press to the screen, and each stage on the way: the game, the encoder, the network, decoding and the display. (Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.encode": {
       "title": "Encode time",
       "type": "boolean",
       "default": false,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.bitrate": {
       "title": "Bitrate",
       "type": "boolean",
       "default": false,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.dropped": {
       "title": "Dropped frames",
       "type": "boolean",
       "default": false,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.resolution": {
       "title": "Resolution",
       "type": "boolean",
       "default": false,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "osd.core": {
       "title": "Core and encoder",
       "type": "boolean",
       "default": false,
       "description": "(Group osd, What to show.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.frameSkip": {
       "title": "Frame skip",
@@ -701,7 +780,8 @@
         "4"
       ],
       "description": "Runs every frame but sends fewer. Helps a slow server. Automatic skips only when it falls behind. (Group emulation, Speed; choices: off = Off, auto = Automatic, 1 = Skip 1, 2 = Skip 2, 3 = Skip 3, 4 = Skip 4.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.ffSpeed": {
       "title": "Fast-forward speed",
@@ -710,7 +790,8 @@
       "maximum": 16,
       "default": 4,
       "description": "This server may hold it lower. Careful: Fast-forward can make a game flash quickly. (Group emulation, Speed; unit ×; step 0.5.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.ffMode": {
       "title": "Fast-forward button",
@@ -721,7 +802,8 @@
         "toggle"
       ],
       "description": "(Group emulation, Speed; choices: hold = Hold it, toggle = Press on, press off.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.slowSpeed": {
       "title": "Slow-motion speed",
@@ -730,14 +812,16 @@
       "maximum": 0.9,
       "default": 0.5,
       "description": "(Group emulation, Speed; unit ×; step 0.05.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.rewind": {
       "title": "Rewind",
       "type": "boolean",
       "default": false,
       "description": "Keeps the last few seconds in memory on the server. Off by default, as it costs a little all the time. (Group emulation, Rewind.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.rewindSeconds": {
       "title": "How far back",
@@ -746,7 +830,8 @@
       "maximum": 120,
       "default": 20,
       "description": "The server's memory limit can make it less. (Group emulation, Rewind; unit s; step 5.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.latency": {
       "title": "Speed or steadiness",
@@ -759,14 +844,16 @@
         "steady"
       ],
       "description": "Fastest shows every frame the moment it arrives. Steadiest lets your browser hold frames back to smooth out a poor connection, which adds delay. Automatic is Fastest until the connection turns uneven, then Balanced until it settles. (Group emulation, Latency; choices: auto = Automatic, fastest = Fastest, balanced = Balanced, steady = Steadiest.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.runAheadAuto": {
       "title": "Automatic run-ahead",
       "type": "boolean",
       "default": true,
       "description": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the server can't keep up. A rare game may show a small glitch, and this is what to turn off if one does. (Group emulation, Latency.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.runAhead": {
       "title": "Run-ahead",
@@ -775,14 +862,16 @@
       "maximum": 3,
       "default": 0,
       "description": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs the server more, and can glitch on some games. It turns itself off when it doesn't fit. (Group emulation, Latency; unit frames; step 1.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "emulation.pauseHidden": {
       "title": "Pause when this tab is hidden",
       "type": "boolean",
       "default": true,
       "description": "(Group emulation, When you step away.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "audio.volume": {
       "title": "Volume",
@@ -791,14 +880,16 @@
       "maximum": 1,
       "default": 1,
       "description": "(Group audio; step 0.05.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "audio.mute": {
       "title": "Mute",
       "type": "boolean",
       "default": false,
       "description": "(Group audio.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "audio.latency": {
       "title": "Sound buffer",
@@ -810,14 +901,16 @@
         "smooth"
       ],
       "description": "A bigger buffer stops crackling on a poor connection, and puts the sound a little behind the picture. (Group audio; choices: lowest = Lowest delay, balanced = Balanced, smooth = Smoothest.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "states.autoSave": {
       "title": "Save automatically on exit",
       "type": "boolean",
       "default": true,
       "description": "(Group states.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "states.resume": {
       "title": "When a game is opened",
@@ -829,7 +922,8 @@
         "never"
       ],
       "description": "(Group states; choices: ask = Offer to resume, always = Always resume, never = Start from the beginning.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "states.quickSlot": {
       "title": "Quick-save slot",
@@ -838,21 +932,24 @@
       "maximum": 99,
       "default": 1,
       "description": "(Group states; step 1.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "states.confirm": {
       "title": "Ask before replacing a saved state",
       "type": "boolean",
       "default": true,
       "description": "(Group states.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.padCombos": {
       "title": "Controller shortcuts",
       "type": "boolean",
       "default": true,
       "description": "Hold the shortcut button and press another. Start and Select together, or Guide, always opens the menu. (Group hotkeys, Controller.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.padModifier": {
       "title": "Shortcut button",
@@ -864,7 +961,8 @@
         "r3"
       ],
       "description": "Held for every shortcut. The game also sees it, unless it's a button the console doesn't have. (Group hotkeys, Controller; choices: select = Select, l3 = Left stick press, r3 = Right stick press.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.fastForward": {
       "title": "Fast-forward",
@@ -889,7 +987,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.rewind": {
       "title": "Rewind",
@@ -914,7 +1013,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.quickSave": {
       "title": "Quick save",
@@ -939,7 +1039,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.quickLoad": {
       "title": "Quick load",
@@ -964,7 +1065,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.slow": {
       "title": "Slow motion",
@@ -989,7 +1091,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.pause": {
       "title": "Pause",
@@ -1014,7 +1117,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.advance": {
       "title": "Next frame",
@@ -1039,7 +1143,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.screenshot": {
       "title": "Screenshot",
@@ -1064,7 +1169,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.pad.menu": {
       "title": "Menu",
@@ -1089,7 +1195,8 @@
         "start"
       ],
       "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.fastForward": {
       "title": "Fast-forward",
@@ -1157,7 +1264,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.rewind": {
       "title": "Rewind",
@@ -1225,7 +1333,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.quickSave": {
       "title": "Quick save",
@@ -1293,7 +1402,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.quickLoad": {
       "title": "Quick load",
@@ -1361,7 +1471,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.slow": {
       "title": "Slow motion",
@@ -1429,7 +1540,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.pause": {
       "title": "Pause",
@@ -1497,7 +1609,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.advance": {
       "title": "Next frame",
@@ -1565,7 +1678,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.screenshot": {
       "title": "Screenshot",
@@ -1633,7 +1747,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.mute": {
       "title": "Mute",
@@ -1701,7 +1816,8 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.key.osd": {
       "title": "Show numbers",
@@ -1769,14 +1885,16 @@
         "F10"
       ],
       "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "hotkeys.touchBar": {
       "title": "Shortcut buttons on screen",
       "type": "boolean",
       "default": false,
       "description": "Fast-forward, rewind, quick save and quick load, beside the menu button. (Group hotkeys, Touch.)",
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-page": "games"
     },
     "customCoreUrl": {
       "type": "string",
@@ -1784,7 +1902,8 @@
       "title": "Custom core address",
       "description": "The address an administrator gives to fetch a custom core from. \"Add a custom core from an address\" reads it; empty: none. The core is staged, checked and approved before anything runs it.",
       "default": "",
-      "x-witty-egress": true
+      "x-witty-egress": true,
+      "x-witty-page": "gaming"
     }
   },
   "additionalProperties": false

@@ -413,3 +413,11 @@ API 7 or the SDK can't express these yet. Each is either kept in the nearest for
 
 - `witty check --strict`: the four fields above are the only errors that don't come from the SDK's age, plus WM1004 for the eight view roots, which exist once `web/` is built into `web/dist/`. Run on a copy without the four fields and the roots, it has no other error or warning.
 - `witty screens check --strict` (the `screens` example of `WittyModule` branch `sdk/sdui-0.10`, as the `witty` binary of `sdk/witty-0.10` has no `screens` subcommand yet): no problems. `screens lint`: 0 errors, 4 warnings (the library page is 65 KB drawn with sample data; two shelves have no title; the join code is on no device in sample data).
+
+## Settings pages (2026-12-16)
+
+`settingsPage` became `settingsPages`, as agreed with the module SDK. Its shape is being built on `sdk/sockets`.
+
+- There are three pages, as in the Go: `gaming` (after channels, 10 keywords), `game-metadata` (after metadata, 9 keywords) and `games` (after appearance).
+- Every property names its page with `x-witty-page`.
+- All of the Go's keywords and placements are kept, so PLAY-264 to 266 are full.
