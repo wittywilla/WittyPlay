@@ -126,6 +126,10 @@ Also from the SDK:
 - On 2026-12-17 the whole workspace (sandbox, gameid, store, formats, foundation, emulators) passes on Windows. A
   test recorded on macOS expected Dolphin's fast memory off; the Go turns it on for Windows and Linux, and the test
   now expects that.
+- On 2026-12-17 `wittyplay-libretro` passed on the Windows PC with its real graphics card (an RTX 3070 laptop
+  card): GL by WGL (a hardware frame, and one as NV12) and Vulkan (read-back and NV12) ran for real. The test that
+  runs a real GPU core waits on `WITTYPLAY_TEST_GPU_CORE` and `WITTYPLAY_TEST_GPU_ROM`. On macOS, GL by CGL ran on
+  the M3 Pro. Linux (EGL, exec-stack, memfd) still runs first in CI.
 - Helpers run at most two at a time, so the usage limit lasts its window.
 - Still to check on Windows: a game runs in the sandboxed runner and streams to a browser (the table in README,
   "Windows").
