@@ -194,12 +194,7 @@ pub fn first_track(p: &str) -> String {
     if f.take(1 << 20).read_to_end(&mut data).is_err() {
         return String::new();
     }
-    let mut lines = 0;
-    for raw in data.split(|b| *b == b'\n') {
-        if lines >= 2000 {
-            break;
-        }
-        lines += 1;
+    for raw in data.split(|b| *b == b'\n').take(2000) {
         // bufio.Scanner stops at a line longer than its 64 KB buffer.
         if raw.len() > 64 * 1024 {
             break;

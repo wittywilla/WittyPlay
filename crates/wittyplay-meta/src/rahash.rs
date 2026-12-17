@@ -90,34 +90,11 @@ pub fn ra_hash(console: &str, r: &mut dyn Read, size: i64) -> Result<String> {
     let head = &head[..hn];
     let mut skip: usize = 0;
     match console {
-        "nes" => {
-            // An iNES header, or a Famicom Disk System one: neither is part of the game.
-            if head.starts_with(b"NES\x1a") || head.starts_with(b"FDS\x1a") {
-                skip = 16;
-            }
-        }
-        "snes" => {
-            // A copier's header: 512 bytes more than a whole number of 8 KB blocks.
-            if size % 8192 == 512 {
-                skip = 512;
-            }
-        }
-        "pce" => {
-            // The same, in 128 KB blocks.
-            if size % (128 << 10) == 512 {
-                skip = 512;
-            }
-        }
-        "a7800" => {
-            if head.starts_with(b"\x01ATARI7800") {
-                skip = 128;
-            }
-        }
-        "lynx" => {
-            if head.starts_with(b"LYNX\x00") {
-                skip = 64;
-            }
-        }
+        "nes" if head.starts_with(b"NES\x1a") || head.starts_with(b"FDS\x1a") => skip = 16,
+        "snes" if size % 8192 == 512 => skip = 512,
+        "pce" if size % (128 << 10) == 512 => skip = 512,
+        "a7800" if head.starts_with(b"\x01ATARI7800") => skip = 128,
+        "lynx" if head.starts_with(b"LYNX\x00") => skip = 64,
         _ => {}
     }
     let mut rest = io::Cursor::new(head.to_vec()).chain(r);

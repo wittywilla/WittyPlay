@@ -13,8 +13,10 @@ use crate::types::*;
 const KEY: &str = "secret-web-api-key";
 const HASH: &str = "0123456789abcdef0123456789abcdef";
 
+type Calls = Arc<Mutex<HashMap<String, usize>>>;
+
 /// Stands in for the Web API and its picture host.
-fn fake() -> (Arc<MockHttp>, Arc<Mutex<HashMap<String, usize>>>, Arc<std::sync::atomic::AtomicBool>) {
+fn fake() -> (Arc<MockHttp>, Calls, Arc<std::sync::atomic::AtomicBool>) {
     let calls: Arc<Mutex<HashMap<String, usize>>> = Default::default();
     let c = calls.clone();
     let down: Arc<std::sync::atomic::AtomicBool> = Default::default();

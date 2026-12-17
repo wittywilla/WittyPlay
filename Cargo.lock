@@ -2044,6 +2044,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-scan"
+version = "0.10.0-alpha"
+dependencies = [
+ "crc32fast",
+ "regex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sevenz-rust2",
+ "tempfile",
+ "unicode-general-category",
+ "wittyplay-archive",
+ "wittyplay-core",
+ "wittyplay-gameid",
+ "wittyplay-store",
+ "zip",
+]
+
+[[package]]
 name = "wittyplay-store"
 version = "0.10.0-alpha"
 dependencies = [

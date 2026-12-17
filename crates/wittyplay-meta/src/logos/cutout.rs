@@ -264,9 +264,8 @@ pub fn cut_out(src: &[u8]) -> Result<Option<Vec<u8>>, String> {
     }
     let original = pix.clone();
     let raw: &mut [u8] = &mut pix;
-    for i in 0..n {
+    for (i, &a) in alpha.iter().enumerate() {
         let o = i * 4;
-        let a = alpha[i];
         if a <= 0.02 {
             raw[o + 3] = 0;
         } else if a < 0.98 {

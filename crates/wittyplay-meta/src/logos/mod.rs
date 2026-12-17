@@ -224,13 +224,16 @@ fn now_unix() -> i64 {
 
 static TMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+type Allowed = Arc<dyn Fn() -> bool + Send + Sync>;
+type Report = Arc<dyn Fn(i32, Option<&str>) + Send + Sync>;
+
 /// Runs the service.
 pub struct Logos {
     db: Arc<Db>,
     dir: PathBuf,
     source: Option<Arc<dyn LogoSource>>,
-    allowed: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
-    report: Option<Arc<dyn Fn(i32, Option<&str>) + Send + Sync>>,
+    allowed: Option<Allowed>,
+    report: Option<Report>,
     gap: Duration,
     running: Mutex<bool>,
 }
