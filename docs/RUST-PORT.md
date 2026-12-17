@@ -138,3 +138,17 @@ Wave 1 started 2026-12-16.
 - Three rows of the inventory say something the Go doesn't do: the hotkey rows' "33 names" (there are 16), the Wii row
   leaving out buttons 1 and 2, and PLAY-505 (only the N64 moves the D-pad to T/G/F/H). The tests follow the Go. The
   row texts get corrected in the parity PR.
+- **The module serves the games library's own routes.** The Go pages called server routes for the library (its
+  libraries, list, detail, edit, scan, artwork, who played, secret keys, brand logos). Under API 7 the module serves
+  these itself over the Host API, as WittyPhotos does. Wave 4 adds them to `api.json`: `listGameLibraries`,
+  `getGamesLibraryScan`, `startGamesLibraryScan`, `listGames`, `getGame`, `putGame`, `listGameArtwork`,
+  `listGameUsers`, `putGameSecret`, and the brand-logo routes. `web/app/operations.ts` already calls them.
+- `api.json` also needs these changes from the web port:
+  - `me` accepted in `/play/{sid}/seats/{user}`;
+  - comma lists of `id` for `/game-profiles/export`;
+  - the other core to try (`alternative`) when an install fails, carried in the problem;
+  - upload options in the query, with a password replaced by a ticket from a first call.
+- Bridge gaps sent to the module SDK on 2026-12-17: binary answers and `blob:` pictures, `save` of binary files,
+  device-local storage, navigate with params and `on('back')`, play on another device, and `hello.person.id`.
+- `web/witty.js` is the SDK bridge with a `socket` request patched in. It's replaced by the SDK's file once
+  `sdk/sockets` lands.
