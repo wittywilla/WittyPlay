@@ -37,7 +37,7 @@ pub use stdout_unix::claim_stdout;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use windows::{apply, claim_stdout, confine};
+pub use windows::{apply, claim_stdout, confine, confine_worker};
 
 pub mod lowlabel;
 

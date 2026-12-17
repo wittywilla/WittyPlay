@@ -280,6 +280,34 @@ fn loading_a_state_asks_its_size_first() {
     assert!(c.load_state(&[1, 2, 3, 4]), "a core that needs asking first refused the state");
 }
 
+thread_local! {
+    static RAM: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+extern "C" fn ram_data(id: usize) -> usize {
+    RAM.with(|r| if id == 0 { r.borrow_mut().as_mut_ptr() as usize } else { 0 })
+}
+extern "C" fn ram_size(id: usize) -> usize {
+    RAM.with(|r| if id == 0 { r.borrow().len() } else { 0 })
+}
+
+#[test]
+fn a_battery_save_goes_into_the_cores_memory() {
+    let mut c = new_test_core(no_handlers());
+    c.inner().fn_mem_data = ram_data as *const () as usize;
+    c.inner().fn_mem_size = ram_size as *const () as usize;
+    RAM.with(|r| *r.borrow_mut() = vec![0; 8]);
+    assert!(c.load_save_ram(&[1, 2, 3, 4, 5, 6, 7, 8]));
+    assert_eq!(c.save_ram().unwrap(), [1, 2, 3, 4, 5, 6, 7, 8]);
+    // Too much is cut to what the core has; too little leaves the rest alone.
+    assert!(c.load_save_ram(&[9; 20]));
+    assert_eq!(c.save_ram().unwrap(), [9; 8]);
+    assert!(c.load_save_ram(&[1, 1]));
+    assert_eq!(c.save_ram().unwrap(), [1, 1, 9, 9, 9, 9, 9, 9]);
+    // A game with no memory takes nothing.
+    RAM.with(|r| r.borrow_mut().clear());
+    assert!(!c.load_save_ram(&[1]));
+}
+
 fn log(level: u32, text: &str) {
     on_log(level, cstr(text), 0, 0, 0, 0, 0, 0);
 }

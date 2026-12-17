@@ -1290,6 +1290,23 @@ impl Engine for Core {
         Some(unsafe { std::slice::from_raw_parts(p as *const u8, n) }.to_vec())
     }
 
+    fn load_save_ram(&mut self, b: &[u8]) -> bool {
+        let (data, size) = {
+            let s = self.st_ref();
+            (s.fn_mem_data, s.fn_mem_size)
+        };
+        // SAFETY: the core's memory functions, asked for the save RAM (id 0).
+        let (p, n) = unsafe { (ccall(data, &[0]), ccall(size, &[0])) };
+        if p == 0 || n == 0 || n > MAX_BLOB {
+            return false;
+        }
+        let n = n.min(b.len());
+        // SAFETY: the core says at least `n` bytes are there, and nothing else uses them while this runs
+        // (every method is called from the one thread that runs the core).
+        unsafe { std::slice::from_raw_parts_mut(p as *mut u8, n) }.copy_from_slice(&b[..n]);
+        true
+    }
+
     fn close(&mut self) {
         self.close_inner();
     }

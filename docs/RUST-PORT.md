@@ -50,7 +50,7 @@ Each decision was made without waiting, as the owner asked, and is recorded here
    crates in parallel without waiting on each other.
 2. **Unsafe code is `deny`, not `forbid`.** Calling a libretro core (dlopen, C callbacks, GL and Vulkan) and the
    system's sandbox calls (seccomp, rlimits, Windows job objects and integrity levels) can't be done without it.
-   Only the four crates listed in `Cargo.toml` allow it, and each block carries a SAFETY comment.
+   Only the crates listed in `Cargo.toml` allow it (`wittyplay-libretro`, `wittyplay-sandbox`, `wittyplay-hostsandbox`, `wittyplay-appcontrol`, and the `wittyplay-inputagent` binary, for one `remove_var` at the start of `main`), and each block carries a SAFETY comment.
 3. **The web UI stays TypeScript, as views**, which is the WittyPhotos pattern. API 7 views are static web apps. The
    "no Go" rule doesn't cover TypeScript. Rewriting the 22k-line player in another language would add risk and no
    feature.

@@ -27,3 +27,11 @@ rar a -ol link.rar .
 tar -cjf cart.tar.bz2 Game.sfc
 bzip2 -c Game.sfc > single.sfc.bz2
 ```
+
+`zstd.7z` and `brotli.7z` hold one file, `Game.sfc`, which is `the game` repeated 4096 times (32768 bytes). They were
+made with py7zr 1.0.0 (Python, with `brotli` and `pyzstd`), which writes the same methods as 7-Zip-zstd:
+
+```
+with py7zr.SevenZipFile("zstd.7z", "w", filters=[{"id": py7zr.FILTER_ZSTD, "level": 9}]) as z: z.writestr(rom, "Game.sfc")
+with py7zr.SevenZipFile("brotli.7z", "w", filters=[{"id": py7zr.FILTER_BROTLI, "level": 6}]) as z: z.writestr(rom, "Game.sfc")
+```

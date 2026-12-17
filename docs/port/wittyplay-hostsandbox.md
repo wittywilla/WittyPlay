@@ -20,6 +20,7 @@ Call in this order in the runner: `confine(&limits)` first thing in `main` (befo
 | `landlock`, `truncateLimited`, `gpuDevices` | `landlock`, `TRUNCATE_LIMITED`, `GPU_DEVICES` |
 | `moreLimits` (FreeBSD) | `more_limits` in `unix_other.rs` |
 | `keepPace` (Windows) | `keep_pace` (SetProcessInformation found at run time, as in Go) |
+| `gamearchive` `confine` (Windows, `worker_windows.go`) | `confine_worker(&Limits)` (Windows only): `CreateJobObjectW` with `JOB_OBJECT_LIMIT_PROCESS_MEMORY` (`memory_mb`), `ACTIVE_PROCESS` = 1, `KILL_ON_JOB_CLOSE`, the current process assigned, the handle kept open; test `windows::tests::the_worker_job_has_its_limits` (compiles for Windows, did not run here) |
 | `lowlabel.Folder` | `lowlabel::folder(&Path)` (Windows only; the module is empty elsewhere) |
 
 ## Tests

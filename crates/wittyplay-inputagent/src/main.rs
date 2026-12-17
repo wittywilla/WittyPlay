@@ -13,6 +13,10 @@
 //! `WITTYPLAY_RTP_AUDIO` the UDP ports to forward), `WITTYPLAY_WIDTH` and `WITTYPLAY_HEIGHT` (the
 //! display, 1280x720 if unset) and `WITTYPLAY_KEYS` (a key map, as JSON).
 
+// One call, `remove_var`, which Rust 2024 makes unsafe because another thread may be reading the
+// environment. It is made once, at the start of `main`, while the program has a single thread.
+#![allow(unsafe_code)]
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -23,10 +27,19 @@ fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_default()
 }
 
+/// Clears the secret from this process's own environment once it is read: the emulator it runs
+/// beside doesn't need it, and a child process or a look at `/proc/<pid>/environ` can't find it.
+fn clear_token() {
+    // SAFETY: called from `main` before any thread is started, so nothing else reads or writes the
+    // environment while it changes.
+    unsafe { std::env::remove_var("WITTYPLAY_INPUT_TOKEN") };
+}
+
 fn main() {
     let port = env("WITTYPLAY_INPUT_PORT");
     let secret = env("WITTYPLAY_INPUT_TOKEN");
     let io = env("WITTYPLAY_IO");
+    clear_token();
     let (mut w, mut h) = (env("WITTYPLAY_WIDTH").parse::<i32>().unwrap_or(0), env("WITTYPLAY_HEIGHT").parse::<i32>().unwrap_or(0));
     if (port.is_empty() && io.is_empty()) || secret.is_empty() {
         eprintln!("wittyplay-input-agent needs WITTYPLAY_INPUT_TOKEN and WITTYPLAY_INPUT_PORT or WITTYPLAY_IO");
@@ -124,14 +137,36 @@ fn set_bitrate(kbps: i32) {
     if std::fs::write(&tmp, format!("{kbps}\n")).is_err() || std::fs::rename(&tmp, dir.join("kbps")).is_err() {
         return;
     }
-    #[cfg(unix)]
+    signal_encoder(&dir);
+}
+
+/// Asks the running encoder to stop, so the loop that started it starts it again.
+#[cfg(unix)]
+fn signal_encoder(dir: &std::path::Path) {
+    let Ok(b) = std::fs::read_to_string(dir.join("encoder.pid")) else { return };
+    if let Ok(pid) = b.trim().parse::<i32>()
+        && pid > 1
+        && let Some(pid) = rustix::process::Pid::from_raw(pid)
     {
-        let Ok(b) = std::fs::read_to_string(dir.join("encoder.pid")) else { return };
-        if let Ok(pid) = b.trim().parse::<i32>()
-            && pid > 1
-            && let Some(pid) = rustix::process::Pid::from_raw(pid)
-        {
-            let _ = rustix::process::kill_process(pid, rustix::process::Signal::TERM);
-        }
+        let _ = rustix::process::kill_process(pid, rustix::process::Signal::TERM);
+    }
+}
+
+/// The sandboxes this serves are Linux, so there is no encoder to signal elsewhere.
+#[cfg(not(unix))]
+fn signal_encoder(_dir: &std::path::Path) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The secret is gone from the process's environment once it is read, as in the Go.
+    #[test]
+    fn the_token_is_cleared_from_the_environment() {
+        // SAFETY: this is the only test in the binary, so no other thread touches the environment.
+        unsafe { std::env::set_var("WITTYPLAY_INPUT_TOKEN", "secret") };
+        assert_eq!(env("WITTYPLAY_INPUT_TOKEN"), "secret");
+        clear_token();
+        assert!(std::env::var_os("WITTYPLAY_INPUT_TOKEN").is_none());
     }
 }

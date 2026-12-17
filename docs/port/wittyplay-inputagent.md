@@ -11,8 +11,10 @@ The Go files are deleted from the branch.
 - Container side: `serve` / `serve_with` and `bridge` are async on tokio; the `Sink` they call is sync (the real one
   waits on `xdotool`), so the binary runs a runtime with two workers.
 - The bridge is Unix sockets only (`cfg(unix)`): the sandboxes it serves run on Linux.
-- `XDoTool` removes `WITTYPLAY_INPUT_TOKEN` from the environment of the programs it starts. The Go unset the
-  variable in its own process, which Rust 2024 only allows in unsafe code.
+- Like the Go, `main` clears `WITTYPLAY_INPUT_TOKEN` from its own environment once it has read it (`clear_token`: one
+  `unsafe { std::env::remove_var }`, before the runtime starts any thread, with a SAFETY comment, test `tests::the_token_is_cleared_from_the_environment` in `main.rs`; the binary's crate
+  root is the only place in this crate that allows unsafe code). `XDoTool` also still removes it from the environment
+  of the programs it starts.
 - `setBitrate` signals the encoder through `rustix::process::kill_process` (safe), not a `kill` program.
 
 ## Go name to Rust name

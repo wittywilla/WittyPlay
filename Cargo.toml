@@ -11,7 +11,8 @@ repository = "https://github.com/wittywilla/WittyPlay"
 publish = false
 
 # Unsafe code is denied everywhere. Only the crates that must call the system or a game core
-# (wittyplay-libretro, wittyplay-sandbox, wittyplay-hostsandbox, wittyplay-appcontrol) allow it,
+# (wittyplay-libretro, wittyplay-sandbox, wittyplay-hostsandbox, wittyplay-appcontrol, and the
+# wittyplay-inputagent binary for one `remove_var` at the start of `main`) allow it,
 # with `#![allow(unsafe_code)]` at the crate root and a SAFETY comment on each block.
 [workspace.lints.rust]
 unsafe_code = "deny"

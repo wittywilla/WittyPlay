@@ -131,6 +131,24 @@ fn small_files_decode_whatever_the_compression() {
     }
 }
 
+/// A 7z packed with zstd or brotli (the 7-Zip-zstd methods) opens, as it did in the Go. The fixtures were
+/// made with py7zr.
+#[test]
+fn a_7z_packed_with_zstd_or_brotli_unpacks() {
+    setup();
+    let dir = tempfile::tempdir().unwrap();
+    let rom = b"the game".repeat(4096);
+    for name in ["zstd.7z", "brotli.7z"] {
+        let p = copy_fixture(dir.path(), name);
+        let l = list(&p).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(names(&l), "Game.sfc", "{name}");
+        let out = dir.path().join(format!("out-{name}"));
+        std::fs::create_dir(&out).unwrap();
+        run_unpack(&p, &out, vec![want("Game.sfc", "game.sfc")], 1 << 30).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(std::fs::read(out.join("game.sfc")).unwrap(), rom, "{name}");
+    }
+}
+
 #[test]
 fn split_7z_sets_open_through_the_first_part() {
     setup();

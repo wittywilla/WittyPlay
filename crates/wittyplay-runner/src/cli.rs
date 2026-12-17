@@ -204,6 +204,9 @@ impl Engine for BoundedClose {
     fn save_ram(&mut self) -> Option<Vec<u8>> {
         self.0.save_ram()
     }
+    fn load_save_ram(&mut self, b: &[u8]) -> bool {
+        self.0.load_save_ram(b)
+    }
     fn close(&mut self) {
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(5));

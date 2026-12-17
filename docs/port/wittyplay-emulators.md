@@ -80,13 +80,12 @@ New tests: `install_tar_xz`, `install_7z_and_its_refusals`, `install_stops_when_
 | PLAY-187 .. PLAY-197 (the 11 built-in emulators) | full | `builtin_emulator_rows`, `builtin_manifest_is_valid`, `generated_schemas` |
 | PLAY-499 install from downloads with a pinned hash | full | `install_app_image`, `install_zip_and_uninstall`, `builtin_downloads_are_pinned` |
 | PLAY-500 display / stream (KasmVNC, pipe) | partly: the constants and manifest validation are here; running the stream is elsewhere: wittyplay-stream | `manifest_rejects_bad_entries` |
-| PLAY-501 settings file editing (configfile) | full | `configfile::tests::apply_table` and the rest of that module |
+| PLAY-501 settings file editing (configfile) | full | `configfile::tests::apply_table` and the rest of that module; files that are not UTF-8: `bytes_that_are_not_changed_round_trip` (Latin-1 in every format), `utf16_files_are_edited_as_utf16` |
 
 Counts: 13 full (PLAY-187..197, 499, 501), 1 partly/elsewhere (PLAY-500), 0 missing.
 
 ## Gaps and deliberate differences
 
-- configfile works on UTF-8 files; a file that is not UTF-8 is refused with a message (Go kept bytes).
 - Numbers: JSON floats are written as `1.0` where Go wrote `1`; hex floats are not parsed.
 - I/O error text differs from Go's.
 - Go fuzz tests became fixed-mutation tests. Go tests using types serde cannot hold were replaced (NaN / infinity).
@@ -133,3 +132,15 @@ Parity row: PLAY-502 (map the keyboard and controller to a standalone emulator's
 Gaps: the `inputmap` JSON test compares a whitespace-stripped file, since `configfile` writes its own spacing; a
 `Reserved` result is an empty list instead of `nil`. The crate now pulls in `wittyplay-inputagent` (and with it tokio)
 because the Go package imported the agent's `KeyMap`.
+
+## Files that are not UTF-8 (configfile)
+
+The Go worked on bytes, so the bytes an edit did not touch always came back as they were. The Rust parsers work on `&str`,
+so `configfile::decode` and `encode` do the same losslessly at the edge: a file with a UTF-16 byte order mark is read as UTF-16
+and written back as UTF-16 with the same mark and byte order; any other file that is not valid UTF-8 (Latin-1, a code page) has
+each stray byte held as a private-use character (U+F780..U+F7FF) while it is parsed, and the same byte is written back.
+What an edit adds is UTF-8, as in the Go. `entries` shows a stray byte as its Latin-1 letter. Refused: UTF-16 that is not
+well-formed, a file that is not UTF-8 and also uses those private-use characters, and an edit whose path or value uses them.
+UTF-16 without a mark is not detected (it has NULs and is treated as stray bytes). An XML file whose own declaration names
+another encoding is refused as in the Go ("Decoder.CharsetReader is nil"). The fix also removed a latent panic in `parse_float`
+(a non-ASCII start was sliced by bytes).
