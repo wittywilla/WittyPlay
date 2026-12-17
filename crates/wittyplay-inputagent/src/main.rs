@@ -137,17 +137,24 @@ fn set_bitrate(kbps: i32) {
     if std::fs::write(&tmp, format!("{kbps}\n")).is_err() || std::fs::rename(&tmp, dir.join("kbps")).is_err() {
         return;
     }
-    #[cfg(unix)]
+    signal_encoder(&dir);
+}
+
+/// Asks the running encoder to stop, so the loop that started it starts it again.
+#[cfg(unix)]
+fn signal_encoder(dir: &std::path::Path) {
+    let Ok(b) = std::fs::read_to_string(dir.join("encoder.pid")) else { return };
+    if let Ok(pid) = b.trim().parse::<i32>()
+        && pid > 1
+        && let Some(pid) = rustix::process::Pid::from_raw(pid)
     {
-        let Ok(b) = std::fs::read_to_string(dir.join("encoder.pid")) else { return };
-        if let Ok(pid) = b.trim().parse::<i32>()
-            && pid > 1
-            && let Some(pid) = rustix::process::Pid::from_raw(pid)
-        {
-            let _ = rustix::process::kill_process(pid, rustix::process::Signal::TERM);
-        }
+        let _ = rustix::process::kill_process(pid, rustix::process::Signal::TERM);
     }
 }
+
+/// The sandboxes this serves are Linux, so there is no encoder to signal elsewhere.
+#[cfg(not(unix))]
+fn signal_encoder(_dir: &std::path::Path) {}
 
 #[cfg(test)]
 mod tests {
