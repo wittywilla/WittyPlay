@@ -331,6 +331,10 @@ mod tests {
         assert!(h.display.hz == 0.0 && h.max_kbps == 0, "a refresh rate or a limit that can't be is none: {h:?}");
         // No seats may drive any player nobody holds; an empty list is a device that drives nobody.
         assert!(clean_hello(base()).unwrap().seats.is_none(), "no seats should stay none");
-        assert_eq!(clean_hello(Hello { seats: Some(vec![]), ..base() }).unwrap().seats, Some(vec![]), "an empty list of seats should stay a list");
+        assert_eq!(
+            clean_hello(Hello { seats: Some(vec![]), ..base() }).unwrap().seats,
+            Some(vec![]),
+            "an empty list of seats should stay a list"
+        );
     }
 }

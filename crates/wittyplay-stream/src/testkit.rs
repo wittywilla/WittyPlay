@@ -179,9 +179,9 @@ pub(crate) struct MemWs {
 }
 
 /// The reading half.
-pub(crate) struct MemRead(mpsc::Receiver<WsMessage>);
+pub(crate) struct MemRead(pub(crate) mpsc::Receiver<WsMessage>);
 /// The writing half.
-pub(crate) struct MemWrite(mpsc::Sender<WsMessage>);
+pub(crate) struct MemWrite(pub(crate) mpsc::Sender<WsMessage>);
 
 impl WsRead for MemRead {
     async fn recv(&mut self) -> Option<WsMessage> {
@@ -215,11 +215,69 @@ pub(crate) fn pair() -> (MemWs, MemWs) {
 pub(crate) struct Client {
     pub tx: mpsc::Sender<WsMessage>,
     pub rx: mpsc::Receiver<WsMessage>,
+    /// Events passed over while waiting for another.
+    pub held: Vec<serde_json::Value>,
+    /// Binary messages (pictures and sound) seen.
+    pub binaries: usize,
 }
 
 impl Client {
     pub(crate) async fn next(&mut self, within: Duration) -> Option<WsMessage> {
         tokio::time::timeout(within, self.rx.recv()).await.ok().flatten()
+    }
+
+    /// Waits for an event of this type, holding the others for later.
+    pub(crate) async fn event(&mut self, typ: &str) -> serde_json::Value {
+        if let Some(i) = self.held.iter().position(|e| e["type"] == typ) {
+            return self.held.remove(i);
+        }
+        loop {
+            let m = self.next(Duration::from_secs(20)).await.unwrap_or_else(|| panic!("no {typ:?} event"));
+            if m.kind == WsKind::Binary {
+                self.binaries += 1;
+                continue;
+            }
+            if let Ok(e) = serde_json::from_slice::<serde_json::Value>(&m.data) {
+                if e["type"] == typ {
+                    return e;
+                }
+                self.held.push(e);
+            }
+        }
+    }
+
+    /// Waits for a binary message that starts with this byte.
+    pub(crate) async fn binary_starting(&mut self, first: u8) -> Vec<u8> {
+        loop {
+            let m = self.next(Duration::from_secs(20)).await.unwrap_or_else(|| panic!("no 0x{first:02x} message"));
+            if m.kind == WsKind::Text {
+                if let Ok(e) = serde_json::from_slice::<serde_json::Value>(&m.data) {
+                    self.held.push(e);
+                }
+                continue;
+            }
+            self.binaries += 1;
+            if m.data.first() == Some(&first) {
+                return m.data;
+            }
+        }
+    }
+
+    /// Waits a second and says whether an event of this type came.
+    pub(crate) async fn saw_event(&mut self, typ: &str) -> bool {
+        let end = tokio::time::Instant::now() + Duration::from_secs(1);
+        while let Ok(Some(m)) = tokio::time::timeout_at(end, self.rx.recv()).await {
+            if m.kind == WsKind::Binary {
+                self.binaries += 1;
+            } else if let Ok(e) = serde_json::from_slice::<serde_json::Value>(&m.data) {
+                self.held.push(e);
+            }
+        }
+        self.held.iter().any(|e| e["type"] == typ)
+    }
+
+    pub(crate) async fn text(&self, s: &str) {
+        let _ = self.tx.send(WsMessage { kind: WsKind::Text, data: s.as_bytes().to_vec() }).await;
     }
 
     pub(crate) async fn binary(&self, b: &[u8]) {
@@ -239,7 +297,7 @@ pub(crate) fn dial_hello(s: &Arc<Session>, first: &str) -> Client {
     let s = s.clone();
     tokio::spawn(async move { s.serve_stream(server, false).await });
     let (ctx, crx) = client.split();
-    let c = Client { tx: crx.0, rx: ctx.0 };
+    let c = Client { tx: crx.0, rx: ctx.0, held: Vec::new(), binaries: 0 };
     // Queued before this returns, so nothing the caller sends can come ahead of it.
     let _ = c.tx.try_send(WsMessage { kind: WsKind::Text, data: first.as_bytes().to_vec() });
     c

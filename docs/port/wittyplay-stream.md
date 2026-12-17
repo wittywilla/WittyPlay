@@ -1,0 +1,171 @@
+# wittyplay-stream: the port of Go `stream/`
+
+Crate: `crates/wittyplay-stream`. Branch `rust-0.10-stream`. The Go `stream/` and `testcore/fakecore/` are
+deleted in this branch. Test counts: 94 in this crate (`cargo test -p wittyplay-stream --lib`), all passing on
+macOS with FFmpeg 8 and the Rust runner; none were skipped on that machine. A test skips (and prints
+`SKIPPED: why`) when no runner can be built, when FFmpeg is not on `PATH` (set `WMS_TEST_FFMPEG`), or
+when FFmpeg lacks an H.264 encoder. The fake-core variants skip on Windows.
+
+## Public API for the module crate
+
+```rust
+let m = Manager::new(Config { runner, ffmpeg, have_encoder, udp_ports: Some((lo, hi)), .. });
+let s = m.start(Options { .. }).await?;                  // Arc<Session>; fallbacks, limits, GPU cap as in Go
+// WebRTC: the module host posts the hello and the SDP offer
+let Connected { stream, sdp } = s.connect(hello, &offer, away).await?;
+// WebSocket: the host accepts the socket, then hands it over (it implements wsv2::WebSocket)
+s.serve_stream(socket, away).await;
+s.input(&bytes); s.pause(true)?; s.save_state(slot).await?; s.load_state(slot).await?; s.undo().await?;
+s.set_speed(x)?; s.set_option(k, v)?; s.apply(control, &options)?; s.stats(); s.info();
+s.stop().await;                                          // saves, then returns when everything is written
+m.get(id); m.for_user(uid); m.count(); m.modes(ClientKind); m.stop_all().await; m.probe_options(..).await;
+probe::probe(ProbeOptions { .. }).await;                 // test-load a core file
+gpu::probe_gpu(runner, dir);                             // which graphics card games would use
+m.start_relay(RelayOptions { .. }).await?;               // a container's RTP, passed through to WebRTC
+```
+
+`wsv2::same_origin(origin, reached, sec_fetch_site)` and `wsv2::REACHED_HEADER` are for the host's
+WebSocket upgrade. The host sets `Hello.reached` from `X-Witty-Reached` before calling `connect`.
+
+## Design
+
+- WebRTC is `str0m` (sans-IO) driven by one tokio task per connection, on UDP sockets bound inside
+  `Config::udp_ports` (STUN gathering, 6 s wait, as the Go). Video H.264 (packetization-mode 1) or VP8, audio Opus,
+  channels `input` (unordered, no resend), `events`, `timing` as the Go. The relay uses str0m's RTP mode.
+- The runner is a child process on std threads using the sync `ipc` reader and writer. FFmpeg children use
+  `tokio::process`. Each encoder has a bounded writer (one frame in flight; newer frames replace older).
+- Idle cost is about zero: the video loop waits on a notify, with a 50 ms repeat only while someone watches;
+  the rumble and stats loops stop when nothing is on.
+- A new encoder takes over at its first keyframe while the old one carries on (`replace_encoder_locked`).
+- WebSockets are generic over `wsv2::WebSocket` (split reader and writer halves). Tests use an in-memory pair.
+- `wittyplay-fakecore` hostile variants: the copy of the fake core reads its own file name
+  (`fake_libretro--crash-init.dylib`) with `dladdr`; variants `crash-init`, `crash-open`, `hang-init`,
+  `hang-open`, `wrong-api`, `hostile-names`, plus the `notacore` example for missing symbols.
+
+## Go names to Rust names
+
+| Go | Rust |
+|---|---|
+| `Manager`, `NewManager`, `Configure` | `session::Manager`, `Manager::new`, `configure` |
+| `Session`, `Info` | `session::Session`, `session::Info` |
+| `Config`, `Options`, `CoreChoice` | `config::{Config, Options, CoreChoice}` |
+| `ErrBusy`, `ErrGPUBusy`, `ErrStopped`, `ErrReplaced`, `ErrNoSlot`, `ErrSaveFull`, `ErrSlotNameTooLong` | `error::Error::{Busy, GpuBusy, Stopped, Replaced, NoSlot, SaveFull, SlotNameTooLong}` |
+| `Hello`, `StreamInfo`, `Connected`, `StreamError`, `Seat` | `hello::*` |
+| `Session.Connect` / `ServeStream` | `Session::connect` / `Session::serve_stream` (`wsv2`) |
+| `Mode`, `Modes`, `ClientKind` | `modes::{Mode, ClientKind}`, `Manager::modes` |
+| `rateControl`, `rateLadder` | `feedback::RateControl`, `ratelad::RateLadder` |
+| `viewer`, `wsQueue` | `viewer::{Viewer, WsQueue}` |
+| `videoEncoder`, `chain`, `replaceEncoderLocked`, `tailWriter` | `encoder::{VideoEncoder, TailWriter}`, `Session::{chain, replace_encoder_locked}` |
+| `Relay`, `RelayOptions`, `StartRelay` | `relay::{Relay, RelayOptions}`, `Manager::start_relay` |
+| `Probe`, `ProbeOptions`, `ProbeError`, `ProbeGPU` | `probe::{probe, ProbeOptions, ProbeError}`, `gpu::probe_gpu` |
+| `Manager.ProbeOptions` | `Manager::probe_options` |
+| `SlotName`, `CleanSlotName`, `NameSlot` | `control::{slot_name, clean_slot_name, name_slot}` |
+| `discFolder`, `ownSystem`, `forThisGame` | `discnames::disc_folder`, `ownsystem::own_system`, `forgame::for_this_game` |
+| `startRunner`, `prepareSandbox`, `lockDown` | `runner::start_runner`, `sandbox::wrap` (see gaps) |
+| `behindBridge`, `networking`, `reachedIP` | `net::*`, `rtc::UdpMux`, `stun::*` |
+
+## Go tests to Rust tests
+
+Rust names are in snake_case in the module named.
+
+| Go test | Rust test |
+|---|---|
+| TestWebRTCEndToEnd | not ported (gap 1) |
+| TestWebSocketFallbacks (h264, jpeg) | `session_tests::web_socket_fallbacks_h264`, `..._jpeg` |
+| TestViewerJoiningWhilePaused | `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
+| TestAPausedGameRepeatsItsPictureSlowly | `session_tests::a_paused_game_repeats_its_picture_slowly` |
+| TestRepeatedInputIsNotActivity | `session_tests::repeated_input_is_not_activity` |
+| TestModes | `modes::tests::modes` |
+| TestBadInputIgnored | `session_tests::bad_input_is_ignored` |
+| TestSessionLimit | `session_tests::the_session_limit_holds_and_an_account_replaces_its_own_game` |
+| TestBadGameFailsCleanly | `session_tests::a_bad_game_fails_cleanly` |
+| TestPointerEndToEnd | `session_tests::a_pointer_reaches_the_core_and_shows` |
+| TestGPULimit, TestGPUGamesPreferHardwareEncoders | `session_tests::the_gpu_limit_holds_and_gpu_games_prefer_hardware_encoders` |
+| TestStoppingAnEncoderEarlyIsNoFailure | `session_tests::stopping_an_encoder_early_is_no_failure` |
+| TestAnotherEncoderTakesOverWithoutAGap | `session_tests::another_encoder_takes_over_without_a_gap` |
+| TestTheHelloIsChecked | `hello::tests::the_hello_is_checked` |
+| TestAFrameKeepsToTheScreenWhenItsClose | `connect::tests::a_frame_keeps_to_the_screen_when_its_close` |
+| TestAWebSocketQueueDropsRatherThanWaits | `connect::tests::a_web_socket_queue_drops_rather_than_waits` |
+| TestAwayStartsLowerUntilTheNetworkSaysOtherwise | `feedback::away_tests::away_starts_lower_until_the_network_says_otherwise` |
+| TestTwoDevicesShareAGameBySeats | `connect_tests::two_devices_share_a_game_by_seats` (both devices over a WebSocket) |
+| TestAControllerOnlyGetsNoPicture | `connect_tests::a_controller_only_gets_no_picture` |
+| TestAWebSocketMustSayHelloFirst | `connect_tests::a_web_socket_must_say_hello_first` |
+| TestBinaryBeforeTheHelloIsSkipped | `connect_tests::binary_before_the_hello_is_skipped` |
+| TestAWebSocketFallingBehindBringsTheRateDown | not ported (gap 2) |
+| TestTouchMotionLightsRumbleAndASixthPlayer | `connect_tests::touch_motion_lights_rumble_and_a_sixth_player` |
+| TestPlayersAreAsManyAsTheRunnerTakes | `connect_tests::players_are_as_many_as_the_runner_takes` |
+| TestSlotNames | `control_tests::slot_names` |
+| TestAnUndoFollowsALoadAndGoesBothWays | `control_tests::an_undo_follows_a_load_and_goes_both_ways` |
+| TestStartingOverKeepsTheOldAutomaticSave | `control_tests::starting_over_keeps_the_old_automatic_save` |
+| TestResumingDoesntDisturbTheOldSave | `control_tests::resuming_doesnt_disturb_the_old_save` |
+| TestAutoSaveCanBeOff | `control_tests::auto_save_can_be_off` |
+| TestASaveOverItsLimitIsRefused | `control_tests::a_save_over_its_limit_is_refused` |
+| TestSpeedIsHeldToTheLimitGiven | `control_tests::speed_is_held_to_the_limit_given` |
+| TestRewindNeedsTurningOnFirst | `control_tests::rewind_needs_turning_on_first` |
+| TestCoreOptionsArriveAndStartValuesTakeEffect | `control_tests::core_options_arrive_and_start_values_take_effect` |
+| TestSafeModeTakesNoSettings | `control_tests::safe_mode_takes_no_settings` |
+| TestProbeListsWithoutAGame | `control_tests::probe_lists_without_a_game` |
+| TestWhatARunnerSaysAboutItsOptionsIsCutToSize | `control_tests::what_a_runner_says_about_its_options_is_cut_to_size` |
+| TestStatsWithNobodyWatching | `control_tests::stats_with_nobody_watching` |
+| TestForUserFindsOnlyThatPersonsGame | `control_tests::for_user_finds_only_that_persons_game` |
+| TestCleanSlotName, TestNameSlot | `control_tests::clean_slot_name_cleans`, `name_slot_writes_the_note` |
+| TestAGameTakesOnlySoManyViewersOverWebSocket | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket` |
+| TestOffersThatNeverConnectAreLetGo | not ported (gap 1) |
+| TestProbeHostileCores (8 subtests) | `probe::tests::a_good_core_reports_itself`, `a_core_that_crashes_when_started_is_a_crash`, `a_core_that_hangs_when_started_is_stopped`, `a_core_that_hangs_when_opened_is_stopped`, `a_library_that_is_not_a_core_is_refused`, `a_wrong_api_version_is_refused`, `a_core_that_crashes_when_opened_never_succeeds`, `what_a_hostile_core_reports_comes_back_as_a_result`, `the_runner_missing_is_said_plainly` |
+| TestProbeJunkOutput, TestExitDetail, TestProbeGPUAnswersCleanly | `probe::tests::junk_output_is_invalid_and_an_empty_pipe_is_not_an_answer`, `exit_detail_needs_a_status`, `the_gpu_check_answers_cleanly` |
+| discnames_test (7) | `discnames::tests::disc_folder_*` |
+| ownsystem_test (3) | `ownsystem::tests::*` |
+| libdragon_test | `forgame::tests::*` |
+| feedback_test, ratelad_test, timing_test, nv12_test, parse_test, perf_test, reached_test, sandbox_profile_test | `feedback`, `ratelad`, `timing`, `frames`, `stun`/`net`, `gpu`, `net`, `sandbox::profile` tests |
+| TestRelayCarriesRTPToWebRTC | not ported (gap 1) |
+| TestRelayRefusesPublicAddresses and the third relay test | not ported (gap 3) |
+| crash_test (7), runner_faults_test (13), timing_e2e_test (2), docker_test (3), kill_test, loopback_test, fork_*_test, runner_linux_test, sandbox_darwin_test, sandbox_windows_test | not ported (gap 3) |
+
+## Parity rows
+
+| Row | Status | Rust tests |
+|---|---|---|
+| PLAY-306 | full | `control_tests::for_user_finds_only_that_persons_game` |
+| PLAY-308 | partly: connect, answer and channels are built on str0m but no WebRTC test peer yet (gap 1) | `session_tests::bad_input_is_ignored` (oversized offer) |
+| PLAY-309 | full | `session_tests::web_socket_fallbacks_h264`, `web_socket_fallbacks_jpeg`, `connect_tests::a_web_socket_must_say_hello_first` |
+| PLAY-310 | full | `control_tests::*`, `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
+| PLAY-311 | full | `control_tests::stats_with_nobody_watching` |
+| PLAY-373 | full | `modes::tests::modes` |
+| PLAY-470 | full | `control_tests::speed_is_held_to_the_limit_given` |
+| PLAY-477, 478, 479 | full | `net::tests::*`, `stun::tests::*` |
+| PLAY-500 | partly: relay built, no relay test (gap 1); the container side is elsewhere (docker/sandbox crates) | none yet |
+| PLAY-520, 521, 522, 523, 524 | full | `control_tests::*` |
+| PLAY-530 | full | `session_tests::a_paused_game_repeats_its_picture_slowly` |
+| PLAY-576 | full | `probe::tests::the_gpu_check_answers_cleanly`, `gpu::tests::*` |
+| PLAY-577 | partly: the 30 s log line is built, untested | `gpu::tests::*` |
+| PLAY-578 | partly: the ladder and rate control are tested; the WebSocket delay test is not (gap 2) | `ratelad::tests::*`, `feedback::*` |
+| PLAY-603 | partly: WebSocket modes tested, WebRTC untested (gap 1) | `session_tests::web_socket_fallbacks_*` |
+| PLAY-604 | full | `modes::tests::modes` |
+| PLAY-605 | partly: the viewer limit is tested; "stale offers are let go" is not (gap 1) | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket` |
+| PLAY-606 | full | `session_tests::a_viewer_joining_while_paused_still_gets_a_picture` |
+| PLAY-607 | full over a WebSocket | `connect_tests::touch_motion_lights_rumble_and_a_sixth_player`, `session_tests::a_pointer_reaches_the_core_and_shows` |
+| PLAY-609 | partly: relay and bridge detection are built; no relay test (gap 1) | `net::tests::web_rtc_behind_a_bridge_at_the_reached_address` |
+
+## Gaps
+
+1. No WebRTC test peer yet. A two-peer str0m loopback test (a client on a loopback UDP socket) would cover
+   the WebRTC end to end, the relay, and the "offers that never connect are let go" test. str0m itself was
+   able to do everything the Go did (codecs, channels, RTP mode, playout delay, loss and rtt feedback), so
+   nothing falls back to webrtc-rs.
+2. `TestAWebSocketFallingBehindBringsTheRateDown` needs a session without a runner. Add a constructor for a
+   bare `Session` and port it (the logic is `wsv2::report_queue` and `Session::note_ws_delay`).
+3. Not ported: crash_test, runner_faults_test, timing_e2e_test, docker_test, kill_test, loopback_test,
+   fork_*_test, runner_linux_test, sandbox_darwin_test, sandbox_windows_test, relay tests 2 and 3. The runner
+   fault tests need a fake runner program that speaks the protocol and misbehaves (a second binary in
+   `wittyplay-fakecore`).
+4. Without `unsafe` the stream crate cannot do: the Windows job object, low-integrity token and priority
+   raise; Linux `PR_SET_PDEATHSIG` and ambient capabilities (replaced by `unshare --keep-caps`); a group
+   kill (`runner::kill_runner` runs `kill -KILL -- -pid` or `taskkill /F /T`). The lead should decide whether
+   the runner's own sandbox covers these or a small unsafe-allowed crate should. The runner applies seccomp and
+   Landlock itself.
+5. `cargo check --target x86_64-unknown-linux-gnu` and `x86_64-pc-windows-msvc` could not complete here:
+   `str0m-rust-crypto` pulls in `aws-lc-sys`, which needs a C cross compiler for the target. They have not been run; CI
+   with the real toolchains should. All `cfg(windows)` and `cfg(target_os)` code is written but not built.
+6. The Windows fake core variants do not exist (the Go wrote a DLL by hand); those tests skip there.
+7. Fake core text: name "WittyPlay fake core", version "1.0", extensions `fake|wittytest`
+   (the Go fixture said 1.2.3).

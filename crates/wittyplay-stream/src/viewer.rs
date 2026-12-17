@@ -471,8 +471,11 @@ impl Session {
             v.seq.store(st.view_seq, Ordering::Relaxed);
             st.viewers.push(v.clone());
             self.update_pace_locked(&mut st);
+            // Taken off the list here, under the lock: two viewers arriving together must not both
+            // pick the same one to let go.
             oldest = if st.viewers.len() > MAX_VIEWERS {
-                st.viewers.iter().min_by_key(|o| o.seq.load(Ordering::Relaxed)).cloned()
+                let i = (0..st.viewers.len()).min_by_key(|&i| st.viewers[i].seq.load(Ordering::Relaxed));
+                i.map(|i| st.viewers.remove(i))
             } else {
                 None
             };

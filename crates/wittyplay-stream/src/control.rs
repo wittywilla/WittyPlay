@@ -729,12 +729,20 @@ impl crate::session::Manager {
         let memory = if cfg.memory_mb <= 0 { 2048 } else { cfg.memory_mb };
         let mut args = cfg.runner_args.clone();
         args.push("-own-home".into());
-        let r = crate::runner::start_runner(&cfg.runner, &args, dir.path(), memory).map_err(|e| Error::msg(format!("starting the game runner: {e}")))?;
+        let r = crate::runner::start_runner(&cfg.runner, &args, dir.path(), memory)
+            .map_err(|e| Error::msg(format!("starting the game runner: {e}")))?;
         let pid = r.child.id();
         let mut child = r.child;
         let mut stdin = r.stdin;
         drop(r.stderr);
-        let load = serde_json::to_vec(&ipc::Load { core: core.into(), system: system_dir.into(), save: dir.path().to_string_lossy().into_owned(), probe: true, ..ipc::Load::default() }).unwrap_or_default();
+        let load = serde_json::to_vec(&ipc::Load {
+            core: core.into(),
+            system: system_dir.into(),
+            save: dir.path().to_string_lossy().into_owned(),
+            probe: true,
+            ..ipc::Load::default()
+        })
+        .unwrap_or_default();
         let (tx, rx) = tokio::sync::oneshot::channel();
         let stdout = r.stdout;
         std::thread::spawn(move || {

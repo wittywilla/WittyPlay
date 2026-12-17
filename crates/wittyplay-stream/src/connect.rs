@@ -614,7 +614,9 @@ mod tests {
     /// when and says so in `pace`.
     #[test]
     fn a_frame_keeps_to_the_screen_when_its_close() {
-        for (game, screen, want) in [(60.0988, 60.0, true), (59.8261, 59.94, true), (50.007, 60.0, false), (60.0, 0.0, false), (60.0, 120.0, false)] {
+        for (game, screen, want) in
+            [(60.0988, 60.0, true), (59.8261, 59.94, true), (50.007, 60.0, false), (60.0, 0.0, false), (60.0, 120.0, false)]
+        {
             let pace = pace_for(game, screen);
             let got = pace != 0.0;
             assert!(got == want && (!got || pace == screen), "game {game} on a {screen} Hz screen: pace {pace}");

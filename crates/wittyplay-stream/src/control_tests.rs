@@ -150,7 +150,17 @@ async fn rewind_needs_turning_on_first() {
     let (s, _d) = game(&m, &dir, Options::default()).await.unwrap();
     assert!(s.set_rewinding(true).is_err(), "it should say rewind is off");
     let (_t2, dir2) = save_dir();
-    let (s2, _d2) = game(&m, &dir2, Options { user_id: 2, control: Some(ipc::Control { rewind_bytes: Some(1 << 20), ..ipc::Control::default() }), ..Options::default() }).await.unwrap();
+    let (s2, _d2) = game(
+        &m,
+        &dir2,
+        Options {
+            user_id: 2,
+            control: Some(ipc::Control { rewind_bytes: Some(1 << 20), ..ipc::Control::default() }),
+            ..Options::default()
+        },
+    )
+    .await
+    .unwrap();
     s2.set_rewinding(true).unwrap();
     s.stop().await;
     s2.stop().await;
@@ -163,7 +173,10 @@ async fn core_options_arrive_and_start_values_take_effect() {
     let (_t, dir) = save_dir();
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     let opts = Options {
-        core_options: [("test_colours", "inverted"), ("test_speed", "../../etc/passwd"), ("no_such", "x")].into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        core_options: [("test_colours", "inverted"), ("test_speed", "../../etc/passwd"), ("no_such", "x")]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
         on_core_options: Some(Arc::new(move |_, l| {
             let _ = tx.send(l.to_vec());
         })),
@@ -181,7 +194,13 @@ async fn core_options_arrive_and_start_values_take_effect() {
     assert!(s.set_option("no_such", "1").is_err(), "an option it doesn't offer wasn't refused");
     for o in s.core_options() {
         if o.key == "test_colours" {
-            assert!(o.category == "Picture" && !o.info.is_empty() && o.default == "normal" && o.labels.get(1).map(String::as_str) == Some("Inverted"), "what the core said about it didn't arrive: {o:?}");
+            assert!(
+                o.category == "Picture"
+                    && !o.info.is_empty()
+                    && o.default == "normal"
+                    && o.labels.get(1).map(String::as_str) == Some("Inverted"),
+                "what the core said about it didn't arrive: {o:?}"
+            );
         }
     }
     // Settings that say nothing about an option put it back to the core's own default.
@@ -212,7 +231,11 @@ async fn safe_mode_takes_no_settings() {
     };
     let (s, _d) = game(&m, &dir, opts).await.unwrap();
     assert!(s.safe() && s.info().safe_mode, "it doesn't say it's in safe mode");
-    s.apply(ipc::Control { rewind_bytes: on, ..ipc::Control::default() }, &[("test_colours".to_string(), "inverted".to_string())].into_iter().collect()).unwrap();
+    s.apply(
+        ipc::Control { rewind_bytes: on, ..ipc::Control::default() },
+        &[("test_colours".to_string(), "inverted".to_string())].into_iter().collect(),
+    )
+    .unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;
     for o in s.core_options() {
         assert!(!(o.key == "test_colours" && o.value != "normal"), "a setting reached a safe-mode game");
@@ -242,9 +265,24 @@ fn what_a_runner_says_about_its_options_is_cut_to_size() {
         opt(&long, vec!["a".into()]),
         opt("nothing", vec![]),
         opt("long-choice", vec![long.clone()]),
-        ipc::CoreOption { key: "ok".into(), label: long.clone(), choices: vec!["a".into(), long.clone()], value: long.clone(), ..ipc::CoreOption::default() },
+        ipc::CoreOption {
+            key: "ok".into(),
+            label: long.clone(),
+            choices: vec!["a".into(), long.clone()],
+            value: long.clone(),
+            ..ipc::CoreOption::default()
+        },
     ]);
-    assert!(got.len() == 1 && got[0].key == "ok" && got[0].label.len() <= 300 && got[0].choices.len() == 1 && got[0].value.len() <= ipc::MAX_OPTION_VALUE, "got {} {:?}", got.len(), got.first().map(|o| o.key.clone()));
+    assert!(
+        got.len() == 1
+            && got[0].key == "ok"
+            && got[0].label.len() <= 300
+            && got[0].choices.len() == 1
+            && got[0].value.len() <= ipc::MAX_OPTION_VALUE,
+        "got {} {:?}",
+        got.len(),
+        got.first().map(|o| o.key.clone())
+    );
 }
 
 /// Stats with nobody watching.
@@ -274,7 +312,14 @@ async fn for_user_finds_only_that_persons_game() {
 #[test]
 fn clean_slot_name_cleans() {
     let long = "ü".repeat(MAX_SLOT_NAME_RUNES);
-    for (input, want) in [("", ""), ("   ", ""), ("Before the boss", "Before the boss"), ("  two\tlines\nhere  ", "two lines here"), ("bell\x07 and  spaces", "bell and spaces"), (long.as_str(), long.as_str())] {
+    for (input, want) in [
+        ("", ""),
+        ("   ", ""),
+        ("Before the boss", "Before the boss"),
+        ("  two\tlines\nhere  ", "two lines here"),
+        ("bell\x07 and  spaces", "bell and spaces"),
+        (long.as_str(), long.as_str()),
+    ] {
         assert_eq!(clean_slot_name(input).unwrap(), want, "{input:?}");
     }
     assert!(matches!(clean_slot_name(&format!("{long}x")), Err(Error::SlotNameTooLong)), "a name over the limit");
