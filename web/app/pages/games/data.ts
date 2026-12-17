@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { createContext, useContext, useEffect, useState } from 'react'
-import { api, mediaUrl, posterUrl, type Item } from '@wms/app/api'
+import { api } from '../../host/api'
+import type { Item } from '../../host/api'
+import { useCover } from '../../shell/ItemPicture'
 import type { GameConsole } from '../../gameTypes'
 import type { CoreAlternative, PlatformSupport } from './platforms'
 
@@ -33,15 +35,9 @@ export const cachedHome = (lib: number) => homes.get(lib) || null
 export const getHome = (lib: number) => api.get<GameHome>(`/modules/wittyplay/games/home?library=${lib}`).then((h) => { homes.set(lib, h); return h })
 export const forgetHome = (lib: number) => { homes.delete(lib) }
 
-// Covers come as smaller copies, as big as they'll be seen on this screen.
-const dense = (window.devicePixelRatio || 1) * window.innerWidth > 2000
-export const cardCover = (it: Item) => `${posterUrl(it)}&w=${dense ? 480 : 320}`
-export const heroCover = (it: Item) => `${posterUrl(it)}&w=${dense ? 800 : 480}`
-
-export const saveThumb = (id: number, slot: number, v: number) => {
-  const u = mediaUrl(`/api/modules/wittyplay/games/${id}/saves/${slot}/thumb`)
-  return u + (u.includes('?') ? '&' : '?') + `v=${v}`
-}
+// Covers come as smaller copies, as big as they'll be seen on this screen (shell/ItemPicture.tsx asks the host for each).
+export const useCardCover = (it: Item | null | undefined) => useCover(it, 'card')
+export const useHeroCover = (it: Item | null | undefined) => useCover(it, 'hero')
 
 // A save's picture: an old console's few pixels are kept sharp when enlarged, and a
 // modern one's many are left to the browser to scale smoothly.
@@ -81,10 +77,10 @@ const plain: GameLinks = {
 export const GameLinksContext = createContext<GameLinks>(plain)
 export const useGameLinks = () => useContext(GameLinksContext)
 
-// Whether couch mode is on survives going into a game and back, for this tab only.
-const COUCH_KEY = 'wms.couchMode'
-export const couchOn = () => { try { return sessionStorage.getItem(COUCH_KEY) === '1' } catch { return false } }
-export const setCouchOn = (on: boolean) => { try { if (on) sessionStorage.setItem(COUCH_KEY, '1'); else sessionStorage.removeItem(COUCH_KEY) } catch { /* it just won't come back after a game */ } }
+// Whether couch mode is on: kept for as long as this page is open (a view has no storage of its own).
+let couch = false
+export const couchOn = () => couch
+export const setCouchOn = (on: boolean) => { couch = on }
 
 // ---------------------------------------------------------------- the colour of a cover
 
@@ -131,6 +127,7 @@ export function useCoverTint(url: string | null): string | null {
     let stale = false
     const img = new Image()
     img.decoding = 'async'
+    img.crossOrigin = 'anonymous'
     img.onload = () => { const t = averageColour(img); tints.set(url, t); if (!stale) setTint(t) }
     img.onerror = () => { tints.set(url, null); if (!stale) setTint(null) }
     img.src = url

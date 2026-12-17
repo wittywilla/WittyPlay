@@ -5,14 +5,13 @@
 // logo service), keeps them with their source and licence, and serves them itself, so a browser never contacts anyone else
 // (GET /api/modules/wittyplay/games/brand-logos). Off, or with no logo for a console, WittyPlay draws its own generic shapes and the console's name.
 import { useEffect, useState } from 'react'
-import { api } from '@wms/app/api'
-import { logoImageUrl } from '@wms/app/components/BrandLogo'
+import { api } from '../host/api'
 
 export type BrandLogoInfo = { id: number; version: number; opaque: boolean; name: string; source?: string; sourceUrl?: string; license?: string; licenseUrl?: string; credit?: string }
 export type BrandLogosState = { enabled: boolean; logos: Record<string, BrandLogoInfo>; warning: string[]; appWide?: string; pending?: number; agreedAt?: string }
 
 // Where it is turned on, and the words a person confirms (the server sends its own copy; these are for before it answers).
-export const BRAND_LOGOS_SETTING = '/wittyplay/settings/pictures#brand-logos'
+export const BRAND_LOGOS_SETTING = '/wittyplay/pictures#brand-logos'
 export const BRAND_LOGO_WARNING = [
   'Console and game studio logos are trademarks of their owners.',
   'They are downloaded from Wikimedia Commons for personal, non-commercial display on this server only.',
@@ -50,14 +49,4 @@ export function useBrandLogos(): BrandLogosState | null {
     return () => { on = false; window.removeEventListener(CHANGED, ask) }
   }, [])
   return s
-}
-
-// A console's downloaded logo, by its id ("snes"), as an address on this server, with its credit: null while asking, when brand logos
-// are off, or when there is none (show the console's name then). variant: white on a dark ground, dark on a light one; an opaque logo
-// (one whose background couldn't be taken off) is always its original, to be shown on a plate.
-export function useConsoleLogo(consoleId: string | undefined, variant: 'white' | 'dark' | 'original' = 'white'): { url: string; info: BrandLogoInfo } | null {
-  const s = useBrandLogos()
-  const info = consoleId && s?.enabled ? s.logos[consoleId] : undefined
-  if (!info) return null
-  return { url: logoImageUrl(info, info.opaque ? 'original' : variant), info }
 }

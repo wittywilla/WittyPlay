@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useRef, useState } from 'react'
-import { api } from '@wms/app/api'
+import { api } from '../../host/api'
 
 // The games libraries being scanned now, and what each has found so far (GET /games/scanning). On a big combined
 // folder WittyPlay sorts files for minutes before the server keeps any game: meanwhile a page with no games says

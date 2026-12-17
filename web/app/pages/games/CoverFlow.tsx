@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { Item } from '@wms/app/api'
+import type { Item } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
-import { Placeholder } from '@wms/app/components/common'
-import { heroCover } from './data'
+import { Placeholder } from '../../host/components/common'
+import { Cover } from '../../shell/ItemPicture'
 import { gameTitle, gameTitleLabel } from './titles'
 import { useGameTitlePref } from './useGameTitles'
 
@@ -96,10 +96,10 @@ export function CoverFlow({ items, index, onIndex, onOpen, onDown, consoles, lab
             onClick={() => { if (drag.current?.moved) return; if (d === 0) onOpen(it); else go(i) }}>
             <span className="gm-flow-art">
               {it.poster
-                ? <img src={heroCover(it)} alt="" draggable={false} decoding="async" onLoad={(e) => { const m = e.currentTarget; if (m.naturalHeight) { const ar = m.naturalWidth / m.naturalHeight; setShapes((l) => (l[it.id] === ar ? l : { ...l, [it.id]: ar })) } }} />
+                ? <Cover item={it} size="hero" draggable={false} decoding="async" onLoad={(e) => { const m = e.currentTarget; if (m.naturalHeight) { const ar = m.naturalWidth / m.naturalHeight; setShapes((l) => (l[it.id] === ar ? l : { ...l, [it.id]: ar })) } }} />
                 : <Placeholder title={gameTitle(it, titlePref)} label={c?.short} />}
             </span>
-            {a <= REFLECTED && it.poster && <span className="gm-flow-floor" aria-hidden="true"><img src={heroCover(it)} alt="" draggable={false} decoding="async" /></span>}
+            {a <= REFLECTED && it.poster && <span className="gm-flow-floor" aria-hidden="true"><Cover item={it} size="hero" draggable={false} decoding="async" /></span>}
           </button>
         )
       })}

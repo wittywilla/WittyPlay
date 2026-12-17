@@ -121,8 +121,8 @@ export type Signal = {
   hello(): Hello
   // WebRTC: the hello and the offer in, the stream and the answer out.
   stream(hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
-  // The WebSocket's address, where there is one; the hello is its first message.
-  streamUrl?(): string
+  // Opens the WebSocket, where there is one (the host's socket of the stream route); the hello is its first message.
+  openSocket?(): Promise<WebSocket>
 }
 
 // answerFor connects over WebRTC, watching.
@@ -642,23 +642,25 @@ class WSTransport implements Transport {
   }
 
   async connect() {
-    const url = this.signal.streamUrl?.()
-    if (!url) throw new Error('this game has no WebSocket to connect to')
+    const open = this.signal.openSocket
+    if (!open) throw new Error('this game has no WebSocket to connect to')
     if (this.kind === 'ws-h264') await this.makeDecoder()
     const opus = await canOpus()
     if (opus) this.makeOpus()
+    const ws = await open()
     await new Promise<void>((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('no picture arrived')), FIRST_FRAME_MS)
       this.first = () => { clearTimeout(t); resolve() }
-      const ws = new WebSocket(url)
       ws.binaryType = 'arraybuffer'
       this.ws = ws
-      ws.onopen = () => {
+      const opened = () => {
         const hello = { ...this.signal.hello(), type: 'hello', watch: true, video: [this.kind === 'ws-h264' ? 'h264' : 'jpeg'], audio: opus ? ['opus', 'pcm'] : ['pcm'] }
         ws.send(JSON.stringify(hello))
         this.reportTimer = window.setInterval(() => this.report(), REPORT_MS)
         this.onWaiting?.()
       }
+      ws.onopen = opened
+      if (ws.readyState === WebSocket.OPEN) opened()
       ws.onmessage = (m) => this.message(m.data)
       ws.onerror = () => { clearTimeout(t); reject(new Error('the connection failed')) }
       ws.onclose = (e) => { if (!this.closed) this.onLost?.(`closed (${e.code})`) }

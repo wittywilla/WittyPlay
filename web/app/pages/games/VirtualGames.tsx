@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { api, type Item } from '@wms/app/api'
+import { api, type Item } from '../../host/api'
 
 // A grid of any number of games. Only the rows near the screen are on the page, and only
 // the pages of results those rows need are asked for, so ten thousand games cost about

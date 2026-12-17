@@ -4,18 +4,18 @@
 // draws for them (its box art fitted, or the game in its case: GameCase.tsx), and the one-game chooser, opened from a game's detail panel
 // and offered to any page that wants it (GamePictureButton). The rules are gamePictures.ts.
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { api } from '@wms/app/api'
+import { api } from '../host/api'
 import type { GameConsole, GameDetailsInfo } from '../gameTypes'
-import { logoImageUrl } from '@wms/app/components/BrandLogo'
-import { Placeholder } from '@wms/app/components/common'
+import { displayUrl, type BrandRef } from './ItemPicture'
+import { Placeholder } from '../host/components/common'
 import { getConsoles } from '../pages/games/consoles'
-import { useApp } from '@wms/app/state'
-import { Button, Dialog, Segmented } from '@wms/app/ui/index'
-import { useUserPref } from '@wms/app/ui/userPrefs'
-import type { GameArtApi, GameArtArgs } from '@wms/app/sdui/render/glyphs'
+import { useApp } from '../host/state'
+import { Button, Dialog, Segmented } from '../host/ui/index'
+import { useUserPref } from '../host/ui/userPrefs'
+import type { GameArtApi, GameArtArgs } from '../host/sdui/render/glyphs'
 import { useBrandLogos } from './brandLogos'
 import { GameBio } from '../sdui/render/GameBio'
-import { IconImage } from '@wms/app/icons'
+import { IconImage } from '../host/icons'
 import { FitArt, GameCase } from './GameCase'
 import {
   CASE_STYLES, FAMILY_VARIANTS, LABELS, MEDIA, MAIN_ARTS, PANEL_ARTS, PICTURES, PLAY_MAIN_ART_KEY, PLAY_TILE_SIZE_KEY, TILE_SIZES, tileSizeOf, PLAY_PANEL_ART_KEY, PLAY_PICTURES_KEY, mainArtOf, panelArtOf, VARIANTS, cleanLook, emptyLook, familyVariant, lookFor, mediaDef, mediaFor,
@@ -80,7 +80,7 @@ function gameLogo(itemId: string): Promise<string> {
     p = new Promise<string>((done) => {
       queue.push(() => {
         api.get<GameDetailsInfo>(`/modules/wittyplay/games/${encodeURIComponent(itemId)}/metadata`)
-          .then((m) => done(m?.art?.find((a) => a.kind === 'logo')?.url || ''), () => done(''))
+          .then((m) => { const u = m?.art?.find((a) => a.kind === 'logo')?.url; return u ? displayUrl(u).then(done, () => done('')) : done('') }, () => done(''))
           .finally(() => { running--; next() })
       })
       next()
@@ -101,7 +101,7 @@ function useGameLogo(itemId: string, want: boolean): string {
 }
 
 // ---- a card's picture ----
-export function GameCardArt({ look, itemId, consoleId, image, title, brand }: { look: Resolved; itemId: string; consoleId: string; image: string; title: string; brand?: string | null }) {
+export function GameCardArt({ look, itemId, consoleId, image, title, brand }: { look: Resolved; itemId: string; consoleId: string; image: string; title: string; brand?: BrandRef | null }) {
   const [failed, setFailed] = useState('')
   const logo = useGameLogo(itemId, look.picture === 'case' && look.label === 'logo')
   if (look.picture === 'case') {
@@ -118,7 +118,7 @@ export function usePanelArt(): [PanelArt, (p: PanelArt) => void] {
 }
 
 // The game panel's picture: the art as it is (whole, never cropped), or the game in the case its look chooses.
-export function PanelCover({ mode, look, itemId, consoleId, image, title, brand }: { mode: PanelArt; look: Resolved; itemId: string; consoleId: string; image: string; title: string; brand?: string | null }) {
+export function PanelCover({ mode, look, itemId, consoleId, image, title, brand }: { mode: PanelArt; look: Resolved; itemId: string; consoleId: string; image: string; title: string; brand?: BrandRef | null }) {
   const [failed, setFailed] = useState('')
   const logo = useGameLogo(itemId, mode === 'case' && look.label === 'logo')
   if (mode === 'case') return <div className="wplay-panel-cover case" aria-hidden="true"><GameCase style={look.case} consoleId={consoleId} art={image} logo={logo} title={title} label={look.label} brand={brand} /></div>
@@ -207,7 +207,7 @@ export function useGameArtApi(): GameArtApi {
       const look = lookFor(pref, server, itemId, id, consoleMedia(c, id))
       if (look.picture === 'filled') return null
       const brand = brands?.enabled ? brands.logos[id] : undefined
-      return <GameCardArt look={look} itemId={itemId} consoleId={id} image={image} title={title} brand={brand ? brandUrl(brand) : null} />
+      return <GameCardArt look={look} itemId={itemId} consoleId={id} image={image} title={title} brand={brand ?? null} />
     },
     detail: (a: GameArtArgs) => <GamePictureButton itemId={a.itemId} title={a.title} console={a.console} image={a.image} />,
     cover: ({ itemId, console: short, image, title }: GameArtArgs) => {
@@ -216,14 +216,12 @@ export function useGameArtApi(): GameArtApi {
       const look = lookFor(pref, server, itemId, id, consoleMedia(c, id))
       const caseLook = look.picture === 'case' ? look : { ...look, picture: 'case' as const }
       const brand = brands?.enabled ? brands.logos[id] : undefined
-      return <PanelCover key={itemId} mode={panelArt} look={caseLook} itemId={itemId} consoleId={id} image={image} title={title} brand={brand ? brandUrl(brand) : null} />
+      return <PanelCover key={itemId} mode={panelArt} look={caseLook} itemId={itemId} consoleId={id} image={image} title={title} brand={brand ?? null} />
     },
     // The panel under a row about a game: its logo, console, maker, rating, pictures and achievements, around the panel's title and buttons.
     bio: ({ itemId, console: short, title, top, actions, children }) => <GameBio key={itemId} itemId={itemId} title={title} console={short || undefined} top={top} actions={actions}>{children}</GameBio>,
   }), [pref, server, consoles, brands, panelArt])
 }
-// A light logo reads on the dark plate a case gives it.
-const brandUrl = (b: { id: number; version: number; opaque: boolean }) => logoImageUrl(b, b.opaque ? 'original' : 'white')
 
 // ---- choosing for one game ----
 

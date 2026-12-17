@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DisplayEngine, type DisplayMode } from './display'
 import { computeLayout } from './layout'
 import { CheatsPanel, ConsoleChips, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, type LevelChoice } from './Panels'
+import { useBinaryUrl } from './app/pictures'
 import { PromptBar } from './prompts'
 import { levelName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
 import './play.css'
@@ -50,6 +51,7 @@ function Preview({ values, onMode, host }: { values: Record<string, unknown>; on
     return () => { e.destroy(); engine.current = null; source.remove() }
   }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
   const bezel = values['display.bezel']
+  const bezelSrc = useBinaryUrl(bezel === 'image' && values['display.bezelImage'] ? `/modules/wittyplay/game-bezels/${values['display.bezelImage']}` : null)
   const rotate = Number(values['display.rotate'] || 0) / 90
   const layout = computeLayout({ areaW: size.w, areaH: size.h, srcW: 256, srcH: 224, aspect: 4 / 3, mode: String(values['display.aspect'] || 'original'), custom: Number(values['display.aspectCustom'] || 0), integer: values['display.integer'] === true, cropX: Number(values['display.cropX'] || 0), cropY: Number(values['display.cropY'] || 0), turns: rotate, inset: bezel === 'none' ? 0 : Number(values['display.bezelInset'] || 0) })
   useEffect(() => { engine.current?.update(values, { width: 256, height: 224 }, { picW: layout.picW, picH: layout.picH }) }, [values, layout.picW, layout.picH])
@@ -57,7 +59,7 @@ function Preview({ values, onMode, host }: { values: Record<string, unknown>; on
   const mediaVars = { '--wp-media-w': `${layout.scaleX * 100}%`, '--wp-media-h': `${layout.scaleY * 100}%`, '--wp-media-x': `${(100 - layout.scaleX * 100) / 2}%`, '--wp-media-y': `${(100 - layout.scaleY * 100) / 2}%` } as React.CSSProperties
   return (
     <div ref={stage} className="wp-preview-stage" aria-label="Preview, with a test picture" role="img"
-      style={{ ...mediaVars, background: bezel === 'color' ? String(values['display.bezelColor'] || '#000') : '#000', backgroundImage: bezel === 'image' && values['display.bezelImage'] ? `url(${JSON.stringify(host.mediaUrl(`/api/modules/wittyplay/game-bezels/${values['display.bezelImage']}`))})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      style={{ ...mediaVars, background: bezel === 'color' ? String(values['display.bezelColor'] || '#000') : '#000', backgroundImage: bezelSrc ? `url(${JSON.stringify(bezelSrc)})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div className="wp-preview-box" style={{ width: layout.boxW, height: layout.boxH }}>
         <div ref={pic} className="wp-pic" style={picStyle} />
       </div>

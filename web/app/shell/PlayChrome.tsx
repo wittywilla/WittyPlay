@@ -2,22 +2,22 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Brand } from '@wms/app/components/common'
-import { api, cornerName } from '@wms/app/api'
-import { IconExpand, IconHelp, IconReturn } from '@wms/app/icons'
-import { useUserPref } from '@wms/app/ui/userPrefs'
-import { sduiIcon } from '@wms/app/sdui/render/icons'
-import { dockCurrent, usePageRegions, type DockEntry, type StatusPart } from '@wms/app/sdui/regions'
-import { setPlayMode } from '@wms/app/theme'
-import { isBackKey } from '@wms/app/ui/spatial'
-import { toast, useApp } from '@wms/app/state'
-import { focusFirst } from '@wms/app/tv'
-import { useMedia } from '@wms/app/shell/useNav'
+import { Brand } from '../host/components/common'
+import { api, cornerName } from '../host/api'
+import { IconExpand, IconHelp, IconReturn } from '../host/icons'
+import { useUserPref } from '../host/ui/userPrefs'
+import { sduiIcon } from '../host/sdui/render/icons'
+import { dockCurrent, usePageRegions, type DockEntry, type StatusPart } from '../host/sdui/regions'
+import { setPlayMode } from '../host/theme'
+import { isBackKey } from '../host/ui/spatial'
+import { toast, useApp } from '../host/state'
+import { focusFirst } from '../host/tv'
+import { useMedia } from '../host/shell/useNav'
 import { backKeyDoes, cardRoute, dockFor, onTv, openOn, PHONE_QUERY, PLAY_LIBRARY, exitWords, isPlayPath, isPlayTop, PLAY_CONSOLES, PLAY_CONTROLLERS, PLAY_EXIT, PLAY_PADS_TITLE, PLAY_STATUS, PLAY_PADS, PLAY_TIP, PLAY_TIP_KEY, tipDue, type PlayLayout, type PlayPads } from './playPaths'
 import { usePlayTabs, LayoutSwitch, PadsChooser, PadsSetting, PlayGlyph, usePlayLayout, usePlayOpen, usePlayPads } from './playPads'
-import { CardRouteContext } from '@wms/app/sdui/render/cardRoute'
+import { CardRouteContext } from '../host/sdui/render/cardRoute'
 import { PlayReviewNotice } from './PlayReviewNotice'
-import { GameArtContext, GlyphContext, RowLayoutContext, TabsContext, type GlyphKey } from '@wms/app/sdui/render/glyphs'
+import { GameArtContext, GlyphContext, RowLayoutContext, TabsContext, type GlyphKey } from '../host/sdui/render/glyphs'
 import { TileSizeSwitch, useGameArtApi, useTileSize } from './GamePictureArt'
 import { useBatteries, useLowBatteryNotice } from '../../BatteryChips'
 import { batteryLabel, isLow, padName, percent, type BatteryReading } from '../../battery'
@@ -284,8 +284,10 @@ export function PlayFrame({ children }: { children: ReactNode }) {
       if (!back || (typing && e.key !== 'Escape')) return
       // A dialog, menu or list open over the page closes first.
       if (document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], .modal-backdrop')) return
-      const does = backKeyDoes(top, e.key === 'Escape', typing)
-      if (does === 'nothing') return // Back and Backspace on a page further in are the app's own to step back with
+      // A view has no app around it to step back with Back or Backspace on a page further in, so they step back here, as Esc does
+      // (never while typing: Backspace there deletes, and Esc leaves the box).
+      const does = backKeyDoes(top, e.key === 'Escape', typing) === 'nothing' && !typing ? 'step-back' : backKeyDoes(top, e.key === 'Escape', typing)
+      if (does === 'nothing') return
       e.preventDefault()
       e.stopImmediatePropagation()
       if (does === 'exit') exit()
@@ -300,7 +302,7 @@ export function PlayFrame({ children }: { children: ReactNode }) {
         <StatusBar parts={regions?.statusBar || PLAY_STATUS} onExit={exit} onHelp={() => setTip(true)} />
         <main className="wplay-stage" id="main" data-nav-zone="stage" tabIndex={-1}>
           {loc.pathname === PLAY_CONTROLLERS && <PadsSetting />}
-          {top && <PlayReviewNotice />}
+          {(top || loc.pathname === PLAY_CONSOLES) && <PlayReviewNotice />}
           {children}
         </main>
         <SystemDock entries={dockFor(regions?.systemDock)} />

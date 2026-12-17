@@ -95,7 +95,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     const again = state.phase === 'reconnecting'
     let stale = false, taken = false
     const signal: Signal = {
-      // An emulator's stream is WebRTC only, so it has no WebSocket address.
+      // An emulator's stream is WebRTC only, so it has no WebSocket to open.
       stream: (hello: Hello, sdp: string) => host.connect(hello, sdp),
       hello: (): Hello => ({ v: 2, app: 'WittyPlay web', device: deviceId(), seats: input.ports().filter((p) => p < players), display: screenNow(), latency: 'auto' }),
     }
@@ -261,7 +261,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
 
   const problem = problemOf(showing === 'none' ? 'none' : state.phase, state.message, session.name)
   const status = over || paused || showing !== 'stream' ? '' : state.phase === 'connecting' ? 'Connecting…' : state.phase === 'reconnecting' ? 'Reconnecting…' : stalled ? 'Waiting for the picture…' : ''
-  const src = showing === 'desktop' ? desktopSrc(session.kasmUrl, host.mediaUrl) : ''
+  const src = showing === 'desktop' && host.mediaUrl ? desktopSrc(session.kasmUrl, host.mediaUrl) : ''
 
   return (
     <div ref={root} tabIndex={-1} className={`wp-root wp-emu wp-emu-${showing}${barOn ? ' wp-emu-bar-on' : ''}${playing && !paused ? ' wp-playing' : ''}`} onPointerMove={peek} onPointerDown={peek}>
@@ -284,7 +284,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
           <p className="wp-emu-note">{session.name} is shown through its own desktop. Click inside it to use the keyboard and mouse.</p>
           {src
             ? <iframe className="wp-emu-frame" title={`${title}, in ${session.name}`} src={src} sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad; autoplay" />
-            : <div className="wp-error" role="alert"><p>The server gave no address for this emulator’s desktop.</p><button type="button" className="wp-btn primary" onClick={() => onExit()}>Back</button></div>}
+            : <div className="wp-error" role="alert"><p>{host.mediaUrl ? 'The server gave no address for this emulator’s desktop.' : 'This page can’t show an emulator’s own desktop yet. Stop this game, and play it from the app’s own player.'}</p><button type="button" className="wp-btn primary" onClick={() => onExit()}>Back</button></div>}
           {paused && <div className="wp-status" role="status">Paused</div>}
         </>
       )}

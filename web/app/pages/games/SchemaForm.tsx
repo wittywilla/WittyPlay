@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useId, useMemo, useState } from 'react'
-import { Input, Select, Switch } from '@wms/app/ui/index'
-import { Row } from '@wms/app/pages/settings/ui'
+import { Input, Select, Switch } from '../../host/ui/index'
+import { Row } from '../../host/pages/settings/ui'
 import { asMap, groupFields, LARGE_SCHEMA, numberFrom, placeholderOf, withMapEntry, type Field, type Values } from './emulatorsLogic'
 import './emulators.css'
 

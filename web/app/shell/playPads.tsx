@@ -6,9 +6,9 @@
 // same before and inside a game. A Nintendo choice also makes the right-hand button confirm (ui/gamepad.ts setPadSwap).
 import { useEffect, useId } from 'react'
 import { PadGlyph, type PromptButton } from '../pages/games/prompts'
-import type { GlyphKey } from '@wms/app/sdui/render/glyphs'
-import { setPadSwap } from '@wms/app/ui/gamepad'
-import { useUserPref } from '@wms/app/ui/userPrefs'
+import type { GlyphKey } from '../host/sdui/render/glyphs'
+import { setPadSwap } from '../host/ui/gamepad'
+import { useUserPref } from '../host/ui/userPrefs'
 import { GameTitleSample } from '../pages/games/GameName'
 import { GAME_TITLE_CHOICES, type GameTitlePref } from '../pages/games/titles'
 import { useGameTitlePref } from '../pages/games/useGameTitles'
