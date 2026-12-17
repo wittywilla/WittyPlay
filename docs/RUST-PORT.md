@@ -89,6 +89,10 @@ Each decision was made without waiting, as the owner asked, and is recorded here
    genre, series or console filter, as the API 6 host query had. The module reads a library page by page, caches it
    per person for a short time, and sorts and filters it itself, as WittyPhotos does. A games library is small
    enough for this, and the Host API stays small.
+8. **Paths inside a crate use `/`; paths that leave it are native.** Go's `filepath` splits on `\` as well as `/`
+   on Windows and gives `\` back. The Rust helpers (`wittyplay-scan`'s `gopath`) take either on the way in
+   (`gopath::inner`), keep and store `/`, and give native paths back (`gopath::native`) in every path the host or a
+   person gets. Without this, a scan found nothing on Windows. The module crate does the same at its routes.
 
 ## Gaps sent to the module SDK (2026-12-16), and the answers
 
