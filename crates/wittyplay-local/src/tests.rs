@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
+// The Go meant these for the systems that have bubblewrap and systemd-run (Linux, FreeBSD): their fixtures are Unix paths,
+// which are not absolute on Windows, where the checks rightly refuse them.
+#![cfg_attr(not(unix), allow(unused_imports, dead_code))]
+
 use std::sync::Arc;
 
 use wittyplay_docker::{
@@ -10,6 +14,7 @@ use wittyplay_docker::{
 
 use crate::{Local, TOOL_DIR, args, args_limits_only};
 
+#[cfg(unix)]
 fn local_spec(mutate: impl FnOnce(&mut Request)) -> Spec {
     let mut r = Request {
         session_id: "0123456789abcdef0123456789abcdef".into(),
@@ -32,12 +37,14 @@ fn local_spec(mutate: impl FnOnce(&mut Request)) -> Spec {
     build(r).unwrap()
 }
 
+#[cfg(unix)]
 /// Says the flags appear in `a`, together and in order.
 fn has(a: &[String], flags: &[&str]) -> bool {
     a.windows(flags.len()).any(|w| w.iter().zip(flags).all(|(x, y)| x == y))
 }
 
 /// Holds every part of the sandbox in place: a change that drops one fails here.
+#[cfg(unix)]
 #[test]
 fn args_box_the_emulator_in() {
     let s = local_spec(|_| {});
@@ -84,6 +91,7 @@ fn args_box_the_emulator_in() {
     assert!(!n.iter().any(|x| x == "--dev-bind"));
 }
 
+#[cfg(unix)]
 #[test]
 fn args_refuse_what_isnt_local_or_is_weakened() {
     let mut s = local_spec(|_| {});
@@ -109,6 +117,7 @@ fn args_refuse_what_isnt_local_or_is_weakened() {
     assert!(args_limits_only(&d, "/e", "/a", "/w", 123).is_err());
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn missing_says_why() {
     let none: crate::local::LookFn = Arc::new(|_| None);
@@ -132,6 +141,7 @@ async fn missing_says_why() {
 }
 
 /// FreeBSD: no bubblewrap, so every container path becomes this machine's, under limits(1).
+#[cfg(unix)]
 #[test]
 fn args_limits_only_turns_paths_into_this_machines() {
     let s = local_spec(|_| {});
