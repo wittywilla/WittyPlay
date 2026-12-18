@@ -96,12 +96,17 @@ impl SourceSet {
     }
 }
 
+/// Where the sources keep what they learn, in the module's cache folder.
+pub fn gamemeta_cache(app: &App) -> std::path::PathBuf {
+    app.dir.clone().unwrap_or_default().join("cache").join("gamemeta")
+}
+
 /// The production sources: every one WittyPlay knows, over `http`.
 pub fn build_sources(app: &App, keys: &BTreeMap<String, String>) -> Built {
     use wittyplay_meta::screenscraper::ScreenScraperConfig;
-    let http = crate::egress::Egress::new();
+    let http = crate::net::shared();
     let key = |k: &str| keys.get(k).cloned().unwrap_or_default();
-    let cache = app.dir.clone().unwrap_or_default().join("cache").join("gamemeta");
+    let cache = gamemeta_cache(app);
     let libretro = Arc::new(Libretro::new(http.clone(), cache.join("libretro")));
     let art = Arc::new(LibretroArt::new(libretro.clone()));
     let list: Vec<Arc<dyn Source>> = vec![

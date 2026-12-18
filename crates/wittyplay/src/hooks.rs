@@ -89,90 +89,9 @@ pub trait CoreHooks: Send + Sync {
 
 /// What the library group answers.
 pub trait LibraryHooks: Send + Sync {
-    /// The scans going on now, that this person may open, as far as each has got.
-    fn finding_games(&self, _user: i64) -> BoxFut<'_, Vec<GamesFinding>> {
-        Box::pin(async { vec![] })
-    }
-    /// How far refreshing a library's game details has got; `None` when it holds no games.
-    fn refresh_state<'a>(&'a self, _library: &'a str) -> BoxFut<'a, Option<RefreshState>> {
-        Box::pin(async { None })
-    }
-    /// What one game's details refresh is doing, in words, when WittyPlay knows the game.
-    fn game_refresh_words(&self, _item: i64) -> BoxFut<'_, Option<String>> {
-        Box::pin(async { None })
-    }
-    /// An administrator opted in to console photos.
-    fn console_photos_on(&self) -> BoxFut<'_, bool> {
-        Box::pin(async { false })
-    }
-    /// The Wikidata source is switched on.
-    fn wikidata_on(&self) -> BoxFut<'_, bool> {
-        Box::pin(async { true })
-    }
-    /// A game's achievements (the library's worker holds the key and takes the checksum).
-    fn achievements<'a>(&'a self, _game: &'a crate::gameitem::Game) -> BoxFut<'a, AchievementsAnswer> {
-        Box::pin(async {
-            AchievementsAnswer::without_game(
-                "nokey",
-                "To see this game's achievements, an administrator can add a RetroAchievements Web API key in WittyPlay's settings, Game details.",
-            )
-        })
-    }
-    /// One of the game's own achievement pictures (a valid name, asked of that game only).
-    fn achievement_badge<'a>(&'a self, _game: &'a crate::gameitem::Game, _badge: &'a str) -> BoxFut<'a, Option<Vec<u8>>> {
-        Box::pin(async { None })
-    }
     /// The controls a game's `.wittyplay` file gives (`None` for no game, or none given).
     fn sidecar_controls<'a>(&'a self, _game: i64, _console: &'a str) -> BoxFut<'a, Option<wittyplay_file::ControlSet>> {
         Box::pin(async { None })
-    }
-}
-
-/// A game's achievements at the retro achievements service, as `GET /items/{id}/achievements` says.
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct AchievementsAnswer {
-    /// `ok`, `nokey`, `unsupported`, `notfound` or `error`.
-    pub state: String,
-    /// The game there.
-    pub game: Option<AchievementsGame>,
-    /// Its achievements.
-    pub achievements: Vec<AchievementView>,
-    /// Words for a person.
-    pub message: String,
-}
-
-/// The game as the service knows it.
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct AchievementsGame {
-    /// Its number there.
-    pub id: i64,
-    /// Its title there.
-    pub title: String,
-    /// Its page there.
-    pub url: String,
-    /// All its points.
-    pub points: i64,
-}
-
-/// One achievement. `badge` is this module's address for its greyed-out picture, or "".
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct AchievementView {
-    /// Its number.
-    pub id: i64,
-    /// Its title.
-    pub title: String,
-    /// What it asks.
-    pub description: String,
-    /// What it is worth.
-    pub points: i64,
-    /// Where its picture is.
-    pub badge: String,
-}
-
-impl AchievementsAnswer {
-    /// An answer that has no game: a state and its words.
-    pub fn without_game(state: &str, message: &str) -> Self {
-        Self { state: state.into(), game: None, achievements: vec![], message: message.into() }
     }
 }
 
@@ -341,28 +260,6 @@ pub struct EmulatorEntry {
     pub why_not: String,
     /// Size of the download.
     pub download_bytes: i64,
-}
-
-/// A games library being scanned now, as far as it has got.
-#[derive(Debug, Clone, Default)]
-pub struct GamesFinding {
-    /// The library.
-    pub library: String,
-    /// Its name.
-    pub name: String,
-    /// Games found so far.
-    pub found: i64,
-    /// Of each console.
-    pub consoles: BTreeMap<String, i64>,
-}
-
-/// How far refreshing a library's game details has got.
-#[derive(Debug, Clone, Default)]
-pub struct RefreshState {
-    /// How many games it holds.
-    pub games: i64,
-    /// What it's doing, in a few words.
-    pub words: String,
 }
 
 struct Nothing;

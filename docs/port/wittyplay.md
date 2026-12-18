@@ -85,7 +85,7 @@ Files: `api/{profiles,controls,options,background,bezels,cheats,patches,achievem
 
 ## Library and metadata
 
-Routes: per-person game notes, recent games, brand logos, console photos, picture choices, game details and their sources, library refresh, and the review, import and versions routes of a games library. Shared modules written for them: `egress` (the one place a source reaches the network, over `ureq`), `gameitem` (a game as the server holds it), `brand`, `details` (the game tables), `sources` (the metadata sources, their keys and meters) and `worker`.
+Routes: per-person game notes, recent games, brand logos, console photos, picture choices, game details and their sources, library refresh, and the review, import and versions routes of a games library. Shared modules written for them: `net` (the one HTTP client, over `ureq`), `gameitem` (a game as the server holds it), `brand`, `details` (the game tables), `sources` (the metadata sources, their keys and meters) and `worker`.
 
 ### Decisions
 
@@ -152,7 +152,7 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 
 - Custom cores and custom consoles (15 routes) are ported in `api/custom.rs` and `custom.rs`. `Manager::custom` is set, so approved cores are listed while custom cores are on; it uses what the host said last about native code (`custom_cores_on_cached`), which `.start` and every custom route refresh. The play group calls `custom::check_custom_core` before a core starts and `custom::custom_for` to lift a console's "not playable yet".
 - The upload routes take the file as the call's body (octet-stream, `?name=`, `?replaces=`, `?sha256=`, per `docs/port/manifest.md`), so the body is held in memory up to `x-witty-max-body` (about 1.5 GB) before it is staged. `api.json` lists only `name`; `replaces` and `sha256` are read from the query too, and the settings group's page may add them to `api.json`.
-- The HTTP client is `ureq` 3 (rustls) in `fetch.rs` (`PublicFetch`), set as `Options::fetch` in `main`: it connects only to public addresses (checked on what the name resolves to, unless the host's proxy is set, which then decides) and asks the caller before each redirect. The library group's `Egress` uses the same crate; unify at merge.
+- The HTTP client is `ureq` 3 (rustls, ring) in `net.rs`, one `Net` shared by every user (`net::shared()`): it answers `wittyplay_meta::Http` (sources, logos, pictures), `wittyplay_cores::Fetch` (cores) and `wittyplay_emulators::install::Fetcher` (emulator installs). It connects only to public addresses (checked on what the name resolves to, unless the host's proxy is set, which then decides), follows redirects by hand (web addresses only, the caller asked before each) and keeps addresses out of its errors.
 - `x-witty-confirm` (Go `who.Confirmed`, the `password-refused` audit) is enforced by the host; the module does not see it.
 - No `Hello.Machine`: "custom cores allowed on the machine" is the capability `native.run`; `WMS_GAMING_NO_CUSTOM_CORES=1` still locks them off. The test console is shown only with `WMS_GAMING_TESTCORE=1`.
 - Custom cores stay in the module's own `custom-cores` folder and the runner loads them from there, after the whole file is read and its SHA-256 compared before every start; they are not handed to `verify_native` (which only places files `native.json` lists).
@@ -181,8 +181,7 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 - `listGameEmulators` and the console offers: the consoles group calls `app.play.docker(app)?.offers(...)` and
   `console_offers(...)`.
 - API 7 has no call for the BIOS folder, so it is `<data>/bios`.
-- Installs use `NoFetch` (the crate has no HTTP client): an install fails in words until the egress fetcher is given
-  with `Docker::set_fetcher`.
+- Emulator installs download through `net::shared()` (`NoFetch` is for tests).
 - Shared crate change: `wittyplay_docker::KasmProxy::upstream(session, ticket)` (constant-time ticket check).
 - Operations left on `api::PENDING` are the other groups' (see the file).
 | `api/profiles.go` handlers | `api::profiles::do_*` (11 routes) |
@@ -237,12 +236,14 @@ PLAY rows covered: 285-302, 343-347, 351-361, 404-406, 453-454, 509, 512, 533, 5
 ### Hooks other groups implement (`hooks.rs`, defaults know nothing)
 
 - `CoreHooks`: `check_game`, `game_core`, `console_traits` (era, players), `console_names`, `console_standing`, `console_views`, `core_choices`, `install_progress`, `emulator_catalog`, `performance_rows`.
-- `LibraryHooks`: `achievements`, `achievement_badge`, `finding_games`, `refresh_state`, `game_refresh_words`, `console_photos_on`, `wikidata_on`.
+- `LibraryHooks`: `sidecar_controls` only (the rest became direct calls: `api::library::details::{library_refresh_state, game_refresh_words, refresh_words}`, `api::library::photos::photos_on`, `meta_sources::wikidata_on`, `api::achievements`).
 - The play group has no hooks: the pages call it directly. Friends are `api::online::{play_friends, play_presence, presence_of, kids_friends, people}`; rooms are `play::seats::SeatBook::{tables_now, view}` (a room's code and device come from `view`); invites are `play::invites::InviteBook::{from, to}`; saves and screenshots are read from `app.save_dir(user, item)` by `api::saves::list_saves_in` and `api::shots::list_shots`; the running game is `app.play.manager.for_user(user)` (`api::play::session_for`), which `api/options.rs` and `api/cheats.rs` apply settings, auto-save and cheats to, and whose core options (`wait_options`, `core_options`) the settings pages read.
 - The lifecycle owner calls `background::forget_user`, `bezels::forget_user`, `patches::forget_user` on `user.deleted`, and adds migration 8 (console rename across the tables) once those tables exist.
 
 ### Gaps
 
+- Scan progress: a module sees no scan, so "Finding your games" cards and "Finding games: n so far" console tiles are gone.
+- Achievements: games in archives are answered `unsupported` (the checksum would need the archive unpacked, which only the server can do); the checksum of any other file is taken from the bytes the host's `read_item_file` streams (at most `RA_MAX_SIZE`), and kept in `cache/gamemeta/retroachievements/hashes/<item>.json` with the path and size it was taken at (the host gives no modification time).
 - `POST /setup/games` no longer tells the old host; `setupDone` is kept in the module's config and read by the setup source.
 - The upload-slot 503 carries no `Retry-After`.
 - The host `User` has no profile kind, so the kind of each profile is what `play::profiles` has seen of it (a profile that has not opened WittyPlay yet has none: the friends rules treat it as a Kids profile, and the Kids friends page lists only profiles seen as Kids).

@@ -52,7 +52,7 @@ fn presence_words(state: &str) -> &'static str {
 pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     match name {
         "wittyplay.recent" => recent(c).await,
-        "wittyplay.collections" => or_finding(c, collections(c).await?).await,
+        "wittyplay.collections" => collections(c).await,
         "wittyplay.friends" => friends(c).await,
         "wittyplay.rooms" => rooms(c).await,
         "wittyplay.room" => Ok(room(c)),
@@ -319,39 +319,9 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     // Nothing played yet: the home row is never empty while there are games. It shows the classics,
     // by title, in the same large tiles, so the first game is one press away.
     if out.is_empty() && c.ask.offset == 0 {
-        let classics = classics_row(c).await?;
-        return or_finding(c, classics).await;
+        return classics_row(c).await;
     }
     Ok(out)
-}
-
-/// A shelf's games or, when it has none while a games library is being scanned, a card saying how
-/// far that has got: the shelf says games are on their way, not that there's no library.
-async fn or_finding(c: &Ctx<'_>, out: Vec<Row>) -> Result<Vec<Row>, Fail> {
-    if !out.is_empty() || c.ask.offset > 0 {
-        return Ok(out);
-    }
-    Ok(finding_items(&c.app.hooks.library.finding_games(c.who.id).await))
-}
-
-/// Cards for the libraries being scanned: "Finding your games", "1,204 found so far in Games", each
-/// opening its library.
-pub fn finding_items(found: &[crate::hooks::GamesFinding]) -> Vec<Row> {
-    found
-        .iter()
-        .map(|f| {
-            let sub = if f.found > 0 {
-                format!("{} found so far in {}", super::thousands(f.found), f.name)
-            } else {
-                format!("Looking through {}…", f.name)
-            };
-            item(format!("finding-{}", f.library), "view", "Finding your games")
-                .sub(sub)
-                .icon("game")
-                .route(format!("/library/{}", f.library))
-                .done()
-        })
-        .collect()
 }
 
 /// Every game this profile may see, by era then title, each with its era's badge, who may play and

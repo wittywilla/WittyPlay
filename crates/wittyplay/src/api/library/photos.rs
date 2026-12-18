@@ -16,6 +16,7 @@ use super::serve_picture;
 use crate::api::AppState;
 use crate::app::App;
 use crate::brand::console_logo_name_of;
+use crate::meta_sources::wikidata_on;
 use crate::play::game::ROUTE_BASE;
 use crate::web::{Done, Fail, Who, body, done};
 use bytes::Bytes;
@@ -46,8 +47,6 @@ const CFG_CONSOLE_PHOTO_VARIANTS: &str = "consolePhotoVariants";
 const CFG_CONSOLE_NAMES_KEPT: &str = "consoleNamesKept";
 /// The cut-out's version: raised when it cuts differently.
 const CUTOUT_VERSION: &str = "3";
-/// Whether Wikidata may be asked (on unless turned off).
-const CFG_WIKIDATA: &str = "wikidata";
 
 /// How long a console with no free picture is left before Commons is asked again.
 const CONSOLE_PHOTO_RETRY_SECS: i64 = 7 * 24 * 3600;
@@ -142,11 +141,6 @@ pub fn cutout_on(app: &App) -> bool {
 /// An administrator opted in to console photos.
 pub fn photos_on(app: &App) -> bool {
     config_text(app, CFG_CONSOLE_PHOTOS).as_deref() == Some(CONSOLE_PHOTOS_VERSION)
-}
-
-/// Whether Wikidata may be asked.
-pub fn wikidata_on(app: &App) -> bool {
-    app.config::<bool>(CFG_WIKIDATA).ok().flatten().unwrap_or(true)
 }
 
 /// Says whether Wikimedia may be asked now.

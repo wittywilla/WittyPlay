@@ -98,11 +98,7 @@ impl Play {
             return Ok(d.clone());
         }
         let dir = app.data_dir()?.to_path_buf();
-        let made = docker::Docker::new(docker::Make {
-            data_dir: Some(dir),
-            mgr: self.manager.clone(),
-            fetcher: Arc::new(wittyplay_emulators::install::NoFetch),
-        });
+        let made = docker::Docker::new(docker::Make { data_dir: Some(dir), mgr: self.manager.clone(), fetcher: crate::net::shared() });
         Ok(self.docker.get_or_init(|| made).clone())
     }
 

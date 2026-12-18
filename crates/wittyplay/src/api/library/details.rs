@@ -14,6 +14,7 @@ use crate::meta_sources::{SourceSetting, TestFailure, source_order, source_views
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use crate::worker::Worker;
 use bytes::Bytes;
+use rusqlite::OptionalExtension;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -284,6 +285,26 @@ pub fn library_refresh_state(app: &App, library: i64) -> Result<Value, Fail> {
     let since = REFRESH_STARTED.lock().unwrap_or_else(|e| e.into_inner()).get(&library).copied().unwrap_or(0);
     Ok(json!({"games": games, "waiting": waiting, "later": later, "pictures": pictures, "running": waiting > 0 || pictures > 0,
         "native": native, "english": english, "logos": logos, "since": since}))
+}
+
+/// What one game's details refresh is doing, in words; `None` when WittyPlay knows no such game.
+pub fn game_refresh_words(app: &App, item: i64) -> Result<Option<String>, Fail> {
+    let db = app.db()?;
+    let row: Option<(String, i64)> = db
+        .lock()
+        .query_row("SELECT status, art_wanted FROM wittyplay_game_details WHERE item_id = ? AND path <> ''", [item], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .optional()
+        .map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
+    Ok(row.map(|(status, art)| {
+        match (status.as_str(), art) {
+            ("pending", _) => "Looking it up",
+            (_, 1) => "Downloading pictures",
+            _ => "Up to date",
+        }
+        .to_string()
+    }))
 }
 
 /// The state in a few words, for a row's end and a status line.

@@ -30,6 +30,7 @@ use witty::host::{HostClient, ItemPatch};
 use wittyplay_meta::http::{Http, Request};
 use wittyplay_meta::merge::{ACCEPT_CONFIDENCE, Answer, Credit, merge};
 use wittyplay_meta::names::{clean_name, drop_disc_tag, search_title, serial_in_name, year as year_of};
+use wittyplay_meta::retroachievements::RetroAchievements;
 use wittyplay_meta::types::{Candidate, Info, METHOD_MANUAL, Query};
 use wittyplay_meta::{Ctx, Error as MetaError};
 
@@ -59,6 +60,8 @@ struct State {
     paused: BTreeMap<String, (SystemTime, String)>,
     gates: BTreeMap<String, Instant>,
     prune_at: Option<Instant>,
+    /// The achievements source, for the key it was made with.
+    achievements: Option<(String, Arc<RetroAchievements>)>,
 }
 
 /// Runs the background work for one `App`.
@@ -252,6 +255,21 @@ impl Worker {
     pub fn stop(&self) {
         lock(&self.state).stop = true;
         self.cv.notify_all();
+    }
+
+    /// The achievements source for `key`, kept while the key stays the same so that a console's
+    /// list is read once. It goes out over the worker's own client.
+    pub fn achievements(&self, key: &str) -> Arc<RetroAchievements> {
+        let mut s = lock(&self.state);
+        if let Some((k, ra)) = &s.achievements
+            && k == key
+        {
+            return ra.clone();
+        }
+        let dir = crate::meta_sources::gamemeta_cache(&self.app).join("retroachievements");
+        let ra = Arc::new(RetroAchievements::new(self.http.clone(), key, dir));
+        s.achievements = Some((key.to_string(), ra.clone()));
+        ra
     }
 
     /// Whether it is working now, for the module's `busy` answer.
