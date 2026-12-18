@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Samples an NVIDIA card's load, and its video encoder's, once a second while a game plays,
+//! Samples a graphics card's load, and its video encoder's, once a second while a game plays,
 //! through the driver's own tool. Other cards aren't sampled, and say nothing.
 
 use std::process::Command;

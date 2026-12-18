@@ -155,6 +155,7 @@ fn sample(rig: &Rig, minute: usize, p: &PageResults, prev_bytes: &mut f64) -> So
         rig.screen.runs.load(std::sync::atomic::Ordering::Relaxed).to_string(),
         go_map(&p.drop_why),
     ];
+    debug_assert_eq!(cells.len(), HEAD.len(), "a cell for every column");
     SoakLine {
         cells,
         game_fps: st.game_fps,

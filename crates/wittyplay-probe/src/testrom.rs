@@ -19,7 +19,7 @@ pub fn testrom(args: &[String]) -> Result<(), String> {
     let console = p.text("console");
     let bytes = match console.as_str() {
         "a7800" => a7800(),
-        "dc" => dreamcast(),
+        "dc" => sh4_elf(),
         _ => return Err(format!("no test program for {console:?}")),
     };
     std::fs::write(&out, bytes).map_err(|e| format!("{out}: {e}"))
@@ -98,7 +98,7 @@ pub fn a7800() -> Vec<u8> {
     rom
 }
 
-/// Where the Dreamcast program starts.
+/// Where the SH-4 program starts.
 pub const DC_ENTRY: u32 = 0x8C01_0000;
 const DC_FRAME_BUF: u32 = 0xA520_0000;
 const DC_PIXELS: u32 = 640 * 480;
@@ -153,7 +153,7 @@ impl Sh4 {
 }
 
 /// An ELF file for the SH-4 whose program fills the frame buffer with a value that keeps going up.
-pub fn dreamcast() -> Vec<u8> {
+pub fn sh4_elf() -> Vec<u8> {
     let mut a = Sh4 { insns: Vec::new(), literals: Vec::new(), fixups: Vec::new() };
     // Turn the picture on: 640x480 at the start of the frame buffer, in RGB565.
     a.set(0xA05F_8050, 0x0020_0000); // FB_R_SOF1
@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn the_elf_is_an_sh4_executable_whose_headers_agree_with_its_body() {
-        let e = dreamcast();
+        let e = sh4_elf();
         assert_eq!(&e[..4], b"\x7fELF");
         assert_eq!(le16(&e, 16), 2);
         assert_eq!(le16(&e, 18), MACHINE_SH);
@@ -281,7 +281,7 @@ mod tests {
 
     #[test]
     fn every_literal_the_sh4_program_loads_is_found_where_the_instruction_says() {
-        let e = dreamcast();
+        let e = sh4_elf();
         let (off, size) = (84usize, le32(&e, 52 + 16) as usize);
         let text = &e[off..off + size];
         let mut loaded = Vec::new();
@@ -313,7 +313,7 @@ mod tests {
 
     #[test]
     fn the_loops_branches_land_on_the_loop_and_on_the_start() {
-        let e = dreamcast();
+        let e = sh4_elf();
         let size = le32(&e, 52 + 16) as usize;
         let text = &e[84..84 + size];
         let words: Vec<u16> = text.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
@@ -338,6 +338,6 @@ mod tests {
         testrom(&["-console".into(), "a7800".into(), "-o".into(), f.clone()]).unwrap();
         assert_eq!(std::fs::read(&f).unwrap(), a7800());
         testrom(&["-console".into(), "dc".into(), "-o".into(), f.clone()]).unwrap();
-        assert_eq!(std::fs::read(&f).unwrap(), dreamcast());
+        assert_eq!(std::fs::read(&f).unwrap(), sh4_elf());
     }
 }

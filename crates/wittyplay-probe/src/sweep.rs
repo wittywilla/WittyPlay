@@ -131,7 +131,7 @@ pub struct SweepResult {
     /// How busy the whole machine was.
     #[serde(rename = "machineCpu")]
     pub machine_cpu: f64,
-    /// An NVIDIA card's load, or -1 when not sampled.
+    /// A graphics card's load, or -1 when not sampled.
     pub gpu: f64,
     /// And its encoder's.
     #[serde(rename = "gpuEncoder")]

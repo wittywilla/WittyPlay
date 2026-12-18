@@ -32,7 +32,7 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
      photos, refresh, scan routes and hooks, review and decide, the WittyPlay file edits (`wittyplay_*.go`).
   2. The settings and page routes: profiles, controls, options, background, bezels, cheats, patches,
      achievements, home, setup, and the SDUI sources with `ui/` and the rest of `rpc/`.
-  3. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`), `wittyplay-app`, and the views taking up the bridge
+  3. The tools (`emuschema`, `check`; `wittyplay-probe` is done, see [port/wittyplay-probe.md](port/wittyplay-probe.md)), `wittyplay-app`, and the views taking up the bridge
      items now in the SDK (dcf5cd0).
 - **Then (done on `rust-0.10-nogo`):** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
   left. Run `witty check --strict` and `witty test`. Make one PR on WittyMediaServer `rust-server-0.10` with the
@@ -66,7 +66,8 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
 | `wittyplay-docker` | `sandbox/docker`, `sandbox/docker/engine`, `sandbox/local` | 3 |
 | `wittyplay-sandbox` | `sandbox/host` (standalone emulators on the server's own desktop) | 3 |
 | `wittyplay` | `api`, `rpc`, `ui`, `cmd/wittyplay-module`, the module's program | 4 |
-| `wittyplay-tools` | `cmd/wittyplay-probe`, `cmd/wittyplay-emuschema`, `cmd/wittyplay-check` | 4 |
+| `wittyplay-probe` | `cmd/wittyplay-probe` (done) | 4 |
+| `wittyplay-tools` | `cmd/wittyplay-emuschema`, `cmd/wittyplay-check` | 4 |
 | `wittyplay-app` | new: the standalone desktop app | 4 |
 
 The web player and pages (`web/`, TypeScript) stay TypeScript. They become module API 7 views that talk over the
