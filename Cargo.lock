@@ -3416,6 +3416,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-check"
+version = "0.10.0-alpha"
+dependencies = [
+ "jiff",
+ "png",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "ureq",
+ "wittyplay-archive",
+ "wittyplay-core",
+ "wittyplay-cores",
+ "wittyplay-engine",
+ "wittyplay-fakecore",
+ "wittyplay-hostsandbox",
+ "wittyplay-ipc",
+ "wittyplay-stream",
+]
+
+[[package]]
 name = "wittyplay-core"
 version = "0.10.0-alpha"
 dependencies = [

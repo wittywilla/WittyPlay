@@ -1,0 +1,43 @@
+[package]
+name = "wittyplay-check"
+description = "Plays real games headlessly in the sandboxed runner and says what happened"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "wittyplay_check"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wittyplay-check"
+path = "src/main.rs"
+
+[dependencies]
+jiff = "0.2"
+png = "0.18"
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-util = { version = "0.7", default-features = false }
+wittyplay-archive = { path = "../wittyplay-archive" }
+wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-cores = { path = "../wittyplay-cores" }
+wittyplay-engine = { path = "../wittyplay-engine" }
+wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+wittyplay-stream = { path = "../wittyplay-stream" }
+# What -install downloads a core with: the same client, the same TLS provider (ring, no aws-lc) as the module's.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[dev-dependencies]
+# The tests build the fake core and the runner with cargo, as wittyplay-stream's do.
+wittyplay-fakecore = { path = "../wittyplay-fakecore" }
+
+[lints]
+workspace = true
