@@ -15,6 +15,10 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
   start of the module crate `crates/wittyplay`: app state, errors, settings from the server, the test host, and
   `api::PENDING`, the list of `api.json` operations without a route (181 of 182 left at its start). The pattern for
   a route group is the last section of `docs/port/RULES.md`.
+- **Stopped by the weekly usage limit (resets 2026-12-23, 9am):** both route-group helpers. Each branch's last
+  commit is "WIP (...)", their unfinished work, which may not build. To go on: resume each helper (SendMessage to
+  it, as its transcript is kept) or start a new one on the same worktree (`wt/play`, `wt/consoles`), first making
+  the WIP commit build, then finishing the group.
 - **In flight, each on its own pushed branch:**
   - `rust-0.10-play`: play, seats, sessions, rooms, invites, online, saves, emulators, Docker routes and the two
     sockets;
