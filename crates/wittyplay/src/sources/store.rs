@@ -9,10 +9,13 @@
 //! routes, and those check again that the person is an administrator. What needs a password or a
 //! file (custom cores) stays on a computer, and a row says so.
 
-use super::online::{console_short, era_label, era_line, finding_items, game_actions, game_item};
+use super::online::{console_short, era_label, era_line, game_actions, game_item};
 use super::{Ctx, cmd, cmd_confirm, cmd_with, item, nav, plural, switch, thousands};
+use crate::api::library::details::{game_refresh_words, library_refresh_state, refresh_words};
+use crate::api::library::photos::photos_on;
 use crate::gameitem::{item_console, item_number};
-use crate::hooks::{ConsoleView, CoreChoice, EmulatorEntry, GamesFinding, Row};
+use crate::hooks::{ConsoleView, CoreChoice, EmulatorEntry, Row};
+use crate::meta_sources::wikidata_on;
 use crate::web::Fail;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -186,29 +189,15 @@ async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter
 /// the console list, each with how many and opening the library that holds them: the one kept for
 /// that console, else the one with the most of its games.
 async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> {
-    let (total, mut home) = console_homes(c, library).await?;
-    // A scan going on: each console it has sorted games into shows now, with how many so far, rather
-    // than only once the scan ends.
-    let finding: Vec<GamesFinding> =
-        c.app.hooks.library.finding_games(c.who.id).await.into_iter().filter(|f| library.is_empty() || f.library == library).collect();
-    let (sorted, sorted_in) = found_consoles(&finding);
+    let (total, home) = console_homes(c, library).await?;
     let mut out = vec![];
     for k in wittyplay_core::consoles::all().iter() {
-        let mut n = total.get(&k.id).copied().unwrap_or(0);
-        let found = sorted.get(&k.id).copied().unwrap_or(0);
-        if k.hidden || (n == 0 && found == 0) {
+        let n = total.get(&k.id).copied().unwrap_or(0);
+        if k.hidden || n == 0 {
             continue;
         }
-        let mut sub = format!("{n} {}", plural(n, "game", "games"));
-        if n == 0 {
-            n = found;
-            if let Some(h) = sorted_in.get(&k.id) {
-                home.insert(k.id.clone(), h.clone());
-            }
-            sub = format!("Finding games: {} so far", thousands(n));
-        }
         let mut it = item(&k.id, "view", console_short(c, &k.id))
-            .sub(sub)
+            .sub(format!("{n} {}", plural(n, "game", "games")))
             .count(n)
             .icon("game")
             .route(format!("/library/{}?tab=consoles", home.get(&k.id).cloned().unwrap_or_default()));
@@ -217,26 +206,7 @@ async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> 
         }
         out.push(it.done());
     }
-    if out.is_empty() {
-        return Ok(finding_items(&finding));
-    }
     Ok(out)
-}
-
-/// Adds up what the scans going on have found for each console, and the library that found the most
-/// of each.
-pub fn found_consoles(found: &[GamesFinding]) -> (BTreeMap<String, i64>, BTreeMap<String, String>) {
-    let (mut count, mut home, mut most) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::<String, i64>::new());
-    for f in found {
-        for (k, n) in &f.consoles {
-            *count.entry(k.clone()).or_default() += n;
-            if *n > most.get(k).copied().unwrap_or(0) {
-                most.insert(k.clone(), *n);
-                home.insert(k.clone(), f.library.clone());
-            }
-        }
-    }
-    (count, home)
 }
 
 /// Counts each console's games across the games libraries this person can open (or the one named),
@@ -655,13 +625,13 @@ fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
 /// Refresh game details for a games library or, without one, for one game: the row that starts it, its
 /// end saying how far it has got. Nothing for what isn't a games library or a game WittyPlay knows.
 async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let library = c.ask.str("library");
-    if library.is_empty() || library == "0" {
+    let library = c.ask.int("library");
+    if library <= 0 {
         let id = c.ask.int("item");
         if id <= 0 {
             return Ok(vec![]);
         }
-        let Some(words) = c.app.hooks.library.game_refresh_words(id).await else { return Ok(vec![]) };
+        let Some(words) = game_refresh_words(c.app, id)? else { return Ok(vec![]) };
         return Ok(vec![
             item("refresh", "view", "Refresh game details")
                 .icon("history")
@@ -671,15 +641,19 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                 .done(),
         ]);
     }
-    let Some(st) = c.app.hooks.library.refresh_state(&library).await.filter(|s| s.games > 0) else { return Ok(vec![]) };
+    let st = library_refresh_state(c.app, library)?;
+    let games = st["games"].as_i64().unwrap_or(0);
+    if games == 0 {
+        return Ok(vec![]);
+    }
     Ok(vec![
         item("refresh", "view", "Refresh game details")
             .icon("history")
-            .trailing(st.words)
-            .sub(format!("All {} games: titles, art, logos and details again. Edits stay.", thousands(st.games)))
+            .trailing(refresh_words(&st))
+            .sub(format!("All {} games: titles, art, logos and details again. Edits stay.", thousands(games)))
             .action(cmd_confirm(
                 "wittyplay.library.refresh",
-                &library,
+                library.to_string(),
                 "Look up every game in this library again? It runs in the background, and a big library takes a while.",
             ))
             .done(),
@@ -691,7 +665,7 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// The opt-in to console photos from Wikimedia: one switch, and why it does nothing while Wikidata may
 /// not be asked.
 async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
-    let on = c.app.hooks.library.console_photos_on().await;
+    let on = photos_on(c.app);
     let (op, trailing) = if on { ("wittyplay.consolePhotos.off", "On") } else { ("wittyplay.consolePhotos.on", "Off") };
     let mut action = json!({"type": "command", "op": op});
     if on {
@@ -706,7 +680,7 @@ async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
             .action(action)
             .done(),
     ];
-    if on && !c.app.hooks.library.wikidata_on().await {
+    if on && !wikidata_on(c.app) {
         out.push(
             item("wikidata-off", "view", "Wikidata is switched off")
                 .icon("info")

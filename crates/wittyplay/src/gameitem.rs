@@ -68,11 +68,17 @@ pub fn item_number(it: &Item) -> i64 {
 /// A game the person asking may see, from the server (Go's `visibleGame`): 404 "not found" when they may not, or
 /// it isn't a game. `host` acts as the person.
 pub async fn visible_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
+    Game::of(&visible_item(host, id).await?).ok_or_else(|| Fail::not_found("not found"))
+}
+
+/// The server's item for a game number the person asking may see (what [`visible_game`] makes a game of): 404
+/// "not found" when they may not.
+pub async fn visible_item(host: &HostClient, id: i64) -> Result<Item, Fail> {
     if id <= 0 {
         return Err(Fail::not_found("not found"));
     }
     match host.get_item(&id.to_string(), &GetItemParams::default()).await {
-        Ok(it) => Game::of(&it).ok_or_else(|| Fail::not_found("not found")),
+        Ok(it) => Ok(it),
         Err(e) if e.status == 404 || e.status == 403 => Err(Fail::not_found("not found")),
         Err(e) => Err(Fail::failed("the server couldn't say what this game is just now", e)),
     }

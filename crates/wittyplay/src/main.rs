@@ -19,15 +19,14 @@ mod consoles;
 mod custom;
 mod decide;
 mod details;
-mod egress;
 mod engine;
-mod fetch;
 mod files;
 mod gameitem;
 mod hooks;
 mod lifecycle;
 mod log;
 mod meta_sources;
+mod net;
 mod personal;
 mod platforms;
 mod play;
@@ -56,7 +55,7 @@ async fn main() -> std::process::ExitCode {
     wittyplay_archive::worker_main();
     sidecar::init();
     let mut app = App::new(witty::data());
-    app.options.fetch = Some(fetch::PublicFetch::new());
+    app.options.fetch = Some(net::shared());
     let app = Arc::new(app);
     let started = app.clone();
     let busy = app.clone();
@@ -92,7 +91,7 @@ async fn main() -> std::process::ExitCode {
             async move {
                 // The details worker, and what the host says about native code, asked once now so
                 // what lists approved cores knows.
-                let w = worker::Worker::new(app.clone(), module_host, tokio::runtime::Handle::current(), egress::Egress::new(), None);
+                let w = worker::Worker::new(app.clone(), module_host, tokio::runtime::Handle::current(), net::shared(), None);
                 if app.worker_slot().set(w.clone()).is_ok() {
                     w.kick();
                 }

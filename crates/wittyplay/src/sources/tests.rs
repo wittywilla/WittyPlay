@@ -5,7 +5,7 @@
 //! A fake host answers as whoever is "on", and fakes of the other groups' hooks hold the rooms,
 //! saves, consoles and cores.
 
-use super::store::{Filtered, emulator_rows, found_consoles, percent, size_words, standing};
+use super::store::{Filtered, emulator_rows, percent, size_words, standing};
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
 use crate::app::App;
 use crate::hooks::*;
@@ -786,36 +786,6 @@ async fn the_library_source_lists_games_and_consoles() {
     }
 }
 
-#[tokio::test]
-async fn a_scan_going_on_shows_before_the_host_keeps_the_games() {
-    struct Scan;
-    impl LibraryHooks for Scan {
-        fn finding_games(&self, _user: i64) -> BoxFut<'_, Vec<GamesFinding>> {
-            Box::pin(async {
-                vec![GamesFinding { library: "1".into(), name: "Games".into(), found: 2, consoles: [("gba".to_string(), 2)].into() }]
-            })
-        }
-    }
-    let mut w = world().await;
-    w.app.hooks.library = Arc::new(Scan);
-    let tiles = w.rows(&alex(), "wittyplay.library", json!({})).await;
-    let gba = tiles.iter().find(|t| s(t, "id") == "gba").expect("a console the scan has sorted games into");
-    assert_eq!(
-        (gba["count"].as_i64(), s(gba, "subtitle"), s(gba, "route")),
-        (Some(2), "Finding games: 2 so far".into(), "/library/1?tab=consoles".into())
-    );
-    let cards = super::online::finding_items(&[GamesFinding { library: "1".into(), name: "Games".into(), found: 2, ..Default::default() }]);
-    assert_eq!(
-        (s(&json!(cards[0]), "title"), s(&json!(cards[0]), "subtitle"), s(&json!(cards[0]), "route")),
-        ("Finding your games".into(), "2 found so far in Games".into(), "/library/1".into())
-    );
-    let (count, home) = found_consoles(&[
-        GamesFinding { library: "1".into(), consoles: [("gba".to_string(), 2)].into(), ..Default::default() },
-        GamesFinding { library: "2".into(), consoles: [("gba".to_string(), 5)].into(), ..Default::default() },
-    ]);
-    assert_eq!((count["gba"], home["gba"].as_str()), (7, "2"));
-}
-
 #[test]
 fn the_filter_bar_narrows_and_sorts() {
     let f = |pairs: &[(&str, &str)]| Filtered::of(&pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
@@ -829,24 +799,22 @@ fn the_filter_bar_narrows_and_sorts() {
 
 #[tokio::test]
 async fn setup_refresh_photos_and_performance_rows() {
-    struct Lib;
-    impl LibraryHooks for Lib {
-        fn refresh_state<'a>(&'a self, library: &'a str) -> BoxFut<'a, Option<RefreshState>> {
-            let l = library.to_string();
-            Box::pin(async move { (l == "1").then(|| RefreshState { games: 2292, words: "Up to date".into() }) })
-        }
-        fn game_refresh_words(&self, item: i64) -> BoxFut<'_, Option<String>> {
-            Box::pin(async move { (item == 7).then(|| "Looking it up".to_string()) })
-        }
-        fn console_photos_on(&self) -> BoxFut<'_, bool> {
-            Box::pin(async { true })
-        }
-        fn wikidata_on(&self) -> BoxFut<'_, bool> {
-            Box::pin(async { false })
-        }
+    let w = world().await;
+    // Two games of library 1 wait for their details; the real worker's state says so.
+    for (id, file) in [(7, "snes/a.sfc"), (12, "snes/b.sfc")] {
+        w.app
+            .enqueue_game(&crate::details::Enqueued {
+                item_id: id,
+                library_id: 1,
+                console: "snes".into(),
+                title: format!("Game {id}"),
+                files: vec![file.into()],
+                ..Default::default()
+            })
+            .unwrap();
     }
-    let mut w = world().await;
-    w.app.hooks.library = Arc::new(Lib);
+    crate::api::library::photos::set_console_photos(&w.app, true, 1).unwrap();
+    w.app.set_config("wikidata", Some(&false)).unwrap();
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
     assert_eq!((s(&setup[0], "id"), s(&setup[1], "id")), ("done".into(), "later".into()));
     assert_eq!(setup[0]["action"], json!({"type": "command", "op": "wittyplay.setup.done"}));
@@ -855,8 +823,8 @@ async fn setup_refresh_photos_and_performance_rows() {
     assert_eq!((setup.len(), s(&setup[0], "id"), setup[0]["action"].clone()), (1, "finished".into(), json!({"type": "back"})));
 
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
-    assert_eq!(s(&lib[0], "subtitle"), "All 2,292 games: titles, art, logos and details again. Edits stay.");
-    assert_eq!((s(&lib[0], "trailing"), s(&lib[0]["action"], "op")), ("Up to date".into(), "wittyplay.library.refresh".into()));
+    assert_eq!(s(&lib[0], "subtitle"), "All 2 games: titles, art, logos and details again. Edits stay.");
+    assert_eq!((s(&lib[0], "trailing"), s(&lib[0]["action"], "op")), ("Looking up 0 of 2".into(), "wittyplay.library.refresh".into()));
     assert!(lib[0]["action"]["confirm"].is_string());
     assert!(w.rows(&owner(), "wittyplay.refresh", json!({"library": "2"})).await.is_empty());
     let one = w.rows(&owner(), "wittyplay.refresh", json!({"item": "7"})).await;
@@ -864,7 +832,7 @@ async fn setup_refresh_photos_and_performance_rows() {
         (s(&one[0], "trailing"), s(&one[0]["action"], "op"), s(&one[0]["action"], "item")),
         ("Looking it up".into(), "wittyplay.game.refresh".into(), "7".into())
     );
-    assert!(w.rows(&owner(), "wittyplay.refresh", json!({"item": "8"})).await.is_empty());
+    assert!(w.rows(&owner(), "wittyplay.refresh", json!({"item": "8"})).await.is_empty(), "a game WittyPlay doesn't know");
 
     let photos = w.rows(&owner(), "wittyplay.consolePhotos", json!({})).await;
     assert_eq!(photos.len(), 2, "the switch, and why it does nothing");
