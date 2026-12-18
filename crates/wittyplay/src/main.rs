@@ -34,10 +34,23 @@ use witty::{Module, events};
 async fn main() -> std::process::ExitCode {
     let app = Arc::new(App::new(witty::data()));
     let changed = app.clone();
+    let scanned = app.clone();
+    let started = app.clone();
     Module::new()
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();
+            async { Ok(()) }
+        })
+        // After a scan, and when the module starts, every games library's BIOS folders are looked
+        // through (Go's scan.finished and server.started), and the console names are read.
+        .event(events::LIBRARY_SCAN_FINISHED, move |_, _| {
+            scanned.sweep_bios(true);
+            async { Ok(()) }
+        })
+        .start(move |_| {
+            consoles::refresh_console_names(&started);
+            started.sweep_bios(true);
             async { Ok(()) }
         })
         .run()

@@ -34,6 +34,7 @@ use wittyplay_cores::{Core, SOURCE_CUSTOM, can_download, offered, valid_id};
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
     Router::new()
+        .route("/gaming", get(gaming))
         .route("/gaming/cores/{id}/install", get(install_progress).post(install))
         .route("/gaming/cores/{id}", witty::web::delete(remove))
         .route("/gaming/unpacked", witty::web::delete(unpacked_clear))
@@ -48,6 +49,80 @@ pub fn core_id_ok(id: &str) -> bool {
         && b.len() <= 64
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
         && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+}
+
+// ---- GET /gaming ----
+
+/// The consoles as Settings, Consoles & cores shows them: each with how many games every library
+/// holds for it, the BIOS files in place, and what's stopping it from starting if that's a missing
+/// BIOS.
+pub async fn gaming_consoles(app: &App, host: &HostClient) -> Vec<crate::consoles::ConsoleView> {
+    let mut views = crate::consoles::console_views(app, host).await;
+    let Ok(e) = app.engine() else { return views };
+    let system = e.system.clone();
+    let mut totals: HashMap<String, i64> = HashMap::new();
+    if let Ok(libs) = host.list_libraries().await {
+        for lib in libs.libraries.iter().filter(|l| l.kind == "games") {
+            for (c, n) in super::consoles::library_counts(host, &lib.id).await {
+                *totals.entry(c).or_insert(0) += n;
+            }
+        }
+    }
+    let records = app.bios_records();
+    for v in &mut views {
+        v.total_games = totals.get(&v.console.id).copied().unwrap_or(0);
+        for b in &v.console.bios {
+            if system.join(&b.file).exists() || (b.required && crate::bios::bios_rule_met(&v.console, &system)) {
+                v.bios_found.push(b.file.clone());
+            }
+        }
+        let using = crate::bios::default_bios(&v.console, &system);
+        v.bios_files = crate::bios::bios_files_for(&v.console.id, &system, &records, &using).into_iter().filter_map(|f| serde_json::to_value(f).ok()).collect();
+        if !v.installed.is_empty() && v.reason != "gpu" {
+            // a BIOS wouldn't help otherwise
+            let (core, blocked) = e.cores.playable(&v.console, &v.default_core, &system);
+            if core.is_none()
+                && let Some(b) = blocked
+            {
+                v.blocked = missing_bios(&b.id, &system);
+            }
+        }
+    }
+    views
+}
+
+/// `GET /gaming`: the settings page's view of what this server can do. The encoders list is empty:
+/// module API 7 has no call that says which encoders the server's tools have.
+pub async fn do_gaming(app: &App, host: &HostClient, who: &Who) -> Done {
+    who.admin_only()?;
+    let e = app.engine()?;
+    let (runner, _) = app.runner(host).await;
+    let runner_name = if runner.is_empty() {
+        String::new()
+    } else {
+        let base = runner.rsplit(['/', '\\']).next().unwrap_or_default();
+        base.strip_suffix(".exe").unwrap_or(base).to_string()
+    };
+    let views = gaming_consoles(app, host).await;
+    // The card as the page shows it: a check that found none says why in words that can be acted on.
+    let mut gpu = app.gpu_status(host).await;
+    if gpu.name.is_empty() && !gpu.error.is_empty() {
+        gpu.error = crate::platforms::explain_missing(&crate::platforms::plain_gpu_reason(&gpu.error));
+    }
+    let unpacked = e.unpacked().map_or(0, |c| c.used());
+    Ok((
+        200,
+        json!({
+            "runner": runner_name, "encoders": Vec::<String>::new(), "consoles": views, "cores": e.cores.list(), "canDownload": can_download(),
+            "coresDir": e.cores.dir, "systemDir": e.system, "running": e.mgr.count(), "unpackedBytes": unpacked, "gpu": gpu,
+            "biosFolder": wittyplay_core::bios::BIOS_FOLDER_NAME,
+        }),
+    ))
+}
+
+async fn gaming(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    Ok(done(do_gaming(&app, cx.host(), &who).await))
 }
 
 // ---- installing and removing ----
@@ -652,6 +727,26 @@ mod tests {
     }
 
     /// A game's own core: what could play it, choosing one that fits, and going back to the console's.
+    /// The settings page's view: for administrators, with the consoles, cores and the card.
+    #[tokio::test]
+    async fn the_gaming_view() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = test_app(dir.path());
+        set_card(&app, card());
+        put_cores(&app, &["fceumm"]);
+        let (_d, host) = serve(Games::of(vec![game(7, 1, "nes")])).await;
+        assert_eq!(do_gaming(&app, &host, &other()).await.unwrap_err().status, 403);
+        let (status, v) = do_gaming(&app, &host, &admin()).await.unwrap();
+        assert_eq!(status, 200);
+        for k in ["runner", "encoders", "consoles", "cores", "canDownload", "coresDir", "systemDir", "running", "unpackedBytes", "gpu", "biosFolder"] {
+            assert!(v.get(k).is_some(), "no {k}");
+        }
+        let nes = v["consoles"].as_array().unwrap().iter().find(|c| c["id"] == "nes").unwrap();
+        assert!(nes["totalGames"] == 1 && nes["ready"] == true, "{nes}");
+        assert_eq!(v["gpu"]["name"], "A test card");
+        assert_eq!(v["cores"].as_array().unwrap().len(), 1);
+    }
+
     #[tokio::test]
     async fn a_games_own_core() {
         let dir = tempfile::tempdir().unwrap();

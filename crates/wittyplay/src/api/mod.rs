@@ -141,7 +141,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
     ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
     ("GET", "/games/scanning", "getGamesScanning"),
-    ("GET", "/gaming", "getGaming"),
     ("GET", "/gaming/custom", "getCustomCores"),
     ("PUT", "/gaming/custom/enabled", "putCustomEnabled"),
     ("POST", "/gaming/custom/staged/upload", "stageCustomUpload"),
