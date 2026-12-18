@@ -36,7 +36,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/gamemeta/refetch", post(meta_refetch))
         .route("/gamemeta/sources", get(sources_get).put(sources_put))
         .route("/gamemeta/sources/{id}/test", post(source_test))
-        .route("/libraries/{id}/details/refresh", post(library_refresh).get(library_refresh_state))
+        .route("/libraries/{id}/details/refresh", post(library_refresh).get(library_refresh_get))
 }
 
 fn worker(app: &App) -> Result<Arc<Worker>, Fail> {
@@ -503,7 +503,7 @@ async fn library_refresh(witty::web::State(app): AppState, cx: Cx, Path(id): Pat
     Ok(done(do_library_refresh(&app, &who, lib).await))
 }
 
-async fn library_refresh_state(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+async fn library_refresh_get(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     let who = Who::of(&cx)?;
     who.admin_only()?;
     let Ok(lib) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("no such library")))) };

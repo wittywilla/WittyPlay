@@ -8,7 +8,7 @@
 
 use crate::app::App;
 use crate::web::Fail;
-use rusqlite::{OptionalExtension, params, params_from_iter};
+use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use wittyplay_meta::types::{AgeRating, ArtRef, Info, Score};

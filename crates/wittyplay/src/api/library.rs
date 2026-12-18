@@ -9,6 +9,9 @@
 pub mod details;
 pub mod logos;
 pub mod meta;
+pub mod photos;
+pub mod pictures;
+pub mod review;
 
 use crate::app::App;
 use std::sync::Arc;
