@@ -19,6 +19,8 @@ use crate::host::{Player, run};
 #[derive(Default, Clone)]
 pub struct Cfg {
     pub fail_load: bool,
+    /// The frame rate the core reports; 0 is 120.
+    pub fps: f64,
     pub no_states: bool,
     pub big: usize,
 }
@@ -68,7 +70,13 @@ impl Engine for Counter {
         SystemInfo { name: "counter".into(), ..SystemInfo::default() }
     }
     fn load_game(&mut self, _path: &str) -> Result<AvInfo, EngineError> {
-        Ok(AvInfo { base_width: 2, base_height: 1, fps: 120.0, sample_rate: 44100.0, ..AvInfo::default() })
+        Ok(AvInfo {
+            base_width: 2,
+            base_height: 1,
+            fps: if self.shared.cfg.fps > 0.0 { self.shared.cfg.fps } else { 120.0 },
+            sample_rate: 44100.0,
+            ..AvInfo::default()
+        })
     }
     fn run(&mut self) {
         if let Some(i) = self.h.input.as_mut() {

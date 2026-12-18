@@ -124,7 +124,9 @@ fn automatic_frame_skip_keeps_a_game_going() {
 
 #[test]
 fn rewind_goes_back() {
-    let mut h = Harness::new(Shared::new(Cfg::default(), ""));
+    // At 10 frames a second, a pause of the test machine is never longer than a quarter of a frame,
+    // so the runner's own check of how long a state takes to save doesn't thin out or stop rewind.
+    let mut h = Harness::new(Shared::new(Cfg { fps: 10.0, ..Cfg::default() }, ""));
     h.pause(false);
     h.send(ipc::CMD_CONTROL, &ipc::Control { rewind_bytes: Some(1 << 20), rewind_seconds: Some(30), ..ipc::Control::default() });
     let (frames, _) = h.collect(12);
