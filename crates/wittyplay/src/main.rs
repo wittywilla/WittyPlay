@@ -11,6 +11,7 @@
 
 mod api;
 mod app;
+mod brand;
 mod egress;
 mod gameitem;
 mod schema;

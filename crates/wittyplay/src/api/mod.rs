@@ -5,6 +5,7 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod gaming;
+mod library;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -20,7 +21,7 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).fallback(no_route).with_state(app)
+    Router::new().merge(gaming::routes()).merge(library::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -104,10 +105,7 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/settings", "getGameSettings"),
     ("PUT", "/games/settings", "putGameSettings"),
     ("POST", "/games/settings/validate", "validateGameSettings"),
-    ("GET", "/games/recent", "listRecentGames"),
     ("GET", "/games/{id}/core-options", "getGameCoreOptions"),
-    ("GET", "/games/{id}/meta", "getGameMeta"),
-    ("PUT", "/games/{id}/meta", "putGameMeta"),
     ("GET", "/games/{id}/cheats", "getGameCheats"),
     ("PUT", "/games/{id}/cheats", "putGameCheats"),
     ("POST", "/games/{id}/cheats/import", "importGameCheats"),
@@ -200,10 +198,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/games/{id}/wittyplay/import", "importGameSidecar"),
     ("POST", "/games/{id}/wittyplay/writeout", "writeoutGameSidecar"),
     ("PUT", "/games/{id}/picture", "putGamePicture"),
-    ("GET", "/games/brand-logos", "getBrandLogos"),
-    ("PUT", "/games/brand-logos", "putBrandLogos"),
-    ("DELETE", "/games/brand-logos", "deleteBrandLogos"),
-    ("GET", "/game-logos/{id}/image", "getBrandLogoImage"),
     ("GET", "/games/console-photos", "getConsolePhotos"),
     ("PUT", "/games/console-photos", "putConsolePhotos"),
     ("GET", "/libraries/{id}/details/refresh", "getLibraryRefresh"),

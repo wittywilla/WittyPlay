@@ -19,12 +19,13 @@ pub struct App {
     /// The administrator's settings, as last read from the server.
     pub settings: crate::settings::Settings,
     db: Mutex<Option<Arc<Db>>>,
+    logos: std::sync::OnceLock<Arc<wittyplay_meta::logos::Logos>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), db: Mutex::new(None) }
+        Self { dir, settings: Default::default(), db: Mutex::new(None), logos: Default::default() }
     }
 
     /// The database, opened the first time something needs it. As in Go, a route that can't reach
@@ -47,6 +48,22 @@ impl App {
                 Err(Fail::unavailable())
             }
         }
+    }
+
+    /// The logo service (brand logos and game studios), made the first time something needs it. It
+    /// looks nothing up until an administrator has agreed (`brandLogos`).
+    pub fn logos(&self) -> Result<Arc<wittyplay_meta::logos::Logos>, Fail> {
+        if let Some(l) = self.logos.get() {
+            return Ok(l.clone());
+        }
+        let db = self.db()?;
+        let dir = self.dir.clone().unwrap_or_default().join("logos");
+        let agreed = db.clone();
+        let l = wittyplay_meta::logos::Logos::new(db, dir).with_allowed(move || crate::brand::logos_agreed(&agreed));
+        // Tests never reach the network: without a source the service looks for nothing.
+        #[cfg(not(test))]
+        let l = l.with_source(Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::egress::Egress::new())));
+        Ok(self.logos.get_or_init(|| Arc::new(l)).clone())
     }
 
     /// A value the module keeps for itself (Go's App.Config): `None` when it was never set.
