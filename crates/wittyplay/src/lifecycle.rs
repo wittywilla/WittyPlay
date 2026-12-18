@@ -9,24 +9,12 @@ use crate::app::App;
 use crate::play::live::Stopped;
 use serde_json::Value;
 
-/// The tables with a person's own rows, which go when the account goes (Go's `perUser`).
-pub const PER_USER: &[&str] = &[
-    "wittyplay_controls",
-    "wittyplay_profiles",
-    "wittyplay_backgrounds",
-    "wittyplay_settings",
-    "wittyplay_game_meta",
-    "wittyplay_bezels",
-    "wittyplay_patches",
-    "wittyplay_presence",
-];
-
 /// Removes what the module keeps of an account that has gone: its rows, its picture, bezels and patches, and
 /// what it was to its friends (Go's `forget`).
 pub fn forget(app: &App, user: i64) {
     if let Ok(db) = app.db() {
         let c = db.lock();
-        for t in PER_USER {
+        for t in crate::schema::PER_USER {
             // A table another part hasn't made yet has nothing to forget.
             let _ = c.execute(&format!("DELETE FROM \"{t}\" WHERE user_id = ?"), [user]);
         }
@@ -41,18 +29,9 @@ pub fn forget(app: &App, user: i64) {
             let _ = std::fs::remove_dir_all(dir.join("docker").join("saves").join(user.to_string()));
         }
     }
-    if let Some(dir) = &app.dir {
-        let _ = std::fs::remove_file(dir.join("backgrounds").join(format!("u{user}.jpg")));
-        let _ = std::fs::remove_dir_all(dir.join("bezels").join(format!("u{user}")));
-        // The patch rows went with the person's rows; the files go too.
-        if let Ok(rd) = std::fs::read_dir(dir.join("saves").join(format!("u{user}"))) {
-            for e in rd.flatten() {
-                if e.file_name().to_string_lossy().starts_with('i') {
-                    let _ = std::fs::remove_dir_all(e.path().join("patches"));
-                }
-            }
-        }
-    }
+    crate::api::background::forget_user(app, user);
+    crate::api::bezels::forget_user(app, user);
+    crate::api::patches::forget_user(app, user);
     tracing::info!(cat = "games", user, "an account's game data went with it");
 }
 
