@@ -7,10 +7,10 @@
 
 use crate::api::AppState;
 use crate::app::App;
-use crate::gameitem::{game_of, person_game_dir, visible_game};
+use crate::gameitem::{game_of, visible_game};
+use crate::personal::{game_list, game_meta, set_game_meta_column};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
-use rusqlite::{OptionalExtension, params};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -26,88 +26,6 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new().route("/games/recent", get(recent)).route("/games/{id}/meta", get(get_meta).put(put_meta))
 }
 
-/// What a person keeps about one game, with whether there's a battery save to download.
-pub fn game_meta(app: &App, user: i64, item: i64) -> Result<Value, Fail> {
-    let db = app.db()?;
-    let row: Option<(i64, String, i64, i64, String)> = db
-        .lock()
-        .query_row(
-            "SELECT favourite, note, plays, last_played, cheats FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?",
-            params![user, item],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
-        )
-        .optional()
-        .map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
-    let (fav, note, plays, last, cheats) = row.unwrap_or_default();
-    let cheats = if cheats.is_empty() {
-        json!([])
-    } else {
-        serde_json::from_str::<Value>(&cheats).ok().filter(Value::is_array).unwrap_or(json!([]))
-    };
-    let battery = app.dir.as_ref().is_some_and(|d| person_game_dir(d, user, item).join("save.srm").exists());
-    Ok(json!({"favourite": fav != 0, "note": note, "plays": plays, "lastPlayed": last, "cheats": cheats, "hasBattery": battery}))
-}
-
-/// Keeps one column of a person's data about a game.
-fn set_column(app: &App, user: i64, item: i64, column: &str, v: rusqlite::types::Value) -> Result<(), Fail> {
-    if !matches!(column, "favourite" | "note" | "cheats") {
-        return Err(Fail::failed("WittyPlay can't keep that", "not a column of a game's own data"));
-    }
-    let db = app.db()?;
-    let sql = format!(
-        "INSERT INTO wittyplay_game_meta(user_id, item_id, {column}) VALUES(?,?,?) ON CONFLICT(user_id, item_id) DO UPDATE SET {column} = excluded.{column}"
-    );
-    db.lock().execute(&sql, params![user, item, v]).map_err(|e| Fail::failed("WittyPlay can't keep that", e))?;
-    Ok(())
-}
-
-/// Counts a game being started (for the group that starts games).
-pub fn note_game_played(app: &App, user: i64, item: i64) -> Result<(), Fail> {
-    let db = app.db()?;
-    db.lock()
-        .execute(
-            "INSERT INTO wittyplay_game_meta(user_id, item_id, plays, last_played) VALUES(?,?,1,strftime('%s','now'))
-             ON CONFLICT(user_id, item_id) DO UPDATE SET plays = plays + 1, last_played = excluded.last_played",
-            params![user, item],
-        )
-        .map_err(|e| Fail::failed("WittyPlay can't keep that", e))?;
-    Ok(())
-}
-
-/// One row of a person's recent or favourite games.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ListEntry {
-    /// The item.
-    pub item: i64,
-    /// A favourite.
-    pub favourite: bool,
-    /// How often played.
-    pub plays: i64,
-    /// When last (seconds).
-    pub last_played: i64,
-}
-
-/// A person's most recently played games, or their favourites, newest first (or those played most).
-/// Whether they can still see each one is the caller's to check.
-pub fn game_list(app: &App, user: i64, favourites: bool, most_played: bool, limit: i64) -> Result<Vec<ListEntry>, Fail> {
-    let q = if favourites {
-        "SELECT item_id, favourite, plays, last_played FROM wittyplay_game_meta WHERE user_id = ? AND favourite != 0 ORDER BY last_played DESC, item_id DESC LIMIT ?"
-    } else if most_played {
-        "SELECT item_id, favourite, plays, last_played FROM wittyplay_game_meta WHERE user_id = ? AND plays > 0 ORDER BY plays DESC, last_played DESC LIMIT ?"
-    } else {
-        "SELECT item_id, favourite, plays, last_played FROM wittyplay_game_meta WHERE user_id = ? AND last_played > 0 ORDER BY last_played DESC, item_id DESC LIMIT ?"
-    };
-    let db = app.db()?;
-    let c = db.lock();
-    let mut st = c.prepare(q).map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
-    let rows = st
-        .query_map(params![user, limit], |r| {
-            Ok(ListEntry { item: r.get(0)?, favourite: r.get::<_, i64>(1)? != 0, plays: r.get(2)?, last_played: r.get(3)? })
-        })
-        .map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| Fail::failed("WittyPlay can't read that", e))
-}
-
 /// GET /games/recent: a person's recently played games, or their favourites (`favourites=1`), each
 /// as the server describes it, as far as they may still see it.
 pub async fn do_recent(app: &App, host: &HostClient, who: &Who, favourites: bool, limit: Option<i64>) -> Done {
@@ -118,7 +36,7 @@ pub async fn do_recent(app: &App, host: &HostClient, who: &Who, favourites: bool
         if out.len() as i64 >= limit {
             break;
         }
-        let Ok(it) = host.get_item(&e.item.to_string(), &Default::default()).await else { continue };
+        let Ok(it) = host.get_item(&e.item_id.to_string(), &Default::default()).await else { continue };
         if it.kind != crate::gameitem::GAME_KIND {
             continue;
         }
@@ -132,7 +50,7 @@ pub async fn do_recent(app: &App, host: &HostClient, who: &Who, favourites: bool
 /// GET /games/{id}/meta.
 pub async fn do_get_meta(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     visible_game(host, id).await.map_err(|_| Fail::not_found("not found"))?;
-    Ok((200, game_meta(app, who.id, id)?))
+    Ok((200, json!(game_meta(app, who.id, id)?)))
 }
 
 #[derive(Deserialize)]
@@ -149,12 +67,12 @@ pub async fn do_put_meta(app: &App, host: &HostClient, who: &Who, id: i64, raw: 
         return Err(Fail::bad("a note can be 8 KB at most"));
     }
     if let Some(f) = b.favourite {
-        set_column(app, who.id, id, "favourite", (f as i64).into())?;
+        set_game_meta_column(app, who.id, id, "favourite", &i64::from(f))?;
     }
     if let Some(n) = b.note {
-        set_column(app, who.id, id, "note", n.into())?;
+        set_game_meta_column(app, who.id, id, "note", &n)?;
     }
-    Ok((200, game_meta(app, who.id, id)?))
+    Ok((200, json!(game_meta(app, who.id, id)?)))
 }
 
 async fn recent(witty::web::State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
@@ -178,6 +96,7 @@ async fn put_meta(witty::web::State(app): AppState, cx: Cx, Path(id): Path<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::personal::note_game_played;
     use crate::testhost::serve;
     use witty::Problem;
     use witty::host::{HostApi, Item};
@@ -231,7 +150,7 @@ mod tests {
         let list = v.as_array().unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0]["plays"], 2);
-        assert_eq!(game_list(&app, 1, false, true, 10).unwrap()[0].item, 5);
+        assert_eq!(game_list(&app, 1, false, true, 10).unwrap()[0].item_id, 5);
         let (_, none) = do_recent(&app, &host, &ann, true, Some(5)).await.unwrap();
         assert!(none.as_array().unwrap().is_empty());
     }

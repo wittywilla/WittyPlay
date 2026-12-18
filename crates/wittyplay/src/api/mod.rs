@@ -35,8 +35,6 @@ use crate::app::App;
 use std::sync::Arc;
 use witty::web::{IntoResponse, Response, Router, StatusCode};
 
-pub use cores::UnpackedCache;
-
 /// What a route of this module is given.
 pub type AppState = witty::web::State<Arc<App>>;
 

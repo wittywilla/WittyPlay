@@ -65,7 +65,7 @@ pub trait CoreHooks: Send + Sync {
     }
     /// What a game needs and whether this server has it (the answer of `GET /games/{id}/check`).
     /// Unknown by default.
-    fn check_game<'a>(&'a self, _game: &'a witty::host::Item) -> BoxFut<'a, serde_json::Value> {
+    fn check_game<'a>(&'a self, _game: &'a crate::gameitem::Game) -> BoxFut<'a, serde_json::Value> {
         Box::pin(async { serde_json::json!({"ready": false, "reason": "unknown"}) })
     }
     /// A console's era (`first`, `8-bit`, `16-bit`, `early-3d`, `disc`, `pocket`; "" for none) and
@@ -137,7 +137,7 @@ pub trait LibraryHooks: Send + Sync {
         Box::pin(async { true })
     }
     /// A game's achievements (the library's worker holds the key and takes the checksum).
-    fn achievements<'a>(&'a self, _game: &'a witty::host::Item) -> BoxFut<'a, AchievementsAnswer> {
+    fn achievements<'a>(&'a self, _game: &'a crate::gameitem::Game) -> BoxFut<'a, AchievementsAnswer> {
         Box::pin(async {
             AchievementsAnswer::without_game(
                 "nokey",
@@ -146,7 +146,7 @@ pub trait LibraryHooks: Send + Sync {
         })
     }
     /// One of the game's own achievement pictures (a valid name, asked of that game only).
-    fn achievement_badge<'a>(&'a self, _game: &'a witty::host::Item, _badge: &'a str) -> BoxFut<'a, Option<Vec<u8>>> {
+    fn achievement_badge<'a>(&'a self, _game: &'a crate::gameitem::Game, _badge: &'a str) -> BoxFut<'a, Option<Vec<u8>>> {
         Box::pin(async { None })
     }
     /// The controls a game's `.wittyplay` file gives (`None` for no game, or none given).

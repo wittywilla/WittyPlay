@@ -28,9 +28,6 @@ pub fn routes() -> Router<Arc<App>> {
         .merge(photos::routes())
 }
 
-/// Where this module's routes are, for addresses it gives out (Go's gmBase).
-pub const BASE: &str = "/api/modules/wittyplay";
-
 /// What a picture's own bytes say it is, for the kinds a browser shows.
 pub fn image_type(b: &[u8]) -> Option<&'static str> {
     if b.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {

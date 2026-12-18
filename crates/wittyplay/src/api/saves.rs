@@ -312,7 +312,7 @@ pub async fn do_import_battery(app: &App, host: &HostClient, who: &Who, id: &str
     if session_for(app, who.id, it.id).is_some() {
         return Err(Fail::new(409, "PLAY409", "leave the game first: it would write over this"));
     }
-    let _slot = take_upload_slot(app)?;
+    let _slot = take_upload_slot()?;
     if raw.len() > MAX_IMPORT_SRM {
         return Err(too_large(MAX_IMPORT_SRM >> 20));
     }

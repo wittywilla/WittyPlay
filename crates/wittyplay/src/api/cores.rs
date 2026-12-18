@@ -112,12 +112,12 @@ pub async fn do_gaming(app: &App, host: &HostClient, who: &Who) -> Done {
     if gpu.name.is_empty() && !gpu.error.is_empty() {
         gpu.error = crate::platforms::explain_missing(&crate::platforms::plain_gpu_reason(&gpu.error));
     }
-    let unpacked = e.unpacked().map_or(0, |c| c.used());
+    let unpacked = app.play.archives(app).map_or(0, |c| c.used());
     Ok((
         200,
         json!({
             "runner": runner_name, "encoders": Vec::<String>::new(), "consoles": views, "cores": e.cores.list(), "canDownload": can_download(),
-            "coresDir": e.cores.dir, "systemDir": e.system, "running": e.mgr.count(), "unpackedBytes": unpacked, "gpu": gpu,
+            "coresDir": e.cores.dir, "systemDir": e.system, "running": app.play.manager.count(), "unpackedBytes": unpacked, "gpu": gpu,
             "biosFolder": wittyplay_core::bios::BIOS_FOLDER_NAME,
         }),
     ))
@@ -228,20 +228,11 @@ pub async fn do_remove(app: &App, host: &HostClient, who: &Who, id: &str) -> Don
     Ok((200, json!({"ok": true})))
 }
 
-/// The unpacked games cache, which the play group's archives set: `GET /gaming` shows how much it
-/// holds, and `DELETE /gaming/unpacked` empties it.
-pub trait UnpackedCache: Send + Sync {
-    /// Bytes it holds.
-    fn used(&self) -> i64;
-    /// Empties it, apart from what's being played.
-    fn clear(&self);
-}
-
 /// `DELETE /gaming/unpacked`: empties the unpacked games cache, apart from what's being played.
 pub fn do_unpacked_clear(app: &App, who: &Who) -> Done {
     who.admin_only()?;
     let mut used = 0;
-    if let Some(c) = app.engine()?.unpacked() {
+    if let Ok(c) = app.play.archives(app) {
         c.clear();
         used = c.used();
     }

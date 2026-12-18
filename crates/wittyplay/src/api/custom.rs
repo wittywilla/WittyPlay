@@ -149,7 +149,7 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who) -> Done {
         c.state = custom_state(app, host, &c).await;
         c.versions = core_versions(app, &c);
         c.plays = totals.get(&c.id).cloned().unwrap_or_default();
-        c.running = e.mgr.using_core(&e.custom.store.core_path(&c.id, &c.sha256).to_string_lossy());
+        c.running = app.play.manager.using_core(&e.custom.store.core_path(&c.id, &c.sha256).to_string_lossy());
         c.default_for = prefs.iter().filter(|(_, id)| **id == c.id).map(|(console, _)| console.clone()).collect();
         c.default_for.sort();
         cores.push(c);
@@ -647,7 +647,7 @@ pub async fn do_core_delete(app: &App, host: &HostClient, who: &Who, id: &str) -
     who.admin_only()?;
     let c = core_by_path(app, id)?;
     let e = app.engine()?;
-    if e.mgr.using_core(&e.custom.store.core_path(&c.id, &c.sha256).to_string_lossy()) > 0 {
+    if app.play.manager.using_core(&e.custom.store.core_path(&c.id, &c.sha256).to_string_lossy()) > 0 {
         return Err(Fail::new(409, "PLAY409", "A game is playing with this core right now. Stop it first."));
     }
     let mut prefs = preferred_cores(app);

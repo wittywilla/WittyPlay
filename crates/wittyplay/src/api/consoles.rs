@@ -9,11 +9,11 @@ use super::AppState;
 use crate::app::App;
 use crate::consoles::{ConsoleView, console_views, hide_custom};
 use crate::gameitem::{item_console, personal_game, route_game};
-use crate::web::{Done, Fail, Who, done, first, path_int};
-use serde_json::{Value, json};
+use crate::web::{Done, Fail, Who, done, first};
+use serde_json::json;
 use std::collections::HashMap;
 use std::sync::Arc;
-use witty::host::{GetItemParams, HostClient, Item, ListItemsParams};
+use witty::host::{HostClient, ListItemsParams};
 use witty::web::{HeaderMap, Path, Query, Response, Router, get};
 use witty::{Cx, Problem};
 use wittyplay_core::consoles::by_id;
@@ -104,7 +104,7 @@ pub fn do_modes(app: &App, client: &str, reached: &str) -> Done {
     let kind = game_client(client);
     let name = if kind == ClientKind::Browser { "browser" } else { "native" };
     let reach = wittyplay_stream::net::reached_ip(reached);
-    let modes = app.engine()?.mgr.modes_at(kind, &reach);
+    let modes = app.play.manager.modes_at(kind, &reach);
     Ok((200, json!({"client": name, "modes": modes})))
 }
 

@@ -513,7 +513,7 @@ impl App {
             d.art = refs
                 .into_iter()
                 .enumerate()
-                .map(|(i, r)| GameArt { kind: r.kind, url: format!("{}/games/{id}/art/{i}", crate::api::library::BASE) })
+                .map(|(i, r)| GameArt { kind: r.kind, url: format!("{}/games/{id}/art/{i}", crate::play::game::ROUTE_BASE) })
                 .collect();
             [d.crcs, d.serial, d.entry] = rest;
         }

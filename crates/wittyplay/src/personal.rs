@@ -49,7 +49,8 @@ fn fail(e: rusqlite::Error) -> Fail {
 
 /// What a person keeps about a game: nothing, when nothing was kept.
 pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> {
-    let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, cheats: vec![], has_battery: false };
+    let battery = app.save_dir(user, item).is_ok_and(|d| d.join("save.srm").exists());
+    let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, cheats: vec![], has_battery: battery };
     let row = app
         .db()?
         .lock()
@@ -70,6 +71,19 @@ pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> 
         }
     }
     Ok(m)
+}
+
+/// Counts a play of a game by a person: its plays and when it was last played (Go's `noteGamePlayed`).
+pub fn note_game_played(app: &App, user: i64, item: i64) -> Result<(), Fail> {
+    app.db()?
+        .lock()
+        .execute(
+            "INSERT INTO wittyplay_game_meta(user_id, item_id, plays, last_played) VALUES(?,?,1,strftime('%s','now'))
+             ON CONFLICT(user_id, item_id) DO UPDATE SET plays = plays + 1, last_played = excluded.last_played",
+            params![user, item],
+        )
+        .map(|_| ())
+        .map_err(fail)
 }
 
 /// Keeps one column of a person's data about a game (`favourite`, `note` or `cheats`).

@@ -12,7 +12,8 @@
 //! (`cut_out`, kept beside it as `<id>.cut<version>.png`), unless an administrator turned that off;
 //! the credit then says "background removed", as the licences ask for changes to be noted.
 
-use super::{BASE, serve_picture};
+use super::serve_picture;
+use crate::play::game::ROUTE_BASE;
 use crate::api::AppState;
 use crate::app::App;
 use crate::brand::console_logo_name_of;
@@ -318,7 +319,7 @@ pub async fn do_photo(app: &App, id: &str) -> Done {
     let at36 = to_base36(f.at);
     out.insert(
         "imageUrl".into(),
-        json!(format!("{BASE}/console-photos/{id}/image?v={at36}&cut={}", if cut { CUTOUT_VERSION } else { "0" })),
+        json!(format!("{ROUTE_BASE}/console-photos/{id}/image?v={at36}&cut={}", if cut { CUTOUT_VERSION } else { "0" })),
     );
     out.insert("credit".into(), json!(f.credit));
     out.insert("license".into(), json!(f.license));

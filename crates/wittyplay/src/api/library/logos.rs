@@ -6,7 +6,8 @@
 //! logos then come from Wikimedia Commons, once, kept in the module's own folder and served by it,
 //! with their source and licence kept.
 
-use super::{BASE, serve_picture};
+use super::serve_picture;
+use crate::play::game::ROUTE_BASE;
 use crate::api::AppState;
 use crate::app::App;
 use crate::brand::{BRAND_LOGOS_VERSION, CFG_BRAND_LOGOS, CFG_BRAND_LOGOS_AT, brand_logo_consoles, logos_agreed};
@@ -66,7 +67,7 @@ pub fn do_brand_logos(app: &App, who: &Who) -> Done {
             o.insert("version".into(), json!(g.version));
             o.insert("opaque".into(), json!(g.opaque));
             o.insert("name".into(), json!(g.name));
-            o.insert("url".into(), json!(format!("{BASE}/game-logos/{}/image?v={}", g.id, g.version)));
+            o.insert("url".into(), json!(format!("{ROUTE_BASE}/game-logos/{}/image?v={}", g.id, g.version)));
             for (k, v) in [
                 ("source", &g.source),
                 ("sourceUrl", &g.source_url),
