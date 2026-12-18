@@ -5,10 +5,6 @@
 //! at /api/modules/wittyplay/..., once someone is signed in; everything a person may see is asked of
 //! the server as that person.
 
-// While the route groups are ported, some shared parts have no caller yet. Remove this allow when
-// `api::PENDING` is empty.
-#![allow(dead_code)]
-
 mod api;
 mod app;
 mod bios;
