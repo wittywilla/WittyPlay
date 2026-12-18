@@ -417,9 +417,9 @@ pub async fn do_kids_friends_put(app: &App, host: &HostClient, who: &Who, user: 
     set_kids_friends(app, u.id, &b.friends)?;
     // The server keeps the audit log.
     let entry = AuditEntry {
-        action: "a Kids profile's game friends changed".into(),
-        target: None,
-        detail: Some(format!("profile {}, {} friends", u.name, b.friends.len())),
+        action: "games.kids_friends.set".into(),
+        target: Some(u.name.clone()),
+        detail: Some(format!("{} friends", b.friends.len())),
         person: Some(who.id),
     };
     if let Err(e) = host.add_audit(&entry).await {

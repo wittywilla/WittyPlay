@@ -14,6 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 bytes.workspace = true
+crc32fast.workspace = true
 getrandom = "0.3"
 png = "0.18"
 rusqlite.workspace = true
@@ -25,6 +26,7 @@ witty.workspace = true
 wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-docker = { path = "../wittyplay-docker" }
 wittyplay-emulators = { path = "../wittyplay-emulators" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox", features = ["runtime"] }
 wittyplay-local = { path = "../wittyplay-local" }
 wittyplay-scan = { path = "../wittyplay-scan" }

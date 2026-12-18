@@ -42,7 +42,7 @@ impl GameItem {
             return None;
         }
         let id = item_number(&it.id)?;
-        let console = match it.fields.get("console") {
+        let console = match it.fields.get("wittyplay.console").or_else(|| it.fields.get("console")) {
             Some(serde_json::Value::String(s)) => s.clone(),
             _ => String::new(),
         };

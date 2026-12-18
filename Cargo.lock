@@ -3381,6 +3381,7 @@ version = "0.10.0-alpha"
 dependencies = [
  "axum",
  "bytes",
+ "crc32fast",
  "getrandom 0.3.4",
  "http",
  "png",
@@ -3396,6 +3397,7 @@ dependencies = [
  "wittyplay-docker",
  "wittyplay-emulators",
  "wittyplay-hostsandbox",
+ "wittyplay-ipc",
  "wittyplay-local",
  "wittyplay-scan",
  "wittyplay-store",

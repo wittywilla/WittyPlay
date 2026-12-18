@@ -14,8 +14,11 @@ pub mod players;
 pub mod profiles;
 pub mod reach;
 pub mod seats;
+#[cfg(test)]
+pub mod testkit;
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
 use tokio::sync::Semaphore;
 use wittyplay_stream::{Config, Manager};
 
@@ -41,6 +44,8 @@ pub struct Play {
     pub clock: clock::Clock,
     /// Files being read in now: [`IMPORT_SLOTS`] at most.
     pub imports: Arc<Semaphore>,
+    /// What one account may keep for its games across all of them, in bytes (a test lowers it).
+    pub account_limit: AtomicU64,
 }
 
 impl Default for Play {
@@ -54,6 +59,7 @@ impl Default for Play {
             manager: Manager::new(Config::default()),
             clock: clock::Clock::default(),
             imports: Arc::new(Semaphore::new(IMPORT_SLOTS)),
+            account_limit: AtomicU64::new(crate::files::MAX_ACCOUNT_GAME_BYTES),
         }
     }
 }

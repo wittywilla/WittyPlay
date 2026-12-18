@@ -8,6 +8,7 @@ mod gaming;
 mod invites;
 pub mod online;
 mod play;
+mod saves;
 mod seats;
 mod shots;
 
@@ -29,6 +30,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(gaming::routes())
         .merge(play::routes())
         .merge(shots::routes())
+        .merge(saves::routes())
         .merge(seats::routes())
         .merge(online::routes())
         .merge(invites::routes())
@@ -66,14 +68,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/games/{id}/prepare", "prepareGame"),
     ("POST", "/games/{id}/play", "playGame"),
     ("POST", "/games/{id}/play/emulator", "playGameEmulator"),
-    ("GET", "/games/{id}/saves", "listGameSaves"),
-    ("PATCH", "/games/{id}/saves/{slot}", "renameGameSave"),
-    ("DELETE", "/games/{id}/saves/{slot}", "deleteGameSave"),
-    ("GET", "/games/{id}/saves/{slot}/thumb", "getGameSaveThumb"),
-    ("GET", "/games/{id}/saves/{slot}/file", "exportGameSave"),
-    ("PUT", "/games/{id}/saves/{slot}/file", "importGameSave"),
-    ("GET", "/games/{id}/battery", "exportGameBattery"),
-    ("PUT", "/games/{id}/battery", "importGameBattery"),
     ("GET", "/play/{sid}/stream", "openPlayStreamSocket"),
     ("GET", "/docker/status", "getDockerStatus"),
     ("GET", "/docker/diagnostics", "getDockerDiagnostics"),

@@ -11,6 +11,7 @@
 
 mod api;
 mod app;
+mod files;
 mod lifecycle;
 mod play;
 mod schema;
