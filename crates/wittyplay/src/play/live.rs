@@ -65,6 +65,11 @@ impl LiveGames {
         self.lock().by_host.get(id).cloned()
     }
 
+    /// The game under our id for it.
+    pub fn by_sid(&self, sid: &str) -> Option<LiveGame> {
+        self.lock().by_sid.get(sid).cloned()
+    }
+
     /// Says whether a game of ours (by our id) is under a host session still.
     pub fn has(&self, sid: &str) -> bool {
         self.lock().by_sid.contains_key(sid)

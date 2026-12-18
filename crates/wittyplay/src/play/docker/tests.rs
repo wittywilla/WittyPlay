@@ -9,6 +9,7 @@ use super::*;
 use crate::api::docker::*;
 use crate::api::emulators::do_play_game_emulator;
 use crate::api::games::Req;
+use crate::play::game::ROUTE_BASE;
 use crate::play::docker::launch::{LaunchError, LaunchOptions};
 use crate::play::testkit::{game, setup, wait_for};
 use crate::web::Who;
@@ -747,7 +748,7 @@ async fn play_with_an_emulator() {
     }
     assert!(r.app.play.live.has(&id), "the game isn't followed");
     // The server ends it: the emulator is stopped, and the session let go.
-    let host_id = r.app.play.live.by_sid_host(&id).expect("its server session");
+    let host_id = r.app.play.live.by_sid(&id).expect("its server session").host;
     crate::lifecycle::session_stopped(&r.app, &json!({"session": host_id, "reason": "signed-out"}));
     wait_for(|| r.docker.session(&id).is_none()).await;
     wait_for(|| r.live.0.ended.lock().unwrap().len() == 3).await;
