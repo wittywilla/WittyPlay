@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Release step: pins the sha256 and size of every build listed in native.json.
+// Release step: pins the sha256 and size of every build listed in builds.json.
 //
-//   node scripts/pin-native.mjs            download each build, hash it, write native.json
+//   node scripts/pin-native.mjs            download each build, hash it, write builds.json
 //   node scripts/pin-native.mjs --check    download and verify only; exit 1 on any difference
 //
-// Options: --file <path> (default native.json next to the repository root),
+// Options: --file <path> (default builds.json at the repository root),
 //          --base <url>   (replaces https://buildbot.libretro.com, for tests),
 //          --jobs <n>     (downloads at once, default 4).
 // Node 24, no dependencies.
@@ -16,7 +16,7 @@ import { resolve, dirname } from 'node:path';
 export const BUILDBOT = 'https://buildbot.libretro.com';
 const MAX_BYTES = 1 << 30;
 
-// The libretro build server's folder for each operating system and architecture of native.json.
+// The libretro build server's folder for each operating system and architecture of builds.json.
 const PLATFORMS = {
   'windows/x64': 'windows/x86_64',
   'linux/x64': 'linux/x86_64',
@@ -83,7 +83,7 @@ export async function pin(doc, { check = false, base = BUILDBOT, jobs = 4, fetch
 }
 
 async function main(argv) {
-  const opt = { check: false, base: BUILDBOT, jobs: 4, file: resolve(dirname(fileURLToPath(import.meta.url)), '..', 'native.json') };
+  const opt = { check: false, base: BUILDBOT, jobs: 4, file: resolve(dirname(fileURLToPath(import.meta.url)), '..', 'builds.json') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--check') opt.check = true;

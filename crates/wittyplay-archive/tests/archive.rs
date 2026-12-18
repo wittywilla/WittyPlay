@@ -330,6 +330,9 @@ fn an_archive_that_kills_the_worker_only_kills_the_worker() {
     let mut l = Lister::new().with_timeout(std::time::Duration::from_secs(5));
     let e = l.list(&bad, 0).unwrap_err();
     assert!(e.is(&ERR_DAMAGED), "got {e}");
+    // The short wait was for the bad archive. The next one starts a new worker, which on a busy
+    // machine (and at the worker's lower priority on Windows) can take longer than that to answer.
+    l.set_timeout(std::time::Duration::from_secs(60));
     let got = l.list(&fixture("cart.7z"), 0).expect("the next archive should work");
     assert_eq!(got.entries.len(), 2);
 }
