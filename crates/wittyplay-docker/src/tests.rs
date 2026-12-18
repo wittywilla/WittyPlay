@@ -397,7 +397,7 @@ fn local_spec() {
     {
         assert!(env.contains(&want), "the environment lacks {want}");
     }
-    assert!(s.mounts.iter().any(|m| m.target == CONTAINER_IO && m.source == "/tmp/wp-io-1"), "no socket folder: {:?}", s.mounts);
+    assert!(s.mounts.iter().any(|m| m.target == CONTAINER_IO && m.source == abs("/tmp/wp-io-1")), "no socket folder: {:?}", s.mounts);
     type Mut = Box<dyn Fn(&mut Request)>;
     let muts: Vec<(&str, Mut)> = vec![
         ("with an image", Box::new(|r| r.image = PINNED.into())),
