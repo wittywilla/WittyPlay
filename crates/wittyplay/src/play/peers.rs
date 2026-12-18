@@ -132,10 +132,11 @@ mod tests {
         for i in 0..SESSIONS_KEPT * 3 {
             p.offer(&i.to_string(), now + i as i64 * 1000);
         }
-        assert!(p.kept() <= SESSIONS_KEPT, "{} kept", p.kept());
+        let kept = p.m.lock().unwrap().len();
+        assert!(kept <= SESSIONS_KEPT, "{kept} kept");
         let place = p.socket("x", now).expect("first socket");
         assert_eq!(p.sockets("x"), Some(1));
-        place.release();
+        drop(place);
         assert_eq!(p.sockets("x"), Some(0));
     }
 
