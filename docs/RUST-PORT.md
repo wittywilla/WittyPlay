@@ -213,8 +213,12 @@ Wave 1 started 2026-12-16.
   The shapes are in the shared notes' module-port-guide.md. The module crate (wave 4) uses them.
 - On 2026-12-17 the SDK became one branch, `sdk/witty-0.10`, and the `witty` crate is pinned to bc41817; later the same
   day to a514288, which has sockets (view to module), media addresses and the player's stream, binary bodies, setup
-  steps and settingsPages. The six bridge items (media, binary save, storage, navigate/back, cast, `hello.person` id)
-  come in the SDK's next batch.
+  steps and settingsPages; then to dcf5cd0, which adds the six bridge items (binary `call` answers, `witty.save`
+  with binary data up to 64 MB, `witty.storage`, `witty.navigate({view|page, params})` with `on('back')`,
+  `witty.cast`, `hello.person {id, name, profile?, admin}`; shapes in the SDK's docs/VIEWS.md) and needs Rust 1.96,
+  so the workspace's `rust-version` is 1.96. CI is the SDK's reusable `module-ci.yml` (Rust 1.96 on Linux, macOS
+  and Windows; fmt, clippy, tests, web tests, `witty check --strict`, `witty test`), and release is its
+  `module-release.yml`.
   - That commit has sessions, audit, held libraries, raw bodies, x-witty-process and SDUI.
   - `sdk/sockets` (WebSockets, ports, native by hash, media, binary bodies, setup steps, settingsPages) merges next.
   - The six bridge items for the views come after that.

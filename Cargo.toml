@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.10.0-alpha"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.96"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/wittywilla/WittyPlay"
 publish = false
@@ -37,7 +37,7 @@ crc32fast = "1"
 base64 = "0.22"
 bytes = "1"
 libc = "0.2"
-witty = { git = "https://github.com/wittywilla/WittyModule", rev = "a514288" }
+witty = { git = "https://github.com/wittywilla/WittyModule", rev = "dcf5cd0" }
 
 # Small programs start faster and use less memory.
 [profile.release]
