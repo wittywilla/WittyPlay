@@ -71,7 +71,11 @@ Files: `src/{engine,platforms,standalone,consoles,decide,bios,custom}.rs`, `src/
 | `TestPerformanceProfiles`, `TestResolutionFor`, `TestRecommendProfile` | `api::performance::tests::{performance_profiles, resolution_for_each_setting, recommend_a_profile}` (the `gameLimits`/`StartOptions` asserts belong to options.go and are not ported here) |
 | `TestTheBIOSTableIsRead`, `TestBIOSFoundByChecksum`, `TestBIOSFoldersBesideAGame`, `TestAGameStartsOnABIOSOfItsRegion`, `TestTheSweepAfterAScan` | `bios::tests::*` (the sweep test checks the one-at-a-time rule; its folders come from a seam, see gaps) |
 | `TestTheCardCheckRunsInTheBackground`, `TestACoreWithNoBuildHereIsRefusedWithAnAlternative`, `TestAGameWithNoCoreSaysWhereItPlays` | not ported: the first needs a runner that can be stubbed per call (the seam `Options::probe_gpu` exists), the others need install over HTTP or `CheckGame` (play group) |
-| `custom_test.go`, `customconsoles` routes | not ported (see gaps) |
+| `TestCustomCoresNeedTheMachinesSay` | `api::custom::tests::custom_cores_need_the_machines_say` (the password asks are the host's, see gaps) |
+| `TestCustomRoutesRefuse` | `api::custom::tests::custom_routes_refuse` (no "without the password" asserts; an upload is raw bytes, not a form) |
+| `TestAnApprovedCoreIsCheckedEveryTime` | `api::custom::tests::an_approved_core_is_checked_every_time` |
+| `TestCustomConsoles` | `api::custom::tests::custom_consoles` (a library "set to" a console is a library holding games for it, see gaps) |
+| (new) | `api::custom::tests::{licence_claims, consoles_from_file_types}`, `fetch::tests::*` (private addresses, redirects) |
 
 ### PLAY rows
 
@@ -85,15 +89,17 @@ Files: `src/{engine,platforms,standalone,consoles,decide,bios,custom}.rs`, `src/
 | PLAY-140 to 185 | full (notes, support, licences) | `consoles::tests::every_core_has_a_note`, `platforms::tests::*` |
 | PLAY-549 | partly: finding works; library folders come from a seam (gap) | `bios::tests::*` |
 | PLAY-580 | elsewhere: `UnpackedCache` seam, the play group's archives set it | `api::cores::tests::core_choices_for_a_console` |
-| PLAY-389 to 403, 481, 572, 573 | not done (custom cores, custom consoles, download) | none |
+| PLAY-389 to 403, 481, 572, 573 | full for the routes and their checks; staging an upload takes the whole file in memory (see gaps); the test-load itself needs a runner, so it is checked at the seam (`wittyplay-cores` and `-stream` tests cover staging and the probe) | `api::custom::tests::*`, `fetch::tests::*` |
 
 ### Gaps
 
-- Custom cores and custom consoles (15 routes, `custom.go`, `rpc` parts) are not ported: `GET /gaming/custom`, `PUT /gaming/custom/enabled`, `POST .../staged/{upload,url,placed}`, `.../staged/{token}/approve`, `DELETE .../staged/{token}`, `PUT/DELETE .../cores/{id}`, `.../cores/{id}/{reapprove,rollback,files}`, `POST/PUT/DELETE .../consoles[/{id}]`. `custom.rs` holds the gates (`custom_cores_on`, `audit_core`); `wittyplay-cores` already has `CustomStore` for the rest. `Manager::custom` is not set yet, so no approved custom core is listed.
-- No outbound HTTP client in the SDK or workspace: `Options::fetch` (`wittyplay_cores::Fetch`) has no implementation, so core install and "from an address" fail until one exists.
+- Custom cores and custom consoles (15 routes) are ported in `api/custom.rs` and `custom.rs`. `Manager::custom` is set, so approved cores are listed while custom cores are on; it uses what the host said last about native code (`custom_cores_on_cached`), which `.start` and every custom route refresh. The play group calls `custom::check_custom_core` before a core starts and `custom::custom_for` to lift a console's "not playable yet".
+- The upload routes take the file as the call's body (octet-stream, `?name=`, `?replaces=`, `?sha256=`, per `docs/port/manifest.md`), so the body is held in memory up to `x-witty-max-body` (about 1.5 GB) before it is staged. `api.json` lists only `name`; `replaces` and `sha256` are read from the query too, and the settings group's page may add them to `api.json`.
+- The HTTP client is `ureq` 3 (rustls) in `fetch.rs` (`PublicFetch`), set as `Options::fetch` in `main`: it connects only to public addresses (checked on what the name resolves to, unless the host's proxy is set, which then decides) and asks the caller before each redirect. The library group's `Egress` uses the same crate; unify at merge.
 - `x-witty-confirm` (Go `who.Confirmed`, the `password-refused` audit) is enforced by the host; the module does not see it.
 - No `Hello.Machine`: "custom cores allowed on the machine" is the capability `native.run`; `WMS_GAMING_NO_CUSTOM_CORES=1` still locks them off. The test console is shown only with `WMS_GAMING_TESTCORE=1`.
-- `verify_native` only places files `native.json` lists, so an administrator-approved custom core cannot be moved into `WITTY_NATIVE`.
+- Custom cores stay in the module's own `custom-cores` folder and the runner loads them from there, after the whole file is read and its SHA-256 compared before every start; they are not handed to `verify_native` (which only places files `native.json` lists).
+- A library "set to" a custom console (blocking its removal) is not in the API 7 library list; a library holding games for the console counts instead.
 - No API 7 call for encoders (`GET /gaming` `encoders`, hardware encoders in `Configure`) or a games library's folders (BIOS sweep): the sweep takes a `BiosFinder::set_roots` seam; with none it finds nothing. A game's absolute path is also not given, so `find_bios_near` needs the play group to pass one.
 - `settings.json` keys have defaults, and the host returns them as if set, so Go's "set by hand wins over a profile" treats a value equal to the default as not set.
 - `gamingCores`, `gamingProfile`, `gamingCustomCores`, `consoleNamesKept` are not settings.json keys: they stay in `wittyplay_config`.

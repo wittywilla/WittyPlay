@@ -21,6 +21,8 @@ tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 tracing.workspace = true
 md-5.workspace = true
 sha2.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 witty.workspace = true
 wittyplay-appcontrol = { path = "../wittyplay-appcontrol" }
 wittyplay-core = { path = "../wittyplay-core" }

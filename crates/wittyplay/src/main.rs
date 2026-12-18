@@ -16,6 +16,7 @@ mod consoles;
 mod custom;
 mod decide;
 mod engine;
+mod fetch;
 mod platforms;
 mod schema;
 mod settings;
@@ -32,7 +33,9 @@ use witty::{Module, events};
 // processes.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::process::ExitCode {
-    let app = Arc::new(App::new(witty::data()));
+    let mut app = App::new(witty::data());
+    app.options.fetch = Some(fetch::PublicFetch::new());
+    let app = Arc::new(app);
     let changed = app.clone();
     let scanned = app.clone();
     let started = app.clone();
@@ -48,10 +51,17 @@ async fn main() -> std::process::ExitCode {
             scanned.sweep_bios(true);
             async { Ok(()) }
         })
-        .start(move |_| {
+        .start(move |cx| {
             consoles::refresh_console_names(&started);
             started.sweep_bios(true);
-            async { Ok(()) }
+            // Custom consoles are known from the start: the scanner asks the table about them. What
+            // the host says about native code is asked once now, so what lists approved cores knows.
+            custom::publish_custom_consoles(&started);
+            let (app, host) = (started.clone(), cx.host().clone());
+            async move {
+                let _ = custom::custom_allowed(&app, &host).await;
+                Ok(())
+            }
         })
         .run()
         .await

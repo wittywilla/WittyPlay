@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use wittyplay_ipc::Probe;
 
 use crate::util::is_format_char;
@@ -46,7 +46,8 @@ pub struct Info {
 }
 
 /// A BIOS file an info file names.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Firmware {
     /// Its file name.
     pub file: String,

@@ -6,6 +6,7 @@
 
 mod consoles;
 mod cores;
+mod custom;
 mod gaming;
 mod gaming_settings;
 mod performance;
@@ -29,6 +30,7 @@ pub fn router(app: Arc<App>) -> Router {
     Router::new()
         .merge(consoles::routes())
         .merge(cores::routes())
+        .merge(custom::routes())
         .merge(performance::routes())
         .merge(gaming::routes())
         .merge(gaming_settings::routes())
@@ -142,21 +144,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
     ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
     ("GET", "/games/scanning", "getGamesScanning"),
-    ("GET", "/gaming/custom", "getCustomCores"),
-    ("PUT", "/gaming/custom/enabled", "putCustomEnabled"),
-    ("POST", "/gaming/custom/staged/upload", "stageCustomUpload"),
-    ("POST", "/gaming/custom/staged/url", "stageCustomUrl"),
-    ("POST", "/gaming/custom/staged/placed", "stageCustomPlaced"),
-    ("POST", "/gaming/custom/staged/{token}/approve", "approveCustomStaged"),
-    ("DELETE", "/gaming/custom/staged/{token}", "cancelCustomStaged"),
-    ("PUT", "/gaming/custom/cores/{id}", "putCustomCore"),
-    ("DELETE", "/gaming/custom/cores/{id}", "deleteCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/reapprove", "reapproveCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/rollback", "rollbackCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/files", "addCustomCoreFiles"),
-    ("POST", "/gaming/custom/consoles", "createCustomConsole"),
-    ("PUT", "/gaming/custom/consoles/{id}", "putCustomConsole"),
-    ("DELETE", "/gaming/custom/consoles/{id}", "deleteCustomConsole"),
     ("GET", "/games/home", "getGamesHome"),
     ("GET", "/games/{id}/check", "checkGame"),
     ("POST", "/setup/games", "setupGames"),

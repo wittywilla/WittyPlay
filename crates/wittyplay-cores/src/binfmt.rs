@@ -9,12 +9,13 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::util::{Error, Result, err, go_arch, go_os, library_ext};
 
 /// Binary is what a file's first bytes say it is.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Binary {
     /// `pe`, `elf` or `macho`.
     pub format: String,

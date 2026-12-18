@@ -126,7 +126,9 @@ pub struct Engine {
     /// The names consoles are shown by (an administrator's chosen photo version), by id.
     pub names: Mutex<std::collections::HashMap<String, (String, String)>>,
     /// What the host said about native code, and when.
-    pub machine: Mutex<Option<(Instant, bool)>>,
+    pub machine: crate::custom::Machine,
+    /// What the custom cores routes keep.
+    pub custom: crate::custom::CustomService,
     /// What the options said.
     pub opts: Options,
 }
@@ -149,7 +151,11 @@ impl Engine {
         cores.extra = Some(extra);
         cores.fetch = o.fetch.clone();
         cores.native = Some(native.clone() as Arc<dyn NativeVerify>);
-        let _ = db;
+        let machine: crate::custom::Machine = Arc::default();
+        let mut placed = vec![cores.dir.clone()];
+        placed.extend(cores.extra.clone().unwrap_or_default());
+        let custom = crate::custom::CustomService::new(dir.join("custom-cores"), system.clone(), placed, o.fetch.clone());
+        cores.custom = Some(crate::custom::list_for_manager(db, custom.store.clone(), o.clone(), machine.clone()));
         Engine {
             dir: dir.to_path_buf(),
             system,
@@ -169,7 +175,8 @@ impl Engine {
             mgr: wittyplay_stream::Manager::new(wittyplay_stream::Config::default()),
             unpacked_cache: Mutex::new(None),
             names: Mutex::default(),
-            machine: Mutex::new(None),
+            machine,
+            custom,
             opts: o.clone(),
         }
     }
