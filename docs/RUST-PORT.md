@@ -34,7 +34,7 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
      achievements, home, setup, and the SDUI sources with `ui/` and the rest of `rpc/`.
   3. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`), `wittyplay-app`, and the views taking up the bridge
      items now in the SDK (dcf5cd0).
-- **Then:** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
+- **Then (done on `rust-0.10-nogo`):** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
   left. Run `witty check --strict` and `witty test`. Make one PR on WittyMediaServer `rust-server-0.10` with the
   PLAY- rows (status and Rust test cells only, from `docs/port/*.md`), and correct the three wrong row texts listed
   under "Follow-ups".

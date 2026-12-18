@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `threeds_test.go`, `encrypted_test.go`, `libdragon_test.go` and the manifest test
-//! of `ipc`.
+//! Ports of the Go `threeds_test.go`, `encrypted_test.go`, and `libdragon_test.go`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use wittyplay_core::encrypted::*;
 use wittyplay_core::libdragon::is_libdragon;
-use wittyplay_core::module::manifest;
 use wittyplay_core::threeds::*;
-use wittyplay_ipc as ipc;
 
 const NCCH_FLAGS: usize = 0x188;
 const NCCH_NO_CRYPTO: u8 = 0x04;
@@ -297,12 +294,4 @@ fn a_real_libdragon_file() {
     // Needs a file of the owner's; skipped without one, as in the Go test.
     let Ok(p) = std::env::var("WITTYPLAY_LIBDRAGON_ROM") else { return };
     assert!(is_libdragon(&p), "{p}: not found");
-}
-
-/// The Go `ipc` test `TestManifestNamesThisProtocol`: the manifest says which protocol versions the
-/// module speaks, and the runner protocol's is one of them.
-#[test]
-fn manifest_names_this_protocol() {
-    let m = manifest().unwrap();
-    assert_eq!(m.capabilities.ipc, vec![ipc::VERSION.to_string()], "capabilities.ipc");
 }

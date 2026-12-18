@@ -17,7 +17,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -540,22 +540,8 @@ fn check_entry_name(name: &str) -> std::result::Result<(), &'static str> {
 
 const PUBLIC_ONLY: &str = "Only addresses on the public internet can be used, not this server or your local network.";
 
-fn private_v4(ip: Ipv4Addr) -> bool {
-    ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_multicast() || ip.is_unspecified()
-}
-
 fn private_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v) => private_v4(v),
-        IpAddr::V6(v) => private_v6(v),
-    }
-}
-
-fn private_v6(ip: Ipv6Addr) -> bool {
-    if let Some(v4) = ip.to_ipv4_mapped() {
-        return private_v4(v4);
-    }
-    ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local() || ip.is_multicast() || ip.is_unspecified()
+    !wittyplay_core::internet::on_the_internet(ip)
 }
 
 /// Refuses an address before anything connects. Which machine a name really leads to is checked by

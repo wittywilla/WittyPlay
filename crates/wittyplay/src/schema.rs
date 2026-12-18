@@ -182,3 +182,74 @@ pub fn register_all() {
         register([CONTROLS, CORES, PERSONAL, CONFIG, GAME_DETAILS, SIDECARS, GAMECUBE, GAMEPADS]);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::register_all;
+    use wittyplay_store::Db;
+
+    /// Opens the database in `dir`, back at `version`, runs `rows`, closes it and opens it again, so
+    /// the migrations after `version` run over what an older WittyPlay left.
+    fn reopened(dir: &std::path::Path, version: i64, rows: &[&str]) -> Db {
+        register_all();
+        let db = Db::open(dir).unwrap();
+        {
+            let c = db.lock();
+            c.execute("UPDATE store_meta SET value = ? WHERE key = 'version'", [version.to_string()]).unwrap();
+            for q in rows {
+                c.execute(q, []).unwrap_or_else(|e| panic!("{q}: {e}"));
+            }
+        }
+        drop(db);
+        Db::open(dir).unwrap()
+    }
+
+    fn count(db: &Db, q: &str) -> i64 {
+        db.lock().query_row(q, [], |r| r.get(0)).unwrap()
+    }
+
+    /// A database from before migration 8 with games and controls under the old documentation's
+    /// names for GameCube comes out with them under "gc", and a row already there for gc is kept
+    /// (Go TestOldGameCubeNamesBecomeGC).
+    #[test]
+    fn old_gamecube_names_become_gc() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = reopened(
+            dir.path(),
+            7,
+            &[
+                "INSERT INTO game_files(library, path, console, size, mtime, version, verdict) VALUES (1, 'a.iso', 'custom-gamecube', 1, 1, 1, 'ok'), (1, 'b.iso', 'custom-ngc', 1, 1, 1, 'ok'), (1, 'c.sfc', 'snes', 1, 1, 1, 'ok')",
+                "INSERT INTO wittyplay_controls(user_id, console, kind, key, data, updated_at) VALUES (1, 'custom-gamecube', 'keyboard', '', '{\"old\":1}', 1), (1, 'gc', 'keyboard', '', '{\"new\":1}', 2), (2, 'custom-ngc', 'keyboard', '', '{\"x\":1}', 1)",
+            ],
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM game_files WHERE console = 'gc'"), 2, "games moved to gc");
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM game_files WHERE console = 'snes'"), 1, "other consoles touched");
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM wittyplay_controls WHERE console LIKE 'custom-%'"), 0, "old names left");
+        let data: String =
+            db.lock().query_row("SELECT data FROM wittyplay_controls WHERE user_id = 1 AND console = 'gc'", [], |r| r.get(0)).unwrap();
+        assert_eq!(data, r#"{"new":1}"#, "the row already under gc wasn't kept");
+        assert_eq!(
+            count(&db, "SELECT COUNT(*) FROM wittyplay_controls WHERE user_id = 2 AND console = 'gc'"),
+            1,
+            "user 2's controls not moved"
+        );
+    }
+
+    /// A database from before migration 9 loses the gamepad maps saved by a model's name, and keeps
+    /// keyboards, touch layouts and profiles (Go TestOldGamepadMapsGo).
+    #[test]
+    fn old_gamepad_maps_go() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = reopened(
+            dir.path(),
+            8,
+            &[
+                "INSERT INTO wittyplay_controls(user_id, console, kind, key, data, updated_at) VALUES (1, 'snes', 'gamepad', 'Some Pad (Vendor: 045e Product: 028e)', '{\"8\":{\"b\":1}}', 1), (1, 'snes', 'keyboard', '', '{\"8\":\"KeyZ\"}', 1), (1, 'snes', 'touch', 'phone/landscape', '{}', 1)",
+                "INSERT INTO wittyplay_profiles(user_id, name, kind, controller, console, game_id, raw, active, data, updated_at) VALUES (1, 'Mine', 'gamepad', '045e:028e', 'snes', 0, 0, 1, '{}', 1)",
+            ],
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM wittyplay_controls WHERE kind = 'gamepad'"), 0);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM wittyplay_controls"), 2);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM wittyplay_profiles"), 1);
+    }
+}

@@ -8,7 +8,7 @@ use super::{Docker, OFF, is_off, lock};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::time::Duration;
-use wittyplay_docker::{DEFAULT_MAX_CONTAINERS, DEFAULT_MEMORY_MB, RUNTIME_HOST, RUNTIME_LOCAL, Status};
+use wittyplay_docker::{DEFAULT_MAX_CONTAINERS, DEFAULT_MEMORY_MB, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Status};
 use wittyplay_emulators::find;
 
 /// Whether a way of running is there, and why not.
@@ -32,6 +32,82 @@ pub struct Check {
     pub state: String,
     /// What was found.
     pub detail: String,
+}
+
+/// One thing WittyPlay's own checks found, for the server's diagnostics (Go's `rpc.Finding` of `rpc/doctor.go`). The
+/// module API says a check answers with one verdict, a detail and a fix, so [`Finding::result`] folds a list of
+/// these into that; the severity says which words come first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// `info`, `warn` or `problem`.
+    pub severity: &'static str,
+    /// A short name for it.
+    pub title: String,
+    /// What it means.
+    pub what: String,
+    /// What to do about it, in order.
+    pub steps: Vec<String>,
+}
+
+/// What a check answers with: fine, or what's wrong and what to do (worst first).
+pub fn check_result(mut found: Vec<Finding>) -> witty::module::CheckResult {
+    if found.is_empty() {
+        return witty::module::CheckResult { ok: true, detail: None, fix: None };
+    }
+    let rank = |f: &Finding| match f.severity {
+        "problem" => 0,
+        "warn" => 1,
+        _ => 2,
+    };
+    found.sort_by_key(rank);
+    let detail = found.iter().map(|f| format!("{}. {}", f.title, f.what)).collect::<Vec<_>>().join(" ");
+    let fix = found.iter().flat_map(|f| f.steps.iter().cloned()).collect::<Vec<_>>().join(" ");
+    witty::module::CheckResult { ok: false, detail: Some(detail), fix: (!fix.is_empty()).then_some(fix) }
+}
+
+/// What standalone emulators can't do here, from how they stand: a Mac's permissions for the desktop runtime, and the
+/// backend itself (Go's `DockerBackend.Doctor`). Nothing is downloaded. `permissions` are (name, granted) pairs.
+pub fn findings(backend: &str, available: bool, error: &str, missing: &[String], permissions: &[(String, bool)]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    if backend.is_empty() || backend == "off" {
+        return out;
+    }
+    for (name, granted) in permissions {
+        if *granted {
+            continue;
+        }
+        let (what, pane, short) = if name == "accessibility" {
+            ("send key presses and controller input to an emulator", "Accessibility", "send key presses")
+        } else {
+            ("record the screen, so it can't show an emulator's picture", "Screen & System Audio Recording", "record the screen")
+        };
+        out.push(Finding {
+            severity: "problem",
+            title: format!("macOS hasn't let the server {short}"),
+            what: format!("Emulators run on this Mac need permission to {what}. Until it's given, games in these emulators won't start."),
+            steps: vec![
+                format!("Open System Settings, Privacy & Security, {pane}."),
+                "Turn it on for the program that runs the server (WittyMediaServer, or the Terminal you started it from).".into(),
+                "Start the server again: macOS only applies this to a program when it starts.".into(),
+            ],
+        });
+    }
+    if out.is_empty() && !available {
+        let why = if !error.is_empty() {
+            error.to_string()
+        } else if !missing.is_empty() {
+            missing.join("; ")
+        } else {
+            "it didn't say why".to_string()
+        };
+        out.push(Finding {
+            severity: "warn",
+            title: "Standalone emulators can't run here now".into(),
+            what: format!("The {backend} way of running them isn't available: {why}."),
+            steps: vec!["Open Settings, Games & emulators, Standalone emulators, and read what it says under how emulators run.".into()],
+        });
+    }
+    out
 }
 
 impl Docker {
@@ -75,6 +151,37 @@ impl Docker {
         v["desktop"] = serde_json::to_value(self.host_status()).unwrap_or_default();
         v["containers"] = json!(self.count());
         v
+    }
+
+    /// Checks that standalone emulators can run the way the owner chose (Go's `Doctor`). Answers at once: nothing is
+    /// downloaded, and a Docker daemon is asked only whether it's there, briefly.
+    pub async fn doctor(&self) -> Vec<Finding> {
+        let set = self.settings();
+        if !set.enabled {
+            return Vec::new();
+        }
+        let backend = if set.runtime.is_empty() { RUNTIME_DOCKER } else { set.runtime.as_str() };
+        let (mut missing, mut permissions) = (Vec::new(), Vec::new());
+        let (available, error) = match backend {
+            RUNTIME_HOST => {
+                let st = self.host_status();
+                if let Some(d) = &self.desktop {
+                    missing = d.rt.missing();
+                    permissions = d.rt.permissions().into_iter().map(|p| (p.name, p.granted)).collect();
+                }
+                (st.available, st.why)
+            }
+            RUNTIME_LOCAL => {
+                let st = self.local_status();
+                (st.available, st.why)
+            }
+            _ => match tokio::time::timeout(Duration::from_secs(2), self.runtime()).await {
+                Ok(Ok(_)) => (true, String::new()),
+                Ok(Err((st, e))) => (false, if is_off(&e) { String::new() } else { st.error }),
+                Err(_) => (false, "Docker didn't answer in time".into()),
+            },
+        };
+        findings(backend, available, &error, &missing, &permissions)
     }
 
     /// Looks over everything a game in a standalone emulator depends on, and says in plain words what it found.
@@ -237,5 +344,42 @@ impl Docker {
             host["cpus"] = json!(st.cpus);
         }
         json!({"host": host, "checks": checks})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A Mac's missing permissions are problems of their own, each with the steps to take; with none missing and the
+    /// backend not answering, the backend is the finding; off, or fine, finds nothing (Go's `Doctor`).
+    #[test]
+    fn findings_say_what_to_do() {
+        let perms = vec![("screen-recording".to_string(), false), ("accessibility".to_string(), true)];
+        let f = findings("host", true, "", &[], &perms);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].severity, "problem");
+        assert!(f[0].title.contains("record the screen") && f[0].steps.len() == 3, "{f:?}");
+        let f = findings("host", true, "", &[], &[("accessibility".into(), false)]);
+        assert!(f[0].title.contains("send key presses") && f[0].steps[0].contains("Accessibility"), "{f:?}");
+        // Permissions come first; the backend only when none is missing.
+        assert_eq!(findings("host", false, "no", &[], &perms).len(), 1);
+        let f = findings("docker", false, "", &["a".to_string(), "b".to_string()], &[]);
+        assert_eq!((f[0].title.as_str(), f[0].severity), ("Standalone emulators can't run here now", "warn"));
+        assert!(f[0].what.contains("The docker way of running them isn't available: a; b."), "{f:?}");
+        assert!(findings("docker", false, "", &[], &[])[0].what.contains("it didn't say why"));
+        assert!(findings("off", false, "x", &[], &perms).is_empty());
+        assert!(findings("", false, "x", &[], &perms).is_empty());
+        assert!(findings("docker", true, "", &[], &[]).is_empty());
+    }
+
+    /// The module API's check answers fine, or what is wrong and what to do, worst first.
+    #[test]
+    fn a_check_answers_with_one_verdict() {
+        assert!(check_result(Vec::new()).ok);
+        let r = check_result(findings("docker", false, "gone", &[], &[]));
+        assert!(!r.ok);
+        assert!(r.detail.as_deref().is_some_and(|d| d.contains("can't run here now") && d.contains("gone")), "{r:?}");
+        assert!(r.fix.as_deref().is_some_and(|f| f.contains("Standalone emulators")), "{r:?}");
     }
 }

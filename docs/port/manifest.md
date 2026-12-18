@@ -31,9 +31,9 @@ It is now the module API 7 files at the repository root. The pages (`web/`) are 
 | `api/corebuilds.txt`, `emulators/manifest.json` | `builds.json` (248 core builds, 35 emulator builds: the module's catalogue); `native.json` (the schema 7 list the host verifies against, made from it at release) |
 | `facade.json` | not read by anything in API 7 |
 
-### Files to delete when the module program lands
+### Files deleted
 
-`module.json`, `integration.json`, `sdui.json` (other code still reads them), and with them `facade.json`.
+`module.json`, `integration.json`, `sdui.json` and `facade.json`, with `go.mod` and `go.sum`, are gone: nothing reads them. `screens.json` holds every page, insert, preset, source, navigation entry and command `sdui.json` had; its `settings` rows are in `settings.json`. The SDUI kit under `sdui/kit` (a writer and a schema for `sdui.json` format 1) went with it: `witty screens check` is the check for `screens.json`.
 
 ## Files made
 

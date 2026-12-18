@@ -214,6 +214,31 @@ async fn unavailable_is_graceful() {
     assert!(v["available"] == false, "status with no Docker: {v}");
 }
 
+/// With emulators set to run on this machine's desktop, diagnostics are about that: Docker isn't looked for or
+/// mentioned, however absent it is, the graphics card is the machine's own, and no container image is asked for. A
+/// desktop that can't be used says why, as its own check (Go TestDiagnosticsOnThisMachinesDesktop; the desktop here
+/// is this machine's own, so whether it answers depends on the machine, and either answer must be in plain words).
+#[tokio::test]
+async fn diagnostics_on_this_machines_desktop() {
+    let r = rig().await;
+    r.fake.set_down(true);
+    {
+        let mut st = lock(&r.docker.st);
+        st.settings.enabled = true;
+        st.settings.runtime = wittyplay_docker::RUNTIME_HOST.into();
+    }
+    let (_, checks) = r.docker.diagnostics().await;
+    let by: BTreeMap<&str, &status::Check> = checks.iter().map(|c| (c.id.as_str(), c)).collect();
+    for c in &checks {
+        assert!(!c.label.contains("Docker") && !c.detail.contains("Docker"), "check {}: {} {:?} {:?}", c.id, c.state, c.label, c.detail);
+    }
+    let runtime = by.get("runtime").expect("a runtime check");
+    assert!(runtime.label.contains("desktop"), "runtime: {runtime:?}");
+    assert!(runtime.state == "ok" || (runtime.state == "fail" && !runtime.detail.is_empty()), "runtime: {runtime:?}");
+    assert_eq!(by.get("gpu").map(|c| c.state.as_str()), Some("ok"), "graphics card: {:?}", by.get("gpu"));
+    assert!(!by.contains_key("images"), "a container image was asked for");
+}
+
 /// What an administrator may set is checked, kept, and read back (Go's TestDockerSettingsAreChecked).
 #[tokio::test]
 async fn settings_are_checked() {

@@ -15,7 +15,7 @@
 //! is followed. Errors never repeat an address, which can hold a login.
 
 use std::io::Read;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use ureq::config::Config;
@@ -74,29 +74,7 @@ pub fn is_web_address(url: &str) -> bool {
 
 /// Says an address can't be reached from the internet.
 pub fn private_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v) => private_v4(v),
-        IpAddr::V6(v) => match v.to_ipv4_mapped() {
-            Some(m) => private_v4(m),
-            None => private_v6(v),
-        },
-    }
-}
-
-fn private_v4(ip: Ipv4Addr) -> bool {
-    let o = ip.octets();
-    ip.is_loopback()
-        || ip.is_private()
-        || ip.is_link_local()
-        || ip.is_multicast()
-        || ip.is_unspecified()
-        || ip.is_broadcast()
-        || (o[0] == 100 && (o[1] & 0xc0) == 64) // carrier-grade NAT
-        || o[0] == 0
-}
-
-fn private_v6(ip: Ipv6Addr) -> bool {
-    ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local() || ip.is_multicast() || ip.is_unspecified()
+    !wittyplay_core::internet::on_the_internet(ip)
 }
 
 /// Keeps a name's addresses to the public ones (unless a proxy is named: it decides then).

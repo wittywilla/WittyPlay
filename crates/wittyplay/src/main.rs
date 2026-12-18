@@ -15,6 +15,7 @@ mod consoles;
 mod custom;
 mod decide;
 mod details;
+mod encoders;
 mod engine;
 mod files;
 mod gameitem;
@@ -66,6 +67,7 @@ async fn main() -> std::process::ExitCode {
     let socket = app.clone();
     let kasm = app.clone();
     let ending = app.clone();
+    let checking = app.clone();
     // What an earlier run left behind is found and removed once the module is up.
     let starting = app.clone();
     tokio::spawn(async move {
@@ -98,7 +100,12 @@ async fn main() -> std::process::ExitCode {
         })
         .identify(|_, i| async move { Ok(scan_hooks::identify(&i)) })
         .describe(move |cx, d| scan_hooks::on_describe(describing.clone(), cx, d))
-        .busy(move || busy.worker().is_some_and(|w| w.busy()))
+        .busy(move || {
+            // A game being played, by a core or in a container, or the details worker at work.
+            busy.worker().is_some_and(|w| w.busy())
+                || busy.play.manager.count() > 0
+                || busy.play.docker_if_made().is_some_and(|d| d.count() > 0)
+        })
         .event(events::SETTINGS_CHANGED, move |_, _| {
             on_settings.settings.forget();
             if let Some(w) = on_settings.worker() {
@@ -134,6 +141,16 @@ async fn main() -> std::process::ExitCode {
         .event(events::USER_DELETED, move |_, e| {
             lifecycle::user_deleted(&deleted, &e.data);
             async { Ok(()) }
+        })
+        .check("host", move |_| {
+            let app = checking.clone();
+            async move {
+                let found = match app.play.docker(&app) {
+                    Ok(d) => d.doctor().await,
+                    Err(_) => Vec::new(),
+                };
+                Ok(play::docker::status::check_result(found))
+            }
         })
         .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
         .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))

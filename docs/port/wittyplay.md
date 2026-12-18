@@ -308,3 +308,45 @@ The Go `decide.go` keeps `PlanGame`, `PickCore` and the rest (other groups); onl
 - A module cannot create a server task in API 7: jobs are started by the host (`POST /v1/jobs/{id}` with a `run` id, then `job_progress`). `POST /convert` therefore answers 202 with the task key Go gave (`wittyplay/wittyplay-convert-<nanos>`) and the conversion's progress is read from `GET /games/wittyplay/convert/status`; no `job_progress` is sent, since there is no run id to send it to.
 - `sortTitle` from a `.wittyplay` is not carried to the server: API 7 items have no such field.
 - The scan hook (`sidecar::apply`) and `sidecar::controls` are called by `scan_hooks::describe` and `api::controls`.
+
+## The last Go of the module program (`api/`, `rpc/`, `cmd/wittyplay-module`)
+
+Deleted: `api/{api,config,corefixes,decide}.go` and their tests, `rpc/{doctor,gen,manual}.go` and their tests,
+`cmd/wittyplay-module/main.go`, `go.mod`, `go.sum`, and the API 6 manifests (`module.json`, `integration.json`,
+`facade.json`, `sdui.json`). `rpc/gen.go` and the handler table of `rpc/manual.go` were the API 6 facade (the server
+calling methods of this process by name); API 7 has the routes, sockets, events and hooks of `main.rs` instead.
+
+| Go | Rust |
+|---|---|
+| `api.Get`, `Routes`, `with`, `writeJSON`, `visibleGame` | `app::App`, `api::router`, `web::*`, `gameitem` (see the table at the top) |
+| `App.Configure` (the runner, FFmpeg, `hwEncoders`, limits, network settings) | `planner::configure`, and `encoders::{probe, switched_on}` for the hardware encoders (below) |
+| `hwEncoder`, `hardwareEncoders`, `switchedOnEncoders`, `softwareEncoders` | `encoders::{Found, probe, switched_on, software_encoders}` |
+| `PlanGame`, `PlanOnly`, `planOn`, `StartRefusal`, `GPURefusal`, `CoreStartFailed` | `planner::{ConsolePlanner::plan, plan_only, plan_on, start_refusal, gpu_refusal}` |
+| `PickCore`, `PreferredCore(s)`, `NoteCorePlay`, `WatchCorePlay` | `decide::{pick_core, preferred_core, preferred_cores, note_core_play}`, `api::games` (the watch) |
+| `rpc.Doctor` (`Finding`) | `play::docker::status::{Docker::doctor, findings, check_result}`, answered as the manifest's `host` check in `main.rs` |
+| `onTheInternet` (`rpc/manual.go`) | `wittyplay_core::internet::on_the_internet`, used by the module's fetches (`net.rs`) and by custom cores (`wittyplay-cores`) |
+| `rpc.Busy`, `Stop`, `Start` | `Module::busy` (games, containers and the details worker), the end of `main`, `Docker::startup` |
+
+| Go test | Rust test |
+|---|---|
+| `TestFetchedAddressesAreOnTheInternet` | `wittyplay_core::internet::tests::fetched_addresses_are_on_the_internet` |
+| `TestOldGameCubeNamesBecomeGC`, `TestOldGamepadMapsGo` | `schema::tests::{old_gamecube_names_become_gc, old_gamepad_maps_go}` |
+| `TestTheProcessorDrawsWhereACoreCan`, `TestAGPUGameSaysNotOnThisServerEverywhere`, `TestPlayRefusals` (the plan parts) | `planner::tests::{the_processor_draws_where_a_core_can, a_gpu_game_is_turned_away_before_a_runner_starts, play_refusals}` |
+| `TestSoftwareCoreStandsInForAGPUCore`, `TestTheOtherCoresAreFallbacks`, `TestAMacCardPlaysPS2OnPlay` (the pick), `TestAMacPlays3DSOnAzaharsProcessor`, `TestHowPlayWentIsCounted` | `planner::tests::{a_software_core_stands_in_for_a_gpu_core, the_other_cores_are_fallbacks, a_mac_card_plays_ps2_on_play, a_mac_plays_3ds_on_azahars_processor, how_play_went_is_counted}` |
+| `TestHardwareEncodersAreOnUntilTurnedOff` | `encoders::tests::hardware_encoders_are_on_until_turned_off` |
+| `TestDiagnosticsOnThisMachinesDesktop` | `play::docker::tests::diagnostics_on_this_machines_desktop` (the desktop is this machine's own, not a stand-in) |
+| `TestAnEmulatorsStreamUsesTheGraphicsCardFirst` | `play::docker::host::tests::encoders_are_chosen` |
+| `TestControlsAndProfiles`, `TestForget` | `api::pages_tests::controls_and_profiles`, `lifecycle` (`user.deleted`) |
+
+What the port found missing and added: the hardware encoders were never handed to the stream (`Config::hw_encoders`,
+`gpu_encoders` and `have_encoder` stayed empty), and the address check for fetched cores let NAT64, 6to4, Teredo,
+documentation, benchmark and reserved addresses through. The planner also read the host system from the process, not
+the engine, so a plan and its pick could disagree under test.
+
+### Gaps
+
+- The server's own encoder probe is not in API 7 (`list_tools` gives a program's name, version and path), so the
+  module tries each hardware encoder once, with a tiny FFmpeg encode, the first time a game starts with a given FFmpeg
+  (`encoders::probe`, kept for the run). `h264_vaapi` is tried only where `/dev/dri/renderD128` exists.
+- `doctor.Check` gave a list of findings; a manifest check gives one verdict, a detail and a fix, so the findings are
+  folded into those (worst first).
