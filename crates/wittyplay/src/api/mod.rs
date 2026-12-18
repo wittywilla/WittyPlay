@@ -8,6 +8,7 @@ mod consoles;
 mod cores;
 mod gaming;
 mod gaming_settings;
+mod performance;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -27,7 +28,7 @@ async fn no_route() -> Response {
 pub fn router(app: Arc<App>) -> Router {
     Router::new()
         .merge(consoles::routes())
-        .merge(cores::routes())
+        .merge(cores::routes()).merge(performance::routes())
         .merge(gaming::routes())
         .merge(gaming_settings::routes())
         .fallback(no_route)
@@ -141,8 +142,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
     ("GET", "/games/scanning", "getGamesScanning"),
     ("GET", "/gaming", "getGaming"),
-    ("GET", "/gaming/profiles", "listPerformanceProfiles"),
-    ("PUT", "/gaming/profiles/{id}", "putPerformanceProfile"),
     ("GET", "/gaming/custom", "getCustomCores"),
     ("PUT", "/gaming/custom/enabled", "putCustomEnabled"),
     ("POST", "/gaming/custom/staged/upload", "stageCustomUpload"),
