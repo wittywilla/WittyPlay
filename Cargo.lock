@@ -3382,16 +3382,23 @@ dependencies = [
  "axum",
  "bytes",
  "http",
+ "md-5",
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "tokio",
  "tower",
  "tracing",
  "witty",
+ "wittyplay-appcontrol",
  "wittyplay-core",
+ "wittyplay-cores",
+ "wittyplay-meta",
+ "wittyplay-scan",
  "wittyplay-store",
+ "wittyplay-stream",
 ]
 
 [[package]]

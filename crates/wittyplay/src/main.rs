@@ -11,6 +11,9 @@
 
 mod api;
 mod app;
+mod engine;
+mod platforms;
+mod standalone;
 mod schema;
 mod settings;
 #[cfg(test)]
