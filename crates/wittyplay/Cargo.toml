@@ -16,7 +16,6 @@ path = "src/main.rs"
 bytes.workspace = true
 crc32fast.workspace = true
 futures-util = "0.3"
-sha2.workspace = true
 tokio-util = { version = "0.7", default-features = false }
 getrandom = "0.3"
 png = "0.18"
@@ -45,7 +44,6 @@ wittyplay-meta = { path = "../wittyplay-meta" }
 wittyplay-scan = { path = "../wittyplay-scan" }
 wittyplay-stream = { path = "../wittyplay-stream" }
 wittyplay-store = { path = "../wittyplay-store" }
-wittyplay-stream = { path = "../wittyplay-stream" }
 
 [dev-dependencies]
 zip = { version = "4", default-features = false, features = ["deflate"] }
