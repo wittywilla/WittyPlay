@@ -80,6 +80,7 @@ PLAY rows: 348-350, 372, 407-409, 410 (files of their own only), 411-414, 415-44
 
 ### Gaps
 
+- The Go files of this group are deleted (with their tests, including the achievements and sidecar tests that lived in gamepictures_test.go: those two features belong to the play group and need a Rust test there).
 - Not ported, so the Go files stay: the convert and sidecar routes (`wittyplay_convert.go`, `wittyplay_edit.go`; they write in the owner's folders and need the play group's sidecar code), and `decide.go` (the consoles group owns it). `GET /games/{id}/check` is not ported.
 - A module can't open a path, so the worker reads no checksums, disc serials or headers, and a game is looked up by its title, the tags in its name, a serial in its name and what the scan kept. Identify claims by extension. The entries inside an archive are not listed by `GET /games/{id}/versions`, and a chosen entry is not checked against the archive.
 - `GET /games/scanning` is always empty and `GET .../games/import` always says `scanning: false`: the server scans, and a module sees nothing of a scan's progress.
