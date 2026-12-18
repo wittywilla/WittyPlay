@@ -133,7 +133,7 @@ impl Sh4 {
 
     /// The program's bytes: the instructions, then the literals they load.
     fn finish(mut self) -> Vec<u8> {
-        if self.insns.len() % 2 != 0 {
+        if !self.insns.len().is_multiple_of(2) {
             self.insns.push(0x0009);
         }
         for (i, &at) in self.fixups.iter().enumerate() {
@@ -176,7 +176,7 @@ pub fn sh4_elf() -> Vec<u8> {
     let text_len = text.len() as u32;
     let mut body = text;
     body.extend_from_slice(NAMES);
-    while body.len() % 4 != 0 {
+    while !body.len().is_multiple_of(4) {
         body.push(0);
     }
     let shoff = (TEXT_START + body.len()) as u32;

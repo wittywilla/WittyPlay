@@ -325,7 +325,7 @@ pub(crate) fn start(c: &Config, save_dir: &Path, core_id: &str) -> io::Result<Pr
         while !err_reader.is_finished() && Instant::now() < until {
             thread::sleep(Duration::from_millis(5));
         }
-        drop(job);
+        job.close();
         let mut g = s.lock();
         g.exit = status;
         g.exited = true;
@@ -345,7 +345,7 @@ impl Shared {
         let deadline = Instant::now() + timeout;
         let mut g = self.lock();
         loop {
-            if let Some(v) = f(&mut *g) {
+            if let Some(v) = f(&mut g) {
                 return Some(v);
             }
             let now = Instant::now();

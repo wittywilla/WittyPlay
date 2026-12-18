@@ -21,7 +21,7 @@ use wittyplay_stream::connect::MAX_OFFER_SIZE;
 use wittyplay_stream::{Config, Hello, Manager, Options, Session};
 
 use crate::flags::{Parsed, Spec};
-use crate::game::{GAME_FLAGS, GameFlags};
+use crate::game::GameFlags;
 use crate::http::{self, Head, MAX_BODY};
 use crate::impair::{parse_impairment, point_at_relay};
 use crate::relay::UdpRelay;
@@ -592,6 +592,7 @@ fn save_shot(shared: &Shared, body: &[u8]) {
 mod tests {
     use super::*;
     use crate::flags::parse;
+    use crate::game::GAME_FLAGS;
 
     fn flags(args: &[&str]) -> RigFlags {
         let a: Vec<String> = args.iter().map(|s| s.to_string()).collect();

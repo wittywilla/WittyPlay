@@ -133,7 +133,7 @@ pub fn frames(args: &[String]) -> Result<(), String> {
     let _ = ipc::write(&mut stdin, ipc::CMD_QUIT, &[&[0]]);
     kill_runner(child.id());
     let _ = child.wait();
-    drop(job);
+    job.close();
     result
 }
 

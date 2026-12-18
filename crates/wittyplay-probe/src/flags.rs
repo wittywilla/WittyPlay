@@ -99,6 +99,7 @@ impl Parsed {
     }
 
     /// Says whether the command line named this flag.
+    #[cfg(test)]
     pub fn given(&self, name: &str) -> bool {
         self.values.contains_key(name)
     }

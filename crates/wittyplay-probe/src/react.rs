@@ -70,7 +70,7 @@ pub fn react(args: &[String]) -> Result<(), String> {
         .and_then(|()| watch(&mut stdin, &mut rd, p.float("at"), id, p.int("run-ahead")));
     kill_runner(child.id());
     let _ = child.wait();
-    drop(job);
+    job.close();
     result
 }
 
