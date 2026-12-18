@@ -8,7 +8,7 @@ use super::launch::fits;
 use super::{Docker, Job, NO_EMULATOR, OFF, lock};
 use crate::standalone::Offer;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -480,9 +480,14 @@ impl std::fmt::Display for InstallError {
     }
 }
 
-/// The checks that look into a folder for an emulator added by hand: used by the routes.
-pub fn dir_exists(p: &Path) -> bool {
-    p.is_dir()
+impl crate::standalone::OfferSource for Docker {
+    fn offers<'a>(&'a self, console: &'a str, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, Vec<Offer>> {
+        Box::pin(async move { Docker::offers(self, console, &system_dir.to_string_lossy()).await })
+    }
+
+    fn console_offers<'a>(&'a self, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, BTreeMap<String, Vec<Offer>>> {
+        Box::pin(async move { Docker::console_offers(self, &system_dir.to_string_lossy()).await })
+    }
 }
 
 #[cfg(test)]
@@ -497,15 +502,5 @@ mod tests {
         assert!(glob_match("scph10?1.bin", "scph1001.bin"));
         assert!(glob_match("[a-c]x", "bx") && !glob_match("[a-c]x", "dx") && glob_match("[^a-c]x", "dx"));
         assert!(!glob_match("prod.keys", "title.keys") && !glob_match("*.bin", "a/b.bin"));
-    }
-}
-
-impl crate::standalone::OfferSource for Docker {
-    fn offers<'a>(&'a self, console: &'a str, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, Vec<Offer>> {
-        Box::pin(async move { Docker::offers(self, console, &system_dir.to_string_lossy()).await })
-    }
-
-    fn console_offers<'a>(&'a self, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, BTreeMap<String, Vec<Offer>>> {
-        Box::pin(async move { Docker::console_offers(self, &system_dir.to_string_lossy()).await })
     }
 }

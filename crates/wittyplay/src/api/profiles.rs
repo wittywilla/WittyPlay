@@ -75,6 +75,7 @@ fn bad(b: Bad) -> Fail {
 }
 
 /// GET /game-controllers: the controllers this server knows by vendor and product.
+#[cfg(test)]
 pub fn do_controllers() -> Done {
     Ok((200, json!(known_controllers())))
 }

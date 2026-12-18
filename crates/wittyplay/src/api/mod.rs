@@ -82,6 +82,7 @@ pub fn router(app: Arc<App>) -> Router {
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
+#[cfg(test)]
 pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 
 /// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a

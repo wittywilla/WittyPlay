@@ -228,13 +228,3 @@ pub fn note_core_play(app: &App, core: &str, item: i64, starts: i64, failures: i
         tracing::warn!(cat = "games", err = %e, "recording how a core went");
     }
 }
-
-/// A console's missing BIOS file for a pick that is blocked, or "".
-pub fn bios_missing_for(pick: &Pick, system: &Path) -> String {
-    pick.blocked.as_ref().map(|b| missing_bios(&b.id, system)).unwrap_or_default()
-}
-
-/// The word draws "none" means a core can't play here.
-pub fn cannot_draw(os: &str, id: &str, no_gpu: &str) -> bool {
-    draws_here(id, traits(id).gpu, no_gpu, os).0 == DRAWS_NONE
-}

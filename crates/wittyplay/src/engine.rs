@@ -184,6 +184,7 @@ impl Engine {
     }
 
     /// Gives the card check its answer.
+    #[cfg(test)]
     pub fn set_card_answer(&self, p: GpuProbe) {
         let mut g = self.gpu.lock().unwrap_or_else(PoisonError::into_inner);
         g.gpu = p;
@@ -357,16 +358,6 @@ pub fn program_beside(name: &str, on_path: bool) -> Option<String> {
         }
     }
     None
-}
-
-/// Reasons shared with the consoles list.
-pub fn platform_reason() -> &'static str {
-    GPU_PLATFORM_REASON
-}
-
-/// The runner's own reason, plainly.
-pub fn plain(s: &str) -> String {
-    plain_gpu_reason(s)
 }
 
 /// Helpers for the tests of the cores and consoles routes: an app whose cores are only those a

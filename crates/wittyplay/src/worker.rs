@@ -1373,11 +1373,6 @@ impl Worker {
             .any(|k| !matches!(*k, "ssDevId" | "ssDevPassword" | "retroAchievementsKey") && keys.get(*k).is_some_and(|v| !v.is_empty()))
     }
 
-    /// Reads the keys again, for a caller that wants what is saved now.
-    pub fn keys_now(&self) -> BTreeMap<String, String> {
-        self.read_keys()
-    }
-
     /// The saved keys, for a source test.
     pub fn builder(&self) -> Option<&Builder> {
         self.builder.as_ref()

@@ -37,6 +37,7 @@ impl Profiles {
     }
 
     /// Notes a profile's kind and last visit directly (a test's, or what a scan of accounts found).
+    #[cfg(test)]
     pub fn set(&self, id: i64, kind: &str, at: i64) {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(id, Seen { kind: kind.to_string(), at });
     }

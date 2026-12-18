@@ -119,6 +119,7 @@ pub struct BiosFinder {
 
 impl BiosFinder {
     /// Plugs in what knows the games libraries' folders.
+    #[cfg(test)]
     pub fn set_roots(&self, f: Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>) {
         *self.roots.lock().unwrap_or_else(PoisonError::into_inner) = Some(f);
     }
@@ -363,6 +364,7 @@ impl App {
     }
 
     /// Whether a sweep is running.
+    #[cfg(test)]
     pub fn sweeping(&self) -> bool {
         self.engine().is_ok_and(|e| *e.bios.sweeping.lock().unwrap_or_else(PoisonError::into_inner))
     }

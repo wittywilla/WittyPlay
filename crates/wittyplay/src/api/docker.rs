@@ -677,10 +677,5 @@ async fn stop_session(witty::web::State(app): AppState, cx: Cx, Path(sid): Path<
     answer(do_stop_session(&app, &who, &sid).await)
 }
 
-/// Whether a backend is the one a container shows as a desktop.
-pub fn is_desktop(b: &Backend) -> bool {
-    *b == Backend::DockerKasmVNC
-}
-
 #[allow(unused_imports)]
 use body as _body;

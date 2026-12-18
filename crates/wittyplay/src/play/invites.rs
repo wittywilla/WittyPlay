@@ -101,6 +101,7 @@ pub struct InviteBook {
 
 impl InviteBook {
     /// A book that reads the time from `clock`.
+    #[cfg(test)]
     pub fn with_clock(clock: Clock) -> Self {
         Self { by_id: Mutex::default(), clock }
     }

@@ -30,6 +30,7 @@ impl Clock {
     }
 
     /// A clock that stands still until it is moved, and the handle that moves it.
+    #[cfg(test)]
     pub fn manual(start_ms: i64) -> (Clock, Arc<AtomicI64>) {
         let t = Arc::new(AtomicI64::new(start_ms));
         let r = t.clone();

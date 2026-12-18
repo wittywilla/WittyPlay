@@ -138,6 +138,7 @@ impl Converter {
     }
 
     /// Waits until no conversion is running, and gives its progress.
+    #[cfg(test)]
     pub async fn settled(&self) -> ConvertStatus {
         let mut rx = self.state.subscribe();
         let _ = rx.wait_for(|s| s != "running").await;

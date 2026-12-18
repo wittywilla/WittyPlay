@@ -46,6 +46,7 @@ pub fn join_route(item: i64, sid: &str) -> String {
 
 /// Where accepting an invite leads: the game's page with the invite, which every app's player accepts
 /// (`POST /games/online/invites/{id}/accept`) and then plays as [`join_route`] would.
+#[cfg(test)]
 pub fn invite_route(item: i64, id: &str) -> String {
     format!("/game/{item}?invite={id}")
 }

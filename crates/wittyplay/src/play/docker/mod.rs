@@ -114,6 +114,7 @@ pub struct Docker {
     pub(crate) desktop: Option<launch::Desktop>,
     pub(crate) st: Arc<Mutex<State>>,
     pub(crate) run: CancellationToken,
+    #[cfg(test)]
     fetch: Arc<Swap>,
 }
 
@@ -177,6 +178,7 @@ impl Docker {
             desktop,
             st,
             run: CancellationToken::new(),
+            #[cfg(test)]
             fetch,
         };
         if let Some(d) = &data_dir {
@@ -206,16 +208,19 @@ impl Docker {
     }
 
     /// Replaces this machine's own sandbox (for tests).
+    #[cfg(test)]
     pub fn set_local(&self, rt: Arc<dyn Runtime>, missing: Missing) {
         *lock(&self.local) = (rt, missing);
     }
 
     /// Replaces how downloads are fetched.
+    #[cfg(test)]
     pub fn set_fetcher(&self, f: Arc<dyn Fetcher>) {
         *self.fetch.0.write().unwrap_or_else(PoisonError::into_inner) = f;
     }
 
     /// Says how to reach Docker.
+    #[cfg(test)]
     pub fn set_connect(&self, c: Connect) {
         *lock(&self.connect) = Some(c);
     }
@@ -393,11 +398,6 @@ impl Docker {
         let dir = self.artifact_of(e).map(|a| a.settings_dir().to_string()).unwrap_or_else(|| "config".into());
         schema::person_schema(e, user, self.data_dir.as_deref(), &dir)
     }
-
-    /// The relay of a session, when it has one.
-    pub fn relay_of(&self, id: &str) -> Option<Arc<Relay>> {
-        self.session(id).and_then(|s| s.relay.clone())
-    }
 }
 
 fn platform_of(g: &State) -> (String, String) {
@@ -417,16 +417,6 @@ pub fn is_off(e: &wittyplay_docker::Error) -> bool {
 }
 
 pub use schema::keys_json;
-
-/// The runtime kinds, for saying which is chosen.
-pub fn runtime_name(s: &Settings) -> &str {
-    if s.runtime.is_empty() { RUNTIME_DOCKER } else { &s.runtime }
-}
-
-/// Whether a backend runs in a container the module hands the game to (as opposed to the machine's own).
-pub fn in_container(b: &Backend) -> bool {
-    matches!(b, Backend::DockerWebRTC | Backend::DockerKasmVNC)
-}
 
 #[cfg(test)]
 mod tests;

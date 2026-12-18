@@ -34,26 +34,6 @@ pub struct Check {
     pub detail: String,
 }
 
-/// The short view other pages show.
-#[derive(Debug, Clone, Serialize)]
-pub struct Summary {
-    /// `docker`, `local`, `host` or `off`.
-    pub backend: String,
-    /// It works.
-    pub available: bool,
-    /// Why not.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub error: String,
-    /// What the native host lacks, in words.
-    pub missing: Vec<String>,
-    /// A Mac's permissions, for the native host only.
-    pub permissions: Vec<Value>,
-    /// What is installed.
-    pub installed: Vec<Value>,
-    /// Games being played.
-    pub sessions: usize,
-}
-
 impl Docker {
     /// Whether this machine's own sandbox is there.
     pub fn local_status(&self) -> Availability {
@@ -257,55 +237,5 @@ impl Docker {
             host["cpus"] = json!(st.cpus);
         }
         json!({"host": host, "checks": checks})
-    }
-
-    /// The short view: which way of running is chosen, whether it works, what's installed.
-    pub async fn summary(&self) -> Summary {
-        let set = self.settings();
-        let mut out = Summary {
-            backend: "off".into(),
-            available: false,
-            error: String::new(),
-            missing: vec![],
-            permissions: vec![],
-            installed: vec![],
-            sessions: self.count(),
-        };
-        if set.enabled {
-            out.backend = super::runtime_name(&set).to_string();
-            match out.backend.as_str() {
-                RUNTIME_HOST => {
-                    let st = self.host_status();
-                    (out.available, out.error) = (st.available, st.why);
-                    if let Some(d) = &self.desktop {
-                        out.missing.extend(d.rt.missing());
-                        out.permissions = d.rt.permissions().iter().map(|p| json!({"name": p.name, "granted": p.granted})).collect();
-                    }
-                }
-                RUNTIME_LOCAL => {
-                    let st = self.local_status();
-                    (out.available, out.error) = (st.available, st.why);
-                }
-                _ => match tokio::time::timeout(Duration::from_secs(2), self.runtime()).await {
-                    Ok(Ok(_)) => out.available = true,
-                    Ok(Err((st, e))) => out.error = if is_off(&e) { String::new() } else { st.error },
-                    Err(_) => out.error = "it didn't answer in time".into(),
-                },
-            }
-        }
-        if let Some(inst) = &self.inst
-            && let Ok(list) = inst.list()
-        {
-            for i in list {
-                let source = if i.source == SOURCE_MANUAL { "manual" } else { "catalogue" };
-                out.installed.push(json!({"id": i.id, "version": i.version, "source": source}));
-            }
-        }
-        for o in wittyplay_emulators::own_list() {
-            let i = o.installed();
-            out.installed.push(json!({"id": i.id, "version": i.version, "source": "own"}));
-        }
-        let _ = RUNTIME_DOCKER;
-        out
     }
 }

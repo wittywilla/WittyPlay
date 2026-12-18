@@ -271,7 +271,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
         let s = sess.clone();
         async move { s.done().await }
     };
-    follow_session(app, module.clone(), LiveGame { host: hid, sid: sess.id().to_string(), user: who.id, item: game.id, stop }, ended);
+    follow_session(app, module.clone(), LiveGame { host: hid, sid: sess.id().to_string(), item: game.id, stop }, ended);
     watch_core_play(app, module, who, &plan, &sess, game.id);
     tracing::info!(cat = "games", session = %sess.id(), item = game.id, game = %game.title, console = %plan.console.id, core = %plan.core_id, gpu = plan.gpu, software = plan.software, resume = b.resume, "game started");
     let host_name = person_name(host, who.id).await;

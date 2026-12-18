@@ -104,12 +104,6 @@ pub fn core_build_for(id: &str, goos: &str, goarch: &str) -> (bool, bool) {
     }
 }
 
-/// The core is published for this server's own platform (or may be: it isn't in the table).
-pub fn build_here(id: &str) -> bool {
-    let (has, known) = core_build_for(id, host_goos(), host_goarch());
-    has || !known
-}
-
 /// The core is known not to be published for this server's platform.
 pub fn missing_here(id: &str) -> bool {
     let (has, known) = core_build_for(id, host_goos(), host_goarch());
@@ -480,11 +474,6 @@ pub fn card_fault(goos: &str, id: &str) -> Option<&'static str> {
     }
 }
 
-/// Every system with card faults, and the cores listed for each.
-pub fn card_fault_systems() -> Vec<(&'static str, Vec<&'static str>)> {
-    vec![("darwin", vec!["mupen64plus_next", "parallel_n64", "pcsx2", "azahar"])]
-}
-
 /// Cores whose processor drawing keeps the console's games at full speed, so where their card
 /// drawing goes wrong they stay on the processor.
 pub fn keeps_on_cpu(id: &str) -> bool {
@@ -520,6 +509,7 @@ pub fn all_offered_need_card(console: &Console, host_os: &str) -> bool {
 }
 
 /// Says the card check named a graphics card cores can draw on with Vulkan.
+#[cfg(test)]
 pub fn vulkan_card(p: &GpuProbe) -> bool {
     let v = p.vulkan.trim();
     !v.is_empty() && !v.starts_with("none")

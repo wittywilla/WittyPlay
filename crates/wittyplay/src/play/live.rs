@@ -22,8 +22,6 @@ pub struct LiveGame {
     pub host: String,
     /// Ours: the stream session's, or the emulator session's.
     pub sid: String,
-    /// Who plays.
-    pub user: i64,
     /// What they play.
     pub item: i64,
     /// Ends the game, without waiting for it.
@@ -66,6 +64,7 @@ impl LiveGames {
     }
 
     /// The game under our id for it.
+    #[cfg(test)]
     pub fn by_sid(&self, sid: &str) -> Option<LiveGame> {
         self.lock().by_sid.get(sid).cloned()
     }
@@ -76,6 +75,7 @@ impl LiveGames {
     }
 
     /// How many games are under a server session.
+    #[cfg(test)]
     pub fn count(&self) -> usize {
         self.lock().by_sid.len()
     }
@@ -150,11 +150,6 @@ impl LiveGames {
         (g.stop)();
         Some(Stopped { sid: g.sid, why })
     }
-}
-
-/// A server call that failed, as a person-readable line for the log.
-pub fn problem_line(p: &Problem) -> String {
-    p.to_string()
 }
 
 /// Ties a started game to the server's session: when the game ends the session does, and when the server ends

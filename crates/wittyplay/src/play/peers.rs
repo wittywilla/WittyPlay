@@ -78,12 +78,8 @@ impl PeerLimits {
         Some(SocketPlace { limits: self.clone(), id: id.to_string() })
     }
 
-    /// How many sessions are kept.
-    pub fn kept(&self) -> usize {
-        self.m.lock().unwrap_or_else(PoisonError::into_inner).len()
-    }
-
     /// How many sockets a session has now.
+    #[cfg(test)]
     pub fn sockets(&self, id: &str) -> Option<i32> {
         self.m.lock().unwrap_or_else(PoisonError::into_inner).get(id).map(|e| e.sockets)
     }
@@ -103,10 +99,7 @@ pub struct SocketPlace {
     id: String,
 }
 
-impl SocketPlace {
-    /// Gives the place back, once. Dropping it does the same.
-    pub fn release(self) {}
-}
+impl SocketPlace {}
 
 impl Drop for SocketPlace {
     fn drop(&mut self) {

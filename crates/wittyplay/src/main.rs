@@ -19,6 +19,7 @@ mod engine;
 mod files;
 mod gameitem;
 mod lifecycle;
+#[cfg(test)]
 mod log;
 mod meta_sources;
 mod net;
@@ -138,8 +139,12 @@ async fn main() -> std::process::ExitCode {
         .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))
         .run()
         .await;
+    ending.play.manager.stop_all().await;
     if let Some(d) = ending.play.docker_if_made() {
         d.stop_all().await;
+    }
+    if let Some(w) = ending.worker() {
+        w.stop();
     }
     code
 }

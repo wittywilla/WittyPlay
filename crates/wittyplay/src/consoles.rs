@@ -562,6 +562,7 @@ pub fn core_note_for(id: &str) -> Option<CoreNote> {
 }
 
 /// Every core that has a note.
+#[cfg(test)]
 pub fn core_note_ids() -> impl Iterator<Item = &'static str> {
     CORE_NOTES.iter().map(|r| r.0)
 }
@@ -591,11 +592,6 @@ pub fn refresh_console_names(app: &App) {
         }
     }
     *e.names.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = m;
-}
-
-/// Says whether a console keeps its usual names.
-pub fn names_kept(app: &App, id: &str) -> bool {
-    app.config::<BTreeMap<String, bool>>(CFG_CONSOLE_NAMES_KEPT).ok().flatten().is_some_and(|m| m.get(id).copied().unwrap_or(false))
 }
 
 /// A console with the names it's shown by.

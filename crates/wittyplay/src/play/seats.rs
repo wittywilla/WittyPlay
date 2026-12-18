@@ -183,6 +183,7 @@ pub struct SeatBook {
 
 impl SeatBook {
     /// A book that reads the time from `clock`.
+    #[cfg(test)]
     pub fn with_clock(clock: Clock) -> Self {
         Self { inner: Mutex::default(), clock }
     }
