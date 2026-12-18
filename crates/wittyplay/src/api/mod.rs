@@ -4,7 +4,10 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+mod background;
+mod controls;
 mod gaming;
+mod profiles;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -20,7 +23,7 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).fallback(no_route).with_state(app)
+    Router::new().merge(gaming::routes()).merge(profiles::routes()).merge(controls::routes()).merge(background::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -32,24 +35,6 @@ pub const SOCKETS: &[&str] = &[];
 /// and it is empty when the port is done.
 #[cfg(test)]
 pub const PENDING: &[(&str, &str, &str)] = &[
-    ("GET", "/consoles/{console}/controls", "getConsoleControls"),
-    ("PUT", "/consoles/{console}/controls", "putConsoleControls"),
-    ("GET", "/game-controllers", "listGameControllers"),
-    ("GET", "/game-profiles", "listGameProfiles"),
-    ("POST", "/game-profiles", "createGameProfile"),
-    ("GET", "/game-profiles/resolve", "resolveGameProfile"),
-    ("GET", "/game-profiles/export", "exportGameProfiles"),
-    ("POST", "/game-profiles/import", "importGameProfiles"),
-    ("GET", "/game-profiles/{id}", "getGameProfile"),
-    ("PUT", "/game-profiles/{id}", "putGameProfile"),
-    ("DELETE", "/game-profiles/{id}", "deleteGameProfile"),
-    ("POST", "/game-profiles/{id}/copy", "copyGameProfile"),
-    ("POST", "/game-profiles/{id}/active", "setActiveGameProfile"),
-    ("GET", "/game-background", "getGameBackground"),
-    ("PUT", "/game-background", "putGameBackground"),
-    ("DELETE", "/game-background", "deleteGameBackground"),
-    ("GET", "/game-background/image", "getGameBackgroundImage"),
-    ("PUT", "/game-background/image", "putGameBackgroundImage"),
     ("POST", "/games/{id}/prepare", "prepareGame"),
     ("POST", "/games/{id}/play", "playGame"),
     ("POST", "/games/{id}/play/emulator", "playGameEmulator"),

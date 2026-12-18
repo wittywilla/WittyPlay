@@ -3382,6 +3382,8 @@ dependencies = [
  "axum",
  "bytes",
  "http",
+ "image",
+ "regex",
  "rusqlite",
  "serde",
  "serde_json",
@@ -3391,6 +3393,10 @@ dependencies = [
  "tracing",
  "witty",
  "wittyplay-core",
+ "wittyplay-file",
+ "wittyplay-ipc",
+ "wittyplay-meta",
+ "wittyplay-patch",
  "wittyplay-store",
 ]
 

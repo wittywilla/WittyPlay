@@ -18,13 +18,15 @@ pub struct App {
     pub dir: Option<PathBuf>,
     /// The administrator's settings, as last read from the server.
     pub settings: crate::settings::Settings,
+    /// What the other route groups answer for these routes.
+    pub hooks: crate::hooks::Hooks,
     db: Mutex<Option<Arc<Db>>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), db: Mutex::new(None) }
+        Self { dir, settings: Default::default(), hooks: Default::default(), db: Mutex::new(None) }
     }
 
     /// The database, opened the first time something needs it. As in Go, a route that can't reach
