@@ -72,7 +72,6 @@ impl LiveGames {
     pub fn has(&self, sid: &str) -> bool {
         self.lock().by_sid.contains_key(sid)
     }
-
 }
 
 /// Why a game couldn't be put under a server session.

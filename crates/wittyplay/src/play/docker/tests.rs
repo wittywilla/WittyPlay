@@ -5,7 +5,6 @@
 //! rpc/docker_test.go and api/emulators_test.go). Nothing here reaches a network or plays a sound, and no emulator
 //! is started: what would be started is the spec the fake keeps.
 
-use wittyplay_docker::{Backend, RUNTIME_DOCKER};
 use super::*;
 use crate::api::docker::*;
 use crate::api::emulators::do_play_game_emulator;
@@ -19,6 +18,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
+use wittyplay_docker::{Backend, RUNTIME_DOCKER};
 use wittyplay_docker::{CONTAINER_APP_RUN, CONTAINER_BIOS, Fake, LABEL_MANAGED, LABEL_SESSION};
 use wittyplay_emulators::{FetchRequest, FetchResponse, Own};
 

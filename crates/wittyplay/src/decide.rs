@@ -6,9 +6,7 @@
 //! that file, `PlanGame` and `CheckGame`, belongs to the play group).
 
 use crate::app::App;
-use crate::platforms::{
-    SOFTWARE_NOTICE, all_offered_need_card, card_fault, card_fault_notice, cpu_drawing_on, keeps_on_cpu,
-};
+use crate::platforms::{SOFTWARE_NOTICE, all_offered_need_card, card_fault, card_fault_notice, cpu_drawing_on, keeps_on_cpu};
 use rusqlite::params;
 use std::collections::BTreeMap;
 use witty::host::HostClient;
