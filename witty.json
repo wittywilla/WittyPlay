@@ -398,6 +398,17 @@
       {
         "type": "session.stopped",
         "wake": true
+      },
+      {
+        "type": "library.scan.finished",
+        "wake": true
+      },
+      {
+        "type": "library.removed",
+        "wake": true
+      },
+      {
+        "type": "library.item.removed"
       }
     ]
   },

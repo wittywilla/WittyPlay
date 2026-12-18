@@ -6,8 +6,9 @@
 //! api/gamemeta.go, gamelogos.go, consolephotos.go, gamepictures.go, gamedetails.go, gamesources.go,
 //! gamerefresh.go and games_review.go).
 
-mod logos;
-mod meta;
+pub mod details;
+pub mod logos;
+pub mod meta;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -15,7 +16,7 @@ use witty::web::{Response, Router, StatusCode, header};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().merge(meta::routes()).merge(logos::routes())
+    Router::new().merge(meta::routes()).merge(logos::routes()).merge(pictures::routes()).merge(details::routes()).merge(review::routes()).merge(photos::routes())
 }
 
 /// Where this module's routes are, for addresses it gives out (Go's gmBase).

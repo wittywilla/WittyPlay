@@ -20,12 +20,21 @@ pub struct App {
     pub settings: crate::settings::Settings,
     db: Mutex<Option<Arc<Db>>>,
     logos: std::sync::OnceLock<Arc<wittyplay_meta::logos::Logos>>,
+    photos: Mutex<Option<Arc<dyn crate::api::library::photos::PhotoSource>>>,
+    worker: std::sync::OnceLock<Arc<crate::worker::Worker>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), db: Mutex::new(None), logos: Default::default() }
+        Self {
+            dir,
+            settings: Default::default(),
+            db: Mutex::new(None),
+            logos: Default::default(),
+            photos: Mutex::new(None),
+            worker: Default::default(),
+        }
     }
 
     /// The database, opened the first time something needs it. As in Go, a route that can't reach
@@ -64,6 +73,23 @@ impl App {
         #[cfg(not(test))]
         let l = l.with_source(Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::egress::Egress::new())));
         Ok(self.logos.get_or_init(|| Arc::new(l)).clone())
+    }
+
+    /// The slot the background worker is kept in.
+    pub fn worker_slot(&self) -> &std::sync::OnceLock<Arc<crate::worker::Worker>> {
+        &self.worker
+    }
+
+    /// Where console photos come from: Wikimedia Commons, or what a test gave.
+    pub fn photo_source(&self) -> Arc<dyn crate::api::library::photos::PhotoSource> {
+        let mut slot = self.photos.lock().unwrap_or_else(PoisonError::into_inner);
+        slot.get_or_insert_with(|| Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::egress::Egress::new()))).clone()
+    }
+
+    /// Gives console photos another source (for tests).
+    #[cfg(test)]
+    pub fn set_photo_source(&self, s: Arc<dyn crate::api::library::photos::PhotoSource>) {
+        *self.photos.lock().unwrap_or_else(PoisonError::into_inner) = Some(s);
     }
 
     /// A value the module keeps for itself (Go's App.Config): `None` when it was never set.

@@ -3498,6 +3498,7 @@ dependencies = [
  "axum",
  "bytes",
  "http",
+ "image",
  "rusqlite",
  "serde",
  "serde_json",

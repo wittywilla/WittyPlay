@@ -33,6 +33,7 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
 http = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "net"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
