@@ -13,15 +13,20 @@ use crate::*;
 
 const PINNED: &str = "ghcr.io/wittywilla/wittyplay-emu-test:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+/// A path that is absolute on every system: Windows wants a drive.
+pub(crate) fn abs(p: &str) -> String {
+    if cfg!(windows) { format!("C:{p}") } else { p.to_string() }
+}
+
 fn request() -> Request {
     Request {
         session_id: "0123456789abcdef0123456789abcdef".into(),
         user_id: 7,
         emulator: "pcsx2".into(),
         image: PINNED.into(),
-        rom: "/library/games/ps2/game.iso".into(),
-        save_dir: "/data/saves/7/pcsx2".into(),
-        bios_dir: "/data/bios/7".into(),
+        rom: abs("/library/games/ps2/game.iso").into(),
+        save_dir: abs("/data/saves/7/pcsx2").into(),
+        bios_dir: abs("/data/bios/7").into(),
         cmd: vec!["emu".into(), "/game/game.iso".into()],
         stream: "pipe".into(),
         input_token: new_secret(),
@@ -372,7 +377,7 @@ fn local_spec() {
     let mut r = request();
     r.local = true;
     r.image.clear();
-    r.io_dir = "/tmp/wp-io-1".into();
+    r.io_dir = abs("/tmp/wp-io-1");
     r.network.clear();
     let s = build(r.clone()).unwrap();
     assert!(
@@ -589,7 +594,7 @@ fn redact_keys_hides_only_the_key() {
 #[test]
 fn app_run_only_for_app_images() {
     let mut plain = request();
-    plain.program_dir = "/data/emulators/pcsx2/2.2.0".into();
+    plain.program_dir = abs("/data/emulators/pcsx2/2.2.0");
     let s = build(plain.clone()).unwrap();
     assert!(!s.tmpfs.contains_key(CONTAINER_APP_RUN), "a program that isn't an AppImage got {CONTAINER_APP_RUN}: {:?}", s.tmpfs);
     for (target, opts) in &s.tmpfs {
@@ -628,7 +633,7 @@ fn app_run_only_for_app_images() {
 #[test]
 fn program_folder_is_read_only() {
     let mut r = request();
-    r.program_dir = "/data/emulators/pcsx2/2.2.0".into();
+    r.program_dir = abs("/data/emulators/pcsx2/2.2.0");
     r.app_image = true;
     let mut s = build(r.clone()).unwrap();
     let i = s
