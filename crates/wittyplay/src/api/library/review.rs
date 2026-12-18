@@ -237,7 +237,7 @@ pub async fn do_version_pick(app: &App, host: &HostClient, who: &Who, id: i64, r
 pub async fn do_split(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     who.admin_only()?;
     let (it, p) = game_at(app, host, id).await?;
-    scan::decide(&app.db()?, it.library, &p, "own", "").map_err(scan_fail)?;
+    scan::decide(&*app.db()?, it.library, &p, "own", "").map_err(scan_fail)?;
     rescan(host, it.library).await;
     Ok((200, json!({"ok": true})))
 }
@@ -255,7 +255,7 @@ pub async fn do_console_fix(app: &App, host: &HostClient, who: &Who, id: i64, ra
     if !console_known(&b.console) {
         return Err(Fail::bad("no such console"));
     }
-    scan::decide(&app.db()?, it.library, &p, "add", &b.console).map_err(scan_fail)?;
+    scan::decide(&*app.db()?, it.library, &p, "add", &b.console).map_err(scan_fail)?;
     rescan(host, it.library).await;
     Ok((200, json!({"console": b.console})))
 }
@@ -265,7 +265,7 @@ pub async fn do_console_fix(app: &App, host: &HostClient, who: &Who, id: i64, ra
 pub async fn do_not_a_game(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     who.admin_only()?;
     let (it, p) = game_at(app, host, id).await?;
-    scan::decide(&app.db()?, it.library, &p, "ignore", "").map_err(scan_fail)?;
+    scan::decide(&*app.db()?, it.library, &p, "ignore", "").map_err(scan_fail)?;
     rescan(host, it.library).await;
     Ok((200, json!({"ok": true})))
 }

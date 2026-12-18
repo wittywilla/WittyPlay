@@ -78,8 +78,8 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/console-photos/{id}", get(photo))
         .route("/console-photos/{id}/image", get(photo_image))
-        .route("/console-photos/{id}/variant", put(photo_variant))
-        .route("/games/console-photos", get(photos_state).put(photos_put))
+        .route("/console-photos/{id}/variant", put(photo_variant_put))
+        .route("/games/console-photos", get(photos_get).put(photos_put))
 }
 
 /// A console id: lower case letters and digits, `_` and `-`, at most 48.
@@ -453,12 +453,12 @@ async fn photo_image(witty::web::State(app): AppState, cx: Cx, Path(id): Path<St
     })
 }
 
-async fn photo_variant(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
+async fn photo_variant_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&cx)?;
     Ok(done(do_photo_variant(&app, &who, &id, &raw).await))
 }
 
-async fn photos_state(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
+async fn photos_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     Who::of(&cx)?;
     Ok(done(Ok((200, self::photos_state(&app)))))
 }
