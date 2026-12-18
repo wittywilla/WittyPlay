@@ -11,22 +11,25 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
 ## Resume here (2026-12-17)
 
 - **Open PR:** wittywilla/WittyPlay#202 (draft), `rust-0.10` into `testing`.
-- **Merged into `rust-0.10`:** every crate in the table below up to `wittyplay-meta` and `wittyplay-scan`.
-- **In flight, each on its own branch (helpers commit there; push it before merging):**
-  - `rust-0.10-streamfix`: the runner's sandbox on Windows and Linux, the WebRTC loopback test, and the stream tests
-    not yet ported;
-  - `rust-0.10-dockersandbox`: `sandbox/docker` and its engine into `wittyplay-docker`, `sandbox/local` into
-    `wittyplay-local`, and `sandbox/host` into `wittyplay-hostsandbox`.
+- **Merged into `rust-0.10`:** every library crate (all Go packages but `api/`, `rpc/`, `ui/` and `cmd/`), and the
+  start of the module crate `crates/wittyplay`: app state, errors, settings from the server, the test host, and
+  `api::PENDING`, the list of `api.json` operations without a route (181 of 182 left at its start). The pattern for
+  a route group is the last section of `docs/port/RULES.md`.
+- **In flight, each on its own pushed branch:**
+  - `rust-0.10-play`: play, seats, sessions, rooms, invites, online, saves, emulators, Docker routes and the two
+    sockets;
+  - `rust-0.10-consoles`: consoles, cores, BIOS, custom consoles, GPU, performance and the gaming settings.
 
-  Merge each into `rust-0.10`; on a conflict, take `--theirs` for `Cargo.lock`. Build `cargo build -p
-  wittyplay-archive --bins` first, then run `cargo test --workspace` on the Mac and on `ssh windows-pc`
-  (`D:\WittyDev\Github\WittyPlay`).
+  Merge each into `rust-0.10`; on a conflict, take `--theirs` for `Cargo.lock` and keep both sides of
+  `api/mod.rs`, `app.rs`, `schema.rs` and `main.rs`. Build `cargo +1.96 build -p wittyplay-archive --bins` first,
+  then run `cargo +1.96 test --workspace` on the Mac and on `ssh windows-pc` (`D:\WittyDev\Github\WittyPlay`).
 - **Next 3:**
-  1. The module program, crate `wittyplay`: `api/` (21k lines; split it among helpers by file group), `rpc/` and
-     `ui/`. Also the games library routes named under "Follow-ups", the host clients (sessions, audit, native
-     verify, sockets), and wiring the scan hooks.
-  2. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`) and `wittyplay-app` (WittyHost plus the module).
-  3. The views taking up the bridge additions once `sdk/sockets` and the view batch land.
+  1. The library and metadata routes: game details and their worker, metadata sources, logos, pictures, console
+     photos, refresh, scan routes and hooks, review and decide, the WittyPlay file edits (`wittyplay_*.go`).
+  2. The settings and page routes: profiles, controls, options, background, bezels, cheats, patches,
+     achievements, home, setup, and the SDUI sources with `ui/` and the rest of `rpc/`.
+  3. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`), `wittyplay-app`, and the views taking up the bridge
+     items now in the SDK (dcf5cd0).
 - **Then:** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
   left. Run `witty check --strict` and `witty test`. Make one PR on WittyMediaServer `rust-server-0.10` with the
   PLAY- rows (status and Rust test cells only, from `docs/port/*.md`), and correct the three wrong row texts listed
