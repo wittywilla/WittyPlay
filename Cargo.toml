@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# vendor/ holds patched copies of crates.io crates; see [patch.crates-io].
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.10.0-alpha"
@@ -49,3 +51,8 @@ strip = true
 # The game runner's hot loop (pixel conversion, audio) is built for speed even in tests.
 [profile.dev.package."*"]
 opt-level = 1
+
+# str0m's pure-Rust crypto backend, without the aws-lc C library it pulled in only to make its
+# DTLS certificate (vendor/str0m-rust-crypto/README.md).
+[patch.crates-io]
+str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }
