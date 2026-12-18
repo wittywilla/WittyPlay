@@ -1,20 +1,43 @@
 #!/usr/bin/env node
-// Release step: pins the sha256 and size of every build listed in builds.json.
+// Release step: writes native.json, the schema 7 list of every native file the module may run
+// (https://schemas.wittymediaserver.com/module/7/native.json), from the catalogue in builds.json.
 //
-//   node scripts/pin-native.mjs            download each build, hash it, write builds.json
-//   node scripts/pin-native.mjs --check    download and verify only; exit 1 on any difference
+//   node scripts/pin-native.mjs --write    download every build, unpack the file that runs, hash it,
+//                                          write native.json (and the download pins of builds.json)
+//   node scripts/pin-native.mjs            the same, but write nothing; exit 1 on any difference
 //
-// Options: --file <path> (default builds.json at the repository root),
-//          --base <url>   (replaces https://buildbot.libretro.com, for tests),
-//          --jobs <n>     (downloads at once, default 4).
+// What is hashed is the file the host verifies, not the download: a core is the
+// <id>_libretro.<ext> inside its zip, an emulator the program (`entry`) inside its archive. Its
+// name in native.json is the file's name without folders. Schema 7 has no name for 32-bit ARM or
+// FreeBSD, so those builds are dropped; a universal macOS build is one entry for each architecture.
+//
+// Options: --file <path>      the catalogue (default builds.json at the repository root)
+//          --out <path>       native.json (default: beside the catalogue)
+//          --base <url>       replaces https://buildbot.libretro.com, for tests
+//          --jobs <n>         builds at once (default 4)
+//          --archives <list>  only these archive kinds are opened, comma separated (default: every
+//                             kind this computer can open: a disk image needs a Mac). Entries for
+//                             the builds left out are kept as native.json has them.
+//          --unpacker <cmd>   the program that opens an archive, called as
+//                             <cmd> <archive kind> <archive> <folder> <entry>
+//                             (default: the Rust example `unpack-entry` of wittyplay-emulators, the
+//                             very code that installs an emulator). A disk image on a Mac is opened
+//                             here with hdiutil.
 // Node 24, no dependencies.
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { lstat, mkdtemp, readFile, realpath, rm, writeFile, mkdir } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, join, sep, basename } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 export const BUILDBOT = 'https://buildbot.libretro.com';
 const MAX_BYTES = 1 << 30;
+const MAX_ENTRIES = 4096; // schemas/7/native.json
+const MAX_SIZE = 4294967296;
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 // The libretro build server's folder for each operating system and architecture of builds.json.
 const PLATFORMS = {
@@ -26,6 +49,11 @@ const PLATFORMS = {
   'macos/arm64': 'apple/osx/arm64',
 };
 const EXT = { windows: '.dll', macos: '.dylib', linux: '.so' };
+/** builds.json's operating systems as schema 7 names them; FreeBSD has no name there. */
+const OS = { windows: 'windows', linux: 'linux', macos: 'macos' };
+/** builds.json's architectures as schema 7 names them; `arm32` has none and `universal` is both. */
+const ARCH = { x64: ['x86_64'], arm64: ['aarch64'], universal: ['x86_64', 'aarch64'] };
+const KIND = { core: 'library', program: 'program' };
 
 /** The URL a build is downloaded from: its own `url`, or for a core the build server's latest nightly. */
 export function buildUrl(build, base = BUILDBOT) {
@@ -37,71 +65,263 @@ export function buildUrl(build, base = BUILDBOT) {
   return `${base}/nightly/${dir}/latest/${build.name}_libretro${EXT[build.os]}.zip`;
 }
 
-/** Downloads a URL (at most 1 GB) and returns its sha256 and size. */
-export async function hashUrl(url, fetchFn = fetch) {
+/**
+ * What a build adds to native.json: `{ dropped }` (the reason) when schema 7 has no name for it,
+ * else the archive to open, the file inside, and the entries (name, os, arch, kind) it stands for.
+ */
+export function planBuild(b) {
+  const os = OS[b.os];
+  if (!os) return { dropped: `no schema 7 operating system for ${b.os}` };
+  const arches = ARCH[b.arch];
+  if (!arches) return { dropped: `no schema 7 architecture for ${b.arch}` };
+  const kind = KIND[b.kind];
+  if (!kind) return { dropped: `unknown kind ${b.kind}` };
+  let archive, entry;
+  if (b.kind === 'core') {
+    if (b.arch === 'universal') return { dropped: 'a core is built for one architecture' };
+    archive = 'zip';
+    entry = `${b.name}_libretro${EXT[os]}`;
+  } else {
+    archive = b.archive;
+    entry = String(b.entry ?? '').replaceAll('\\', '/');
+    if (!archive || !entry) throw new Error('a program needs its archive and entry');
+  }
+  const name = basename(entry);
+  return { archive, entry, targets: arches.map((arch) => ({ name, os, arch, kind })) };
+}
+
+const keyOf = (e) => `${e.os}/${e.arch}/${e.name}`;
+const sortKey = (e) => `${e.os}/${e.arch}/${e.kind}/${e.name}`;
+const order = (a, b) => (sortKey(a) < sortKey(b) ? -1 : 1);
+
+/** Checks a native.json list against schemas/7/native.json; returns the problems. */
+export function validate(list) {
+  const bad = [];
+  if (!Array.isArray(list)) return ['not a list'];
+  if (list.length > MAX_ENTRIES) bad.push(`${list.length} entries, at most ${MAX_ENTRIES}`);
+  const seen = new Set();
+  for (const e of list) {
+    const label = `${e?.name} ${e?.os}/${e?.arch}`;
+    const keys = Object.keys(e ?? {}).sort().join();
+    if (keys !== 'arch,kind,name,os,sha256,size') bad.push(`${label}: fields are ${keys}`);
+    if (!NAME.test(e.name ?? '')) bad.push(`${label}: not a file name`);
+    if (!/^[0-9a-f]{64}$/.test(e.sha256 ?? '')) bad.push(`${label}: sha256`);
+    if (!Object.values(OS).includes(e.os)) bad.push(`${label}: os`);
+    if (!['x86_64', 'aarch64'].includes(e.arch)) bad.push(`${label}: arch`);
+    if (!['library', 'program'].includes(e.kind)) bad.push(`${label}: kind`);
+    if (!Number.isInteger(e.size) || e.size <= 0 || e.size > MAX_SIZE) bad.push(`${label}: size`);
+    if (seen.has(keyOf(e))) bad.push(`${label}: listed twice`);
+    seen.add(keyOf(e));
+  }
+  return bad;
+}
+
+/** Downloads a URL (at most 1 GB) to a file and returns its sha256 and size. */
+export async function download(url, to, fetchFn = fetch) {
   const res = await fetchFn(url, { redirect: 'follow' });
   if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`);
   const h = createHash('sha256');
   let size = 0;
-  for await (const chunk of res.body) {
+  const count = async function* (src) {
+    for await (const chunk of src) {
+      size += chunk.length;
+      if (size > MAX_BYTES) throw new Error(`${url}: more than 1 GB`);
+      h.update(chunk);
+      yield chunk;
+    }
+  };
+  await pipeline(count(res.body), createWriteStream(to));
+  return { sha256: h.digest('hex'), size };
+}
+
+/** The sha256 and size of a file, which must be a plain file inside `root`. */
+export async function hashEntry(root, entry) {
+  const parts = entry.split('/');
+  if (!parts.length || parts.some((p) => !p || p === '.' || p === '..')) throw new Error(`${entry}: not a path inside the archive`);
+  const file = join(root, ...parts);
+  const st = await lstat(file).catch(() => null);
+  if (!st) throw new Error(`${entry} is not in the archive`);
+  if (!st.isFile()) throw new Error(`${entry} is not a plain file`);
+  if (!(await realpath(file)).startsWith((await realpath(root)) + sep)) throw new Error(`${entry} leaves the folder`);
+  const h = createHash('sha256');
+  let size = 0;
+  for await (const chunk of createReadStream(file)) {
     size += chunk.length;
-    if (size > MAX_BYTES) throw new Error(`${url}: more than 1 GB`);
     h.update(chunk);
   }
   return { sha256: h.digest('hex'), size };
 }
 
+const run = (cmd, args) =>
+  new Promise((res, rej) => {
+    execFile(cmd, args, { maxBuffer: 1 << 24 }, (err, out, errOut) =>
+      err ? rej(new Error(`${cmd} ${args[0] ?? ''}: ${(errOut || err.message).trim().split('\n').slice(-3).join(' | ')}`)) : res(out));
+  });
+
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The default unpacker: the Rust example of wittyplay-emulators, which installs an emulator by the same code. */
+export function rustUnpacker() {
+  return async (kind, archive, dir, entry) => {
+    await run('cargo', ['run', '-q', '--release', '--manifest-path', join(repo, 'Cargo.toml'), '-p', 'wittyplay-emulators', '--example', 'unpack-entry', '--', kind, archive, dir, entry]);
+  };
+}
+
+/** An unpacker that runs `cmd` (words split on spaces) as <cmd> kind archive folder entry. */
+export function commandUnpacker(cmd) {
+  const [prog, ...head] = cmd.split(/\s+/).filter(Boolean);
+  return async (kind, archive, dir, entry) => {
+    await run(prog, [...head, kind, archive, dir, entry]);
+  };
+}
+
 /**
- * Pins (or with check, verifies) every build of the document in place.
- * Returns { changed, failed } lists of messages; a failed download leaves its entry as it was.
+ * Opens an archive into `dir`. A disk image is only readable on a Mac, where hdiutil mounts it
+ * read-only and the entry is copied out; everything else goes to `unpacker`.
  */
-export async function pin(doc, { check = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, log = () => {} } = {}) {
-  const changed = [];
-  const failed = [];
-  const queue = [...doc.builds];
-  const worker = async () => {
-    for (let b = queue.shift(); b; b = queue.shift()) {
-      const label = `${b.name} ${b.os}/${b.arch}`;
+export function openArchive(unpacker) {
+  return async (kind, archive, dir, entry) => {
+    if (kind !== 'dmg') return unpacker(kind, archive, dir, entry);
+    if (process.platform !== 'darwin') throw new Error('a disk image can only be opened on a Mac');
+    const mnt = await mkdtemp(join(tmpdir(), 'pin-dmg-'));
+    try {
+      await run('/usr/bin/hdiutil', ['attach', '-readonly', '-nobrowse', '-noautoopen', '-noverify', '-mountpoint', mnt, archive]);
       try {
-        const url = buildUrl(b, base);
-        const got = await hashUrl(url, fetchFn);
-        if (b.sha256 !== got.sha256 || b.size !== got.size) {
-          changed.push(label);
-          if (!check) {
+        await hashEntry(mnt, entry); // refuses anything but a plain file inside the image
+        const to = join(dir, ...entry.split('/'));
+        await mkdir(dirname(to), { recursive: true });
+        await pipeline(createReadStream(join(mnt, ...entry.split('/'))), createWriteStream(to));
+      } finally {
+        await run('/usr/bin/hdiutil', ['detach', '-force', '-quiet', mnt]).catch(() => {});
+      }
+    } finally {
+      await rm(mnt, { recursive: true, force: true });
+    }
+  };
+}
+
+/** The archive kinds that can be read on this computer. */
+export function openable() {
+  return ['zip', 'tar.gz', 'tar.xz', '7z', 'appimage', ...(process.platform === 'darwin' ? ['dmg'] : [])];
+}
+
+/**
+ * Works out native.json from the catalogue.
+ *   doc       builds.json, whose programs get the sha256 and size of their download when write is set
+ *   open      (kind, archive, folder, entry) => unpacks the archive
+ *   archives  the archive kinds to open; builds in others keep the entries of `existing`
+ * Returns { entries, dropped, failed, notes, changed }; `entries` is the new list, in order. A build
+ * that fails leaves its entries out and is in `failed`.
+ */
+export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, open, archives, existing = [], log = () => {} }) {
+  const dropped = [];
+  const failed = [];
+  const notes = [];
+  const changed = [];
+  const entries = [];
+  const work = [];
+  const left = new Map(existing.map((e) => [keyOf(e), e]));
+  for (const b of doc.builds) {
+    const label = `${b.name} ${b.os}/${b.arch}`;
+    let plan;
+    try {
+      plan = planBuild(b);
+    } catch (e) {
+      failed.push(`${label}: ${e.message}`);
+      continue;
+    }
+    if (plan.dropped) {
+      dropped.push(`${label}: ${plan.dropped}`);
+      continue;
+    }
+    if (archives && !archives.includes(plan.archive)) {
+      // Not opened here: native.json keeps what it has.
+      for (const t of plan.targets) {
+        const had = left.get(keyOf(t));
+        if (had) entries.push(had);
+        else notes.push(`${label}: not opened here (${plan.archive}), and native.json has no entry for ${t.name} ${t.os}/${t.arch}`);
+      }
+      continue;
+    }
+    work.push({ b, label, plan });
+  }
+  const queue = [...work];
+  const worker = async () => {
+    for (let w = queue.shift(); w; w = queue.shift()) {
+      const { b, label, plan } = w;
+      const dir = await mkdtemp(join(tmpdir(), 'pin-'));
+      try {
+        const file = join(dir, 'download');
+        const got = await download(buildUrl(b, base), file, fetchFn);
+        if (b.kind === 'program' && (b.sha256 !== got.sha256 || b.size !== got.size)) {
+          changed.push(`${label}: the download is not the one builds.json pins`);
+          if (write) {
             b.sha256 = got.sha256;
             b.size = got.size;
           }
         }
-        log(`${label}: ${got.sha256} ${got.size}`);
+        const tree = join(dir, 'tree');
+        await mkdir(tree);
+        await open(plan.archive, file, tree, plan.entry);
+        const f = await hashEntry(tree, plan.entry);
+        if (f.size === 0) throw new Error(`${plan.entry} is empty`);
+        for (const t of plan.targets) entries.push({ name: t.name, sha256: f.sha256, os: t.os, arch: t.arch, kind: t.kind, size: f.size });
+        log(`${label}: ${plan.entry} ${f.sha256} ${f.size}`);
       } catch (e) {
         failed.push(`${label}: ${e.message}`);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
       }
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
-  return { changed, failed };
+  entries.sort(order);
+  failed.push(...validate(entries));
+  return { entries, dropped, failed, notes, changed };
 }
 
+/** native.json as it is written. */
+export const render = (entries) => JSON.stringify(entries, null, 2) + '\n';
+
 async function main(argv) {
-  const opt = { check: false, base: BUILDBOT, jobs: 4, file: resolve(dirname(fileURLToPath(import.meta.url)), '..', 'builds.json') };
+  const opt = { write: false, base: BUILDBOT, jobs: 4, file: join(repo, 'builds.json'), out: '', archives: null, unpacker: '' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--check') opt.check = true;
+    if (a === '--write') opt.write = true;
+    else if (a === '--check') opt.write = false;
     else if (a === '--file') opt.file = resolve(argv[++i]);
+    else if (a === '--out') opt.out = resolve(argv[++i]);
     else if (a === '--base') opt.base = argv[++i].replace(/\/+$/, '');
     else if (a === '--jobs') opt.jobs = Number(argv[++i]);
+    else if (a === '--archives') opt.archives = argv[++i].split(',').filter(Boolean);
+    else if (a === '--unpacker') opt.unpacker = argv[++i];
     else throw new Error(`unknown option ${a}`);
   }
+  const out = opt.out || join(dirname(opt.file), 'native.json');
   const doc = JSON.parse(await readFile(opt.file, 'utf8'));
-  const { changed, failed } = await pin(doc, { ...opt, log: (m) => console.error(m) });
+  const before = JSON.stringify(doc);
+  const existing = JSON.parse(await readFile(out, 'utf8').catch(() => '[]'));
+  const open = openArchive(opt.unpacker ? commandUnpacker(opt.unpacker) : rustUnpacker());
+  const { entries, dropped, failed, notes, changed } = await pin(doc, {
+    write: opt.write, base: opt.base, jobs: opt.jobs, open, archives: opt.archives ?? openable(), existing, log: (m) => console.error(m),
+  });
+  for (const d of dropped) console.error(`DROPPED ${d}`);
+  for (const n of notes) console.error(`NOTE ${n}`);
   for (const f of failed) console.error(`FAILED ${f}`);
-  if (opt.check) {
+  const text = render(entries);
+  const same = text === (await readFile(out, 'utf8').catch(() => ''));
+  const count = {};
+  for (const e of entries) count[`${e.os}/${e.arch}/${e.kind}`] = (count[`${e.os}/${e.arch}/${e.kind}`] ?? 0) + 1;
+  console.error(`${entries.length} entries ${JSON.stringify(count)}, ${dropped.length} builds dropped`);
+  if (!opt.write) {
     for (const c of changed) console.error(`DIFFERS ${c}`);
-    return failed.length || changed.length ? 1 : 0;
+    if (!same) console.error('DIFFERS native.json is not what the builds give');
+    return failed.length || changed.length || notes.length || !same ? 1 : 0;
   }
   if (failed.length) return 1;
-  await writeFile(opt.file, JSON.stringify(doc, null, 2) + '\n');
-  console.error(`${changed.length} of ${doc.builds.length} builds pinned`);
+  await writeFile(out, text);
+  if (JSON.stringify(doc) !== before) await writeFile(opt.file, JSON.stringify(doc, null, 2) + '\n');
+  console.error(`wrote ${out}`);
   return 0;
 }
 

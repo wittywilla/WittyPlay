@@ -41,4 +41,6 @@ pub use settings::{
 };
 
 #[cfg(test)]
+mod native_tests;
+#[cfg(test)]
 mod tests;
