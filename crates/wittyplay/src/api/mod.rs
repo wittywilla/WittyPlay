@@ -5,12 +5,15 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod consoles;
+mod cores;
 mod gaming;
 mod gaming_settings;
 
 use crate::app::App;
 use std::sync::Arc;
 use witty::web::{IntoResponse, Response, Router, StatusCode};
+
+pub use cores::UnpackedCache;
 
 /// What a route of this module is given.
 pub type AppState = witty::web::State<Arc<App>>;
@@ -22,7 +25,13 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(consoles::routes()).merge(gaming::routes()).merge(gaming_settings::routes()).fallback(no_route).with_state(app)
+    Router::new()
+        .merge(consoles::routes())
+        .merge(cores::routes())
+        .merge(gaming::routes())
+        .merge(gaming_settings::routes())
+        .fallback(no_route)
+        .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -134,14 +143,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/gaming", "getGaming"),
     ("GET", "/gaming/profiles", "listPerformanceProfiles"),
     ("PUT", "/gaming/profiles/{id}", "putPerformanceProfile"),
-    ("GET", "/gaming/cores/{id}/install", "getCoreInstall"),
-    ("POST", "/gaming/cores/{id}/install", "installCore"),
-    ("DELETE", "/gaming/cores/{id}", "removeCore"),
-    ("DELETE", "/gaming/unpacked", "clearUnpacked"),
-    ("GET", "/gaming/consoles/{console}/core", "getConsoleCore"),
-    ("PUT", "/gaming/consoles/{console}/core", "putConsoleCore"),
-    ("GET", "/gaming/games/{id}/core", "getGameCore"),
-    ("PUT", "/gaming/games/{id}/core", "putGameCore"),
     ("GET", "/gaming/custom", "getCustomCores"),
     ("PUT", "/gaming/custom/enabled", "putCustomEnabled"),
     ("POST", "/gaming/custom/staged/upload", "stageCustomUpload"),

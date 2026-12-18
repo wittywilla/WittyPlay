@@ -118,6 +118,8 @@ pub struct Engine {
     pub container: Option<bool>,
     /// The streams' manager, which says how a client can connect. The play group configures it.
     pub mgr: wittyplay_stream::Manager,
+    /// The unpacked games cache, which the play group sets.
+    pub unpacked_cache: Mutex<Option<Arc<dyn crate::api::UnpackedCache>>>,
     /// The names consoles are shown by (an administrator's chosen photo version), by id.
     pub names: Mutex<std::collections::HashMap<String, (String, String)>>,
     /// What the host said about native code, and when.
@@ -161,6 +163,7 @@ impl Engine {
             dev_dri: o.dev_dri.clone().unwrap_or_else(|| PathBuf::from("/dev/dri")),
             container: o.container,
             mgr: wittyplay_stream::Manager::new(wittyplay_stream::Config::default()),
+            unpacked_cache: Mutex::new(None),
             names: Mutex::default(),
             machine: Mutex::new(None),
             opts: o.clone(),
@@ -181,6 +184,16 @@ impl Engine {
         g.gpu = p;
         g.at = Some(Instant::now());
         g.checking = false;
+    }
+
+    /// The unpacked games cache, once the play group has set one.
+    pub fn unpacked(&self) -> Option<Arc<dyn crate::api::UnpackedCache>> {
+        self.unpacked_cache.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Plugs in the unpacked games cache.
+    pub fn set_unpacked(&self, c: Arc<dyn crate::api::UnpackedCache>) {
+        *self.unpacked_cache.lock().unwrap_or_else(PoisonError::into_inner) = Some(c);
     }
 
     /// Whether this runs in a container.
@@ -412,7 +425,19 @@ pub mod coretest {
 
     /// A server with a few libraries and games.
     #[derive(Default, Clone)]
-    pub struct Games(pub Vec<Item>);
+    pub struct Games(pub Vec<Item>, pub Arc<Mutex<Vec<String>>>);
+
+    impl Games {
+        /// A server with these games.
+        pub fn of(items: Vec<Item>) -> Self {
+            Games(items, Arc::default())
+        }
+
+        /// Whether an audit row with this action was written.
+        pub fn audited(&self, action: &str) -> bool {
+            self.1.lock().unwrap().iter().any(|a| a == action)
+        }
+    }
 
     impl witty::host::HostApi for Games {
         type Ctx = ();
@@ -427,6 +452,10 @@ pub mod coretest {
         async fn list_items(&self, (): (), q: witty::host::ListItemsParams) -> Result<ItemPage, witty::Problem> {
             let items = self.0.iter().filter(|i| q.library.as_ref().is_none_or(|l| *l == i.library)).cloned().collect();
             Ok(ItemPage { items, next: None })
+        }
+        async fn add_audit(&self, (): (), body: witty::host::AuditEntry) -> Result<(), witty::Problem> {
+            self.1.lock().unwrap().push(body.action);
+            Ok(())
         }
         async fn get_item(&self, (): (), id: String, _q: witty::host::GetItemParams) -> Result<Item, witty::Problem> {
             self.0.iter().find(|i| i.id == id).cloned().ok_or_else(|| witty::Problem::new(404, "WM2001", "not found", ""))

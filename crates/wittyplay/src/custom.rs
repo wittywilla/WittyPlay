@@ -53,3 +53,15 @@ pub async fn custom_cores_on(app: &App, host: &HostClient) -> bool {
     }
     app.config::<bool>(SETTING_CUSTOM_CORES).ok().flatten().unwrap_or(false)
 }
+
+/// Writes an audit row about a core, and the log (Go's `auditCore`). A row that can't be written is
+/// only logged.
+pub async fn audit_core(host: &HostClient, who: &crate::web::Who, action: &str, core: &str, detail: &str) {
+    let detail: String =
+        if detail.len() > 800 { detail.char_indices().take_while(|(i, _)| *i < 800).map(|(_, c)| c).collect() } else { detail.to_string() };
+    let entry = witty::host::AuditEntry { action: action.into(), target: Some(core.into()), detail: Some(detail.clone()), person: None };
+    if let Err(e) = host.add_audit(&entry).await {
+        tracing::warn!(cat = "games", err = %e.detail, "could not write an audit row");
+    }
+    tracing::info!(cat = "games", kind = "custom core", action, by = who.id, core, detail = %detail, "audit record");
+}

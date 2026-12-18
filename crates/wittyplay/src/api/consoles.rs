@@ -175,7 +175,7 @@ mod tests {
         set_card(&app, GpuProbe { name: "A card".into(), ..GpuProbe::default() });
         put_cores(&app, &["fceumm"]);
         app.set_config("gamingCores", Some(&json!({"nes": "fceumm"}))).unwrap();
-        let (_d, host) = serve(Games(vec![game(7, 4, "nes"), game(8, 5, "nes"), game(9, 5, "nes")])).await;
+        let (_d, host) = serve(Games::of(vec![game(7, 4, "nes"), game(8, 5, "nes"), game(9, 5, "nes")])).await;
         let admin = Who { id: 1, admin: true, ..Default::default() };
         let other = Who { id: 2, ..Default::default() };
 
@@ -222,7 +222,7 @@ mod tests {
         let (_, v) = do_modes(&app, "browser", "").unwrap();
         assert!(v["client"] == "browser" && v["modes"].is_array(), "{v}");
         assert_eq!(do_modes(&app, "anything", "").unwrap().1["client"], "native");
-        let (_d, host) = serve(Games(vec![game(7, 4, "nes")])).await;
+        let (_d, host) = serve(Games::of(vec![game(7, 4, "nes")])).await;
         assert_eq!(do_emulators(&app, &host, "7").await.unwrap(), (200, json!({"emulators": []})));
         assert_eq!(do_emulators(&app, &host, "99").await.unwrap_err().status, 404, "a game nobody may see");
     }
