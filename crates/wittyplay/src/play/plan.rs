@@ -8,8 +8,8 @@
 //! the routes changing; until then the planner built in plays the test console only and answers every other
 //! console with the words for "no core installed".
 
-use crate::gameitem::Game;
 use crate::app::App;
+use crate::gameitem::Game;
 use crate::web::Who;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;

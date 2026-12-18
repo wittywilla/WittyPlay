@@ -84,9 +84,7 @@ pub fn take_upload_slot() -> Result<OwnedSemaphorePermit, Fail> {
     let slots = IMPORTS.clone();
     #[cfg(test)]
     let slots = IMPORTS.with(Arc::clone);
-    slots
-        .try_acquire_owned()
-        .map_err(|_| Fail::new(503, "PLAY503", "other files are being imported right now. Try again in a moment"))
+    slots.try_acquire_owned().map_err(|_| Fail::new(503, "PLAY503", "other files are being imported right now. Try again in a moment"))
 }
 
 /// A person's file name made safe to show: only ever a label, as files are kept under numbers.

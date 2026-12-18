@@ -5,11 +5,11 @@
 //! api/cores.go). Every route here is for administrators.
 
 use super::AppState;
-use crate::gameitem::{personal_game, route_game};
 use crate::app::App;
 use crate::consoles::{CoreNote, core_note_for};
 use crate::custom::audit_core;
 use crate::decide::{SETTING_CORES, console_lists_core, game_core_choice, pick_core, preferred_cores};
+use crate::gameitem::{personal_game, route_game};
 use crate::platforms::{
     CoreAlternative, CoreSupport, DRAWS_NONE, PlatformSupport, alternative_core, core_build_for, core_support_for, host_goarch, host_goos,
     no_build_refusal, offered_core_name, platform_words,

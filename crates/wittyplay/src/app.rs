@@ -34,7 +34,18 @@ pub struct App {
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), options: Default::default(), engine: Mutex::new(None), play: Default::default(), hooks: Default::default(), db: Mutex::new(None), logos: Default::default(), photos: Mutex::new(None), worker: Default::default() }
+        Self {
+            dir,
+            settings: Default::default(),
+            options: Default::default(),
+            engine: Mutex::new(None),
+            play: Default::default(),
+            hooks: Default::default(),
+            db: Mutex::new(None),
+            logos: Default::default(),
+            photos: Mutex::new(None),
+            worker: Default::default(),
+        }
     }
 
     /// The data folder, or 503 when the host gave none.

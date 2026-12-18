@@ -7,10 +7,10 @@
 //! with their source and licence kept.
 
 use super::serve_picture;
-use crate::play::game::ROUTE_BASE;
 use crate::api::AppState;
 use crate::app::App;
 use crate::brand::{BRAND_LOGOS_VERSION, CFG_BRAND_LOGOS, CFG_BRAND_LOGOS_AT, brand_logo_consoles, logos_agreed};
+use crate::play::game::ROUTE_BASE;
 use crate::web::{Done, Fail, Who, body, done, path_int};
 use bytes::Bytes;
 use serde::Deserialize;

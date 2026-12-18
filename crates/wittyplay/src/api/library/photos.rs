@@ -13,10 +13,10 @@
 //! the credit then says "background removed", as the licences ask for changes to be noted.
 
 use super::serve_picture;
-use crate::play::game::ROUTE_BASE;
 use crate::api::AppState;
 use crate::app::App;
 use crate::brand::console_logo_name_of;
+use crate::play::game::ROUTE_BASE;
 use crate::web::{Done, Fail, Who, body, done};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
