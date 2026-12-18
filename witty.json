@@ -312,10 +312,7 @@
         },
         "after": "details",
         "version": 2,
-        "later": {
-          "where": "Settings, Game metadata",
-          "to": "/settings/game-metadata"
-        }
+        "later": "Settings, Game metadata"
       }
     ],
     "menus": [
