@@ -51,9 +51,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, body: &[u
     let item = it.id;
     set_game_meta_column(app, who.id, item, "cheats", &raw)?;
     // The game they're playing takes them at once.
-    if let Some(sess) = app.hooks.running.for_user(who.id, item)
-        && sess.item_id() == item
-    {
+    if let Some(sess) = super::play::session_for(app, who.id, item) {
         let _ = sess.set_cheats(&cheats_for_core(&clean));
     }
     Ok((200, json!(clean)))

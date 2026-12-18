@@ -27,10 +27,10 @@ mod patches;
 mod performance;
 pub mod play;
 mod profiles;
-mod saves;
+pub mod saves;
 mod seats;
 mod setup;
-mod shots;
+pub mod shots;
 mod sidecar;
 
 use crate::app::App;

@@ -151,22 +151,22 @@ pub async fn people(app: &App, host: &HostClient) -> Result<Vec<Person>, Fail> {
 /// The profiles this one may see as friends, by name. A guest has none; a Kids profile has the ones an
 /// administrator chose; anyone else every profile but guests and the Kids profiles that weren't given them
 /// (Go's `playFriends`).
-pub fn friends_of(app: &App, viewer: &Who, all: &[Person]) -> Result<Vec<Person>, Fail> {
-    if viewer.id <= 0 || viewer.profile == "guest" {
+pub fn friends_of(app: &App, viewer: i64, profile: &str, all: &[Person]) -> Result<Vec<Person>, Fail> {
+    if viewer <= 0 || profile == "guest" {
         return Ok(Vec::new());
     }
-    let mine = if viewer.profile == "kids" { kids_friends(app, viewer.id)? } else { Vec::new() };
+    let mine = if profile == "kids" { kids_friends(app, viewer)? } else { Vec::new() };
     let mut out = Vec::new();
     for u in all {
-        if u.id == viewer.id || u.rule_kind() == "guest" {
+        if u.id == viewer || u.rule_kind() == "guest" {
             continue;
         }
-        if viewer.profile == "kids" && !mine.contains(&u.id) {
+        if profile == "kids" && !mine.contains(&u.id) {
             continue;
         }
         if u.rule_kind() == "kids" {
             match kids_friends(app, u.id) {
-                Ok(theirs) if theirs.contains(&viewer.id) => {}
+                Ok(theirs) if theirs.contains(&viewer) => {}
                 _ => continue,
             }
         }
@@ -176,13 +176,13 @@ pub fn friends_of(app: &App, viewer: &Who, all: &[Person]) -> Result<Vec<Person>
     Ok(out)
 }
 
-/// The profiles this one may see as friends, asked of the server now.
-pub async fn play_friends(app: &App, host: &HostClient, viewer: &Who) -> Result<Vec<Person>, Fail> {
-    if viewer.id <= 0 || viewer.profile == "guest" {
+/// The profiles this one (an account and its kind of profile) may see as friends, asked of the server now.
+pub async fn play_friends(app: &App, host: &HostClient, viewer: i64, profile: &str) -> Result<Vec<Person>, Fail> {
+    if viewer <= 0 || profile == "guest" {
         return Ok(Vec::new());
     }
     let all = people(app, host).await?;
-    friends_of(app, viewer, &all)
+    friends_of(app, viewer, profile, &all)
 }
 
 /// Says whether a profile may join an open room: not a Kids profile or a guest, and only one whose host it may
@@ -191,7 +191,7 @@ pub async fn may_join_room(app: &App, host: &HostClient, viewer: &Who, host_user
     if viewer.profile == "kids" || viewer.profile == "guest" {
         return false;
     }
-    play_friends(app, host, viewer).await.is_ok_and(|f| f.iter().any(|u| u.id == host_user))
+    play_friends(app, host, viewer.id, &viewer.profile).await.is_ok_and(|f| f.iter().any(|u| u.id == host_user))
 }
 
 /// What a friend is doing.
@@ -261,7 +261,8 @@ pub fn play_presence(app: &App, users: &[Person], now_s: i64) -> Result<HashMap<
     Ok(out)
 }
 
-fn now_s() -> i64 {
+/// Now, in seconds since 1970.
+pub fn now_s() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
@@ -324,7 +325,7 @@ pub struct FriendView {
 
 /// The friends with what each is doing, playing first (Go's `handlePlayFriends`).
 pub async fn friend_views(app: &App, host: &HostClient, who: &Who) -> Result<Vec<FriendView>, Fail> {
-    let mut friends = play_friends(app, host, who).await?;
+    let mut friends = play_friends(app, host, who.id, &who.profile).await?;
     let pres = play_presence(app, &friends, now_s())?;
     let rank = |id: i64| match pres.get(&id).map_or("", |p| p.state.as_str()) {
         "playing" => 0,
@@ -485,7 +486,7 @@ mod tests {
     const NOW: i64 = 1_800_000_000;
 
     async fn names(app: &App, host: &HostClient, who: &Who) -> Vec<String> {
-        play_friends(app, host, who).await.unwrap().into_iter().map(|p| p.name).collect()
+        play_friends(app, host, who.id, &who.profile).await.unwrap().into_iter().map(|p| p.name).collect()
     }
 
     /// Friends are the server's other profiles: a Kids profile sees, and is seen by, only those an administrator

@@ -12,7 +12,6 @@ use crate::app::App;
 use crate::common::read_json;
 use crate::consoles::console_known;
 use crate::gameitem::{personal_game, visible_game};
-use crate::hooks::RunningGame;
 use crate::web::{Done, Fail, Who, done, first};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
@@ -31,6 +30,7 @@ use wittyplay_core::settings::{
     BUILTIN_PRESETS, Issue, LEVEL_CONSOLE, LEVEL_GAME, LEVEL_PERSON, LEVEL_SERVER, LEVEL_SERVER_CONSOLE, Layer, Limits, NamedLayer,
     OptionInfo, SETTINGS, check_options, control_for, resolve,
 };
+use wittyplay_stream::Session;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -209,8 +209,22 @@ fn core_option_list(app: &App, core: &str) -> Option<Vec<OptionInfo>> {
 }
 
 /// The game this person is playing, if it's that one (`item` 0: any).
-fn running_game(app: &App, user: i64, item: i64) -> Option<Arc<dyn RunningGame>> {
-    app.hooks.running.for_user(user, item).filter(|s| item == 0 || s.item_id() == item)
+fn running_game(app: &App, user: i64, item: i64) -> Option<Arc<Session>> {
+    if item == 0 { app.play.manager.for_user(user) } else { super::play::session_for(app, user, item) }
+}
+
+/// What a core offers, as the settings pages describe an option.
+fn option_info(o: &wittyplay_ipc::CoreOption) -> OptionInfo {
+    OptionInfo {
+        key: o.key.clone(),
+        label: o.label.clone(),
+        info: o.info.clone(),
+        category: o.category.clone(),
+        choices: o.choices.clone(),
+        labels: o.labels.clone(),
+        default: o.default.clone(),
+        hidden: o.hidden,
+    }
 }
 
 /// Tells this person's running game what's changed, so that a setting changed from a menu takes
@@ -220,7 +234,7 @@ pub async fn apply_to_running_game(app: &App, host: &HostClient, user: i64, cons
     if sess.safe() {
         return;
     }
-    let game_console = sess.console();
+    let game_console = sess.info().console;
     if !console.is_empty() && game_console != console {
         return;
     }
@@ -261,7 +275,7 @@ pub async fn core_options_for(app: &App, user: i64, console: &str, item: i64) ->
         sess.wait_options().await;
         let opts = sess.core_options();
         if !opts.is_empty() {
-            return (opts.into_iter().map(|(o, _)| o).collect(), core_id);
+            return (opts.iter().map(option_info).collect(), core_id);
         }
     }
     if let Some(list) = core_option_list(app, &core_id) {
@@ -484,7 +498,7 @@ pub async fn do_core_options(app: &App, host: &HostClient, who: &Who, id: &str) 
     let layers = game_layers(app, who.id, &console, n);
     let res = resolve(&named(&layers));
     let running: BTreeMap<String, String> =
-        running_game(app, who.id, n).map(|s| s.core_options().into_iter().map(|(o, v)| (o.key, v)).collect()).unwrap_or_default();
+        running_game(app, who.id, n).map(|s| s.core_options().into_iter().map(|o| (o.key, o.value)).collect()).unwrap_or_default();
     let ignored = check_options(&res.core_options, &list);
     Ok((
         200,

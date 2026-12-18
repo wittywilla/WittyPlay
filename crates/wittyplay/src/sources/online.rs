@@ -5,12 +5,16 @@
 //! memories, controllers, and the two pages of choices about friends (Go's sdui_sources.go).
 //!
 //! What a person may see comes from the host, asked as that person; what they played, their saves,
-//! screenshots, friends and the games being played now are WittyPlay's own (hooks of the play group).
+//! screenshots, friends and the games being played now are WittyPlay's own (`crate::play`, `crate::api::{online,saves,shots}`).
 
 use super::{Ctx, button, cmd, cmd_with, item, nav, nav_layer, plural, switch};
+use crate::api::online::{kids_friends, now_s, people, play_friends, play_presence, presence_of};
+use crate::api::saves::{SaveSlot, list_saves_in};
+use crate::api::shots::list_shots;
 use crate::gameitem::{item_console, item_number};
-use crate::hooks::{Row, SaveSlot, Table};
+use crate::hooks::Row;
 use crate::personal::game_list;
+use crate::play::seats::{SeatView, TableView};
 use crate::web::Fail;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -56,7 +60,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         "wittyplay.saveStates" => save_states(c).await,
         "wittyplay.memories" => memories(c).await,
         "wittyplay.controllers" => Ok(controllers(c)),
-        "wittyplay.privacy" => Ok(privacy(c).await),
+        "wittyplay.privacy" => privacy(c),
         "wittyplay.kidsFriends" => kids_friend_rows(c).await,
         _ => Ok(vec![]),
     }
@@ -306,7 +310,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             line.push(words);
             it = it.set("runtimeSec", json!(pos));
         }
-        let slot = latest_own_save(&c.app.hooks.play.saves(c.who.id, e.item_id));
+        let slot = latest_own_save(&saves_of(c, e.item_id));
         if slot > 0 {
             line.push(format!("Save state {slot} ready"));
         }
@@ -422,16 +426,16 @@ async fn collections(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// The room of a friend that this profile may join now, oldest first: what the rooms source lists.
-async fn joinable_rooms(c: &Ctx<'_>, friends: &[i64]) -> Vec<Table> {
+async fn joinable_rooms(c: &Ctx<'_>, friends: &[i64]) -> Vec<TableView> {
     if c.who.kind == "kids" || c.who.kind == "guest" {
         return vec![];
     }
     let mut out = vec![];
-    for t in c.app.hooks.play.tables() {
-        if !t.open || t.host == c.who.id || !friends.contains(&t.host) || t.holders.iter().any(|h| h.user == c.who.id) {
+    for t in c.app.play.seats.tables_now() {
+        if !t.open || t.host == c.who.id || !friends.contains(&t.host) || t.holders.iter().any(|h| h.user_id == c.who.id) {
             continue; // in it already: it's this profile's room
         }
-        if seats_taken(&t) >= t.game_players.max(1) || !may_open(c.host, t.game_item).await {
+        if seats_taken(&t) >= t.game.players.max(1) || !may_open(c.host, t.game.item).await {
             continue;
         }
         out.push(t);
@@ -440,7 +444,7 @@ async fn joinable_rooms(c: &Ctx<'_>, friends: &[i64]) -> Vec<Table> {
 }
 
 /// How many players a room has: its host and everyone in a seat.
-pub fn seats_taken(t: &Table) -> i64 {
+pub fn seats_taken(t: &TableView) -> i64 {
     1 + t.holders.iter().filter(|h| h.seat > 0).count() as i64
 }
 
@@ -452,9 +456,9 @@ fn room_words(host_name: &str) -> String {
 /// buttons that fit: Join, when the friend's room is open to this profile; Invite, when this profile
 /// is playing a game as its host and the friend isn't in it, or Cancel the invite once it's sent.
 async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let mut friends = c.app.hooks.play.friends(c.who.id, &c.who.kind).await;
+    let mut friends = play_friends(c.app, c.host, c.who.id, &c.who.kind).await?;
     let ids: Vec<i64> = friends.iter().map(|f| f.id).collect();
-    let pres = c.app.hooks.play.presence(&ids).await;
+    let pres = play_presence(c.app, &friends, now_s())?;
     let rank = |id: i64| match pres.get(&id).map(|p| p.state.as_str()) {
         Some("playing") => 0,
         Some("online") => 1,
@@ -462,11 +466,11 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         _ => 3,
     };
     friends.sort_by_key(|f| rank(f.id));
-    let tables = c.app.hooks.play.tables();
+    let tables = c.app.play.seats.tables_now();
     let mine = tables.iter().find(|t| t.host == c.who.id);
     let mut sent = BTreeMap::new();
     if let Some(m) = mine {
-        for inv in c.app.hooks.play.invites_from(c.who.id) {
+        for inv in c.app.play.invites.from(c.who.id) {
             if inv.session == m.session {
                 sent.entry(inv.to).or_insert(inv);
             }
@@ -478,11 +482,14 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     }
     let mut out = vec![];
     for f in &friends {
-        let p = pres.get(&f.id).cloned().unwrap_or_default();
-        let state = if p.state.is_empty() { "offline" } else { p.state.as_str() };
+        let p = pres.get(&f.id);
+        let state = p.map_or("offline", |p| p.state.as_str());
         let mut sub = presence_words(state).to_string();
         // A game this profile couldn't open itself is "Playing", with no title.
-        if state == "playing" && may_open(c.host, p.item).await {
+        if let Some(p) = p
+            && state == "playing"
+            && may_open(c.host, p.item).await
+        {
             sub = format!("Playing {}", p.game);
         }
         // A person card that opens nothing: there's no profile page to open. Its buttons are beside it.
@@ -493,7 +500,7 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         }
         if let Some(m) = mine
             && f.id != m.host
-            && !m.holders.iter().any(|h| h.user == f.id)
+            && !m.holders.iter().any(|h| h.user_id == f.id)
         {
             if let Some(inv) = sent.get(&f.id) {
                 it = it.badge("Invited");
@@ -501,7 +508,7 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             } else {
                 actions.push(button(
                     "invite",
-                    format!("Invite to {}", m.game_title),
+                    format!("Invite to {}", m.game.title),
                     "x",
                     cmd("wittyplay.friend.invite", f.id.to_string()),
                 ));
@@ -515,9 +522,9 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// invites: the invites this profile was sent and may still answer, newest first, each with Accept
 /// (into the game: its page with the invite, which the app's player accepts) and Decline.
 async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let live: Vec<String> = c.app.hooks.play.tables().into_iter().map(|t| t.session).collect();
+    let live: Vec<String> = c.app.play.seats.tables_now().into_iter().map(|t| t.session).collect();
     let mut out = vec![];
-    for inv in c.app.hooks.play.invites_to(c.who.id) {
+    for inv in c.app.play.invites.to(c.who.id) {
         if !live.contains(&inv.session) || !may_open(c.host, inv.item).await {
             continue;
         }
@@ -541,16 +548,16 @@ async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// rooms: the open rooms this profile may join: friends' games with a seat free, of games it may
 /// play. None for a Kids profile or a guest.
 async fn rooms(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    if c.who.kind == "kids" || c.who.kind == "guest" || c.app.hooks.play.tables().is_empty() {
+    if c.who.kind == "kids" || c.who.kind == "guest" || c.app.play.seats.tables_now().is_empty() {
         return Ok(vec![]);
     }
-    let friends: Vec<i64> = c.app.hooks.play.friends(c.who.id, &c.who.kind).await.iter().map(|f| f.id).collect();
+    let friends: Vec<i64> = play_friends(c.app, c.host, c.who.id, &c.who.kind).await?.iter().map(|f| f.id).collect();
     let mut out = vec![];
     for t in joinable_rooms(c, &friends).await {
-        let (taken, total) = (seats_taken(&t), t.game_players.max(1));
+        let (taken, total) = (seats_taken(&t), t.game.players.max(1));
         let join = cmd("wittyplay.room.join", &t.session);
         out.push(
-            item(&t.session, "view", format!("{} · {taken} of {total}", t.game_title))
+            item(&t.session, "view", format!("{} · {taken} of {total}", t.game.title))
                 .sub(room_words(&t.host_name))
                 .count(taken)
                 .icon("users")
@@ -564,8 +571,18 @@ async fn rooms(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// The game this profile is playing now, as its host or in a seat.
-fn own_table(c: &Ctx<'_>) -> Option<Table> {
-    c.app.hooks.play.tables().into_iter().find(|t| t.host == c.who.id || t.holders.iter().any(|h| h.user == c.who.id))
+fn own_table(c: &Ctx<'_>) -> Option<TableView> {
+    c.app.play.seats.tables_now().into_iter().find(|t| t.host == c.who.id || t.holders.iter().any(|h| h.user_id == c.who.id))
+}
+
+/// A game's seats as this profile sees them: the host's own view carries the code, which lets anyone join.
+fn seats_of(c: &Ctx<'_>, t: &TableView) -> Option<SeatView> {
+    c.app.play.seats.view(&t.session, t.host == c.who.id)
+}
+
+/// A game's saves in this profile's folder.
+fn saves_of(c: &Ctx<'_>, item: i64) -> Vec<SaveSlot> {
+    c.app.save_dir(c.who.id, item).map(|d| list_saves_in(&d)).unwrap_or_default()
 }
 
 /// room: this profile's room (a view), then each player as a person: the host, "Player n", or
@@ -573,11 +590,11 @@ fn own_table(c: &Ctx<'_>) -> Option<Table> {
 fn room(c: &Ctx<'_>) -> Vec<Row> {
     let Some(t) = own_table(c) else { return vec![] };
     let mut room =
-        item(&t.session, "view", &t.game_title).sub(room_words(&t.host_name)).icon("users").badges(["Shared"]).count(seats_taken(&t));
+        item(&t.session, "view", &t.game.title).sub(room_words(&t.host_name)).icon("users").badges(["Shared"]).count(seats_taken(&t));
     if t.host == c.who.id {
-        if !t.code.is_empty() {
-            let join = format!("/games?join={}", t.code);
-            room = room.tagline(&t.code).route(&join).link(join);
+        if let Some(code) = seats_of(c, &t).map(|v| v.code).filter(|code| !code.is_empty()) {
+            let join = format!("/games?join={code}");
+            room = room.tagline(&code).route(&join).link(join);
         }
         if t.open {
             room = room.badge("Open");
@@ -586,7 +603,7 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
     } else {
         // Someone who joined plays it on the game's page as a seat in this game, or leaves.
         room = room.actions(vec![
-            button("play", "Play", "a", nav(format!("/game/{}?join={}", t.game_item, t.session))),
+            button("play", "Play", "a", nav(format!("/game/{}?join={}", t.game.item, t.session))),
             button(
                 "leave",
                 "Leave",
@@ -596,7 +613,7 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
         ]);
     }
     let mut out = vec![room.done()];
-    for n in 0..t.game_players.max(1) {
+    for n in 0..t.game.players.max(1) {
         let mut it = item(format!("{}-p{}", t.session, n + 1), "person", "")
             .sub(format!("Player {}", n + 1))
             .badges([format!("P{}", n + 1)])
@@ -615,9 +632,9 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
 
 /// The host's buttons on its room: back into the game, a code to invite someone with, and opening
 /// the room to friends or closing it. A Kids or guest profile's room can't be opened.
-fn room_actions(c: &Ctx<'_>, t: &Table) -> Vec<Value> {
+fn room_actions(c: &Ctx<'_>, t: &TableView) -> Vec<Value> {
     let mut out = vec![
-        button("play", "Play", "a", json!({"type": "play", "item": t.game_item.to_string()})),
+        button("play", "Play", "a", json!({"type": "play", "item": t.game.item.to_string()})),
         button("invite", "Invite", "x", cmd("wittyplay.room.invite", &t.session)),
     ];
     if c.who.kind == "kids" || c.who.kind == "guest" {
@@ -635,7 +652,7 @@ async fn save_states(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if id <= 0 || !may_open(c.host, id).await {
         return Ok(vec![]);
     }
-    let mut saves = c.app.hooks.play.saves(c.who.id, id);
+    let mut saves = saves_of(c, id);
     let own = |s: &SaveSlot| (1..=wittyplay_ipc::MAX_STATE_SLOT).contains(&s.slot);
     saves.sort_by(|a, b| own(b).cmp(&own(a)).then(b.updated_at.cmp(&a.updated_at)));
     Ok(saves
@@ -673,7 +690,7 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let mut all: Vec<(i64, Row)> = vec![];
     for id in &ids {
         let Some(g) = seen.get(id) else { continue };
-        for sv in c.app.hooks.play.saves(c.who.id, *id) {
+        for sv in saves_of(c, *id) {
             if !(1..=wittyplay_ipc::MAX_STATE_SLOT).contains(&sv.slot) {
                 continue;
             }
@@ -687,7 +704,8 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             }
             all.push((sv.updated_at, it.done()));
         }
-        for sh in c.app.hooks.play.shots(c.who.id, *id) {
+        let shots = c.app.save_dir(c.who.id, *id).map(|d| list_shots(&d)).unwrap_or_default();
+        for sh in shots {
             let stem = sh.name.strip_suffix(".png").unwrap_or(&sh.name);
             let it = item(format!("shot-{id}-{stem}"), "photo", &g.title)
                 .sub(format!("Screenshot · {}", saved_words(sh.taken)))
@@ -719,15 +737,16 @@ pub fn query_escape(s: &str) -> String {
 /// controller's battery and kind are the device's to say: the module doesn't see them.
 fn controllers(c: &Ctx<'_>) -> Vec<Row> {
     let Some(t) = own_table(c) else { return vec![] };
-    (0..t.game_players.max(1))
+    let device = seats_of(c, &t).map(|v| v.host.device).unwrap_or_default();
+    (0..t.game.players.max(1))
         .map(|n| {
             let mut it =
                 item(format!("player-{}", n + 1), "view", format!("Player {}", n + 1)).icon("devices").badges([format!("P{}", n + 1)]);
             let holder = t.holders.iter().find(|h| h.seat == n);
             if n == 0 {
                 let mut sub = t.host_name.clone();
-                if !t.device.is_empty() {
-                    sub += &format!(" · {}", t.device);
+                if !device.is_empty() {
+                    sub += &format!(" · {device}");
                 }
                 it = it.sub(sub);
             } else if let Some(h) = holder {
@@ -742,8 +761,9 @@ fn controllers(c: &Ctx<'_>) -> Vec<Row> {
 
 /// privacy: the two choices a profile makes about what its friends know, as switches in a Form
 /// (wittyplay.online.set saves both). A guest has no friends, so both are off and say why.
-async fn privacy(c: &Ctx<'_>) -> Vec<Row> {
-    let (playing, online) = c.app.hooks.play.own_presence(c.who.id, &c.who.kind).await;
+fn privacy(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
+    let choice = presence_of(c.app, c.who.id, &c.who.kind)?;
+    let (playing, online) = (choice.playing, choice.online);
     let guest = c.who.kind == "guest";
     let sw = |name: &str, on: bool| {
         let mut s = switch(name, on && !guest);
@@ -753,7 +773,7 @@ async fn privacy(c: &Ctx<'_>) -> Vec<Row> {
         }
         s
     };
-    vec![
+    Ok(vec![
         item("sharePlaying", "view", "Show friends what I’m playing")
             .sub("Friends see “Playing Star Tide”. Off shows you as Online only.")
             .icon("game")
@@ -764,7 +784,7 @@ async fn privacy(c: &Ctx<'_>) -> Vec<Row> {
             .icon("users")
             .control(sw("appearOnline", online))
             .done(),
-    ]
+    ])
 }
 
 /// kidsFriends: for an administrator, every profile that could be a Kids profile's friend, each a
@@ -778,15 +798,14 @@ async fn kids_friend_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if kid <= 0 {
         return Ok(vec![]);
     }
-    let all = c.host.list_users().await?.users;
-    let kinds = c.app.hooks.play.profile_kinds().await;
-    if !all.iter().any(|u| u.id == kid) || kinds.get(&kid).map(String::as_str) != Some("kids") {
+    let all = people(c.app, c.host).await?;
+    if !all.iter().any(|u| u.id == kid && u.kind.as_deref() == Some("kids")) {
         return Ok(vec![]);
     }
-    let approved = c.app.hooks.play.kids_friends(kid).await;
+    let approved = kids_friends(c.app, kid)?;
     let mut out = vec![];
     for o in &all {
-        if o.id == kid || kinds.get(&o.id).map(String::as_str) == Some("guest") {
+        if o.id == kid || o.kind.as_deref() == Some("guest") {
             continue;
         }
         let on = approved.contains(&o.id);

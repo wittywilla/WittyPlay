@@ -2,16 +2,18 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The tests of the sources (Go's sdui_sources_test, sdui_store_test, rpc/sdui_test and ui_test).
-//! A fake host answers as whoever is "on", and fakes of the other groups' hooks hold the rooms,
-//! saves, consoles and cores.
+//! A fake host answers as whoever is "on"; the rooms, invites, saves, friends and profiles are the
+//! play group's real state in the app, and a fake of the cores hook holds the consoles and cores.
 
 use super::store::{Filtered, emulator_rows, found_consoles, percent, size_words, standing};
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
+use crate::api::online::{Presence, set_kids_friends, set_presence};
 use crate::app::App;
 use crate::hooks::*;
+use crate::play::invites::GameInvite;
+use crate::play::seats::SeatGame;
 use crate::testhost::serve;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use witty::Problem;
@@ -88,62 +90,6 @@ impl HostApi for Fake {
     }
 }
 
-/// The play group's side: who is playing what, with whom.
-#[derive(Default)]
-struct Play {
-    tables: Mutex<Vec<Table>>,
-    saves: Mutex<Vec<SaveSlot>>,
-    shots: Mutex<Vec<Shot>>,
-    kids: Mutex<Vec<i64>>,
-    playing_share: Mutex<(bool, bool)>,
-}
-
-impl PlayHooks for Play {
-    fn friends(&self, user: i64, profile: &str) -> BoxFut<'_, Vec<Friend>> {
-        let profile = profile.to_string();
-        Box::pin(async move {
-            let all = [(2, "alex"), (3, "sam"), (4, "kit")];
-            all.iter()
-                .filter(|(id, _)| *id != user)
-                .filter(|(id, _)| profile != "guest" && (profile != "kids" || *id == 2))
-                .map(|(id, n)| Friend { id: *id, name: n.to_string() })
-                .collect()
-        })
-    }
-    fn presence<'a>(&'a self, friends: &'a [i64]) -> BoxFut<'a, BTreeMap<i64, Presence>> {
-        Box::pin(async move {
-            let t = self.tables.lock().unwrap().clone();
-            friends
-                .iter()
-                .map(|f| match t.iter().find(|t| t.host == *f) {
-                    Some(t) => (*f, Presence { state: "playing".into(), item: t.game_item, game: t.game_title.clone() }),
-                    None => (*f, Presence { state: "online".into(), ..Default::default() }),
-                })
-                .collect()
-        })
-    }
-    fn tables(&self) -> Vec<Table> {
-        self.tables.lock().unwrap().clone()
-    }
-    fn saves(&self, _user: i64, _item: i64) -> Vec<SaveSlot> {
-        self.saves.lock().unwrap().clone()
-    }
-    fn shots(&self, _user: i64, _item: i64) -> Vec<Shot> {
-        self.shots.lock().unwrap().clone()
-    }
-    fn kids_friends(&self, _kid: i64) -> BoxFut<'_, Vec<i64>> {
-        Box::pin(async { self.kids.lock().unwrap().clone() })
-    }
-    fn own_presence<'a>(&'a self, _user: i64, profile: &'a str) -> BoxFut<'a, (bool, bool)> {
-        Box::pin(async move { if profile == "guest" { (false, false) } else { *self.playing_share.lock().unwrap() } })
-    }
-    fn profile_kinds(&self) -> BoxFut<'_, BTreeMap<i64, String>> {
-        Box::pin(async {
-            [(1, "adult"), (2, "adult"), (3, "adult"), (4, "kids"), (6, "guest")].iter().map(|(i, k)| (*i, k.to_string())).collect()
-        })
-    }
-}
-
 /// The cores group's side: eras and players for a few consoles, and what the store shows.
 #[derive(Default)]
 struct Cores {
@@ -178,7 +124,6 @@ struct World {
     app: App,
     host: HostClient,
     who: Arc<AtomicI64>,
-    play: Arc<Play>,
     _dir: tempfile::TempDir,
     _sock: tempfile::TempDir,
 }
@@ -192,10 +137,12 @@ async fn world_with(cores: Cores) -> World {
     let (sock, host) = serve(Fake { who: who.clone() }).await;
     let dir = tempfile::tempdir().unwrap();
     let mut app = App::new(Some(dir.path().to_path_buf()));
-    let play = Arc::new(Play { playing_share: Mutex::new((true, true)), ..Default::default() });
-    app.hooks.play = play.clone();
     app.hooks.cores = Arc::new(cores);
-    World { app, host, who, play, _dir: dir, _sock: sock }
+    // What the module has seen of the other profiles (the owner has not been here yet).
+    for (id, kind) in [(2, "adult"), (3, "adult"), (4, "kids"), (6, "guest")] {
+        app.play.profiles.set(id, kind, crate::api::online::now_s());
+    }
+    World { app, host, who, _dir: dir, _sock: sock }
 }
 
 impl World {
@@ -213,17 +160,12 @@ impl World {
     }
 }
 
-fn table(session: &str, host: i64, host_name: &str, device: &str, item: i64, title: &str, open: bool) -> Table {
-    Table {
-        session: session.into(),
-        host,
-        host_name: host_name.into(),
-        game_item: item,
-        game_title: title.into(),
-        game_players: 2,
-        open,
-        device: device.into(),
-        ..Default::default()
+/// Starts a game of two players for its host, as a seat book keeps it.
+fn table(w: &World, session: &str, host: i64, host_name: &str, device: &str, item: i64, title: &str, open: bool) {
+    let game = SeatGame { item, title: title.into(), console: String::new(), players: 2 };
+    w.app.play.seats.started(session, host, host_name, device, game);
+    if open {
+        assert!(w.app.play.seats.set_open(session, host, true));
     }
 }
 
@@ -248,8 +190,8 @@ async fn online_sources_give_nothing_to_nobody_or_a_profile_without_games() {
 #[tokio::test]
 async fn friends_rooms_the_room_and_controllers() {
     let w = world().await;
-    *w.play.kids.lock().unwrap() = vec![2];
-    w.play.tables.lock().unwrap().push(table("s1", 3, "sam", "Living room", 99, "Lost Tide", false));
+    set_kids_friends(&w.app, 4, &[2]).unwrap();
+    table(&w, "s1", 3, "sam", "Living room", 99, "Lost Tide", false);
     let friends = w.rows(&alex(), "wittyplay.friends", json!({})).await;
     assert_eq!(friends.len(), 2, "{friends:?}");
     assert_eq!(
@@ -266,17 +208,17 @@ async fn friends_rooms_the_room_and_controllers() {
 
     // Not open yet: no rooms. Open, but of a game alex can't open: still none.
     assert!(w.rows(&alex(), "wittyplay.rooms", json!({})).await.is_empty());
-    w.play.tables.lock().unwrap()[0].open = true;
+    assert!(w.app.play.seats.set_open("s1", 3, true));
     assert!(w.rows(&alex(), "wittyplay.rooms", json!({})).await.is_empty(), "a room of a game alex may not play");
     assert!(w.rows(&kit(), "wittyplay.rooms", json!({})).await.is_empty(), "a Kids profile was offered a room");
 
     // The host's room: the room, then a card for each player.
-    w.play.tables.lock().unwrap()[0].code = "ABCD".into();
+    let (code, _) = w.app.play.seats.invite("s1", 3).unwrap();
     let room = w.rows(&sam(), "wittyplay.room", json!({})).await;
     assert_eq!(room.len(), 3, "{room:?}");
     assert_eq!(
         (s(&room[0], "kind"), s(&room[0], "title"), s(&room[0], "tagline"), s(&room[0], "link")),
-        ("view".into(), "Lost Tide".into(), "ABCD".into(), "/games?join=ABCD".into())
+        ("view".into(), "Lost Tide".into(), code.clone(), format!("/games?join={code}"))
     );
     let ids: Vec<String> = room[0]["actions"]
         .as_array()
@@ -295,7 +237,7 @@ async fn friends_rooms_the_room_and_controllers() {
         (s(&room[2], "title"), s(&room[2], "subtitle"), room[2]["badges"][0].as_str()),
         ("Waiting…".into(), "Free".into(), Some("Free"))
     );
-    w.play.tables.lock().unwrap()[0].holders.push(Holder { user: 2, name: "alex".into(), seat: 1 });
+    assert_eq!(w.app.play.seats.join_open("s1", 2, "alex").unwrap().seat, 1);
     let room = w.rows(&alex(), "wittyplay.room", json!({})).await;
     assert_eq!(room.len(), 3);
     assert!(room[0].get("tagline").is_none() && room[0].get("link").is_none(), "alex saw the code");
@@ -319,54 +261,39 @@ async fn friends_rooms_the_room_and_controllers() {
 
 #[tokio::test]
 async fn invites_come_with_accept_and_decline() {
-    struct Invites(Play);
-    impl PlayHooks for Invites {
-        fn tables(&self) -> Vec<Table> {
-            self.0.tables()
-        }
-        fn invites_to(&self, user: i64) -> Vec<Invite> {
-            if user == 2 {
-                vec![Invite {
-                    id: "i1".into(),
-                    from: 3,
-                    from_name: "sam".into(),
-                    to: 2,
-                    session: "s1".into(),
-                    item: 7,
-                    title: "Star Tide".into(),
-                }]
-            } else {
-                vec![]
-            }
-        }
-    }
-    let mut w = world().await;
-    let inner = Play::default();
-    inner.tables.lock().unwrap().push(table("s1", 3, "sam", "TV", 7, "Star Tide", false));
-    w.app.hooks.play = Arc::new(Invites(inner));
+    let w = world().await;
+    table(&w, "s1", 3, "sam", "TV", 7, "Star Tide", false);
+    let sent = w.app.play.invites.send(GameInvite {
+        from: 3,
+        from_name: "sam".into(),
+        to: 2,
+        session: "s1".into(),
+        item: 7,
+        title: "Star Tide".into(),
+        ..Default::default()
+    });
     let rows = w.rows(&alex(), "wittyplay.invites", json!({})).await;
     assert_eq!(rows.len(), 1);
     assert_eq!(
         (s(&rows[0], "id"), s(&rows[0], "title"), s(&rows[0], "subtitle")),
-        ("invite-i1".into(), "sam invites you to play".into(), "Star Tide".into())
+        (format!("invite-{}", sent.id), "sam invites you to play".into(), "Star Tide".into())
     );
-    assert_eq!(rows[0]["action"], json!({"type": "navigate", "to": "/game/7?invite=i1"}));
+    assert_eq!(rows[0]["action"], json!({"type": "navigate", "to": format!("/game/7?invite={}", sent.id)}));
     assert_eq!(s(&rows[0]["actions"][1]["action"], "op"), "wittyplay.invite.decline");
     // An invite to a game that ended is no invite.
-    let mut w2 = world().await;
-    w2.app.hooks.play = Arc::new(Invites(Play::default()));
-    assert!(w2.rows(&alex(), "wittyplay.invites", json!({})).await.is_empty());
+    w.app.play.seats.ended("s1");
+    assert!(w.rows(&alex(), "wittyplay.invites", json!({})).await.is_empty());
 }
 
 #[tokio::test]
 async fn memories_list_only_games_the_profile_may_see() {
     let w = world().await;
     let keep = |item: i64| std::fs::create_dir_all(w.app.save_dir(2, item).unwrap()).unwrap();
-    w.play.shots.lock().unwrap().push(Shot { name: "1794460000000000000.png".into(), taken: 1_794_460_000 });
     keep(99);
     // Item 99 isn't a game alex may open, so it gives nothing.
     assert!(w.rows(&alex(), "wittyplay.memories", json!({})).await.is_empty());
     keep(7);
+    std::fs::write(w.app.save_dir(2, 7).unwrap().join("1794460000000000000.png"), b"png").unwrap();
     let got = w.rows(&alex(), "wittyplay.memories", json!({})).await;
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!((s(&got[0], "kind"), s(&got[0], "title"), got[0]["badges"][0].as_str()), ("photo".into(), "Star Tide".into(), Some("Shot")));
@@ -388,7 +315,14 @@ async fn a_game_played_is_in_the_recent_row() {
         .lock()
         .execute("UPDATE wittyplay_game_meta SET plays = 1, last_played = 5 WHERE user_id = 2 AND item_id = 7", [])
         .unwrap();
-    *w.play.saves.lock().unwrap() = vec![SaveSlot { slot: 3, updated_at: 100, has_thumb: true, name: String::new() }];
+    let mem = w.rows(&alex(), "wittyplay.memories", json!({})).await;
+    assert!(mem.is_empty(), "no folder for the game yet");
+    // A save in slot 3, with its picture, in the person's own folder for the game.
+    let dir = w.app.save_dir(2, 7).unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    let name = wittyplay_stream::control::slot_name(3).unwrap();
+    std::fs::write(dir.join(format!("{name}.state")), b"state").unwrap();
+    std::fs::write(dir.join(format!("{name}.png")), b"png").unwrap();
     let recent = w.rows(&alex(), "wittyplay.recent", json!({})).await;
     assert_eq!(recent.len(), 1, "{recent:?}");
     let r = &recent[0];
@@ -433,11 +367,9 @@ async fn a_game_played_is_in_the_recent_row() {
     assert_eq!(saves[0]["images"]["backdrop"], "/api/modules/wittyplay/games/7/saves/3/thumb");
     assert_eq!(w.rows(&alex(), "wittyplay.saveStates", json!({"item": 7})).await.len(), 1, "the item as a number");
     assert!(w.rows(&kit(), "wittyplay.saveStates", json!({"item": "12"})).await.is_empty(), "saves of a game kit may not see");
-    let mem = w.rows(&alex(), "wittyplay.memories", json!({})).await;
-    assert!(mem.is_empty(), "no folder for the game yet");
 
     // An open room of it, for the other adult to join with no code.
-    w.play.tables.lock().unwrap().push(table("room1", 2, "alex", "TV", 7, "Star Tide", true));
+    table(&w, "room1", 2, "alex", "TV", 7, "Star Tide", true);
     let rooms = w.rows(&sam(), "wittyplay.rooms", json!({})).await;
     assert_eq!(rooms.len(), 1, "{rooms:?}");
     assert_eq!(
@@ -459,22 +391,10 @@ async fn a_game_played_is_in_the_recent_row() {
 
 #[tokio::test]
 async fn a_host_can_invite_a_friend_and_take_it_back() {
-    struct Hosting(Play);
-    impl PlayHooks for Hosting {
-        fn friends(&self, u: i64, p: &str) -> BoxFut<'_, Vec<Friend>> {
-            self.0.friends(u, p)
-        }
-        fn tables(&self) -> Vec<Table> {
-            self.0.tables()
-        }
-        fn invites_from(&self, user: i64) -> Vec<Invite> {
-            if user == 2 { vec![Invite { id: "i9".into(), from: 2, to: 4, session: "s1".into(), ..Default::default() }] } else { vec![] }
-        }
-    }
-    let mut w = world().await;
-    let inner = Play::default();
-    inner.tables.lock().unwrap().push(table("s1", 2, "alex", "TV", 7, "Star Tide", false));
-    w.app.hooks.play = Arc::new(Hosting(inner));
+    let w = world().await;
+    set_kids_friends(&w.app, 4, &[2]).unwrap();
+    table(&w, "s1", 2, "alex", "TV", 7, "Star Tide", false);
+    let out = w.app.play.invites.send(GameInvite { from: 2, to: 4, session: "s1".into(), ..Default::default() });
     let f = w.rows(&alex(), "wittyplay.friends", json!({})).await;
     let by = |name: &str| f.iter().find(|r| s(r, "title") == name).unwrap().clone();
     let sam_row = by("sam");
@@ -482,14 +402,14 @@ async fn a_host_can_invite_a_friend_and_take_it_back() {
     assert_eq!(sam_row["actions"][0]["action"], json!({"type": "command", "op": "wittyplay.friend.invite", "item": "3"}));
     let kit_row = by("kit");
     assert_eq!(s(&kit_row["actions"][0], "label"), "Cancel the invite");
-    assert_eq!(s(&kit_row["actions"][0]["action"], "item"), "i9");
+    assert_eq!(s(&kit_row["actions"][0]["action"], "item"), out.id);
     assert!(kit_row["badges"].as_array().unwrap().contains(&json!("Invited")));
 }
 
 #[tokio::test]
 async fn privacy_and_kids_friends() {
     let w = world().await;
-    *w.play.playing_share.lock().unwrap() = (false, true);
+    set_presence(&w.app, 2, Presence { playing: false, online: true }).unwrap();
     let rows = w.rows(&alex(), "wittyplay.privacy", json!({})).await;
     assert_eq!(rows.len(), 2);
     assert_eq!(
@@ -500,7 +420,7 @@ async fn privacy_and_kids_friends() {
     let rows = w.rows(&gus(), "wittyplay.privacy", json!({})).await;
     assert!(rows[0]["control"]["disabled"] == true && rows[0]["control"]["value"] == false && !s(&rows[0]["control"], "why").is_empty());
 
-    *w.play.kids.lock().unwrap() = vec![2];
+    set_kids_friends(&w.app, 4, &[2]).unwrap();
     let rows = w.rows(&owner(), "wittyplay.kidsFriends", json!({"user": "4"})).await;
     let by = |n: &str| rows.iter().find(|r| s(r, "title") == n).unwrap().clone();
     // Every profile but kit itself and the guest.

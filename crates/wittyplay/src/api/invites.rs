@@ -63,8 +63,9 @@ pub fn do_invites(app: &App, who: &Who) -> Done {
 pub async fn do_invite_send(app: &App, host: &HostClient, who: &Who, user: &str) -> Done {
     let to = path_int(user, "user").map_err(|_| Fail::not_found("not found"))?;
     let t = hosted_table(app, who.id).ok_or_else(|| Fail::new(409, "PLAY409", "Start a game first, then invite a friend to it."))?;
-    let friends =
-        play_friends(app, host, who).await.map_err(|_| Fail::new(502, "PLAY502", "the server's profiles can't be read right now"))?;
+    let friends = play_friends(app, host, who.id, &who.profile)
+        .await
+        .map_err(|_| Fail::new(502, "PLAY502", "the server's profiles can't be read right now"))?;
     let Some(friend) = friends.iter().find(|f| f.id == to) else {
         return Err(Fail::not_found("That profile isn’t one of your friends."));
     };

@@ -238,14 +238,14 @@ PLAY rows covered: 285-302, 343-347, 351-361, 404-406, 453-454, 509, 512, 533, 5
 
 - `CoreHooks`: `check_game`, `game_core`, `console_traits` (era, players), `console_names`, `console_standing`, `console_views`, `core_choices`, `install_progress`, `emulator_catalog`, `performance_rows`.
 - `LibraryHooks`: `achievements`, `achievement_badge`, `finding_games`, `refresh_state`, `game_refresh_words`, `console_photos_on`, `wikidata_on`.
-- `PlayHooks`: `friends`, `presence`, `own_presence`, `kids_friends`, `profile_kinds`, `tables`, `invites_from`, `invites_to`, `saves`, `shots`.
+- The play group has no hooks: the pages call it directly. Friends are `api::online::{play_friends, play_presence, presence_of, kids_friends, people}`; rooms are `play::seats::SeatBook::{tables_now, view}` (a room's code and device come from `view`); invites are `play::invites::InviteBook::{from, to}`; saves and screenshots are read from `app.save_dir(user, item)` by `api::saves::list_saves_in` and `api::shots::list_shots`; the running game is `app.play.manager.for_user(user)` (`api::play::session_for`), which `api/options.rs` and `api/cheats.rs` apply settings, auto-save and cheats to, and whose core options (`wait_options`, `core_options`) the settings pages read.
 - The lifecycle owner calls `background::forget_user`, `bezels::forget_user`, `patches::forget_user` on `user.deleted`, and adds migration 8 (console rename across the tables) once those tables exist.
 
 ### Gaps
 
 - `POST /setup/games` no longer tells the old host; `setupDone` is kept in the module's config and read by the setup source.
 - The upload-slot 503 carries no `Retry-After`.
-- The host `User` has no profile kind, so Kids friends rows stay empty until `PlayHooks::profile_kinds` is implemented.
+- The host `User` has no profile kind, so the kind of each profile is what `play::profiles` has seen of it (a profile that has not opened WittyPlay yet has none: the friends rules treat it as a Kids profile, and the Kids friends page lists only profiles seen as Kids).
 - Home and source items come from the typed host `Item`. Overview, tagline, titles and backdrop are read from `fields["wittyplay.*"]`, and the console from `fields["wittyplay.console"]`; the names need agreeing with the library group. The host has no genre/sort facets in `listItems`, so home reads the library once and cuts the shelves itself (cap 5000 games).
 - The hero shuffle is day-seeded but cannot match Go's random order.
 - "The library kept for a console" no longer exists; a console opens the library with most of its games.

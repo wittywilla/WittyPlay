@@ -4,7 +4,8 @@
 //! What the settings and page routes ask of the other route groups. In Go these were package
 //! variables the other groups filled in (`gameCore`, `rewindByDefault`) or functions of the same
 //! package; here each is a small trait the group that owns the thing implements, and the app holds
-//! one of each. The defaults know nothing: no game is running, no console has a core.
+//! one of each. The defaults know nothing: no console has a core. (The play group's friends, rooms,
+//! invites, saves and running games are not here: the pages call `crate::play` and `crate::api` directly.)
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -14,34 +15,6 @@ use wittyplay_core::settings::OptionInfo;
 
 /// A boxed future, so a trait of async calls can be held as `dyn`.
 pub type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-
-/// The game a person is playing now, as far as the settings routes need it.
-pub trait RunningGame: Send + Sync {
-    /// The game's number.
-    fn item_id(&self) -> i64;
-    /// Started in safe mode: nothing of the person's applies.
-    fn safe(&self) -> bool;
-    /// The console it plays.
-    fn console(&self) -> String;
-    /// The core it runs on.
-    fn core_id(&self) -> String;
-    /// Turns saving on exit on or off.
-    fn set_auto_save(&self, on: bool);
-    /// Gives it new controls and core options.
-    fn apply(&self, control: wittyplay_ipc::Control, options: &BTreeMap<String, String>) -> Result<(), String>;
-    /// Gives it its cheats.
-    fn set_cheats(&self, list: &[wittyplay_ipc::Cheat]) -> Result<(), String>;
-    /// What its core offers now, with each option's current value.
-    fn core_options(&self) -> Vec<(OptionInfo, String)>;
-    /// Waits until the core has said what it offers.
-    fn wait_options(&self) -> BoxFut<'_, ()>;
-}
-
-/// The running games (the play group's manager).
-pub trait RunningGames: Send + Sync {
-    /// This person's running game, when it is that game (`item` 0: any).
-    fn for_user(&self, user: i64, item: i64) -> Option<Arc<dyn RunningGame>>;
-}
 
 /// What the consoles and cores group answers.
 pub trait CoreHooks: Send + Sync {
@@ -392,174 +365,20 @@ pub struct RefreshState {
     pub words: String,
 }
 
-/// A friend.
-#[derive(Debug, Clone, Default)]
-pub struct Friend {
-    /// The profile's number.
-    pub id: i64,
-    /// The name it goes by.
-    pub name: String,
-}
-
-/// What a friend is doing.
-#[derive(Debug, Clone, Default)]
-pub struct Presence {
-    /// `playing`, `online`, `away` or `offline`.
-    pub state: String,
-    /// With `playing`: the game's number.
-    pub item: i64,
-    /// Its title.
-    pub game: String,
-}
-
-/// Someone in a seat of a game being played.
-#[derive(Debug, Clone, Default)]
-pub struct Holder {
-    /// The profile.
-    pub user: i64,
-    /// Its name.
-    pub name: String,
-    /// The seat (the host is 0).
-    pub seat: i64,
-}
-
-/// A game being played, as the rooms list sees it.
-#[derive(Debug, Clone, Default)]
-pub struct Table {
-    /// The session.
-    pub session: String,
-    /// Its host.
-    pub host: i64,
-    /// The host's name.
-    pub host_name: String,
-    /// The game's number.
-    pub game_item: i64,
-    /// Its title.
-    pub game_title: String,
-    /// How many may play.
-    pub game_players: i64,
-    /// Open to friends.
-    pub open: bool,
-    /// Those in a seat.
-    pub holders: Vec<Holder>,
-    /// The code that lets anyone join (only the host is shown it).
-    pub code: String,
-    /// The device the host plays on.
-    pub device: String,
-}
-
-/// An invite to a game being played.
-#[derive(Debug, Clone, Default)]
-pub struct Invite {
-    /// Its id.
-    pub id: String,
-    /// Who sent it.
-    pub from: i64,
-    /// Their name.
-    pub from_name: String,
-    /// Who it is for.
-    pub to: i64,
-    /// The session.
-    pub session: String,
-    /// The game.
-    pub item: i64,
-    /// Its title.
-    pub title: String,
-}
-
-/// One of a game's save slots.
-#[derive(Debug, Clone, Default)]
-pub struct SaveSlot {
-    /// Its number.
-    pub slot: i32,
-    /// When it was saved.
-    pub updated_at: i64,
-    /// It has a picture.
-    pub has_thumb: bool,
-    /// The name the person gave it.
-    pub name: String,
-}
-
-/// A kept screenshot.
-#[derive(Debug, Clone, Default)]
-pub struct Shot {
-    /// Its file name.
-    pub name: String,
-    /// When it was taken (seconds).
-    pub taken: i64,
-}
-
-/// What the play group answers: friends, rooms, invites and saves.
-pub trait PlayHooks: Send + Sync {
-    /// The profiles this one may see as friends, by name (empty for a guest).
-    fn friends(&self, _user: i64, _profile: &str) -> BoxFut<'_, Vec<Friend>> {
-        Box::pin(async { vec![] })
-    }
-    /// What each is doing, as far as each lets others know.
-    fn presence<'a>(&'a self, _friends: &'a [i64]) -> BoxFut<'a, BTreeMap<i64, Presence>> {
-        Box::pin(async { BTreeMap::new() })
-    }
-    /// What a profile lets its friends know: (shows what it plays, appears online). With no choice
-    /// of its own both are yes, except for a guest.
-    fn own_presence<'a>(&'a self, _user: i64, profile: &'a str) -> BoxFut<'a, (bool, bool)> {
-        let yes = profile != "guest";
-        Box::pin(async move { (yes, yes) })
-    }
-    /// The profiles an administrator let a Kids profile see and be seen by.
-    fn kids_friends(&self, _kid: i64) -> BoxFut<'_, Vec<i64>> {
-        Box::pin(async { vec![] })
-    }
-    /// The kind of each profile (`adult`, `kids`, `guest`), by number: the host's user list says
-    /// none.
-    fn profile_kinds(&self) -> BoxFut<'_, BTreeMap<i64, String>> {
-        Box::pin(async { BTreeMap::new() })
-    }
-    /// Every game being played now, oldest first.
-    fn tables(&self) -> Vec<Table> {
-        vec![]
-    }
-    /// The invites this profile sent, still out.
-    fn invites_from(&self, _user: i64) -> Vec<Invite> {
-        vec![]
-    }
-    /// The invites this profile was sent, newest first.
-    fn invites_to(&self, _user: i64) -> Vec<Invite> {
-        vec![]
-    }
-    /// A game's saves in a profile's folder.
-    fn saves(&self, _user: i64, _item: i64) -> Vec<SaveSlot> {
-        vec![]
-    }
-    /// A game's kept screenshots, newest first.
-    fn shots(&self, _user: i64, _item: i64) -> Vec<Shot> {
-        vec![]
-    }
-}
-
 struct Nothing;
-impl PlayHooks for Nothing {}
-impl RunningGames for Nothing {
-    fn for_user(&self, _: i64, _: i64) -> Option<Arc<dyn RunningGame>> {
-        None
-    }
-}
 impl CoreHooks for Nothing {}
 impl LibraryHooks for Nothing {}
 
 /// The hooks the app holds. Each group puts its own in when it starts.
 pub struct Hooks {
-    /// Running games.
-    pub running: Arc<dyn RunningGames>,
     /// Cores and consoles.
     pub cores: Arc<dyn CoreHooks>,
     /// Library and metadata.
     pub library: Arc<dyn LibraryHooks>,
-    /// Play: friends, rooms, invites and saves.
-    pub play: Arc<dyn PlayHooks>,
 }
 
 impl Default for Hooks {
     fn default() -> Self {
-        Self { running: Arc::new(Nothing), cores: Arc::new(Nothing), library: Arc::new(Nothing), play: Arc::new(Nothing) }
+        Self { cores: Arc::new(Nothing), library: Arc::new(Nothing) }
     }
 }
