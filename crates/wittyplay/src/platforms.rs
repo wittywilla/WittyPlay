@@ -725,6 +725,11 @@ mod tests {
         assert!(!m.contains(": .") && m.ends_with('.'), "{m:?}");
     }
 
+    /// Every system with card faults, and the cores listed for each.
+    fn card_fault_systems() -> Vec<(&'static str, Vec<&'static str>)> {
+        vec![("darwin", vec!["mupen64plus_next", "parallel_n64", "pcsx2", "azahar"])]
+    }
+
     #[test]
     fn every_card_fault_has_a_processor_path() {
         for (goos, ids) in card_fault_systems() {
