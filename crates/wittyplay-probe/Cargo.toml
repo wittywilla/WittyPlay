@@ -1,0 +1,46 @@
+[package]
+name = "wittyplay-probe"
+description = "Measures and inspects game streaming: frame and processor time, input reaction, soak and fault runs, impaired networks, contact sheets and small test programs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "wittyplay_probe"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wittyplay-probe"
+path = "src/main.rs"
+
+[dependencies]
+base64.workspace = true
+futures-util = { version = "0.3", features = ["sink"] }
+getrandom = "0.3"
+jiff = "0.2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# The one TLS provider is ring, as in the module: it is installed when `install` starts.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-tungstenite = "0.29"
+tracing.workspace = true
+tracing-subscriber = "0.3"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-cores = { path = "../wittyplay-cores" }
+wittyplay-engine = { path = "../wittyplay-engine" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+wittyplay-stream = { path = "../wittyplay-stream" }
+
+[dev-dependencies]
+wittyplay-gameid = { path = "../wittyplay-gameid" }
+
+[lints]
+workspace = true
