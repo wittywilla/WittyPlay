@@ -21,8 +21,8 @@ pub mod seats;
 pub mod testkit;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use wittyplay_stream::{Config, Manager};
 
 /// Everything about games being played, as fields of [`crate::app::App`].

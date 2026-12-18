@@ -9,16 +9,16 @@
 //! routes, and those check again that the person is an administrator. What needs a password or a
 //! file (custom cores) stays on a computer, and a row says so.
 
+use super::Row;
 use super::online::{console_short, era_label, era_line, game_actions, game_item};
 use super::{Ctx, cmd, cmd_confirm, cmd_with, item, nav, plural, switch, thousands};
+use crate::api::cores::CoreChoice;
 use crate::api::library::details::{game_refresh_words, library_refresh_state, refresh_words};
 use crate::api::library::photos::photos_on;
-use crate::gameitem::{item_console, item_number};
-use super::Row;
-use crate::api::cores::CoreChoice;
 use crate::consoles::ConsoleView;
-use crate::play::docker::catalog::CatalogEntry;
+use crate::gameitem::{item_console, item_number};
 use crate::meta_sources::wikidata_on;
+use crate::play::docker::catalog::CatalogEntry;
 use crate::web::Fail;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -295,7 +295,13 @@ pub fn percent(got: i64, total: i64) -> String {
 
 /// How far a console's core downloads have got, when one is under way.
 fn installing(c: &Ctx<'_>, v: &ConsoleView) -> String {
-    v.console.cores.iter().map(|k| &k.id).find_map(|id| install_progress(c.app, id)).map(|(got, total)| percent(got, total)).unwrap_or_default()
+    v.console
+        .cores
+        .iter()
+        .map(|k| &k.id)
+        .find_map(|id| install_progress(c.app, id))
+        .map(|(got, total)| percent(got, total))
+        .unwrap_or_default()
 }
 
 /// A row for each console, those with games first (most first), each opening the console's own rows.
@@ -313,8 +319,14 @@ async fn store_consoles(c: &Ctx<'_>) -> Vec<Row> {
         if !p.is_empty() {
             word = format!("Installing {p}");
         }
-        let to = format!("{STORE_CONSOLE_PAGE}?item={}&name={}", super::online::query_escape(&v.console.id), super::online::query_escape(&v.console.name));
-        out.push(item(format!("console-{}", v.console.id), "view", &v.console.name).sub(line).trailing(word).icon("game").action(nav(to)).done());
+        let to = format!(
+            "{STORE_CONSOLE_PAGE}?item={}&name={}",
+            super::online::query_escape(&v.console.id),
+            super::online::query_escape(&v.console.name)
+        );
+        out.push(
+            item(format!("console-{}", v.console.id), "view", &v.console.name).sub(line).trailing(word).icon("game").action(nav(to)).done(),
+        );
     }
     out.push(on_a_computer(
         "custom",

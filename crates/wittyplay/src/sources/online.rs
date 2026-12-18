@@ -7,12 +7,12 @@
 //! What a person may see comes from the host, asked as that person; what they played, their saves,
 //! screenshots, friends and the games being played now are WittyPlay's own (`crate::play`, `crate::api::{online,saves,shots}`).
 
+use super::Row;
 use super::{Ctx, button, cmd, cmd_with, item, nav, nav_layer, plural, switch};
 use crate::api::online::{kids_friends, now_s, people, play_friends, play_presence, presence_of};
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
 use crate::gameitem::{item_console, item_number};
-use super::Row;
 use crate::personal::game_list;
 use crate::play::seats::{SeatView, TableView};
 use crate::web::Fail;

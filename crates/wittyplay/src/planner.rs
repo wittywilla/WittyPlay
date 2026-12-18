@@ -130,7 +130,13 @@ impl Planner for ConsolePlanner {
                 return Err(Refusal::say(409, c.unavailable.clone()));
             }
             let system_dir = app.system_dir().map_err(|_| Refusal::say(503, "WittyPlay's data folder isn't available"))?;
-            let mut p = Plan { console: c.clone(), core_path: wittyplay_ipc::TEST_CORE.into(), core_id: "test".into(), system_dir, ..Plan::default() };
+            let mut p = Plan {
+                console: c.clone(),
+                core_path: wittyplay_ipc::TEST_CORE.into(),
+                core_id: "test".into(),
+                system_dir,
+                ..Plan::default()
+            };
             if c.id == TEST_CONSOLE {
                 return Ok(p);
             }

@@ -7,18 +7,18 @@
 //! administrator would.
 
 use super::store::{Filtered, emulator_rows, percent, size_words, standing};
-use crate::consoles::ConsoleView;
-use crate::play::docker::Job;
-use crate::play::docker::catalog::CatalogEntry;
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
 use crate::api::online::{Presence, set_kids_friends, set_presence};
 use crate::app::App;
+use crate::consoles::ConsoleView;
+use crate::play::docker::Job;
+use crate::play::docker::catalog::CatalogEntry;
 use crate::play::invites::GameInvite;
 use crate::play::seats::SeatGame;
 use crate::testhost::serve;
 use serde_json::{Value, json};
-use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 use witty::Problem;
 use witty::host::{
     GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemWatched, Libraries, Library, ListItemsParams, User, Users,

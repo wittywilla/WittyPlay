@@ -77,7 +77,8 @@ pub async fn game_limits(app: &App, host: &HostClient) -> Limits {
     let small = std::thread::available_parallelism().map_or(1, |n| n.get()) < 4;
     let (mut speed, mut rewind): (f64, i64) = if small { (2.0, 16) } else { (4.0, 32) };
     // Then the performance profile, then what an administrator set by hand.
-    let p: BTreeMap<String, String> = super::performance::profile(app).settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    let p: BTreeMap<String, String> =
+        super::performance::profile(app).settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     if let Some(v) = p.get("gamingMaxSpeed").and_then(|v| v.parse::<f64>().ok()).filter(|v| *v >= 1.0) {
         speed = v.min(wittyplay_ipc::SPEED_MAX);
     }
@@ -242,7 +243,8 @@ pub async fn apply_to_running_game(app: &App, host: &HostClient, user: i64, cons
     let res = resolve(&named(&layers));
     sess.set_auto_save(res.values.get("states.autoSave") != Some(&Value::Bool(false)));
     // What the game started with stays underneath, so a change doesn't put it back to the core's raw defaults.
-    let resolution = super::performance::resolution_for(&super::performance::gaming_setting(app, host, "gamingResolution", "").await, &game_console);
+    let resolution =
+        super::performance::resolution_for(&super::performance::gaming_setting(app, host, "gamingResolution", "").await, &game_console);
     let system = app.dir.as_deref().map(|d| d.join("system")).unwrap_or_default();
     let base = wittyplay_core::traits::start_options(&game_console, sess.core_id(), &resolution, &system);
     let control = control_for(&res.values, game_limits(app, host).await);
@@ -308,9 +310,16 @@ pub async fn core_options_for(app: &App, host: &HostClient, user: i64, console: 
         tracing::debug!(cat = "games", core = %core_id, err = %e, "asking a core for its options");
         return (vec![], core_id);
     }
-    let (system, tmp) = (app.system_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(), app.data_dir().map(|d| d.join("tmp")));
+    let (system, tmp) =
+        (app.system_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(), app.data_dir().map(|d| d.join("tmp")));
     let asked = match tmp {
-        Ok(tmp) => app.play.manager.probe_options(&core_path, &system, &tmp).await.map(|l| l.iter().map(option_info).collect::<Vec<_>>()).map_err(|e| e.to_string()),
+        Ok(tmp) => app
+            .play
+            .manager
+            .probe_options(&core_path, &system, &tmp)
+            .await
+            .map(|l| l.iter().map(option_info).collect::<Vec<_>>())
+            .map_err(|e| e.to_string()),
         Err(e) => Err(e.message),
     };
     match asked {
@@ -549,7 +558,14 @@ async fn core_options(State(app): AppState, cx: Cx, Path(id): Path<String>) -> R
 
 /// Lays a person's settings, cheats and patches over the options a game starts with (Go's `applyGameSettings`).
 /// In safe mode nothing of the person's applies.
-pub async fn apply_person_settings(app: &Arc<App>, host: &HostClient, who: &Who, game: &crate::gameitem::Game, o: &mut wittyplay_stream::Options, safe: bool) {
+pub async fn apply_person_settings(
+    app: &Arc<App>,
+    host: &HostClient,
+    who: &Who,
+    game: &crate::gameitem::Game,
+    o: &mut wittyplay_stream::Options,
+    safe: bool,
+) {
     let lim = game_limits(app, host).await;
     o.max_speed = lim.max_speed;
     o.safe_mode = safe;
