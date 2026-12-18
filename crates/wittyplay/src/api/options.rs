@@ -460,7 +460,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, body: &[u8]) -> Don
     let how = if b.reset {
         "reset"
     } else if let Some(doc) = &b.document {
-        let offered = custom_input(app, who.id, &console, item).await;
+        let offered = custom_input(app, host, who.id, &console, item).await;
         let (parsed, rep) = parse_custom(doc.as_bytes(), &offered);
         if !rep.ok() {
             return Ok((422, json!({"error": "This settings file has mistakes, so nothing was changed.", "report": rep})));
@@ -495,7 +495,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, body: &[u8]) -> Don
 }
 
 /// What's known about the core a settings file is for.
-async fn custom_input(app: &App, user: i64, console: &str, item: i64) -> CustomInput {
+async fn custom_input(app: &App, host: &HostClient, user: i64, console: &str, item: i64) -> CustomInput {
     if item == 0 && console.is_empty() {
         return CustomInput::default();
     }
@@ -514,7 +514,7 @@ pub async fn do_validate(app: &App, host: &HostClient, who: &Who, body: &[u8]) -
     }
     let b: B = read_json(body, MAX_CUSTOM_SIZE * 2, "this can't be read")?;
     let (console, item) = game_scope(host, &b.console, b.item).await.ok_or_else(|| Fail::not_found("not found"))?;
-    let (layer, rep) = parse_custom(b.document.as_bytes(), &custom_input(app, who.id, &console, item).await);
+    let (layer, rep) = parse_custom(b.document.as_bytes(), &custom_input(app, host, who.id, &console, item).await);
     let mut out = json!({"ok": rep.ok(), "report": rep});
     if let Some(l) = layer {
         out["layer"] = json!(l);

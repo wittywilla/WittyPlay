@@ -300,7 +300,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
         let console = item_console(g);
-        let (mut it, mut line) = era_line(c, game_item(c, g), &console);
+        let (mut it, mut line) = era_line(game_item(c, g), &console);
         let pos = g.watched.iter().find(|w| w.person == c.who.id).and_then(|w| w.position).unwrap_or(0.0);
         let words = played_words(pos);
         if !words.is_empty() {
@@ -341,7 +341,7 @@ async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     Ok(games
         .iter()
         .map(|g| {
-            let (it, line) = era_line(c, game_item(c, g), &item_console(g));
+            let (it, line) = era_line(game_item(c, g), &item_console(g));
             it.sub(line.join(" · ")).actions(game_actions(item_number(g), false)).done()
         })
         .collect())

@@ -178,7 +178,7 @@ async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter
         .iter()
         .take(limit)
         .map(|g| {
-            let (mut it, line) = era_line(c, game_item(c, g), &item_console(g));
+            let (mut it, line) = era_line(game_item(c, g), &item_console(g));
             if !line.is_empty() && !it.0.contains_key("subtitle") {
                 it = it.sub(line.join(" · "));
             }
