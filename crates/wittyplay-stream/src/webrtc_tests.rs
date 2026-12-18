@@ -144,25 +144,12 @@ async fn relay_carries_rtp_to_web_rtc() {
         }
     });
 
-    // A viewer who joins a stream that is already running. A test viewer that is shown a stream only
-    // by its packets (no frame has told it which stream is which) now and then takes none of it for
-    // good, so a viewer that gets nothing in a few seconds reconnects, as a reloaded page does.
-    let mut peer = None;
-    for _ in 0..10 {
-        let offered = TestPeer::offer(Ask { video: true, audio: true, channels: vec![("input", true, None)], rtp: true }).await;
-        let conn = r.connect(hello(), &offered.sdp).await.expect("connected");
-        assert!(conn.stream.video == "h264" && conn.stream.audio == "opus" && conn.stream.width == 640, "stream info: {:?}", conn.stream);
-        let p = offered.answered(&conn.sdp);
-        let end = std::time::Instant::now() + Duration::from_secs(2);
-        while p.seen.video.load(Ordering::Relaxed) == 0 && std::time::Instant::now() < end {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-        if p.seen.video.load(Ordering::Relaxed) > 0 {
-            peer = Some(p);
-            break;
-        }
-    }
-    let peer = peer.expect("no video reached the peer");
+    // A viewer who joins a stream that is already running gets it, the first time.
+    let offered = TestPeer::offer(Ask { video: true, audio: true, channels: vec![("input", true, None)], rtp: true }).await;
+    let conn = r.connect(hello(), &offered.sdp).await.expect("connected");
+    assert!(conn.stream.video == "h264" && conn.stream.audio == "opus" && conn.stream.width == 640, "stream info: {:?}", conn.stream);
+    let peer = offered.answered(&conn.sdp);
+    wait_for(Duration::from_secs(10), "video at the peer", || peer.seen.video.load(Ordering::Relaxed) > 0).await;
     assert!(r.packets() > 0, "no packets counted");
 
     // Input: a pad state goes through, garbage doesn't.
@@ -326,4 +313,49 @@ async fn a_stopped_encoder_is_replaced() {
         wait_for(Duration::from_secs(10), "the picture to carry on", || seen.video.load(Ordering::Relaxed) > before + 20).await;
     }
     s.stop().await;
+}
+
+/// Viewer after viewer joins a stream that is already running, and every one gets the picture.
+/// The relay once declared a stream of its own beside the one the answer announced for the same
+/// media line; str0m then sent from whichever of the two it found first in a hash map, and about one
+/// viewer in three got nothing at all, until they reloaded.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_viewer_who_joins_a_running_relay_gets_the_picture() {
+    let m = Manager::new(Config { loopback_only: true, ..Config::default() });
+    let lo: IpAddr = "127.0.0.1".parse().unwrap();
+    let r = m
+        .start_relay(RelayOptions {
+            title: "t".into(),
+            emulator: "test".into(),
+            width: 640,
+            height: 480,
+            fps: 60.0,
+            bind: Some(lo),
+            from: Some(lo),
+            ..RelayOptions::default()
+        })
+        .await
+        .unwrap();
+    let out = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    out.connect((lo, r.video_port())).await.unwrap();
+    let sender = tokio::spawn(async move {
+        let mut seq = 0u16;
+        loop {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            seq = seq.wrapping_add(1);
+            let _ = out.send(&rtp_packet(seq)).await;
+        }
+    });
+    for i in 0..20 {
+        let offered = TestPeer::offer(Ask { video: true, audio: true, channels: vec![], rtp: true }).await;
+        let conn = r.connect(hello(), &offered.sdp).await.expect("connected");
+        let p = offered.answered(&conn.sdp);
+        let end = std::time::Instant::now() + Duration::from_secs(5);
+        while p.seen.video.load(Ordering::Relaxed) == 0 && std::time::Instant::now() < end {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(p.seen.video.load(Ordering::Relaxed) > 0, "viewer {i} got no picture");
+    }
+    sender.abort();
+    r.stop();
 }

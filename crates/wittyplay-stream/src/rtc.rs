@@ -632,14 +632,23 @@ impl Actor {
                 let Some((mid, pt)) = (if video { self.video } else { self.audio }) else { return };
                 let st = &mut self.rtp_state[usize::from(!video)];
                 let seq_no = st.extend(seq);
-                let ssrc = *st.ssrc.get_or_insert_with(|| {
-                    let mut b = [0u8; 4];
-                    let _ = getrandom::fill(&mut b);
-                    str0m::rtp::Ssrc::from(u32::from_le_bytes(b))
-                });
                 let mut api = self.rtc.direct_api();
-                let stream = api.declare_stream_tx(ssrc, None, mid, None);
-                stream.write_rtp(str0m::rtp::RtpWrite::new(pt, seq_no.into(), time, Instant::now(), payload).marker(marker));
+                // The stream the answer announced for this media line (its SSRC is in the SDP, so the
+                // viewer knows it before the first packet). A second stream must not be declared
+                // beside it: str0m finds a line's stream by searching a hash map, so with two, the
+                // packets went to whichever it happened to find, and now and then a viewer got
+                // nothing at all. Only a line with no announced stream gets one of its own.
+                let write = str0m::rtp::RtpWrite::new(pt, seq_no.into(), time, Instant::now(), payload).marker(marker);
+                if let Some(stream) = api.stream_tx_by_mid(mid, None) {
+                    stream.write_rtp(write);
+                } else {
+                    let ssrc = *st.ssrc.get_or_insert_with(|| {
+                        let mut b = [0u8; 4];
+                        let _ = getrandom::fill(&mut b);
+                        str0m::rtp::Ssrc::from(u32::from_le_bytes(b))
+                    });
+                    api.declare_stream_tx(ssrc, None, mid, None).write_rtp(write);
+                }
             }
             Cmd::Video { data, rtp } => {
                 let Some((mid, pt)) = self.video else { return };
