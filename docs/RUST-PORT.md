@@ -67,7 +67,7 @@ Branch: `rust-0.10`, with pull requests into `testing`. The rules for each packa
 | `wittyplay-sandbox` | `sandbox/host` (standalone emulators on the server's own desktop) | 3 |
 | `wittyplay` | `api`, `rpc`, `ui`, `cmd/wittyplay-module`, the module's program | 4 |
 | `wittyplay-probe` | `cmd/wittyplay-probe` (done) | 4 |
-| `wittyplay-tools` | `cmd/wittyplay-emuschema`, `cmd/wittyplay-check` | 4 |
+| `wittyplay-probe`, `wittyplay-emuschema`, `wittyplay-check` | `cmd/wittyplay-probe`, `cmd/wittyplay-emuschema`, `cmd/wittyplay-check` | 4 |
 | `wittyplay-app` | new: the standalone desktop app | 4 |
 
 The web player and pages (`web/`, TypeScript) stay TypeScript. They become module API 7 views that talk over the

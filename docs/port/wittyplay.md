@@ -350,3 +350,7 @@ the engine, so a plan and its pick could disagree under test.
   (`encoders::probe`, kept for the run). `h264_vaapi` is tried only where `/dev/dri/renderD128` exists.
 - `doctor.Check` gave a list of findings; a manifest check gives one verdict, a detail and a fix, so the findings are
   folded into those (worst first).
+
+## The tools
+
+`cmd/wittyplay-check`, `cmd/wittyplay-emuschema` and `cmd/wittyplay-probe` are ported to the crates of the same names, each with its own notes: [wittyplay-check.md](wittyplay-check.md), [wittyplay-emuschema.md](wittyplay-emuschema.md), [wittyplay-probe.md](wittyplay-probe.md). None was dropped.
