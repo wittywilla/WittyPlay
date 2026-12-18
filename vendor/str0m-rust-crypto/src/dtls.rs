@@ -159,7 +159,7 @@ fn self_signed() -> Result<DtlsCert, Box<dyn std::error::Error>> {
 
     let key = SigningKey::generate();
     let mut serial = [0u8; 16];
-    getrandom::fill(&mut serial)?;
+    getrandom::fill(&mut serial).map_err(|e| e.to_string())?;
     // Positive, and with no leading zero byte to strip.
     serial[0] = (serial[0] & 0x7f) | 0x40;
     let builder = CertificateBuilder::new(

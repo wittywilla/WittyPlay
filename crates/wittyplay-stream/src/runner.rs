@@ -114,8 +114,10 @@ mod tests {
     #[test]
     fn start_and_kill_a_runner() {
         let save = tempfile::tempdir().unwrap();
-        // `sleep` takes the extra arguments as more durations, so it only needs to start.
-        let mut r = start_runner("sleep", &["30".to_string()], save.path(), 64).unwrap_or_else(|e| panic!("{e}"));
+        // `sh -c` takes the runner's own arguments (-save, -memory-mb) as unused positional ones;
+        // GNU `sleep` would refuse them as options and end at once.
+        let args = ["-c".to_string(), "sleep 30".to_string(), "runner".to_string()];
+        let mut r = start_runner("sh", &args, save.path(), 64).unwrap_or_else(|e| panic!("{e}"));
         let pid = r.child.id();
         assert!(r.child.try_wait().unwrap().is_none());
         kill_runner(pid);
