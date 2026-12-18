@@ -161,7 +161,7 @@ impl World {
 }
 
 /// Starts a game of two players for its host, as a seat book keeps it.
-fn table(w: &World, session: &str, host: i64, host_name: &str, device: &str, item: i64, title: &str, open: bool) {
+fn table(w: &World, session: &str, (host, host_name): (i64, &str), device: &str, (item, title): (i64, &str), open: bool) {
     let game = SeatGame { item, title: title.into(), console: String::new(), players: 2 };
     w.app.play.seats.started(session, host, host_name, device, game);
     if open {
@@ -191,7 +191,7 @@ async fn online_sources_give_nothing_to_nobody_or_a_profile_without_games() {
 async fn friends_rooms_the_room_and_controllers() {
     let w = world().await;
     set_kids_friends(&w.app, 4, &[2]).unwrap();
-    table(&w, "s1", 3, "sam", "Living room", 99, "Lost Tide", false);
+    table(&w, "s1", (3, "sam"), "Living room", (99, "Lost Tide"), false);
     let friends = w.rows(&alex(), "wittyplay.friends", json!({})).await;
     assert_eq!(friends.len(), 2, "{friends:?}");
     assert_eq!(
@@ -262,7 +262,7 @@ async fn friends_rooms_the_room_and_controllers() {
 #[tokio::test]
 async fn invites_come_with_accept_and_decline() {
     let w = world().await;
-    table(&w, "s1", 3, "sam", "TV", 7, "Star Tide", false);
+    table(&w, "s1", (3, "sam"), "TV", (7, "Star Tide"), false);
     let sent = w.app.play.invites.send(GameInvite {
         from: 3,
         from_name: "sam".into(),
@@ -369,7 +369,7 @@ async fn a_game_played_is_in_the_recent_row() {
     assert!(w.rows(&kit(), "wittyplay.saveStates", json!({"item": "12"})).await.is_empty(), "saves of a game kit may not see");
 
     // An open room of it, for the other adult to join with no code.
-    table(&w, "room1", 2, "alex", "TV", 7, "Star Tide", true);
+    table(&w, "room1", (2, "alex"), "TV", (7, "Star Tide"), true);
     let rooms = w.rows(&sam(), "wittyplay.rooms", json!({})).await;
     assert_eq!(rooms.len(), 1, "{rooms:?}");
     assert_eq!(
@@ -393,7 +393,7 @@ async fn a_game_played_is_in_the_recent_row() {
 async fn a_host_can_invite_a_friend_and_take_it_back() {
     let w = world().await;
     set_kids_friends(&w.app, 4, &[2]).unwrap();
-    table(&w, "s1", 2, "alex", "TV", 7, "Star Tide", false);
+    table(&w, "s1", (2, "alex"), "TV", (7, "Star Tide"), false);
     let out = w.app.play.invites.send(GameInvite { from: 2, to: 4, session: "s1".into(), ..Default::default() });
     let f = w.rows(&alex(), "wittyplay.friends", json!({})).await;
     let by = |name: &str| f.iter().find(|r| s(r, "title") == name).unwrap().clone();

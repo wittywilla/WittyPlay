@@ -244,7 +244,7 @@ pub async fn apply_to_running_game(app: &App, host: &HostClient, user: i64, cons
     // What the game started with stays underneath, so a change doesn't put it back to the core's raw defaults.
     let resolution = app.hooks.cores.resolution_for(&game_console).await;
     let system = app.dir.as_deref().map(|d| d.join("system")).unwrap_or_default();
-    let base = wittyplay_core::traits::start_options(&game_console, &sess.core_id(), &resolution, &system);
+    let base = wittyplay_core::traits::start_options(&game_console, sess.core_id(), &resolution, &system);
     let control = control_for(&res.values, game_limits(app, host).await);
     if let Err(e) = sess.apply(control, &over_options(&base, &res.core_options)) {
         tracing::debug!(cat = "games", err = %e, "applying game settings");
