@@ -103,7 +103,7 @@ pub fn game(id: i64, console: &str, path: &str) -> Item {
         kind: "game".into(),
         title: format!("Game {id}"),
         files: vec![ItemFile { index: 0, name: path.rsplit('/').next().unwrap_or("").into(), path: path.into(), size: 1, mime: None }],
-        fields: [("console".to_string(), console.into())].into(),
+        fields: [("wittyplay.console".to_string(), console.into())].into(),
         ..Item::default()
     }
 }
