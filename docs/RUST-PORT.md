@@ -8,6 +8,30 @@ plus the module-side WittyPlay rows of WittyMediaClient's `docs/PARITY.md` (`rus
 Branch: `rust-0.10`, with pull requests into `testing`. The rules for each package's port are in
 [port/RULES.md](port/RULES.md), and each crate's own record is `docs/port/<crate>.md`.
 
+## Resume here (2026-12-17)
+
+- **Open PR:** wittywilla/WittyPlay#202 (draft), `rust-0.10` into `testing`.
+- **Merged into `rust-0.10`:** every crate in the table below up to `wittyplay-meta` and `wittyplay-scan`.
+- **In flight, each on its own branch (helpers commit there; push it before merging):**
+  - `rust-0.10-streamfix`: the runner's sandbox on Windows and Linux, the WebRTC loopback test, and the stream tests
+    not yet ported;
+  - `rust-0.10-dockersandbox`: `sandbox/docker` and its engine into `wittyplay-docker`, `sandbox/local` into
+    `wittyplay-local`, and `sandbox/host` into `wittyplay-hostsandbox`.
+
+  Merge each into `rust-0.10`; on a conflict, take `--theirs` for `Cargo.lock`. Build `cargo build -p
+  wittyplay-archive --bins` first, then run `cargo test --workspace` on the Mac and on `ssh windows-pc`
+  (`D:\WittyDev\Github\WittyPlay`).
+- **Next 3:**
+  1. The module program, crate `wittyplay`: `api/` (21k lines; split it among helpers by file group), `rpc/` and
+     `ui/`. Also the games library routes named under "Follow-ups", the host clients (sessions, audit, native
+     verify, sockets), and wiring the scan hooks.
+  2. The tools (`cmd/wittyplay-probe`, `emuschema`, `check`) and `wittyplay-app` (WittyHost plus the module).
+  3. The views taking up the bridge additions once `sdk/sockets` and the view batch land.
+- **Then:** delete `module.json`, `integration.json`, `sdui.json`, `facade.json` and `go.mod`, so no `.go` file is
+  left. Run `witty check --strict` and `witty test`. Make one PR on WittyMediaServer `rust-server-0.10` with the
+  PLAY- rows (status and Rust test cells only, from `docs/port/*.md`), and correct the three wrong row texts listed
+  under "Follow-ups".
+
 ## Crates
 
 | Crate | From Go | Wave |
@@ -65,6 +89,10 @@ Each decision was made without waiting, as the owner asked, and is recorded here
    genre, series or console filter, as the API 6 host query had. The module reads a library page by page, caches it
    per person for a short time, and sorts and filters it itself, as WittyPhotos does. A games library is small
    enough for this, and the Host API stays small.
+8. **Paths inside a crate use `/`; paths that leave it are native.** Go's `filepath` splits on `\` as well as `/`
+   on Windows and gives `\` back. The Rust helpers (`wittyplay-scan`'s `gopath`) take either on the way in
+   (`gopath::inner`), keep and store `/`, and give native paths back (`gopath::native`) in every path the host or a
+   person gets. Without this, a scan found nothing on Windows. The module crate does the same at its routes.
 
 ## Gaps sent to the module SDK (2026-12-16), and the answers
 
@@ -183,7 +211,14 @@ Wave 1 started 2026-12-16.
   - raw `application/octet-stream` bodies.
 
   The shapes are in the shared notes' module-port-guide.md. The module crate (wave 4) uses them.
-- On 2026-12-17 the SDK became one branch, `sdk/witty-0.10`, and the `witty` crate is pinned to bc41817.
+- On 2026-12-17 the SDK became one branch, `sdk/witty-0.10`, and the `witty` crate is pinned to bc41817; later the same
+  day to a514288, which has sockets (view to module), media addresses and the player's stream, binary bodies, setup
+  steps and settingsPages; then to dcf5cd0, which adds the six bridge items (binary `call` answers, `witty.save`
+  with binary data up to 64 MB, `witty.storage`, `witty.navigate({view|page, params})` with `on('back')`,
+  `witty.cast`, `hello.person {id, name, profile?, admin}`; shapes in the SDK's docs/VIEWS.md) and needs Rust 1.96,
+  so the workspace's `rust-version` is 1.96. CI is the SDK's reusable `module-ci.yml` (Rust 1.96 on Linux, macOS
+  and Windows; fmt, clippy, tests, web tests, `witty check --strict`, `witty test`), and release is its
+  `module-release.yml`.
   - That commit has sessions, audit, held libraries, raw bodies, x-witty-process and SDUI.
   - `sdk/sockets` (WebSockets, ports, native by hash, media, binary bodies, setup steps, settingsPages) merges next.
   - The six bridge items for the views come after that.

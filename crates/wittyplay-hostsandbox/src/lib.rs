@@ -43,6 +43,9 @@ pub mod lowlabel;
 pub mod runbox;
 pub use runbox::{Boxed, Job, LOW_INTEGRITY_ENV, confine_child, games_playing, kill_tree, lock_down, namespaces_allowed, spawn};
 
+#[cfg(feature = "runtime")]
+pub mod host;
+
 /// Limits are the boundaries a host sets for itself.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Limits {
