@@ -408,6 +408,15 @@ async fn patches_have_limits() {
 
 // ---------------------------------------------------------------- settings
 
+async fn put_as(w: &World, who: &Who, v: Value) -> Done {
+    options::do_put(&w.app, &w.host, who, &body(v)).await
+}
+
+async fn get_as(w: &World, who: &Who, qs: &[(&str, &str)]) -> Done {
+    w.as_(who);
+    options::do_get(&w.app, &w.host, who, &q(qs)).await
+}
+
 fn resolved(v: &Value, key: &str) -> Value {
     v["resolved"]["values"][key].clone()
 }
@@ -417,31 +426,28 @@ async fn game_settings_follow_their_levels() {
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
     w.as_(&alex());
-    let put = |level: &str, values: Value| options::do_put(app, host, &alex(), Box::leak(body(json!({"level": level, "item": 7, "settings": values})).into_boxed_slice()));
+    let me = alex();
+    let put = |level: &str, values: Value| put_as(&w, &me, json!({"level": level, "item": 7, "settings": values}));
     ok(put("person", json!({"display.scanlines": 0.2})).await);
     ok(put("console", json!({"display.scanlines": 0.3})).await);
     let v = ok(put("game", json!({"display.scanlines": 0.4, "made.up": 1, "display.curve": 42})).await);
     assert_eq!(v["ignored"].as_array().unwrap().len(), 2, "what wasn't used should be listed: {}", v["ignored"]);
-    let get = |who: &Who, qs: &[(&str, &str)]| {
-        w.as_(who);
-        options::do_get(app, host, who, &q(qs))
-    };
-    let s = ok(get(&alex(), &[("item", "7")]).await);
+    let s = ok(get_as(&w, &alex(), &[("item", "7")]).await);
     assert_eq!(resolved(&s, "display.scanlines"), 0.4);
     assert_eq!(s["resolved"]["sources"]["display.scanlines"], "game");
     // Taking the game's away shows the console's.
     w.as_(&alex());
     ok(put("game", json!({"display.scanlines": null})).await);
-    assert_eq!(resolved(&ok(get(&alex(), &[("item", "7")]).await), "display.scanlines"), 0.3);
+    assert_eq!(resolved(&ok(get_as(&w, &alex(), &[("item", "7")]).await), "display.scanlines"), 0.3);
     // Nothing of one person's is another's.
-    assert_ne!(resolved(&ok(get(&sam(), &[("item", "7")]).await), "display.scanlines"), 0.3);
+    assert_ne!(resolved(&ok(get_as(&w, &sam(), &[("item", "7")]).await), "display.scanlines"), 0.3);
     // Resetting clears a level.
     w.as_(&alex());
     ok(options::do_put(app, host, &alex(), &body(json!({"level": "console", "item": 7, "reset": true}))).await);
-    assert_eq!(resolved(&ok(get(&alex(), &[("console", "snes")]).await), "display.scanlines"), 0.2);
+    assert_eq!(resolved(&ok(get_as(&w, &alex(), &[("console", "snes")]).await), "display.scanlines"), 0.2);
     // A game or a console that isn't there, or isn't theirs to see.
     for qs in [[("item", "8")], [("item", "12")], [("console", "nosuch")]] {
-        assert_eq!(status(get(&kit(), &qs).await), 404, "{qs:?}");
+        assert_eq!(status(get_as(&w, &kit(), &qs).await), 404, "{qs:?}");
     }
     w.as_(&alex());
     assert_eq!(status(options::do_put(app, host, &alex(), &body(json!({"level": "game", "settings": {}}))).await), 400, "a game level with no game");
@@ -451,16 +457,15 @@ async fn game_settings_follow_their_levels() {
 async fn only_an_admin_sets_what_everyone_starts_with() {
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
-    let put = |who: &Who, v: Value| options::do_put(app, host, who, Box::leak(body(v).into_boxed_slice()));
-    assert_eq!(status(put(&alex(), json!({"level": "server", "settings": {"display.scanlines": 0.9}})).await), 403);
-    ok(put(&owner(), json!({"level": "server", "settings": {"display.scanlines": 0.5, "osd.on": true}})).await);
-    ok(put(&owner(), json!({"level": "serverConsole", "console": "snes", "settings": {"display.glow": 0.25}})).await);
+    assert_eq!(status(put_as(&w, &alex(), json!({"level": "server", "settings": {"display.scanlines": 0.9}})).await), 403);
+    ok(put_as(&w, &owner(), json!({"level": "server", "settings": {"display.scanlines": 0.5, "osd.on": true}})).await);
+    ok(put_as(&w, &owner(), json!({"level": "serverConsole", "console": "snes", "settings": {"display.glow": 0.25}})).await);
     let s = ok(options::do_get(app, host, &alex(), &q(&[("item", "7")])).await);
     assert_eq!(resolved(&s, "display.scanlines"), 0.5);
     assert_eq!(s["resolved"]["sources"]["display.scanlines"], "server");
     assert_eq!(resolved(&s, "display.glow"), 0.25);
     // And anyone can still choose otherwise for themselves.
-    ok(put(&alex(), json!({"level": "person", "settings": {"display.scanlines": 0.1}})).await);
+    ok(put_as(&w, &alex(), json!({"level": "person", "settings": {"display.scanlines": 0.1}})).await);
     let s = ok(options::do_get(app, host, &alex(), &q(&[("item", "7")])).await);
     assert_eq!(resolved(&s, "display.scanlines"), 0.1);
 }

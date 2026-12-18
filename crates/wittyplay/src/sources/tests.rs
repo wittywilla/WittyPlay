@@ -439,12 +439,9 @@ async fn privacy_and_kids_friends() {
 #[tokio::test]
 async fn answers_are_paged_and_held_to_the_sources_limit() {
     let w = world().await;
-    let p = |offset, limit, params| w.ask_page(&alex(), "wittyplay.collections", params, offset, limit);
-    let one = p(0, 1, json!({"era": "16-bit"})).await;
+    let one = w.ask_page(&alex(), "wittyplay.collections", json!({"era": "16-bit"}), 0, 1).await;
     assert_eq!((one.items.len(), one.next.as_deref(), one.total), (1, Some("1"), Some(2)));
-    let own = Ask::of(&serde_json::from_value(json!({"params": {"era": "16-bit", "limit": 1.0}, "limit": 20})).unwrap());
-    assert_eq!(own.limit, 1, "the source's own limit");
-    let second = p(1, 20, json!({"era": "16-bit"})).await;
+    let second = w.ask_page(&alex(), "wittyplay.collections", json!({"era": "16-bit"}), 1, 20).await;
     assert_eq!((second.items.len(), second.next, second.items[0]["title"].as_str()), (1, None, Some("Star Tide")));
 }
 

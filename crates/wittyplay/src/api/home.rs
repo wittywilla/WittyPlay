@@ -203,11 +203,11 @@ pub async fn do_home(app: &App, host: &HostClient, who: &Who, q: &[(String, Stri
             }
         }
     }
-    let biggest = |m: BTreeMap<&str, Vec<&Item>>, least: usize| -> Vec<(String, Vec<&Item>)> {
+    fn biggest<'a>(m: BTreeMap<&str, Vec<&'a Item>>, least: usize) -> Vec<(String, Vec<&'a Item>)> {
         let mut v: Vec<_> = m.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
         v.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
         v.into_iter().take_while(|(_, v)| v.len() >= least).take(HOME_SHELVES).collect()
-    };
+    }
     let mut shelves: Vec<Shelf> = vec![];
     for (name, mut items) in biggest(genres, 4) {
         // best rated first
