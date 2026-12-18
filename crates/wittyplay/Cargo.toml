@@ -28,7 +28,9 @@ wittyplay-meta = { path = "../wittyplay-meta" }
 wittyplay-scan = { path = "../wittyplay-scan" }
 wittyplay-store = { path = "../wittyplay-store" }
 sha1.workspace = true
-ureq = { version = "3", default-features = false, features = ["rustls"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+# The one TLS provider is ring (no aws-lc): it is installed in `egress::Egress::new`.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }

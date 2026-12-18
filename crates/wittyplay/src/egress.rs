@@ -25,6 +25,8 @@ pub struct Egress {
 impl Egress {
     /// A client that uses the proxy named by the environment, if there is one.
     pub fn new() -> Arc<Egress> {
+        // ring is the only TLS provider (aws-lc is left out of the build); installing it twice is harmless.
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let config = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .max_redirects(MAX_REDIRECTS)
