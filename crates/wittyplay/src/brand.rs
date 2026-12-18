@@ -60,7 +60,8 @@ pub fn brand_logo_consoles() -> std::collections::BTreeMap<String, String> {
 
 /// Reads a module setting (a JSON string) straight from the table, for code with no app at hand.
 pub fn config_text(db: &Db, key: &str) -> Option<String> {
-    let raw: Option<String> = db.lock().query_row("SELECT value FROM wittyplay_config WHERE key = ?", [key], |r| r.get(0)).optional().ok()?;
+    let raw: Option<String> =
+        db.lock().query_row("SELECT value FROM wittyplay_config WHERE key = ?", [key], |r| r.get(0)).optional().ok()?;
     serde_json::from_str::<String>(&raw?).ok()
 }
 

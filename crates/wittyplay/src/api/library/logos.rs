@@ -21,7 +21,9 @@ use wittyplay_meta::logos::{BRAND_LOGO_KINDS, LOGO_CONSOLE, LOGO_PENDING, LogoEr
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/games/brand-logos", get(get_logos).put(put_logos).delete(delete_logos)).route("/game-logos/{id}/image", get(logo_image))
+    Router::new()
+        .route("/games/brand-logos", get(get_logos).put(put_logos).delete(delete_logos))
+        .route("/game-logos/{id}/image", get(logo_image))
 }
 
 fn logo_fail(e: LogoError) -> Fail {
@@ -65,7 +67,13 @@ pub fn do_brand_logos(app: &App, who: &Who) -> Done {
             o.insert("opaque".into(), json!(g.opaque));
             o.insert("name".into(), json!(g.name));
             o.insert("url".into(), json!(format!("{BASE}/game-logos/{}/image?v={}", g.id, g.version)));
-            for (k, v) in [("source", &g.source), ("sourceUrl", &g.source_url), ("license", &g.license), ("licenseUrl", &g.license_url), ("credit", &g.credit)] {
+            for (k, v) in [
+                ("source", &g.source),
+                ("sourceUrl", &g.source_url),
+                ("license", &g.license),
+                ("licenseUrl", &g.license_url),
+                ("credit", &g.credit),
+            ] {
                 if !v.is_empty() {
                     o.insert(k.into(), json!(v));
                 }
@@ -130,7 +138,8 @@ pub fn do_delete_brand_logos(app: &App, who: &Who) -> Done {
 /// while brand logos are on; 404 otherwise.
 pub fn do_logo_image(app: &App, id: i64, variant: &str) -> Result<std::path::PathBuf, Fail> {
     let none = || Fail::not_found("no such logo");
-    if !logos_agreed(&app.db()?) {
+    let db = app.db()?;
+    if !logos_agreed(&db) {
         return Err(none());
     }
     let l = app.logos()?;
@@ -153,7 +162,12 @@ async fn delete_logos(witty::web::State(app): AppState, cx: Cx) -> Result<Respon
     Ok(done(do_delete_brand_logos(&app, &who)))
 }
 
-async fn logo_image(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
+async fn logo_image(
+    witty::web::State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Result<Response, Problem> {
     Who::of(&cx)?;
     let r = path_int(&id, "id")
         .map_err(|_| Fail::not_found("no such logo"))

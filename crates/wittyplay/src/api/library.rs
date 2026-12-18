@@ -6,8 +6,8 @@
 //! api/gamemeta.go, gamelogos.go, consolephotos.go, gamepictures.go, gamedetails.go, gamesources.go,
 //! gamerefresh.go and games_review.go).
 
-mod meta;
 mod logos;
+mod meta;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -43,7 +43,17 @@ pub fn serve_picture(file: &std::path::Path, cache: &str) -> Response {
     let Ok(b) = std::fs::read(file) else { return no() };
     let Some(ct) = image_type(&b) else { return no() };
     let len = b.len().to_string();
-    (StatusCode::OK, [(header::CONTENT_TYPE, ct.to_string()), (header::CACHE_CONTROL, cache.to_string()), (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()), (header::CONTENT_LENGTH, len)], b).into_response_()
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, ct.to_string()),
+            (header::CACHE_CONTROL, cache.to_string()),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (header::CONTENT_LENGTH, len),
+        ],
+        b,
+    )
+        .into_response_()
 }
 
 trait Respond {

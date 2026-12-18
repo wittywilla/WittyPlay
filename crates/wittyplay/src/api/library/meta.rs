@@ -9,12 +9,12 @@ use crate::api::AppState;
 use crate::app::App;
 use crate::gameitem::{game_of, person_game_dir, visible_game};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
+use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use witty::host::HostClient;
-use bytes::Bytes;
 use witty::web::{Path, Query, Response, Router, get};
 use witty::{Cx, Problem};
 
@@ -23,9 +23,7 @@ pub const MAX_GAME_NOTE: usize = 8 << 10;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new()
-        .route("/games/recent", get(recent))
-        .route("/games/{id}/meta", get(get_meta).put(put_meta))
+    Router::new().route("/games/recent", get(recent)).route("/games/{id}/meta", get(get_meta).put(put_meta))
 }
 
 /// What a person keeps about one game, with whether there's a battery save to download.
@@ -41,7 +39,11 @@ pub fn game_meta(app: &App, user: i64, item: i64) -> Result<Value, Fail> {
         .optional()
         .map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
     let (fav, note, plays, last, cheats) = row.unwrap_or_default();
-    let cheats = if cheats.is_empty() { json!([]) } else { serde_json::from_str::<Value>(&cheats).ok().filter(Value::is_array).unwrap_or(json!([])) };
+    let cheats = if cheats.is_empty() {
+        json!([])
+    } else {
+        serde_json::from_str::<Value>(&cheats).ok().filter(Value::is_array).unwrap_or(json!([]))
+    };
     let battery = app.dir.as_ref().is_some_and(|d| person_game_dir(d, user, item).join("save.srm").exists());
     Ok(json!({"favourite": fav != 0, "note": note, "plays": plays, "lastPlayed": last, "cheats": cheats, "hasBattery": battery}))
 }
@@ -99,7 +101,9 @@ pub fn game_list(app: &App, user: i64, favourites: bool, most_played: bool, limi
     let c = db.lock();
     let mut st = c.prepare(q).map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
     let rows = st
-        .query_map(params![user, limit], |r| Ok(ListEntry { item: r.get(0)?, favourite: r.get::<_, i64>(1)? != 0, plays: r.get(2)?, last_played: r.get(3)? }))
+        .query_map(params![user, limit], |r| {
+            Ok(ListEntry { item: r.get(0)?, favourite: r.get::<_, i64>(1)? != 0, plays: r.get(2)?, last_played: r.get(3)? })
+        })
         .map_err(|e| Fail::failed("WittyPlay can't read that", e))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|e| Fail::failed("WittyPlay can't read that", e))
 }

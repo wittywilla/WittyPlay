@@ -76,7 +76,11 @@ impl Http for Egress {
         let headers = res.headers().iter().map(|(n, v)| (n.as_str().to_string(), v.to_str().unwrap_or("").to_string())).collect();
         let mut body = Vec::new();
         // One byte more than the cap would show a body that was cut; the rest is dropped.
-        res.into_body().into_reader().take(max_body as u64).read_to_end(&mut body).map_err(|_| "the answer couldn't be read".to_string())?;
+        res.into_body()
+            .into_reader()
+            .take(max_body as u64)
+            .read_to_end(&mut body)
+            .map_err(|_| "the answer couldn't be read".to_string())?;
         Ok(Response { status, headers, body })
     }
 }
