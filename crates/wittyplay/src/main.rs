@@ -13,6 +13,7 @@ mod api;
 mod app;
 mod common;
 mod hooks;
+mod personal;
 mod schema;
 mod settings;
 #[cfg(test)]

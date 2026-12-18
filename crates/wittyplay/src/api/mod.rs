@@ -5,9 +5,14 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod background;
+mod bezels;
+mod cheats;
 mod controls;
 mod gaming;
+mod options;
+mod patches;
 mod profiles;
+mod setup;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -23,7 +28,12 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).merge(profiles::routes()).merge(controls::routes()).merge(background::routes()).fallback(no_route).with_state(app)
+    Router::new().merge(gaming::routes()).merge(profiles::routes()).merge(controls::routes()).merge(background::routes())
+        .merge(bezels::routes())
+        .merge(cheats::routes())
+        .merge(options::routes())
+        .merge(patches::routes())
+        .merge(setup::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -85,25 +95,9 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/docker/sessions/{sid}/resume", "resumeDockerSession"),
     ("DELETE", "/docker/sessions/{sid}", "stopDockerSession"),
     ("GET", "/kasm/{sid}/{ticket}/{rest...}", "kasmSocket"),
-    ("GET", "/games/settings/schema", "getGameSettingsSchema"),
-    ("GET", "/games/settings", "getGameSettings"),
-    ("PUT", "/games/settings", "putGameSettings"),
-    ("POST", "/games/settings/validate", "validateGameSettings"),
     ("GET", "/games/recent", "listRecentGames"),
-    ("GET", "/games/{id}/core-options", "getGameCoreOptions"),
     ("GET", "/games/{id}/meta", "getGameMeta"),
     ("PUT", "/games/{id}/meta", "putGameMeta"),
-    ("GET", "/games/{id}/cheats", "getGameCheats"),
-    ("PUT", "/games/{id}/cheats", "putGameCheats"),
-    ("POST", "/games/{id}/cheats/import", "importGameCheats"),
-    ("GET", "/games/{id}/patches", "listGamePatches"),
-    ("POST", "/games/{id}/patches", "addGamePatch"),
-    ("PUT", "/games/{id}/patches/{patch}", "putGamePatch"),
-    ("DELETE", "/games/{id}/patches/{patch}", "deleteGamePatch"),
-    ("GET", "/game-bezels", "listGameBezels"),
-    ("POST", "/game-bezels", "addGameBezel"),
-    ("GET", "/game-bezels/{bezel}", "getGameBezel"),
-    ("DELETE", "/game-bezels/{bezel}", "deleteGameBezel"),
     ("GET", "/games/online/me", "getOnlineMe"),
     ("PUT", "/games/online/me", "putOnlineMe"),
     ("GET", "/games/online/friends", "listOnlineFriends"),
@@ -147,7 +141,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/gaming/custom/consoles/{id}", "deleteCustomConsole"),
     ("GET", "/games/home", "getGamesHome"),
     ("GET", "/games/{id}/check", "checkGame"),
-    ("POST", "/setup/games", "setupGames"),
     ("GET", "/libraries/{id}/games/review", "reviewGamesLibrary"),
     ("POST", "/libraries/{id}/games/review/apply", "applyGamesReview"),
     ("GET", "/libraries/{id}/games/import", "getGamesImport"),
