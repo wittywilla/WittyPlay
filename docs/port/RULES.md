@@ -11,8 +11,8 @@ Every helper who ports a package follows these. The plan, the crate map and the 
   `rust-0.10-<name>`, and only under the crate folders you were given (`crates/<crate>/`) plus
   `docs/port/<crate>.md`. Never edit the root `Cargo.toml`. If you need a shared dependency, add it to your own
   crate's `Cargo.toml` with a version. A crate is picked up by `members = ["crates/*"]`.
-- Build output goes to `CARGO_TARGET_DIR=/Volumes/WittyDev/cache/cargo-target/wittyplay-shared`, one folder for every
-  helper (the disk is small; cargo takes turns on its lock). Nothing goes under `~/Documents` or the Mac's internal
+- Build output goes to `CARGO_TARGET_DIR=/Volumes/WittyDev2/cache/wittyplay-shared`, one folder for every
+  helper (cargo takes turns on its lock; new clones and worktrees go under /Volumes/WittyDev2/Github). Nothing goes under `~/Documents` or the Mac's internal
   storage, and nothing under `cargo-target` is deleted by a helper. Use Rust 1.96 (`cargo +1.96`).
 - Delete the Go files (code and tests, plus Go-only testdata) of each package you port, in your branch. Keep data
   files the Rust code still reads, such as JSON tables and `.txt` lists, moving them into your crate.
