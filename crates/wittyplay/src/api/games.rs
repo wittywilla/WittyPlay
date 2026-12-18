@@ -8,12 +8,16 @@
 
 use super::AppState;
 use super::seats::{device_name, note_game_started, person_name};
+use crate::api::options::over_options;
 use crate::app::App;
+use crate::custom::audit_core;
+use crate::decide::note_core_play;
 use crate::gameitem::{Game, personal_game, route_game};
 use crate::personal::note_game_played;
 use crate::play::game::{RIG_CONSOLE, caller};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::prepare::{Checked3ds, Held, NEW_3DS, encrypted_message, item_discs, prepare_3ds, prepare_game, with_option};
+use crate::play::plan::Plan;
 use crate::play::reach;
 use crate::play::seats::SeatGame;
 use crate::web::{Done, Fail, Who, body, done};
@@ -134,13 +138,6 @@ impl Req {
     }
 }
 
-/// Laying one set of options over another, the later winning (Go's `overOptions`).
-fn over_options(a: &mut std::collections::BTreeMap<String, String>, b: &std::collections::BTreeMap<String, String>) {
-    for (k, v) in b {
-        a.insert(k.clone(), v.clone());
-    }
-}
-
 /// POST /games/{id}/play: starts a game. `host` acts as the person; `module` is the host as the module itself,
 /// which the game's session outlives the request with.
 pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient, who: &Who, id: &str, raw: &[u8], req: &Req) -> Done {
@@ -195,7 +192,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
         held.finish();
         return Err(Fail::new(422, "PLAY422", why));
     }
-    if let Err(r) = planner.adjust(app, &mut plan, &rom).await {
+    if let Err(r) = planner.adjust(app, host, &mut plan, &rom).await {
         held.finish();
         return Ok(r.answer());
     }
@@ -236,7 +233,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     planner.settings(app, host, who, &game, &mut opts, b.safe_mode).await;
     if plan.software {
         // Over whatever anyone chose: without these, the core asks for a graphics card that isn't here.
-        over_options(&mut opts.core_options, &plan.cpu_options);
+        opts.core_options = over_options(&opts.core_options, &plan.cpu_options);
     }
     let sess = match app.play.manager.start(opts).await {
         Ok(s) => s,
@@ -255,7 +252,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
                     tracing::warn!(cat = "games", item = game.id, game = %game.title, console = %plan.console.id, core = %plan.core_id, err = %err, "could not start a game");
                     // Recorded against the core, so that one console that can't run here never takes every other
                     // game off the server with it.
-                    match planner.start_failed(app, &plan, &game, &err.to_string()).await {
+                    match planner.start_failed(app, host, who, &plan, &game, &err.to_string()).await {
                         Some(r) => Ok(r.answer()),
                         None => Err(Fail::new(500, "PLAY500", format!("This game could not start. {err}"))),
                     }
@@ -275,6 +272,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
         async move { s.done().await }
     };
     follow_session(app, module.clone(), LiveGame { host: hid, sid: sess.id().to_string(), user: who.id, item: game.id, stop }, ended);
+    watch_core_play(app, module, who, &plan, &sess, game.id);
     tracing::info!(cat = "games", session = %sess.id(), item = game.id, game = %game.title, console = %plan.console.id, core = %plan.core_id, gpu = plan.gpu, software = plan.software, resume = b.resume, "game started");
     let host_name = person_name(host, who.id).await;
     note_game_started(
@@ -291,6 +289,26 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     let mut info = sess.info();
     info.modes = app.play.manager.modes_at(reach::client(&b.client), &req.reached);
     Ok((201, serde_json::to_value(info).unwrap_or(Value::Null)))
+}
+
+/// Notes a game started on a core, waits for it to end and notes how it did (Go's `WatchCorePlay`).
+fn watch_core_play(app: &Arc<App>, module: &HostClient, who: &Who, plan: &Plan, sess: &Arc<wittyplay_stream::Session>, item: i64) {
+    if plan.core_id.is_empty() || plan.core_id == "test" {
+        return;
+    }
+    let (app, module, who, sess) = (app.clone(), module.clone(), who.clone(), sess.clone());
+    let (core, custom) = (plan.core_id.clone(), plan.custom_core);
+    note_core_play(&app, &core, item, 1, 0, 0.0, "");
+    tokio::spawn(async move {
+        let start = std::time::Instant::now();
+        sess.done().await;
+        let fail = sess.failure();
+        let seconds = start.elapsed().as_secs_f64();
+        if !fail.is_empty() && custom {
+            audit_core(&module, &who, "use-failed", &core, &format!("item {item}, after {} seconds: {fail}", seconds as i64)).await;
+        }
+        note_core_play(&app, &core, item, 0, i64::from(!fail.is_empty()), seconds, &fail);
+    });
 }
 
 macro_rules! signed_in {

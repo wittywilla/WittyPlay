@@ -4,9 +4,8 @@
 //! What a game starts with here, and who decides it. Which core plays a console, whether this server can draw it,
 //! which BIOS it needs and what a person's settings say are decided by the consoles and cores part of the module
 //! (Go's api/decide.go `PlanGame`, `PlanOnly`, `CoreStartFailed`, `StartRefusal` and api/options.go
-//! `applyGameSettings`). The routes that start a game ask a [`Planner`] for it, so that part can be put in without
-//! the routes changing; until then the planner built in plays the test console only and answers every other
-//! console with the words for "no core installed".
+//! `applyGameSettings`). The routes that start a game ask a [`Planner`] for it: the module's own is
+//! [`crate::planner::ConsolePlanner`].
 
 use crate::app::App;
 use crate::gameitem::Game;
@@ -18,7 +17,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::time::Duration;
 use witty::host::HostClient;
-use wittyplay_core::consoles::{Console, TEST_CONSOLE, by_id};
+use wittyplay_core::consoles::Console;
 use wittyplay_stream::{CoreChoice, Options};
 
 /// Why a game can't start or be got ready here: the status and the JSON answer
@@ -109,14 +108,14 @@ pub trait Planner: Send + Sync {
 
     /// Changes the plan for what the game's file turns out to be (Go's Satellaview and libdragon cases, which
     /// only play on a core of their own): `Err` says why not.
-    fn adjust<'a>(&'a self, _app: &'a App, _plan: &'a mut Plan, _rom: &'a Path) -> Boxed<'a, Result<(), Refusal>> {
+    fn adjust<'a>(&'a self, _app: &'a App, _host: &'a HostClient, _plan: &'a mut Plan, _rom: &'a Path) -> Boxed<'a, Result<(), Refusal>> {
         Box::pin(async { Ok(()) })
     }
 
     /// Lays a person's settings, cheats and patches over the options (Go's `applyGameSettings`).
     fn settings<'a>(
         &'a self,
-        _app: &'a App,
+        _app: &'a std::sync::Arc<App>,
         _host: &'a HostClient,
         _who: &'a Who,
         _game: &'a Game,
@@ -129,25 +128,16 @@ pub trait Planner: Send + Sync {
     /// A game failed to start: recorded against the core, so that one console that can't run here never takes
     /// every other game off the server with it. The answer, when the failure is one a person is told of in
     /// words of its own (Go's `CoreStartFailed` and `StartRefusal`).
-    fn start_failed<'a>(&'a self, _app: &'a App, _plan: &'a Plan, _game: &'a Game, _err: &'a str) -> Boxed<'a, Option<Refusal>> {
+    fn start_failed<'a>(
+        &'a self,
+        _app: &'a App,
+        _host: &'a HostClient,
+        _who: &'a Who,
+        _plan: &'a Plan,
+        _game: &'a Game,
+        _err: &'a str,
+    ) -> Boxed<'a, Option<Refusal>> {
         Box::pin(async { None })
-    }
-}
-
-/// The planner built in: the test console, and the words for "no core" for every other.
-pub struct BuiltIn;
-
-impl Planner for BuiltIn {
-    fn plan<'a>(&'a self, app: &'a App, _host: &'a HostClient, _who: &'a Who, game: &'a Game) -> Boxed<'a, Result<Plan, Refusal>> {
-        Box::pin(async move {
-            let Some(console) = by_id(&game.console) else { return Err(Refusal::say(404, "not found")) };
-            if console.id != TEST_CONSOLE {
-                return Err(Refusal { status: 409, body: no_core_body(&console) });
-            }
-            let system_dir =
-                app.data_dir().map(|d| d.join("system")).map_err(|_| Refusal::say(503, "WittyPlay's data folder isn't available"))?;
-            Ok(Plan { console, core_path: wittyplay_ipc::TEST_CORE.into(), core_id: "test".into(), system_dir, ..Plan::default() })
-        })
     }
 }
 

@@ -6,8 +6,9 @@
 
 use super::launch::fits;
 use super::{Docker, Job, NO_EMULATOR, OFF, lock};
+use crate::standalone::Offer;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,7 +28,7 @@ pub struct BiosStatus {
 }
 
 /// An install record, as the page reads it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct InstalledJson {
     /// The emulator.
     pub id: String,
@@ -65,7 +66,7 @@ pub struct ManualSummary {
 }
 
 /// One emulator in the list, as this machine sees it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct CatalogEntry {
     /// Its id.
     pub id: String,
@@ -132,30 +133,6 @@ fn is_zero(n: &i64) -> bool {
 
 fn is_no_requirement(r: &Requires) -> bool {
     r.memory_mb == 0 && r.cpus == 0.0 && !r.gpu
-}
-
-/// An emulator that could play a game, for the game's page.
-#[derive(Debug, Clone, Serialize)]
-pub struct Offer {
-    /// Its id.
-    pub id: String,
-    /// Its name.
-    pub name: String,
-    /// Its version.
-    pub version: String,
-    /// How it is shown.
-    pub stream: String,
-    /// Unfinished.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub experimental: bool,
-    /// Needs firmware.
-    #[serde(rename = "needsBios", skip_serializing_if = "std::ops::Not::not")]
-    pub needs_bios: bool,
-    /// It can start a game now.
-    pub ready: bool,
-    /// Why not.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub why: String,
 }
 
 /// Matches a name against a pattern with `*`, `?` and `[...]` as Go's `path.Match` does, for what the BIOS list names.
@@ -453,8 +430,8 @@ impl Docker {
     }
 
     /// [`Docker::offers`] for every console an emulator in the list plays, those with none left out.
-    pub async fn console_offers(&self, system_dir: &str) -> HashMap<String, Vec<Offer>> {
-        let mut out = HashMap::new();
+    pub async fn console_offers(&self, system_dir: &str) -> BTreeMap<String, Vec<Offer>> {
+        let mut out = BTreeMap::new();
         let Ok(m) = builtin() else { return out };
         if !self.settings().enabled {
             return out;
@@ -520,5 +497,15 @@ mod tests {
         assert!(glob_match("scph10?1.bin", "scph1001.bin"));
         assert!(glob_match("[a-c]x", "bx") && !glob_match("[a-c]x", "dx") && glob_match("[^a-c]x", "dx"));
         assert!(!glob_match("prod.keys", "title.keys") && !glob_match("*.bin", "a/b.bin"));
+    }
+}
+
+impl crate::standalone::OfferSource for Docker {
+    fn offers<'a>(&'a self, console: &'a str, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, Vec<Offer>> {
+        Box::pin(async move { Docker::offers(self, console, &system_dir.to_string_lossy()).await })
+    }
+
+    fn console_offers<'a>(&'a self, system_dir: &'a std::path::Path) -> crate::standalone::Boxed<'a, BTreeMap<String, Vec<Offer>>> {
+        Box::pin(async move { Docker::console_offers(self, &system_dir.to_string_lossy()).await })
     }
 }

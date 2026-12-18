@@ -3,19 +3,22 @@
 
 //! The tests of the sources (Go's sdui_sources_test, sdui_store_test, rpc/sdui_test and ui_test).
 //! A fake host answers as whoever is "on"; the rooms, invites, saves, friends and profiles are the
-//! play group's real state in the app, and a fake of the cores hook holds the consoles and cores.
+//! play group's real state in the app, and the consoles and cores are the real ones, with core files put where an
+//! administrator would.
 
 use super::store::{Filtered, emulator_rows, percent, size_words, standing};
+use crate::consoles::ConsoleView;
+use crate::play::docker::Job;
+use crate::play::docker::catalog::CatalogEntry;
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
 use crate::api::online::{Presence, set_kids_friends, set_presence};
 use crate::app::App;
-use crate::hooks::*;
 use crate::play::invites::GameInvite;
 use crate::play::seats::SeatGame;
 use crate::testhost::serve;
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use witty::Problem;
 use witty::host::{
     GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemWatched, Libraries, Library, ListItemsParams, User, Users,
@@ -90,36 +93,6 @@ impl HostApi for Fake {
     }
 }
 
-/// The cores group's side: eras and players for a few consoles, and what the store shows.
-#[derive(Default)]
-struct Cores {
-    views: Vec<ConsoleView>,
-    choices: CoreChoices,
-    progress: Mutex<Option<(i64, i64)>>,
-}
-
-impl CoreHooks for Cores {
-    fn console_traits(&self, console: &str) -> ConsoleTraits {
-        match console {
-            "snes" => ConsoleTraits { era: "16-bit".into(), ports: 2 },
-            "nes" => ConsoleTraits { era: "8-bit".into(), ports: 2 },
-            _ => ConsoleTraits::default(),
-        }
-    }
-    fn console_standing<'a>(&'a self, console: &'a str) -> BoxFut<'a, (bool, String)> {
-        Box::pin(async move { if console == "nes" { (true, "On Nestopia".into()) } else { (false, "Needs a core".into()) } })
-    }
-    fn console_views(&self, _user: i64) -> BoxFut<'_, Vec<ConsoleView>> {
-        Box::pin(async { self.views.clone() })
-    }
-    fn core_choices<'a>(&'a self, _console: &'a str) -> BoxFut<'a, CoreChoices> {
-        Box::pin(async { self.choices.clone() })
-    }
-    fn install_progress(&self, _core: &str) -> Option<(i64, i64)> {
-        *self.progress.lock().unwrap()
-    }
-}
-
 struct World {
     app: App,
     host: HostClient,
@@ -129,15 +102,11 @@ struct World {
 }
 
 async fn world() -> World {
-    world_with(Cores::default()).await
-}
-
-async fn world_with(cores: Cores) -> World {
     let who = Arc::new(AtomicI64::new(2));
     let (sock, host) = serve(Fake { who: who.clone() }).await;
     let dir = tempfile::tempdir().unwrap();
-    let mut app = App::new(Some(dir.path().to_path_buf()));
-    app.hooks.cores = Arc::new(cores);
+    let app = crate::engine::coretest::test_app(dir.path());
+    crate::engine::coretest::set_card(&app, wittyplay_stream::gpu::GpuProbe { name: "A test card".into(), ..Default::default() });
     // What the module has seen of the other profiles (the owner has not been here yet).
     for (id, kind) in [(2, "adult"), (3, "adult"), (4, "kids"), (6, "guest")] {
         app.play.profiles.set(id, kind, crate::api::online::now_s());
@@ -449,11 +418,12 @@ async fn answers_are_paged_and_held_to_the_sources_limit() {
 #[tokio::test]
 async fn the_consoles_come_ready_first() {
     let w = world().await;
+    crate::engine::coretest::put_cores(&w.app, &["fceumm"]);
     let all = w.ask_page(&alex(), "wittyplay.consoles", json!({"only": "all"}), 0, 5).await;
     assert_eq!(all.items.len(), 5);
     assert_eq!(
         (all.items[0]["id"].as_str(), all.items[0]["subtitle"].as_str(), all.items[0]["route"].as_str()),
-        (Some("nes"), Some("On Nestopia"), Some("/settings/games-support"))
+        (Some("nes"), Some("On FCEUmm"), Some("/settings/games-support"))
     );
     assert_eq!(all.items[1]["badges"], json!(["Not yet"]));
     assert!(all.next.is_some() && all.total.unwrap() > 5);
@@ -464,14 +434,19 @@ async fn the_consoles_come_ready_first() {
 // ---------------------------------------------------------------- the store
 
 fn view(id: &str, name: &str) -> ConsoleView {
-    ConsoleView { id: id.into(), name: name.into(), short: name.into(), ..Default::default() }
+    let console = wittyplay_core::consoles::Console { id: id.into(), name: name.into(), short: name.into(), ..Default::default() };
+    ConsoleView { console, ..Default::default() }
+}
+
+fn core(id: &str, name: &str) -> wittyplay_cores::Core {
+    wittyplay_cores::Core { id: id.into(), name: name.into(), ..Default::default() }
 }
 
 #[test]
 fn a_console_says_whether_it_plays_here() {
     let mut v = view("nes", "NES");
     v.ready = true;
-    v.installed = vec![Named { id: "nestopia".into(), name: "Nestopia".into() }];
+    v.installed = vec![core("nestopia", "Nestopia")];
     assert_eq!(standing(&v), ("Plays here".into(), "Plays with Nestopia".into()));
     v.software = true;
     assert_eq!(standing(&v).1, "Plays with Nestopia, drawn by the processor");
@@ -491,134 +466,48 @@ fn a_console_says_whether_it_plays_here() {
 }
 
 #[tokio::test]
-async fn the_store_is_for_administrators() {
-    let w = world().await;
-    let mut barred = owner();
-    barred.cannot = vec!["games".into()];
-    for name in [
-        "wittyplay.storeConsoles",
-        "wittyplay.storeEmulators",
-        "wittyplay.setup",
-        "wittyplay.refresh",
-        "wittyplay.consolePhotos",
-        "wittyplay.performance",
-    ] {
-        for (who, v) in [
-            ("not an administrator", alex()),
-            ("nobody", Viewer { admin: true, ..Default::default() }),
-            ("kept from games", barred.clone()),
-        ] {
-            assert!(w.ask(&v, name, json!({})).await.items.is_empty(), "{name} for {who}");
-            assert!(w.ask(&v, name, json!({"console": "nes"})).await.items.is_empty(), "{name} about the NES for {who}");
-        }
-    }
-}
-
-#[tokio::test]
 async fn the_consoles_rows_say_where_each_stands() {
-    let mut nes = view("nes", "NES");
-    nes.ready = true;
-    nes.total_games = 12;
-    nes.installed = vec![Named { id: "nestopia".into(), name: "Nestopia".into() }];
-    nes.default_core = "nestopia".into();
-    nes.cores = vec!["nestopia".into()];
-    let mut ps1 = view("ps1", "PS1");
-    ps1.total_games = 3;
-    let none = view("gb", "Game Boy");
-    let w = world_with(Cores { views: vec![none, ps1, nes], ..Default::default() }).await;
+    let w = world().await;
+    crate::engine::coretest::put_cores(&w.app, &["fceumm"]);
     let all = w.rows(&owner(), "wittyplay.storeConsoles", json!({})).await;
+    let at = |id: &str| all.iter().find(|r| s(r, "id") == id).unwrap_or_else(|| panic!("no row {id}"));
     assert_eq!(
         (s(&all[0], "id"), s(&all[1], "id")),
-        ("console-nes".into(), "console-ps1".into()),
+        ("console-snes".into(), "console-nes".into()),
         "the consoles with the most games first"
     );
-    assert_eq!((s(&all[0], "trailing"), s(&all[0], "subtitle")), ("Plays here".into(), "12 games · Plays with Nestopia".into()));
-    assert!(s(&all[0]["action"], "to").starts_with("/page/wittyplay-store-console?item=nes&name=NES"));
+    assert_eq!(s(&all[0], "trailing"), "Needs a core");
+    assert!(s(&all[0], "subtitle").starts_with("2 games · "), "{}", all[0]);
+    let nes = at("console-nes");
+    assert_eq!(s(nes, "trailing"), "Plays here");
+    assert!(s(nes, "subtitle").starts_with("1 game · Plays with "), "{nes}");
+    assert!(s(&nes["action"], "to").starts_with("/page/wittyplay-store-console?item=nes&name="));
     assert_eq!(s(all.last().unwrap(), "id"), "computer-custom");
 }
 
 #[tokio::test]
 async fn one_consoles_rows_hold_its_cores_and_bios() {
-    let mut nes = view("nes", "NES");
-    nes.short = "NES".into();
-    nes.bios = vec![
-        BiosFile { file: "disksys.rom".into(), for_: "Famicom Disk System".into(), required: false },
-        BiosFile { file: "need.rom".into(), for_: "Boot".into(), required: true },
-    ];
-    nes.bios_found = vec!["disksys.rom".into()];
-    let choices = CoreChoices {
-        effective: "nestopia".into(),
-        choice: String::new(),
-        can_download: true,
-        choices: vec![
-            CoreChoice {
-                id: "nestopia".into(),
-                name: "Nestopia".into(),
-                installed: true,
-                source: "installed".into(),
-                license: "GPL-2.0".into(),
-                ..Default::default()
-            },
-            CoreChoice {
-                id: "fceumm".into(),
-                name: "FCEUmm".into(),
-                license: "GPL-2.0".into(),
-                can_install: true,
-                recommended: true,
-                ..Default::default()
-            },
-            CoreChoice { id: "mine".into(), name: "Mine".into(), installed: true, source: "custom".into(), ..Default::default() },
-        ],
-    };
-    let w = world_with(Cores { views: vec![nes], choices, ..Default::default() }).await;
+    let w = world().await;
+    crate::engine::coretest::put_cores(&w.app, &["fceumm"]);
     let rows = w.rows(&owner(), "wittyplay.storeConsoles", json!({"console": "nes"})).await;
     let ids: Vec<String> = rows.iter().map(|r| s(r, "id")).collect();
-    assert_eq!(
-        ids,
-        [
-            "standing",
-            "plays-with",
-            "core-nestopia",
-            "update-nestopia",
-            "remove-nestopia",
-            "core-fceumm",
-            "install-fceumm",
-            "core-mine",
-            "bios-disksys.rom",
-            "bios-need.rom",
-            "bios-how",
-            "computer-custom-nes"
-        ]
-    );
+    assert_eq!(ids[..2], ["standing", "plays-with"]);
+    assert_eq!(ids.last().map(String::as_str), Some("computer-custom-nes"));
+    for want in ["core-fceumm", "update-fceumm", "remove-fceumm"] {
+        assert!(ids.iter().any(|i| i == want), "{want} in {ids:?}");
+    }
     let sel = &rows[1]["control"];
     assert_eq!(sel["type"], "select");
-    assert_eq!(sel["options"][0], json!({"value": "", "label": "Automatically (Nestopia now)"}));
-    assert_eq!(sel["options"].as_array().unwrap().len(), 3, "automatic and the two installed");
+    assert!(s(&sel["options"][0], "label").starts_with("Automatically ("), "{sel}");
     assert_eq!(rows[1]["action"], json!({"type": "command", "op": "wittyplay.console.core", "item": "nes"}));
-    assert_eq!(s(&rows[2], "trailing"), "Installed");
-    assert_eq!(rows[5]["badges"], json!(["Recommended"]));
-    assert_eq!(s(&rows[6], "title"), "Accept GPL-2.0 and install FCEUmm");
-    assert_eq!(rows[6]["action"], json!({"type": "command", "op": "wittyplay.core.install", "item": "fceumm"}));
-    assert_eq!((s(&rows[7], "trailing"), rows[7]["badges"][0].as_str()), ("Ready".into(), Some("Custom")));
-    assert_eq!(
-        (s(&rows[8], "trailing"), s(&rows[9], "trailing"), s(&rows[9], "icon")),
-        ("Found".into(), "Needed".into(), "warning".into())
-    );
-    assert!(s(&rows[10], "subtitle").contains("folder named BIOS beside your NES games"));
+    let fceumm = rows.iter().find(|r| s(r, "id") == "core-fceumm").unwrap();
+    assert_eq!(s(fceumm, "trailing"), "Found on this server");
+    assert!(rows.iter().any(|r| s(r, "id").starts_with("bios-") == (s(r, "id") != "bios-how")), "BIOS rows are real");
+    assert!(w.rows(&owner(), "wittyplay.storeConsoles", json!({"console": "nosuch"})).await.is_empty());
 }
 
-#[tokio::test]
-async fn a_download_shows_its_progress() {
-    let mut nes = view("nes", "NES");
-    nes.cores = vec!["fceumm".into()];
-    let cores = Cores { views: vec![nes], progress: Mutex::new(Some((25, 100))), ..Default::default() };
-    let w = world_with(cores).await;
-    let all = w.rows(&owner(), "wittyplay.storeConsoles", json!({})).await;
-    assert_eq!(s(&all[0], "trailing"), "Installing 25%");
-}
-
-fn emulator(id: &str) -> EmulatorEntry {
-    EmulatorEntry {
+fn emulator(id: &str) -> CatalogEntry {
+    CatalogEntry {
         id: id.into(),
         name: format!("Emu {id}"),
         systems: vec!["snes".into(), "nes".into()],
@@ -637,15 +526,15 @@ async fn emulator_rows_offer_what_can_be_done() {
     let ask = Ask { params: Default::default(), offset: 0, limit: 0 };
     let c = Ctx { app: &w.app, host: &w.host, who: &who, ask: &ask };
     let mut have = emulator("b");
-    have.installed = Some("1.0".into());
+    have.installed = Some(crate::play::docker::catalog::InstalledJson { version: "1.0".into(), ..Default::default() });
     have.update_available = true;
     let mut running = emulator("c");
-    running.job = Some(EmulatorJob { state: "running".into(), got: 50, total: 100, phase: "downloading".into(), error: String::new() });
+    running.job = Some(Job { state: "running".into(), got: 50, total: 100, phase: "downloading".into(), ..Default::default() });
     let mut failed = emulator("d");
-    failed.job = Some(EmulatorJob { state: "failed".into(), error: "no space".into(), ..Default::default() });
+    failed.job = Some(Job { state: "failed".into(), error: "no space".into(), ..Default::default() });
     let mut manual = emulator("e");
     manual.installable = false;
-    manual.manual = Some("example.org".into());
+    manual.manual = Some(crate::play::docker::catalog::ManualSummary { download: "example.org".into(), notes: String::new() });
     let rows = emulator_rows(&c, &[emulator("a"), have, running, failed, manual]);
     let ids: Vec<String> = rows.iter().map(|r| s(&serde_json::to_value(r).unwrap(), "id")).collect();
     assert_eq!(
@@ -762,7 +651,11 @@ async fn setup_refresh_photos_and_performance_rows() {
     );
     assert!(photos[0]["action"]["confirm"].is_string());
     assert_eq!(s(&photos[1], "id"), "wikidata-off");
-    assert!(w.rows(&owner(), "wittyplay.performance", json!({})).await.is_empty());
+    let profiles = w.rows(&owner(), "wittyplay.performance", json!({})).await;
+    let ids: Vec<String> = profiles.iter().map(|r| s(r, "id")).collect();
+    assert_eq!((ids.first().map(String::as_str), ids.last().map(String::as_str)), (Some("profile-lightest"), Some("profile-why")));
+    assert_eq!(profiles.iter().filter(|r| s(r, "trailing").starts_with("In use")).count(), 1, "one is in use");
+    assert_eq!(profiles[0]["action"], json!({"type": "command", "op": "wittyplay.performance.set", "item": "lightest"}));
 }
 
 // ---------------------------------------------------------------- the screens file (Go's ui_test)

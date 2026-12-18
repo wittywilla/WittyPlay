@@ -24,12 +24,16 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     if flag("onlyPlayable", false, true) {
         only = "ready".into();
     }
+    let offers = match c.app.engine() {
+        Ok(e) => e.offers.console_offers(&e.system).await,
+        Err(_) => Default::default(),
+    };
     let (mut ready, mut rest) = (vec![], vec![]);
     for k in wittyplay_core::consoles::all().iter() {
         if k.hidden {
             continue;
         }
-        let (ok, how) = c.app.hooks.cores.console_standing(&k.id).await;
+        let (ok, how) = crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice));
         let it = item(&k.id, "view", &k.name).sub(how).icon("game").route("/settings/games-support");
         if ok {
             ready.push(it.done());

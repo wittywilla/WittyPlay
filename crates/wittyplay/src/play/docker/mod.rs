@@ -53,7 +53,7 @@ pub const NO_EMULATOR: &str = "there's no such emulator in the list";
 pub const UNWATCHED_LIMIT: Duration = Duration::from_secs(120);
 
 /// One install, as the page shows it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Job {
     /// The emulator's id.
     pub id: String,

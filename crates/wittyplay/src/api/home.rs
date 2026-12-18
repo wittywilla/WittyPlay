@@ -244,7 +244,7 @@ pub async fn do_home(app: &App, host: &HostClient, who: &Who, q: &[(String, Stri
 pub async fn do_check(app: &App, host: &HostClient, id: &str) -> Done {
     let n = path_int(id, "id").map_err(|_| Fail::not_found("not found"))?;
     let it = visible_game(host, n).await?;
-    Ok((200, app.hooks.cores.check_game(&it).await))
+    Ok((200, crate::check::check_game(app, host, &it).await))
 }
 
 async fn games_home(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {

@@ -354,6 +354,32 @@ pub fn traits_for(c: &Console) -> Option<ConsoleTraits> {
     console_traits_table(&c.id).or_else(|| if c.pad_like.is_empty() { None } else { console_traits_table(&c.pad_like) })
 }
 
+/// A console's era (`first`, `8-bit`, `16-bit`, `early-3d`, `disc`, `pocket`; "" for none) and how many players
+/// its games take (0 when not known).
+pub fn era_and_ports(console: &str) -> (&'static str, i64) {
+    console_traits_table(console).or_else(|| by_id(console).and_then(|c| traits_for(&c))).map_or(("", 0), |t| (t.era, t.caps.input.ports))
+}
+
+/// Says whether a console plays here and how, in a few words for a card (Go's `ConsoleStanding`).
+pub fn console_standing(app: &App, c: &Console, offers: &[Offer]) -> (bool, String) {
+    if let Ok(e) = app.engine()
+        && let Some(got) = e.cores.for_console(c, "")
+    {
+        return (true, format!("On {}", got.name));
+    }
+    if let Some(o) = offers.iter().find(|o| o.ready) {
+        return (true, format!("In {}", o.name));
+    }
+    let how = if c.cores.is_empty() && c.emulators.is_empty() {
+        "Needs an emulator of your own"
+    } else if c.cores.is_empty() {
+        "Needs a standalone emulator"
+    } else {
+        "Needs a core"
+    };
+    (false, how.into())
+}
+
 /// Sums up a console's BIOS list as none, optional or required.
 pub fn bios_need(c: &Console) -> &'static str {
     let mut need = "none";

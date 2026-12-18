@@ -7,7 +7,6 @@
 
 use super::{achievements, background, bezels, cheats, controls, home, options, patches, profiles, setup};
 use crate::app::App;
-use crate::hooks::{BoxFut, CoreHooks};
 use crate::testhost::serve;
 use crate::web::{Done, Who};
 use serde_json::{Value, json};
@@ -136,7 +135,7 @@ async fn world_with(f: impl FnOnce(&Fake)) -> World {
     let fake = Fake::new();
     f(&fake);
     let (sock, host) = serve(fake.clone()).await;
-    World { app: App::new(Some(dir.path().to_path_buf())), host, fake, _dir: dir, _sock: sock }
+    World { app: crate::engine::coretest::test_app(dir.path()), host, fake, _dir: dir, _sock: sock }
 }
 
 impl World {
@@ -579,16 +578,9 @@ async fn a_settings_file_goes_through_the_api() {
     assert_ne!(status(options::do_validate(app, host, &alex(), &body(json!({"item": 7, "document": huge}))).await), 200);
 }
 
-struct Snes9x;
-impl CoreHooks for Snes9x {
-    fn game_core<'a>(&'a self, _console: &'a str, _item: i64) -> BoxFut<'a, Option<(String, String)>> {
-        Box::pin(async { Some(("snes9x".to_string(), String::new())) })
-    }
-}
-
 #[tokio::test]
 async fn settings_schema_and_core_options() {
-    let mut w = world().await;
+    let w = world().await;
     let s = ok(options::do_schema());
     assert!(s["maxSlot"].is_number() && s["presets"].is_array() || s["presets"].is_object(), "{s}");
     assert_eq!(s["levels"], json!(["server", "serverConsole", "person", "console", "game"]));
@@ -597,7 +589,7 @@ async fn settings_schema_and_core_options() {
     assert_eq!(co["known"], false);
     assert!(co["options"].is_array());
     // What a core said it offers is kept, and shown for its games.
-    w.app.hooks.cores = Arc::new(Snes9x);
+    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
     let info: wittyplay_core::settings::OptionInfo =
         serde_json::from_value(json!({"key": "snes9x_region", "label": "Region", "choices": ["auto", "pal"], "default": "auto"})).unwrap();
     options::keep_core_options(&w.app, "snes9x", &[info]);

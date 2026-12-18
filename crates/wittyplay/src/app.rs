@@ -23,8 +23,6 @@ pub struct App {
     pub(crate) engine: Mutex<Option<Arc<crate::engine::Engine>>>,
     /// Games being played, who joined them and what limits their connections.
     pub play: crate::play::Play,
-    /// What the other route groups answer for these routes.
-    pub hooks: crate::hooks::Hooks,
     /// The conversion of a library to and from `.wittyplay` files that is running or ran last.
     pub convert: crate::api::convert::Converter,
     db: Mutex<Option<Arc<Db>>>,
@@ -42,7 +40,6 @@ impl App {
             options: Default::default(),
             engine: Mutex::new(None),
             play: Default::default(),
-            hooks: Default::default(),
             convert: Default::default(),
             db: Mutex::new(None),
             logos: Default::default(),

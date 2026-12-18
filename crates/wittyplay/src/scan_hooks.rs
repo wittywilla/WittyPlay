@@ -83,6 +83,17 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
     if !console.is_empty() {
         out.fields.insert(FIELD_CONSOLE.into(), json!(console));
     }
+    // What the game's own `.wittyplay` gives the item, which the sources then leave alone.
+    let mut local = vec![];
+    if let Some(game) = crate::gameitem::Game::of(&it) {
+        let a = crate::sidecar::apply(app, host, &game, &console).await;
+        if a.title.is_some() {
+            out.title = a.title;
+        }
+        out.year = a.year.or(out.year);
+        out.fields.extend(a.fields);
+        local = a.local;
+    }
     if id > 0 {
         let files: Vec<String> = it.files.iter().map(|f| f.path.clone()).collect();
         let edited = ["title", "overview", "year"]
@@ -94,7 +105,7 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
             let _ = wittyplay_scan::store::note_item(&db, library, &file.path, id);
         }
         let row_title = game_title_of(&crate::details::GameRow { path: file.path.clone(), title: title.clone(), ..Default::default() }).0;
-        if app.enqueue_game(&Enqueued { item_id: id, library_id: library, console, title: row_title, files, local: vec![], edited }).is_ok()
+        if app.enqueue_game(&Enqueued { item_id: id, library_id: library, console, title: row_title, files, local, edited }).is_ok()
             && let Some(w) = app.worker()
         {
             w.kick();

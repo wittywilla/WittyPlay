@@ -77,7 +77,7 @@ pub async fn game_limits(app: &App, host: &HostClient) -> Limits {
     let small = std::thread::available_parallelism().map_or(1, |n| n.get()) < 4;
     let (mut speed, mut rewind): (f64, i64) = if small { (2.0, 16) } else { (4.0, 32) };
     // Then the performance profile, then what an administrator set by hand.
-    let p = app.hooks.cores.profile_settings().await;
+    let p: BTreeMap<String, String> = super::performance::profile(app).settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     if let Some(v) = p.get("gamingMaxSpeed").and_then(|v| v.parse::<f64>().ok()).filter(|v| *v >= 1.0) {
         speed = v.min(wittyplay_ipc::SPEED_MAX);
     }
@@ -103,7 +103,7 @@ fn server_game_layer(app: &App, console: &str) -> Layer {
 /// unless an administrator has said either way. It changes what's read, never what's stored.
 fn with_rewind_default(app: &App, console: &str, server: &Layer, server_console: &mut Layer) {
     const KEY: &str = "emulation.rewind";
-    if !app.hooks.cores.rewind_by_default(console) || server.values.contains_key(KEY) || server_console.values.contains_key(KEY) {
+    if !crate::consoles::console_rewinds(console) || server.values.contains_key(KEY) || server_console.values.contains_key(KEY) {
         return;
     }
     server_console.values.insert(KEY.into(), Value::Bool(true));
@@ -242,7 +242,7 @@ pub async fn apply_to_running_game(app: &App, host: &HostClient, user: i64, cons
     let res = resolve(&named(&layers));
     sess.set_auto_save(res.values.get("states.autoSave") != Some(&Value::Bool(false)));
     // What the game started with stays underneath, so a change doesn't put it back to the core's raw defaults.
-    let resolution = app.hooks.cores.resolution_for(&game_console).await;
+    let resolution = super::performance::resolution_for(&super::performance::gaming_setting(app, host, "gamingResolution", "").await, &game_console);
     let system = app.dir.as_deref().map(|d| d.join("system")).unwrap_or_default();
     let base = wittyplay_core::traits::start_options(&game_console, sess.core_id(), &resolution, &system);
     let control = control_for(&res.values, game_limits(app, host).await);
@@ -257,13 +257,28 @@ static PROBE_SLOT: Semaphore = Semaphore::const_new(1);
 static SILENT_CORES: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Default::default);
 const SILENT_CORE_FOR: Duration = Duration::from_secs(3600);
 
+/// The core a console's games, or this game, use here, chosen the way a game is: its id and path, or `None` when
+/// there is none or it may not be loaded (a custom core that is unapproved or has changed).
+async fn game_core(app: &App, host: &HostClient, console: &str, item: i64) -> Option<(String, String)> {
+    if console == TEST_CONSOLE {
+        return Some(("test".into(), wittyplay_ipc::TEST_CORE.into()));
+    }
+    let c = wittyplay_core::consoles::by_id(console)?;
+    let core = app.engine().ok()?.cores.for_console(&c, &crate::decide::preferred_core(app, &c, item))?;
+    // Asking a core what it offers loads it, which the same promise as playing it covers.
+    if core.source == wittyplay_cores::SOURCE_CUSTOM && crate::custom::check_custom_core(app, host, &core).await.is_err() {
+        return None;
+    }
+    Some((core.id, core.path.to_string_lossy().into_owned()))
+}
+
 /// What the core for a console offers: from the running game, then what was kept, then by asking
 /// the core. Says which core that was, too ("" for none).
-pub async fn core_options_for(app: &App, user: i64, console: &str, item: i64) -> (Vec<OptionInfo>, String) {
+pub async fn core_options_for(app: &App, host: &HostClient, user: i64, console: &str, item: i64) -> (Vec<OptionInfo>, String) {
     let (core_id, core_path) = if console == TEST_CONSOLE {
         ("test".to_string(), wittyplay_ipc::TEST_CORE.to_string())
     } else {
-        match app.hooks.cores.game_core(console, item).await {
+        match game_core(app, host, console, item).await {
             Some((id, path)) => (id, path),
             None => (String::new(), String::new()),
         }
@@ -289,7 +304,16 @@ pub async fn core_options_for(app: &App, user: i64, console: &str, item: i64) ->
         return (vec![], core_id);
     }
     let Ok(_slot) = PROBE_SLOT.acquire().await else { return (vec![], core_id) };
-    match app.hooks.cores.probe_options(&core_path).await {
+    if let Err(e) = app.play.planner().configure(app, host).await {
+        tracing::debug!(cat = "games", core = %core_id, err = %e, "asking a core for its options");
+        return (vec![], core_id);
+    }
+    let (system, tmp) = (app.system_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(), app.data_dir().map(|d| d.join("tmp")));
+    let asked = match tmp {
+        Ok(tmp) => app.play.manager.probe_options(&core_path, &system, &tmp).await.map(|l| l.iter().map(option_info).collect::<Vec<_>>()).map_err(|e| e.to_string()),
+        Err(e) => Err(e.message),
+    };
+    match asked {
         Err(e) => {
             tracing::debug!(cat = "games", core = %core_id, err = %e, "asking a core for its options");
             (vec![], core_id)
@@ -466,7 +490,7 @@ async fn custom_input(app: &App, user: i64, console: &str, item: i64) -> CustomI
     if item == 0 && console.is_empty() {
         return CustomInput::default();
     }
-    let (list, _) = core_options_for(app, user, console, item).await;
+    let (list, _) = core_options_for(app, host, user, console, item).await;
     CustomInput { offered: (!list.is_empty()).then_some(list) }
 }
 
@@ -494,7 +518,7 @@ pub async fn do_validate(app: &App, host: &HostClient, who: &Who, body: &[u8]) -
 pub async fn do_core_options(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let item = personal_game(host, crate::web::path_int(id, "id").map_err(|_| Fail::not_found("not found"))?).await?;
     let (n, console) = (item.id, item.console);
-    let (list, core) = core_options_for(app, who.id, &console, n).await;
+    let (list, core) = core_options_for(app, host, who.id, &console, n).await;
     let layers = game_layers(app, who.id, &console, n);
     let res = resolve(&named(&layers));
     let running: BTreeMap<String, String> =
@@ -521,4 +545,39 @@ async fn validate(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response,
 }
 async fn core_options(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     Ok(done(do_core_options(&app, cx.host(), &Who::of(&cx)?, &id).await))
+}
+
+/// Lays a person's settings, cheats and patches over the options a game starts with (Go's `applyGameSettings`).
+/// In safe mode nothing of the person's applies.
+pub async fn apply_person_settings(app: &Arc<App>, host: &HostClient, who: &Who, game: &crate::gameitem::Game, o: &mut wittyplay_stream::Options, safe: bool) {
+    let lim = game_limits(app, host).await;
+    o.max_speed = lim.max_speed;
+    o.safe_mode = safe;
+    let kept = app.clone();
+    o.on_core_options = Some(Arc::new(move |core: &str, list: &[wittyplay_ipc::CoreOption]| {
+        keep_core_options(&kept, core, &list.iter().map(option_info).collect::<Vec<_>>());
+    }));
+    if safe {
+        return;
+    }
+    let layers = game_layers(app, who.id, &o.console, game.id);
+    let res = resolve(&named(&layers));
+    o.control = Some(control_for(&res.values, lim));
+    o.core_options = over_options(&o.core_options, &res.core_options);
+    o.no_auto_save = res.values.get("states.autoSave") == Some(&Value::Bool(false));
+    if let Ok(meta) = crate::personal::game_meta(app, who.id, game.id) {
+        o.cheats = wittyplay_core::cheats::cheats_for_core(&meta.cheats);
+    }
+    let patched = super::patches::patch_rom(app, who.id, game.id, std::path::Path::new(&o.rom)).await;
+    o.rom = patched.rom.to_string_lossy().into_owned();
+    if let Some(dir) = patched.cleanup {
+        let before = o.cleanup.take();
+        o.cleanup = Some(Arc::new(move || {
+            if let Some(b) = &before {
+                b();
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+        }));
+    }
+    o.notices.extend(patched.notices);
 }

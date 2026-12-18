@@ -12,7 +12,7 @@ use crate::api::online::{kids_friends, now_s, people, play_friends, play_presenc
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
 use crate::gameitem::{item_console, item_number};
-use crate::hooks::Row;
+use super::Row;
 use crate::personal::game_list;
 use crate::play::seats::{SeatView, TableView};
 use crate::web::Fail;
@@ -127,10 +127,7 @@ fn field_text(it: &Item, keys: &[&str]) -> String {
 
 /// A console's short name (SNES, Mega Drive) for the home row's console bar; its id when it has none.
 pub fn console_short(c: &Ctx<'_>, id: &str) -> String {
-    if let Some((name, short)) = c.app.hooks.cores.console_names(id) {
-        return if short.is_empty() { name } else { short };
-    }
-    match wittyplay_core::consoles::by_id(id) {
+    match wittyplay_core::consoles::by_id(id).map(|k| crate::consoles::shown_console(c.app, k)) {
         Some(k) if !k.short.is_empty() => k.short,
         Some(k) => k.name,
         None => id.to_string(),
@@ -209,15 +206,15 @@ pub fn played_words(sec: f64) -> String {
 
 /// Starts a game's line with its era and how many may play, and gives it its era's badge.
 pub fn era_line(c: &Ctx<'_>, it: super::Item, console: &str) -> (super::Item, Vec<String>) {
-    let t = c.app.hooks.cores.console_traits(console);
+    let (era, ports) = crate::consoles::era_and_ports(console);
     let mut line = vec![];
     let mut it = it;
-    if let Some((badge, title)) = era_label(&t.era) {
+    if let Some((badge, title)) = era_label(era) {
         it = it.badges([badge]);
         line.push(title.to_string());
     }
-    if t.ports > 0 {
-        line.push(players_words(t.ports));
+    if ports > 0 {
+        line.push(players_words(ports));
     }
     (it, line)
 }
@@ -328,7 +325,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// its buttons: what the home row shows before anything was played.
 async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let mut games = visible_games(c.host, c.who.id).await?;
-    let rank = |g: &Item| ERA_ORDER.iter().position(|e| *e == c.app.hooks.cores.console_traits(&item_console(g)).era).map_or(0, |i| i + 1);
+    let rank = |g: &Item| ERA_ORDER.iter().position(|e| *e == crate::consoles::era_and_ports(&item_console(g)).0).map_or(0, |i| i + 1);
     games.sort_by(|a, b| {
         let (x, y) = (rank(a), rank(b));
         if x != y {
@@ -359,7 +356,7 @@ async fn collections(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         let badge = era_label(&era).map(|l| l.0);
         let mut out: Vec<(String, Row)> = games
             .iter()
-            .filter(|g| c.app.hooks.cores.console_traits(&item_console(g)).era == era)
+            .filter(|g| crate::consoles::era_and_ports(&item_console(g)).0 == era)
             .map(|g| {
                 let mut it = game_item(c, g);
                 if let Some(b) = badge {
@@ -373,7 +370,7 @@ async fn collections(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     }
     let mut count: BTreeMap<String, i64> = BTreeMap::new();
     for g in &games {
-        *count.entry(c.app.hooks.cores.console_traits(&item_console(g)).era).or_default() += 1;
+        *count.entry(crate::consoles::era_and_ports(&item_console(g)).0.to_string()).or_default() += 1;
     }
     let mut out = vec![];
     for era in ERA_ORDER {

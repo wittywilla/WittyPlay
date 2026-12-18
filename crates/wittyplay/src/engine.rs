@@ -208,6 +208,10 @@ impl App {
         let db = self.db()?;
         let Some(dir) = &self.dir else { return Err(Fail::unavailable()) };
         let e = Arc::new(Engine::build(dir, db.clone(), &self.options));
+        // The standalone emulators set up to play a console are the play group's to know.
+        if let Ok(d) = self.play.docker(self) {
+            e.offers.set_source(d);
+        }
         *slot = Some(e.clone());
         Ok(e)
     }

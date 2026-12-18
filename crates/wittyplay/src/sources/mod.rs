@@ -17,12 +17,14 @@ pub mod store;
 mod tests;
 
 use crate::app::App;
-use crate::hooks::Row;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use witty::host::HostClient;
 use witty::module::{SourceAnswer, SourceRequest};
 use witty::{Cx, Problem};
+
+/// A row of a source: the one shape every card reads (`id`, `kind`, `title`, ...).
+pub type Row = std::collections::BTreeMap<String, serde_json::Value>;
 
 /// The sources, by the names `screens.json` gives them.
 pub const NAMES: &[&str] = &[

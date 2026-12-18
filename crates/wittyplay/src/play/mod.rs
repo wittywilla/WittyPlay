@@ -22,7 +22,7 @@ pub mod testkit;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-use std::sync::{OnceLock, RwLock};
+use std::sync::OnceLock;
 use wittyplay_stream::{Config, Manager};
 
 /// Everything about games being played, as fields of [`crate::app::App`].
@@ -44,7 +44,7 @@ pub struct Play {
     /// What one account may keep for its games across all of them, in bytes (a test lowers it).
     pub account_limit: AtomicU64,
     /// Decides what a game starts with (see [`plan`]).
-    pub planner: RwLock<Arc<dyn plan::Planner>>,
+    planner: Arc<dyn plan::Planner>,
     /// Unpacked archives, made when first asked for.
     archives: OnceLock<wittyplay_archive::Cache>,
     /// How much the unpacked games may take, in bytes: read from the settings before each use.
@@ -67,7 +67,7 @@ impl Default for Play {
             manager: Manager::new(Config::default()),
             clock: clock::Clock::default(),
             account_limit: AtomicU64::new(crate::files::MAX_ACCOUNT_GAME_BYTES),
-            planner: RwLock::new(Arc::new(plan::BuiltIn)),
+            planner: Arc::new(crate::planner::ConsolePlanner),
             archives: OnceLock::new(),
             unpack_limit: Arc::new(AtomicI64::new(DEFAULT_UNPACK_GB << 30)),
             docker: OnceLock::new(),
@@ -83,12 +83,7 @@ impl Play {
 
     /// Who decides what a game starts with.
     pub fn planner(&self) -> Arc<dyn plan::Planner> {
-        self.planner.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
-    }
-
-    /// Puts in the part that knows consoles and cores.
-    pub fn set_planner(&self, p: Arc<dyn plan::Planner>) {
-        *self.planner.write().unwrap_or_else(std::sync::PoisonError::into_inner) = p;
+        self.planner.clone()
     }
 
     /// The standalone emulators: their settings and installs are in the module's own folder, so it is 503 without
