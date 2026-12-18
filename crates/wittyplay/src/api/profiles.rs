@@ -123,9 +123,8 @@ async fn titles(module: &HostClient, list: &mut [Profile]) {
         if p.game == 0 {
             continue;
         }
-        if !seen.contains_key(&p.game) {
-            let t = module.get_item(&p.game.to_string(), &GetItemParams::default()).await.map(|i| i.title).unwrap_or_default();
-            seen.insert(p.game, t);
+        if let std::collections::btree_map::Entry::Vacant(e) = seen.entry(p.game) {
+            e.insert(module.get_item(&p.game.to_string(), &GetItemParams::default()).await.map(|i| i.title).unwrap_or_default());
         }
         p.game_title = seen[&p.game].clone();
     }

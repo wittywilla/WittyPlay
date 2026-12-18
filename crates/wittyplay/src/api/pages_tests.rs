@@ -283,7 +283,7 @@ async fn a_background_is_checked_and_remade() {
     assert_eq!(v["fit"], "contain", "the choices stay when a picture is replaced");
     let got = std::fs::read(background::background_path(app, 2).unwrap()).unwrap();
     assert_eq!(image::guess_format(&got).unwrap(), image::ImageFormat::Jpeg);
-    assert_eq!(status(background::do_image(app, &sam()).map(|_| (200, json!(null))).map_err(|e| e).into()), 404);
+    assert_eq!(background::do_image(app, &sam()).unwrap_err().status, 404);
     ok(background::do_delete(app, &alex()));
     assert_eq!(ok(background::do_get(app, &alex()))["version"], 0);
 }
