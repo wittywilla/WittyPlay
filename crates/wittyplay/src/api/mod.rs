@@ -4,6 +4,8 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+pub mod docker;
+pub mod emulators;
 mod gaming;
 mod games;
 mod invites;
@@ -36,13 +38,15 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(seats::routes())
         .merge(online::routes())
         .merge(invites::routes())
+        .merge(docker::routes())
+        .merge(emulators::routes())
         .fallback(no_route)
         .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
-pub const SOCKETS: &[&str] = &["openPlayStreamSocket"];
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 
 /// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
 /// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
@@ -67,29 +71,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/game-background", "deleteGameBackground"),
     ("GET", "/game-background/image", "getGameBackgroundImage"),
     ("PUT", "/game-background/image", "putGameBackgroundImage"),
-    ("POST", "/games/{id}/play/emulator", "playGameEmulator"),
-    ("GET", "/docker/status", "getDockerStatus"),
-    ("GET", "/docker/diagnostics", "getDockerDiagnostics"),
-    ("GET", "/docker/settings", "getDockerSettings"),
-    ("PUT", "/docker/settings", "putDockerSettings"),
-    ("GET", "/docker/emulators", "listDockerEmulators"),
-    ("GET", "/docker/installed", "listDockerInstalled"),
-    ("GET", "/docker/emulators/{id}/install", "getDockerEmulatorInstall"),
-    ("POST", "/docker/emulators/{id}/install", "installDockerEmulator"),
-    ("DELETE", "/docker/emulators/{id}/install", "cancelDockerEmulatorInstall"),
-    ("DELETE", "/docker/emulators/{id}", "uninstallDockerEmulator"),
-    ("GET", "/docker/emulators/{id}/manual", "getDockerEmulatorManual"),
-    ("POST", "/docker/emulators/{id}/manual", "addDockerEmulatorManual"),
-    ("GET", "/docker/own", "getDockerOwn"),
-    ("PUT", "/docker/own", "putDockerOwn"),
-    ("GET", "/docker/emulators/{id}/settings", "getDockerEmulatorSettings"),
-    ("PUT", "/docker/emulators/{id}/settings", "putDockerEmulatorSettings"),
-    ("GET", "/docker/sessions", "listDockerSessions"),
-    ("POST", "/docker/sessions/{sid}/connect", "connectDockerSession"),
-    ("POST", "/docker/sessions/{sid}/pause", "pauseDockerSession"),
-    ("POST", "/docker/sessions/{sid}/resume", "resumeDockerSession"),
-    ("DELETE", "/docker/sessions/{sid}", "stopDockerSession"),
-    ("GET", "/kasm/{sid}/{ticket}/{rest...}", "kasmSocket"),
     ("GET", "/games/settings/schema", "getGameSettingsSchema"),
     ("GET", "/games/settings", "getGameSettings"),
     ("PUT", "/games/settings", "putGameSettings"),

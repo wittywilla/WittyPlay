@@ -35,7 +35,16 @@ async fn main() -> std::process::ExitCode {
     let stopped = app.clone();
     let deleted = app.clone();
     let socket = app.clone();
-    Module::new()
+    let kasm = app.clone();
+    let ending = app.clone();
+    // What an earlier run left behind is found and removed once the module is up.
+    let starting = app.clone();
+    tokio::spawn(async move {
+        if let Ok(d) = starting.play.docker(&starting) {
+            d.startup().await;
+        }
+    });
+    let code = Module::new()
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();
@@ -50,6 +59,11 @@ async fn main() -> std::process::ExitCode {
             async { Ok(()) }
         })
         .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
+        .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))
         .run()
-        .await
+        .await;
+    if let Some(d) = ending.play.docker_if_made() {
+        d.stop_all().await;
+    }
+    code
 }

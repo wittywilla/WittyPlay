@@ -23,7 +23,8 @@ png = "0.18"
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "net", "io-util"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 tracing.workspace = true
 witty.workspace = true
 wittyplay-archive = { path = "../wittyplay-archive" }
@@ -31,6 +32,7 @@ wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-docker = { path = "../wittyplay-docker" }
 wittyplay-emulators = { path = "../wittyplay-emulators" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }
+wittyplay-inputagent = { path = "../wittyplay-inputagent" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox", features = ["runtime"] }
 wittyplay-local = { path = "../wittyplay-local" }
 wittyplay-scan = { path = "../wittyplay-scan" }

@@ -32,6 +32,15 @@ pub fn forget(app: &App, user: i64) {
         }
     }
     crate::api::online::forget(app, user);
+    // What the person set for each standalone emulator, and the folders they kept for them.
+    if let Ok(d) = app.play.docker(app) {
+        if let Err(e) = d.store.forget_user(user) {
+            tracing::warn!(cat = "games", user, err = %e, "an account's emulator settings couldn't be removed");
+        }
+        if let Some(dir) = d.data_dir() {
+            let _ = std::fs::remove_dir_all(dir.join("docker").join("saves").join(user.to_string()));
+        }
+    }
     if let Some(dir) = &app.dir {
         let _ = std::fs::remove_file(dir.join("backgrounds").join(format!("u{user}.jpg")));
         let _ = std::fs::remove_dir_all(dir.join("bezels").join(format!("u{user}")));

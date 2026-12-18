@@ -442,7 +442,7 @@ mod tests {
         live.0.hidden.lock().unwrap().push("7".into());
         let hidden = do_play_join(&app, &host, &kira, &body(json!({"code": code}))).await;
         live.0.hidden.lock().unwrap().clear();
-        assert_eq!(hidden.unwrap_err().status, 404, "a profile the game is hidden from joined");
+        assert_eq!(hidden.unwrap_err().status, 403, "a profile the game is hidden from joined");
         assert_eq!(do_play_join(&app, &host, &pat, &body(json!({"code": "ZZZZ"}))).await.unwrap_err().status, 404, "a wrong code");
         let (s, j) = do_play_join(&app, &host, &pat, &body(json!({"code": code.to_lowercase()}))).await.unwrap();
         assert!(s == 200 && j["seat"] == 1 && j["host"] == "willow", "join: {j}");
