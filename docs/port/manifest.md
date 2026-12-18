@@ -28,7 +28,7 @@ It is now the module API 7 files at the repository root. The pages (`web/`) are 
 | `settings.go` `Settings` (the player's 69 layered settings) | `settings.json`, every key, person scope. The layers (server, console, game) stay behind `getGameSettings` and `putGameSettings`; `settings.json` is the schema and the person's own defaults |
 | the `gaming*` text settings of `api/gaming_settings.go` | `settings.json`, typed (integers, booleans, enums, arrays). Keys, defaults and ranges are the Go validators'. Where Go kept text, the module stores the typed value |
 | the host secrets of `api/gamesources.go` | `settings.json` keys with `x-witty-secret` (`igdbClientId`, `igdbClientSecret`, `rawgKey`, `tgdbKey`, `ssUser`, `ssPassword`, `ssDevId`, `ssDevPassword`, `retroAchievementsKey`) and the `secrets` capability |
-| `api/corebuilds.txt`, `emulators/manifest.json` | `native.json` (248 core builds, 35 emulator builds) |
+| `api/corebuilds.txt`, `emulators/manifest.json` | `builds.json` (248 core builds, 35 emulator builds: the module's catalogue); `native.json` (the schema 7 list the host verifies against, made from it at release) |
 | `facade.json` | not read by anything in API 7 |
 
 ### Files to delete when the module program lands
@@ -37,7 +37,7 @@ It is now the module API 7 files at the repository root. The pages (`web/`) are 
 
 ## Files made
 
-`witty.json`, `api.json`, `settings.json`, `screens.json`, `native.json`, `scripts/pin-native.mjs` (with its test), `docs/description.md`, this file.
+`witty.json`, `api.json`, `settings.json`, `screens.json`, `builds.json`, `native.json`, `scripts/pin-native.mjs` (with its test), `docs/description.md`, this file.
 
 ## Views
 
@@ -72,7 +72,7 @@ Each view's root is `web/dist/<view>` (built from `web/`; until it is built `wit
 | `network.listen.lan` with `ports` udp 40000 to 40999 (waits on sdk/sockets) | WebRTC media. Go has one setting, `gamingUdpPort`: it must lie in this range |
 | `programs` | `tool:ffmpeg`, `wittyplay-game-runner`, `wittyplay-input-agent` |
 | `devices` `gpu` | drawing and encoding on the graphics card |
-| `native.run` (waits on sdk/sockets) | the cores and emulators listed in `native.json` |
+| `native.run` (waits on sdk/sockets) | the cores and emulators listed in `native.json` (empty until a release pins them) |
 
 The process `main` runs on demand and stops after 5 minutes idle; its limits (memory 4 GB, 8 cores, 64 processes) are provisional and cover the runners it starts.
 
@@ -401,7 +401,7 @@ API 7 or the SDK can't express these yet. Each is either kept in the nearest for
 6. **First-run step (answered).** `extends.setup` `games` has `after: details`, `version: 2` and `later` (Settings, Game metadata).
 7. **Log topic labels and descriptions (answered).** `declares.logTopics` holds the five of `module.json`.
 8. **Scan extensions (answered).** The limit is 256; all 74 console extensions are in `extends.scan.extensions`.
-9. **Native hashes.** `api/corebuilds.txt` has no sha256 or size. The 248 core entries of `native.json` have `name`, `os`, `arch` and `kind`; `node scripts/pin-native.mjs` (Node 24, no dependencies) downloads every build (a core from `buildbot.libretro.com/nightly/<platform>/latest/<id>_libretro.<ext>.zip`, as `cores.DownloadURL` did; an emulator from its `url`), and writes `sha256` and `size`; with `--check` it only verifies and exits 1 on a difference or a failed download. It is a release step: run it, and commit `native.json`, when the module is released. Its tests (`node --test scripts/pin-native.test.mjs`) use a local server. The emulators already have all of them. Architecture names are those of the file (`x64`, `arm64`, `arm32`), not the SDK's.
+9. **Native hashes.** `api/corebuilds.txt` has no sha256 or size. The module's catalogue of builds is `builds.json` (248 cores with `name`, `os`, `arch`, `kind`; 35 emulators with `url`, `sha256`, `size`; architecture names are the files', `x64`, `arm64`, `arm32`), which `wittyplay-cores` embeds. `native.json` is the manifest's `native` list (schema 7: `name`, `sha256`, `os`, `arch` as `x86_64`/`aarch64`, `kind` as `library`/`program`, `size`), which the host checks a downloaded file against before it may run; it is `[]` until a release pins it, so no core or emulator runs yet. `node scripts/pin-native.mjs` (Node 24, no dependencies) downloads every build and writes `sha256` and `size` into `builds.json`; `--check` only verifies. **Still to do before a release:** the hash must be of the file that runs, not of the download (a core is the `<id>_libretro.<ext>` inside the zip, an emulator the program inside its archive), and the script must then write `native.json` in schema 7 form from `builds.json` (dropping what schema 7 has no name for: `arm32`, `freebsd`; a `universal` macOS build is one entry for each architecture).
 10. **A core from an address (answered).** No `network: any`. The setting `customCoreUrl` (`settings.json`, server scope, `format: uri`, `x-witty-egress: true`) holds the address an administrator gives; `stageCustomUrl` reads it, and its body no longer has `url`. The host lets the module fetch only that address, over what the administrator typed.
 11. **A UDP port range.** Go has one `gamingUdpPort`. The manifest's range is 40000 to 40999 (at most 1024); the setting is not limited to it.
 12. **Live sockets from views.** The stream, input and control WebSocket, and WebRTC signalling (`offerPlayStream`) need `witty.socket(op)` of the view bridge.

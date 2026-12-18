@@ -82,7 +82,7 @@ test('the command writes the file and --check verifies it', async () => {
   const { srv, base } = await serve(files);
   try {
     const dir = await mkdtemp(join(tmpdir(), 'pin-'));
-    const file = join(dir, 'native.json');
+    const file = join(dir, 'builds.json');
     await writeFile(file, JSON.stringify(doc(base), null, 2) + '\n');
     const run = (...a) => new Promise((res) => {
       import('node:child_process').then(({ spawn }) => {
