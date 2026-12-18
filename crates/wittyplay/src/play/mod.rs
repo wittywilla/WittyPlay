@@ -10,7 +10,9 @@ pub mod game;
 pub mod invites;
 pub mod live;
 pub mod peers;
+pub mod plan;
 pub mod players;
+pub mod prepare;
 pub mod profiles;
 pub mod reach;
 pub mod seats;
@@ -18,7 +20,8 @@ pub mod seats;
 pub mod testkit;
 
 use std::sync::Arc;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
+use std::sync::{OnceLock, RwLock};
 use tokio::sync::Semaphore;
 use wittyplay_stream::{Config, Manager};
 
@@ -46,7 +49,16 @@ pub struct Play {
     pub imports: Arc<Semaphore>,
     /// What one account may keep for its games across all of them, in bytes (a test lowers it).
     pub account_limit: AtomicU64,
+    /// Decides what a game starts with (see [`plan`]).
+    pub planner: RwLock<Arc<dyn plan::Planner>>,
+    /// Unpacked archives, made when first asked for.
+    archives: OnceLock<wittyplay_archive::Cache>,
+    /// How much the unpacked games may take, in bytes: read from the settings before each use.
+    pub unpack_limit: Arc<AtomicI64>,
 }
+
+/// What unpacked games may take when the administrator hasn't said, in GB (Go's `defaultUnpackGB`).
+pub const DEFAULT_UNPACK_GB: i64 = 16;
 
 impl Default for Play {
     fn default() -> Self {
@@ -60,6 +72,9 @@ impl Default for Play {
             clock: clock::Clock::default(),
             imports: Arc::new(Semaphore::new(IMPORT_SLOTS)),
             account_limit: AtomicU64::new(crate::files::MAX_ACCOUNT_GAME_BYTES),
+            planner: RwLock::new(Arc::new(plan::BuiltIn)),
+            archives: OnceLock::new(),
+            unpack_limit: Arc::new(AtomicI64::new(DEFAULT_UNPACK_GB << 30)),
         }
     }
 }
@@ -68,5 +83,28 @@ impl Play {
     /// Now, in milliseconds since 1970.
     pub fn now(&self) -> i64 {
         self.clock.now()
+    }
+
+    /// Who decides what a game starts with.
+    pub fn planner(&self) -> Arc<dyn plan::Planner> {
+        self.planner.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// Puts in the part that knows consoles and cores.
+    pub fn set_planner(&self, p: Arc<dyn plan::Planner>) {
+        *self.planner.write().unwrap_or_else(std::sync::PoisonError::into_inner) = p;
+    }
+
+    /// The cache of unpacked games, in the module's data folder. Made the first time it's asked for, which clears
+    /// what a crash left in `tmp`.
+    pub fn archives(&self, app: &crate::app::App) -> Result<wittyplay_archive::Cache, String> {
+        if let Some(c) = self.archives.get() {
+            return Ok(c.clone());
+        }
+        let dir = app.data_dir().map_err(|f| f.message)?;
+        let _ = std::fs::remove_dir_all(dir.join("tmp"));
+        let limit = self.unpack_limit.clone();
+        let made = wittyplay_archive::Cache::new(dir.join("unpacked"), move || limit.load(Ordering::Relaxed));
+        Ok(self.archives.get_or_init(|| made).clone())
     }
 }

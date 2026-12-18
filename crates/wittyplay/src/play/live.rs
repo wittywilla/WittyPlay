@@ -151,3 +151,18 @@ impl LiveGames {
 pub fn problem_line(p: &Problem) -> String {
     p.to_string()
 }
+
+/// Ties a started game to the server's session: when the game ends the session does, and when the server ends
+/// the session (`session.stopped`) `stop` ends the game. `module` is the host as the module itself, which outlives
+/// the request that started the game.
+pub fn follow_session(app: &Arc<crate::app::App>, module: HostClient, g: LiveGame, ended: impl std::future::Future<Output = ()> + Send + 'static) {
+    app.play.live.add(g.clone());
+    let app = app.clone();
+    tokio::spawn(async move {
+        let started = std::time::Instant::now();
+        ended.await;
+        app.play.live.remove(&g.host, &g.sid);
+        abandon_session(&module, &g.host).await;
+        tracing::info!(cat = "games", session = %g.sid, item = g.item, played = ?started.elapsed(), "a game ended");
+    });
+}

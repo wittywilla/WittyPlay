@@ -110,3 +110,65 @@ pub async fn setup(items: Vec<Item>) -> (tempfile::TempDir, tempfile::TempDir, A
     let (dir, host) = crate::testhost::serve(live.clone()).await;
     (data, dir, app, host, live)
 }
+
+/// The game runner, built once for the run, or why it couldn't be (the runner program with its built-in test core).
+fn runner() -> &'static Result<String, String> {
+    static R: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
+    R.get_or_init(|| {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let profile_dir = exe.parent().and_then(|p| p.parent()).ok_or("no target folder")?.to_path_buf();
+        let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
+        let name = if cfg!(windows) { "wittyplay-game-runner.exe" } else { "wittyplay-game-runner" };
+        let built = profile_dir.join(name);
+        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+            .args(["build", "-q", "-p", "wittyplay-runner"])
+            .env("CARGO_TARGET_DIR", &target)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !st.success() || !built.exists() {
+            return Err("the runner could not be built".into());
+        }
+        Ok(built.to_string_lossy().into_owned())
+    })
+}
+
+/// Lets the app's games run on the real runner and its built-in test core, drawn by the processor only (no FFmpeg
+/// needed), on this machine alone. `false`, with a word on why, where there is no runner.
+pub fn run_games(app: &App) -> bool {
+    let runner = match runner() {
+        Ok(r) => r.clone(),
+        Err(e) => {
+            eprintln!("SKIPPED: no runner: {e}");
+            return false;
+        }
+    };
+    app.play.manager.configure(|c| {
+        c.runner = runner;
+        c.runner_args = vec!["-normal-priority".into()];
+        c.ffmpeg = "no-ffmpeg-needed".into();
+        c.have_encoder = Arc::new(|_| false);
+        c.loopback_only = true;
+    });
+    true
+}
+
+/// A zip file holding one file.
+pub fn write_zip(path: &std::path::Path, name: &str, body: &[u8]) {
+    use std::io::Write;
+    let f = std::fs::File::create(path).unwrap();
+    let mut z = zip::ZipWriter::new(f);
+    z.start_file(name, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).unwrap();
+    z.write_all(body).unwrap();
+    z.finish().unwrap();
+}
+
+/// Waits (at most ten seconds) for something to happen.
+pub async fn wait_for(mut ok: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if ok() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("it never happened");
+}

@@ -5,6 +5,7 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod gaming;
+mod games;
 mod invites;
 pub mod online;
 mod play;
@@ -30,6 +31,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(gaming::routes())
         .merge(play::routes())
         .merge(shots::routes())
+        .merge(games::routes())
         .merge(saves::routes())
         .merge(seats::routes())
         .merge(online::routes())
