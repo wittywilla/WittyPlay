@@ -507,6 +507,7 @@ impl Docker {
             tracing::info!(cat = "emulators", session = %sid, emulator = %emu.id, backend = %backend, size = %format!("{w}x{h}"), fps, kbps, bind = ?bind, "stream relay started");
             relay = Some(rl);
         }
+        #[cfg(unix)]
         if local_rt {
             let dir = std::env::temp_dir().join(format!("wp-io-{}", &new_secret()[..16]));
             if let Err(e) = std::fs::create_dir_all(&dir) {
@@ -544,6 +545,12 @@ impl Docker {
             req.io_dir = dir.to_string_lossy().into_owned();
             req.image.clear();
             req.publish_loopback = false;
+        }
+        #[cfg(not(unix))]
+        if local_rt {
+            // The machine's own sandbox (a Unix socket to its bridge) is Linux's and the Mac's.
+            undo(&relay, &fwd_slot, &io_dir);
+            return Err(failed("this machine's own sandbox isn't available on Windows"));
         }
         if host_rt {
             req.host = true;
