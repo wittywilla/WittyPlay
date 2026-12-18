@@ -34,6 +34,9 @@ use crate::{MAX_PLAYERS, truncate, unix_nanos};
 /// How long a game may go with nobody watching, and with nobody playing, and without a frame.
 pub(crate) const NO_VIEWER_LIMIT: Duration = Duration::from_secs(60);
 pub(crate) const IDLE_LIMIT: Duration = Duration::from_secs(30 * 60);
+/// How long what a runner already wrote gets to be read after it has ended, in milliseconds.
+pub(crate) static PIPES_GRACE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(5000);
+
 pub(crate) const STUCK_LIMIT: Duration = Duration::from_secs(30);
 
 /// Info is what a browser needs to know about a session.
@@ -517,7 +520,8 @@ fn tokio_watch() -> watch::Sender<bool> {
 }
 
 impl Session {
-    fn new(m: Arc<ManagerInner>, id: String, opt: Options, cfg: Config) -> Arc<Session> {
+    /// A session that has not started: no runner, no viewers.
+    pub(crate) fn new(m: Arc<ManagerInner>, id: String, opt: Options, cfg: Config) -> Arc<Session> {
         let (audio_tx, audio_rx) = mpsc::channel(32);
         let (opus_tx, opus_rx) = mpsc::channel(32);
         let now = Instant::now();
@@ -697,7 +701,7 @@ impl Session {
         }
     }
 
-    async fn start(self: &Arc<Self>) -> Result<(), Error> {
+    pub(crate) async fn start(self: &Arc<Self>) -> Result<(), Error> {
         let enc = self.cfg.hw_encoders.first().cloned().unwrap_or_else(|| "software".into());
         tracing::info!(session = %self.id, core = %self.opt.core_id, console = %self.opt.console, gpu = self.opt.gpu, encoder = %enc, resume = self.opt.resume, game = %self.opt.title, "game session started");
         // With no runner, anyone stopping this has nothing to wait for.
@@ -746,10 +750,15 @@ impl Session {
 
         // Give up on a game that won't load, however it fails.
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<(), Error>>();
+        // Each reader holds a sender and drops it when it ends, so the waiting thread learns that
+        // every pipe has been read to its end.
+        let (pipes_tx, pipes_rx) = std::sync::mpsc::channel::<()>();
         let stderr_thread = {
             let s = self.clone();
             let mut r = rn.stderr;
+            let held = pipes_tx.clone();
             std::thread::Builder::new().name("runner-stderr".into()).spawn(move || {
+                let _held = held;
                 // However much it says, the end is what's kept.
                 let mut buf = [0u8; 4096];
                 while let Ok(n) = r.read(&mut buf) {
@@ -764,18 +773,33 @@ impl Session {
         let reader_thread = {
             let s = self.clone();
             let stdout = rn.stdout;
-            std::thread::Builder::new().name("runner-reader".into()).spawn(move || s.read_runner(stdout, ready_tx))
+            let held = pipes_tx;
+            std::thread::Builder::new().name("runner-reader".into()).spawn(move || {
+                let _held = held;
+                s.read_runner(stdout, ready_tx)
+            })
         };
         self.spawn_loops();
         {
             let s = self.clone();
             let mut child = rn.child;
+            let job = rn.job;
             let _ = std::thread::Builder::new().name("runner-wait".into()).spawn(move || {
-                // Waiting closes the pipes, so it comes after the last save has been read.
-                for t in [reader_thread, stderr_thread].into_iter().flatten() {
-                    let _ = t.join();
-                }
                 let status = child.wait();
+                job.close();
+                // What the runner wrote before it ended gets this long to be read. Past that,
+                // anything still holding its pipes open is a child that outlived it and nothing more
+                // will arrive: the readers are left (they end with the child), or the session would
+                // never end.
+                let grace = Duration::from_millis(PIPES_GRACE_MS.load(Ordering::Relaxed));
+                let end = Instant::now() + grace;
+                while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = pipes_rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                    if Instant::now() >= end {
+                        tracing::warn!(session = %s.id, "something still holds the runner's pipes; not waiting for them");
+                        break;
+                    }
+                }
+                drop((reader_thread, stderr_thread));
                 let failed = !status.as_ref().is_ok_and(|st| st.success());
                 if failed && s.exit_err.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
                     *s.exit_err.lock().unwrap_or_else(|e| e.into_inner()) = Some(describe_exit(&s.stderr.string()));

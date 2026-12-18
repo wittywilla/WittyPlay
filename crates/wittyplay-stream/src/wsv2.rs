@@ -286,7 +286,7 @@ impl Session {
     }
 
     /// Passes how the queue has been doing to the rate, as a WebRTC report would.
-    fn report_queue(&self, v: &Arc<Viewer>, q: &WsQueue, worst: &mut Duration, dropped0: &mut i64, sent0: &mut i64) {
+    pub(crate) fn report_queue(&self, v: &Arc<Viewer>, q: &WsQueue, worst: &mut Duration, dropped0: &mut i64, sent0: &mut i64) {
         if !v.watch || v.codec != "h264" {
             return;
         }

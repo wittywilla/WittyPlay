@@ -33,3 +33,12 @@ wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 
 [lints]
 workspace = true
+
+# A stand-in for the game runner that fails in the ways a real one might (a crash while loading or
+# playing, a core that dies or never finishes loading, a child that keeps the pipes open). Only the
+# tests start it: they build it with `cargo build --bin wittyplay-fake-runner`.
+[[bin]]
+name = "wittyplay-fake-runner"
+path = "src/bin/fake_runner.rs"
+test = false
+doc = false

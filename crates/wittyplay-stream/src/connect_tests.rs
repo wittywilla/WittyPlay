@@ -88,12 +88,9 @@ async fn a_game_takes_only_so_many_viewers_over_web_socket() {
     let end = std::time::Instant::now() + Duration::from_secs(5);
     let mut closed = false;
     while std::time::Instant::now() < end {
-        match tokio::time::timeout(Duration::from_millis(500), first.rx.recv()).await {
-            Ok(None) => {
-                closed = true;
-                break;
-            }
-            Ok(Some(_)) | Err(_) => {}
+        if let Ok(None) = tokio::time::timeout(Duration::from_millis(500), first.rx.recv()).await {
+            closed = true;
+            break;
         }
     }
     assert!(closed, "the oldest viewer is still connected");
@@ -249,5 +246,44 @@ async fn touch_motion_lights_rumble_and_a_sixth_player() {
 /// The stream takes as many players as the runner does.
 #[test]
 fn players_are_as_many_as_the_runner_takes() {
-    assert_eq!(crate::MAX_PLAYERS, wittyplay_engine::MAX_PORTS as usize);
+    assert_eq!(crate::MAX_PLAYERS, wittyplay_engine::MAX_PORTS);
+}
+
+/// A WebSocket's frames wait in a queue, and how long they wait is the network's own word on how
+/// full it is. The client says how late frames arrive too: it reports twice a second and the server
+/// looks four times, so the report stands for a second, and a delay that stays up brings the rate
+/// down.
+#[tokio::test]
+async fn a_web_socket_falling_behind_brings_the_rate_down() {
+    use crate::session::{Manager, Session};
+    use crate::viewer::{Transport, Viewer, WsQueue};
+    use std::sync::Arc;
+    use std::sync::atomic::Ordering;
+
+    let m = Manager::new(crate::Config::default());
+    let s = Session::new(m.inner.clone(), "x".into(), crate::Options::default(), m.config());
+    let q = Arc::new(WsQueue::default());
+    let v = Viewer::new(&s, crate::Hello::default(), "h264".into(), Transport::Ws { q: q.clone() }, String::new());
+    let Some(long_ago) = std::time::Instant::now().checked_sub(Duration::from_secs(60)) else {
+        skip("this machine started less than a minute ago");
+        return;
+    };
+    *v.connected.lock().unwrap() = long_ago;
+    let (mut worst, mut dropped0, mut sent0) = (Duration::ZERO, 0i64, 0i64);
+    s.report_queue(&v, &q, &mut worst, &mut dropped0, &mut sent0); // nothing said yet: the network's own time is the best seen
+    assert_eq!(s.rates.rate(), 1.0, "nothing to act on yet");
+    s.client_text(&v, br#"{"type":"report","delayMs":300}"#);
+    for _ in 0..6 {
+        s.report_queue(&v, &q, &mut worst, &mut dropped0, &mut sent0);
+    }
+    let r = s.rates.rate();
+    assert!(r < 1.0, "a delay that stays at 300 ms should bring the rate down: {r}");
+    // A report that only says the screen's rate leaves the delay as it was.
+    s.client_text(&v, br#"{"type":"report","hz":59.94}"#);
+    assert_eq!(v.client_delay.load(Ordering::Relaxed), 300_000_000, "a report without delayMs mustn't reset it");
+    // A report goes stale after a second, so a client that stops saying it's late isn't held to it.
+    v.client_delay_at.store(crate::unix_nanos() - 2_000_000_000, Ordering::Relaxed);
+    worst = Duration::ZERO;
+    s.report_queue(&v, &q, &mut worst, &mut dropped0, &mut sent0);
+    assert_ne!(v.client_delay.load(Ordering::Relaxed), 0, "the last report is kept, only not used");
 }

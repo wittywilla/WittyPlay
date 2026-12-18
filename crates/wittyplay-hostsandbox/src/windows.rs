@@ -8,7 +8,14 @@ use std::fs::File;
 use std::io;
 use std::os::windows::io::{FromRawHandle, RawHandle};
 
-use windows_sys::Win32::Foundation::{CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE, LocalFree,
+};
+use windows_sys::Win32::Security::Authorization::ConvertStringSidToSidW;
+use windows_sys::Win32::Security::{
+    GetLengthSid, PSID, SID_AND_ATTRIBUTES, SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
+    TokenIntegrityLevel,
+};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle};
 use windows_sys::Win32::System::JobObjects::{
@@ -17,10 +24,13 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows_sys::Win32::System::Threading::{
-    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass,
+    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, OpenProcessToken, SetPriorityClass,
 };
 
 use crate::{Error, Limits};
+
+/// SE_GROUP_INTEGRITY: the group attribute that marks a token's integrity label.
+const SE_GROUP_INTEGRITY: u32 = 0x0000_0020;
 
 /// Has nothing to do here: the server sets the limits from outside.
 pub fn confine(_l: &Limits) -> Result<(), Error> {
@@ -44,14 +54,56 @@ pub fn confine(_l: &Limits) -> Result<(), Error> {
 /// frames and sound with short sleeps wakes late. Both made a Wii game's videos and sound choppy
 /// on a machine with plenty to spare. A process may always ask this of itself.
 pub fn apply(l: &Limits) -> Result<(), Error> {
+    let mut errs: Vec<io::Error> = Vec::new();
+    if std::env::var_os(crate::LOW_INTEGRITY_ENV).is_some_and(|v| v == "1") {
+        // The server labelled the save folder for this level; from here on this process can write
+        // only there. It's the first thing done, before any core or driver is loaded.
+        if let Err(e) = lower_integrity() {
+            errs.push(e);
+        }
+    }
     keep_pace();
     if l.normal {
         // SAFETY: the pseudo handle for this process is always valid.
         if unsafe { SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS) } == 0 {
-            return Err(io::Error::last_os_error().into());
+            errs.push(io::Error::last_os_error());
         }
     }
-    Ok(())
+    if errs.is_empty() { Ok(()) } else { Err(Error::from_errors(errs)) }
+}
+
+/// Lowers this process's own token to the low integrity level, as the Go server gave the runner a
+/// low-integrity token when it started it: it can read what the account can read, but write only
+/// where a low-integrity label allows, which is its save folder (`lowlabel::folder`). A process may
+/// always lower its own level, and nothing raises it again.
+pub fn lower_integrity() -> io::Result<()> {
+    let mut token: HANDLE = std::ptr::null_mut();
+    // SAFETY: the pseudo handle is valid, and token is a valid place for the new handle.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_DEFAULT | TOKEN_QUERY, &mut token) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut sid: PSID = std::ptr::null_mut();
+    let low: Vec<u16> = "S-1-16-4096\0".encode_utf16().collect(); // SECURITY_MANDATORY_LOW_RID
+    // SAFETY: low is NUL-terminated and sid is a valid place for the allocated SID.
+    if unsafe { ConvertStringSidToSidW(low.as_ptr(), &mut sid) } == 0 {
+        let e = io::Error::last_os_error();
+        // SAFETY: token was opened above and is not used again.
+        unsafe { CloseHandle(token) };
+        return Err(e);
+    }
+    let label = TOKEN_MANDATORY_LABEL { Label: SID_AND_ATTRIBUTES { Sid: sid, Attributes: SE_GROUP_INTEGRITY } };
+    // SAFETY: sid is a valid SID.
+    let size = size_of::<TOKEN_MANDATORY_LABEL>() as u32 + unsafe { GetLengthSid(sid) };
+    // SAFETY: token is open with adjust-default access; label is a valid TOKEN_MANDATORY_LABEL whose
+    // SID outlives the call, and size covers it as the call documents.
+    let ok = unsafe { SetTokenInformation(token, TokenIntegrityLevel, (&raw const label).cast(), size) };
+    let result = if ok == 0 { Err(io::Error::last_os_error()) } else { Ok(()) };
+    // SAFETY: sid was allocated by the call above and token was opened here; neither is used again.
+    unsafe {
+        LocalFree(sid);
+        CloseHandle(token);
+    }
+    result
 }
 
 /// Makes a job object with the limits a worker that reads untrusted files lives under: this process
@@ -251,6 +303,52 @@ mod tests {
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(stdout.ends_with("protocol"), "the pipe received {stdout:?}");
         assert!(!stdout.contains("noise"), "the pipe received {stdout:?}");
+    }
+
+    /// The token and job the server gives a runner, tried on a copy of this test program: it may
+    /// write to its save folder and nowhere else, and it can't start another program.
+    #[test]
+    fn a_runner_may_only_write_to_its_save_folder_and_start_nothing() {
+        if std::env::var("WITTYPLAY_SANDBOX_CHILD").as_deref() == Ok("1") {
+            let save = std::path::PathBuf::from(std::env::var_os("WITTYPLAY_SAVE").unwrap());
+            if let Err(e) = apply(&Limits::default()) {
+                eprintln!("apply: {e}");
+                std::process::exit(2);
+            }
+            if let Err(e) = std::fs::write(save.join("ok"), b"x") {
+                eprintln!("the save folder must stay writable: {e}");
+                std::process::exit(3);
+            }
+            let outside = std::path::PathBuf::from(std::env::var_os("WITTYPLAY_OUTSIDE").unwrap()).join("escape");
+            if std::fs::write(&outside, b"x").is_ok() {
+                eprintln!("writing outside the save folder should fail");
+                std::process::exit(4);
+            }
+            // The parent is racing the job here, but the wait below is far longer than it takes.
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            if std::process::Command::new("cmd").args(["/C", "exit 0"]).status().is_ok() {
+                eprintln!("starting a program should fail inside the job");
+                std::process::exit(5);
+            }
+            std::process::exit(0);
+        }
+        let save = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        crate::lowlabel::folder(save.path()).unwrap();
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.args(["a_runner_may_only_write_to_its_save_folder_and_start_nothing", "--exact", "--nocapture"])
+            .env("WITTYPLAY_SANDBOX_CHILD", "1")
+            .env(crate::LOW_INTEGRITY_ENV, "1")
+            .env("WITTYPLAY_SAVE", save.path())
+            .env("WITTYPLAY_OUTSIDE", outside.path());
+        let child = cmd.spawn().unwrap();
+        let (job, errs) = crate::lock_down(child.id(), 2048);
+        assert!(errs.is_empty(), "the sandbox did not fully apply: {errs:?}");
+        let out = child.wait_with_output().unwrap();
+        drop(job);
+        assert!(out.status.success(), "{:?}\n{}", out.status, String::from_utf8_lossy(&out.stderr));
+        assert!(!outside.path().join("escape").exists(), "the child wrote outside its save folder");
+        assert!(save.path().join("ok").exists());
     }
 
     /// The job a worker lives in has the memory limit, one process, and kill on close.
