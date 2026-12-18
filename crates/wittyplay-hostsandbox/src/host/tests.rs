@@ -11,6 +11,8 @@ use super::game::{ended_at_once, fall_back_to_processor};
 use super::plan::{Plan, plan_for, within};
 use super::runtime::tail_file;
 
+/// A macOS host's plan: the paths of this machine are Unix's.
+#[cfg(unix)]
 fn host_spec(dir: &Path) -> Spec {
     let p = |rest: &str| dir.join(rest).to_string_lossy().into_owned();
     build(Request {
@@ -51,6 +53,7 @@ fn host_spec(dir: &Path) -> Spec {
 /// A spec built for a container's paths runs here with this machine's own: the program from its installed
 /// folder, the game, the save folder and the BIOS folder, in arguments and variables.
 #[test]
+#[cfg(unix)]
 fn plan_turns_container_paths_into_this_machines() {
     let dir = tempfile::tempdir().unwrap();
     let s = host_spec(dir.path());
@@ -81,6 +84,7 @@ fn plan_turns_container_paths_into_this_machines() {
 
 /// Only a spec for this machine, sending to loopback, with its program inside its own folder.
 #[test]
+#[cfg(unix)]
 fn plan_refusals() {
     let dir = tempfile::tempdir().unwrap();
     let s = host_spec(dir.path());
@@ -171,6 +175,7 @@ fn logs_are_the_tail_of_the_file() {
 
 /// What the runtime does without a running emulator: it takes no images, names its one network, refuses a spec
 /// that isn't for this machine, and knows nothing it wasn't given.
+#[cfg(unix)]
 #[tokio::test]
 async fn the_runtime_refuses_what_isnt_its_own() {
     use wittyplay_docker::{HOST_NETWORK, NetworkSpec, Runtime};
