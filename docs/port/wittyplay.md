@@ -78,10 +78,10 @@ Files: `src/{engine,platforms,standalone,consoles,decide,bios,custom}.rs`, `src/
 
 Files: `api/{profiles,controls,options,background,bezels,cheats,patches,achievements,home,setup}.rs`
 (39 routes), `sources/{mod,online,consoles,store}.rs` (the 19 `Module::source` registrations of
-`screens.json`), `log.rs`, `hooks.rs`, `personal.rs`, `common.rs`. Shared modules added: `common.rs`
-(upload slots, atomic writes, visible-game helpers), `hooks.rs` (what other groups answer, see below),
-`personal.rs` (game meta), `log.rs` (the module's log topics).
-- 12 of 182 operations are still on `api::PENDING`.
+`screens.json`), `log.rs`, `personal.rs`, `common.rs`. Shared modules added: `common.rs`
+(`read_json` and number helpers), `personal.rs` (game meta), `log.rs` (the module's log topics, kept for its manifest test;
+records do not name a topic yet).
+- `api::PENDING` is empty: all 182 operations are routed.
 
 ## Library and metadata
 
@@ -161,9 +161,9 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 - `settings.json` keys have defaults, and the host returns them as if set, so Go's "set by hand wins over a profile" treats a value equal to the default as not set.
 - `gamingCores`, `gamingProfile`, `gamingCustomCores`, `consoleNamesKept` are not settings.json keys: they stay in `wittyplay_config`.
 - Console counts: no `Counts` call; they are counted from `list_items`. The library a console opens is the one with most of its games (the kept choice of `consoleHomes` is not read).
-- `rpc/manual.go`, `rpc/gen.go`, `rpc/doctor.go`: Go's process RPC plumbing has no Rust equivalent (the crates are called directly); the doctor findings need the play group's Docker summary.
+- `rpc/manual.go`, `rpc/gen.go`, `rpc/doctor.go`: Go's process RPC plumbing has no Rust equivalent (the crates are called directly); API 7 has no doctor hook, so Go's `Doctor` findings and the Docker `Summary` they were made from are not ported.
 - `performanceRows` (SDUI) belongs to the settings/pages group.
-- `decide.rs` holds only what this group needs from `decide.go`; `PlanGame` and `Configure` stay with the owner of `decide.go`; `CheckGame` is `check::check_game`.
+- `decide.rs` holds only what this group needs from `decide.go`; `PlanGame`, `Configure`, `PlanOnly`, `CoreStartFailed` and `applyGameSettings` are `planner::ConsolePlanner`; `CheckGame` is `check::check_game`.
 - Item facets: a game's console is read from item field `wittyplay.console` (or `console`); confirm against the scan.
 - Not in the play group, left for the other groups: `rpc/gen.go` has no code that starts, streams or stops a game; `rpc/manual.go`, `rpc/diag_host_test.go` stay.
 - Routes live under `/api/modules/wittyplay` (`play::game::ROUTE_BASE`), where Go answered under `/api/v1/modules/...`.
@@ -174,14 +174,14 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
   is from the calls seen. `notify` is not declared by the module.
 - The desktop's own page and assets (`/kasm/{sid}/{ticket}/...` over HTTP) cannot be an `api.json` route: only the
   websocket (`kasmSocket`) is ported, and the page is the web client's.
-- The planner seam: `PlanGame`, `PickCore`, `applyGameSettings` and `CoreStartFailed` belong to the consoles/cores and
-  settings groups; they implement `play::plan::Planner` and call `Play::set_planner`. Until then a game plans with the
-  built-in test core only. `gamingSetting` ignores performance profiles for the same reason, and the hardware-test wait
-  before a game is skipped.
-- `listGameEmulators` and the console offers: the consoles group calls `app.play.docker(app)?.offers(...)` and
-  `console_offers(...)`.
+- The planner: `planner::ConsolePlanner` is the one `play::plan::Planner` (the test console, the other consoles' core, BIOS,
+  GPU and custom-core checks, fallbacks, Satellaview and libdragon, a person's settings, and what a failed start writes
+  against a core). `Configure` sets the manager's runner, `ffmpeg` (from `list_tools`), session limits, UDP port, public
+  addresses and STUN. There is no hardware-encoder list in API 7, so none is set. `gamingSetting` follows the profiles.
+- `listGameEmulators` and the console offers: `Docker` is the engine's `standalone::OfferSource` (set when the engine is
+  built), so `GET /games/{id}/emulators`, the consoles list and the console cards all include the standalone emulators.
 - API 7 has no call for the BIOS folder, so it is `<data>/bios`.
-- Emulator installs download through `net::shared()` (`NoFetch` is for tests).
+- Emulator installs download through `net::shared()`.
 - Shared crate change: `wittyplay_docker::KasmProxy::upstream(session, ticket)` (constant-time ticket check).
 - Operations left on `api::PENDING` are the other groups' (see the file).
 | `api/profiles.go` handlers | `api::profiles::do_*` (11 routes) |
@@ -191,8 +191,8 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 | `api/bezels.go` | `api::bezels::do_list/add/image/delete`, `forget_user` |
 | `api/cheats.go` | `api::cheats::do_get/put/import` |
 | `api/patches.go` | `api::patches::do_list/add/put/delete`, `patch_rom`, `forget_user` |
-| `api/achievements.go` | `api::achievements::do_list`, `do_badge` (data via `LibraryHooks::achievements`) |
-| `api/home.go` | `api::home::do_home`, `do_check` (via `CoreHooks::check_game`) |
+| `api/achievements.go` | `api::achievements::do_list`, `do_badge`  |
+| `api/home.go` | `api::home::do_home`, `do_check` (`check::check_game`) |
 | `api/setup.go` | `api::setup::do_setup` (records `setupDone` in the module's config) |
 | `api/sdui_sources.go` | `sources::online` (recent, collections, friends, rooms, room, invites, saveStates, memories, controllers, privacy, kidsFriends), `sources::consoles` |
 | `api/sdui_store.go` | `sources::store` (library, storeConsoles, storeEmulators, setup, refresh, consolePhotos, performance) |
@@ -233,12 +233,11 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 
 PLAY rows covered: 285-302, 343-347, 351-361, 404-406, 453-454, 509, 512, 533, 537, 588-589, 600 (split), 610.
 
-### Hooks other groups implement (`hooks.rs`, defaults know nothing)
+### Direct calls (there are no hooks)
 
-- `CoreHooks`: `check_game`, `game_core`, `console_traits` (era, players), `console_names`, `console_standing`, `console_views`, `core_choices`, `install_progress`, `emulator_catalog`, `performance_rows`.
-- `LibraryHooks`: `sidecar_controls` only (the rest became direct calls: `api::library::details::{library_refresh_state, game_refresh_words, refresh_words}`, `api::library::photos::photos_on`, `meta_sources::wikidata_on`, `api::achievements`).
+The consoles and cores group's answers are called directly: `consoles::{console_views, era_and_ports, console_standing, shown_console}`, `api::cores::{gaming_consoles, core_choices}`, `api::performance::{profile, profiles, recommend_profile, gaming_setting, resolution_for}`, `play::docker::Docker::catalog`, `Cores::install_progress`, `Manager::probe_options`. The library group's: `sidecar::{apply, controls}`, `api::library::details::{library_refresh_state, game_refresh_words, refresh_words}`, `api::library::photos::photos_on`, `meta_sources::wikidata_on`, `api::achievements`.
 - The play group has no hooks: the pages call it directly. Friends are `api::online::{play_friends, play_presence, presence_of, kids_friends, people}`; rooms are `play::seats::SeatBook::{tables_now, view}` (a room's code and device come from `view`); invites are `play::invites::InviteBook::{from, to}`; saves and screenshots are read from `app.save_dir(user, item)` by `api::saves::list_saves_in` and `api::shots::list_shots`; the running game is `app.play.manager.for_user(user)` (`api::play::session_for`), which `api/options.rs` and `api/cheats.rs` apply settings, auto-save and cheats to, and whose core options (`wait_options`, `core_options`) the settings pages read.
-- The lifecycle owner calls `background::forget_user`, `bezels::forget_user`, `patches::forget_user` on `user.deleted`, and adds migration 8 (console rename across the tables) once those tables exist.
+- `lifecycle::forget` (on `user.deleted`) clears the `schema::PER_USER` tables, calls `background::forget_user`, `bezels::forget_user`, `patches::forget_user` and removes the emulator settings and saves.
 
 ### Gaps
 
@@ -308,4 +307,4 @@ The Go `decide.go` keeps `PlanGame`, `PickCore` and the rest (other groups); onl
 - Where the games are: the routes treat a game's first file (`Game::path()`, the `path` of `wittyplay_game_details`) as a path this process can open, as the play group does. The module API 7 file model gives a module only item-relative files, and `files.write` folder settings refuse a library's folder, so on a strictly sandboxed module writing beside a game fails with the Go message "the game's folder can't be written to" and counts as a failed game; reading works wherever the path opens.
 - A module cannot create a server task in API 7: jobs are started by the host (`POST /v1/jobs/{id}` with a `run` id, then `job_progress`). `POST /convert` therefore answers 202 with the task key Go gave (`wittyplay/wittyplay-convert-<nanos>`) and the conversion's progress is read from `GET /games/wittyplay/convert/status`; no `job_progress` is sent, since there is no run id to send it to.
 - `sortTitle` from a `.wittyplay` is not carried to the server: API 7 items have no such field.
-- The scan hook (`sidecar::apply`) and `sidecar::controls` are wired by the lead into `scan_hooks::describe` and `LibraryHooks::sidecar_controls`.
+- The scan hook (`sidecar::apply`) and `sidecar::controls` are called by `scan_hooks::describe` and `api::controls`.

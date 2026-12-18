@@ -8,8 +8,8 @@ use super::{Docker, OFF, is_off, lock};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::time::Duration;
-use wittyplay_docker::{DEFAULT_MAX_CONTAINERS, DEFAULT_MEMORY_MB, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Status};
-use wittyplay_emulators::{SOURCE_MANUAL, find};
+use wittyplay_docker::{DEFAULT_MAX_CONTAINERS, DEFAULT_MEMORY_MB, RUNTIME_HOST, RUNTIME_LOCAL, Status};
+use wittyplay_emulators::find;
 
 /// Whether a way of running is there, and why not.
 #[derive(Debug, Clone, Serialize)]

@@ -12,7 +12,6 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
-use witty::Problem;
 use witty::host::{HostClient, PlayStart, PlayStartKind};
 
 /// A game this module started, under the server's session.

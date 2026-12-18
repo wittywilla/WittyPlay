@@ -9,7 +9,6 @@ use super::{Docker, Job, NO_EMULATOR, OFF, lock};
 use crate::standalone::Offer;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use wittyplay_docker::{Backend, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL};

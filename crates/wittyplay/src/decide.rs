@@ -7,11 +7,10 @@
 
 use crate::app::App;
 use crate::platforms::{
-    DRAWS_NONE, SOFTWARE_NOTICE, all_offered_need_card, card_fault, card_fault_notice, cpu_drawing_on, draws_here, keeps_on_cpu,
+    SOFTWARE_NOTICE, all_offered_need_card, card_fault, card_fault_notice, cpu_drawing_on, keeps_on_cpu,
 };
 use rusqlite::params;
 use std::collections::BTreeMap;
-use std::path::Path;
 use witty::host::HostClient;
 use wittyplay_core::bios::missing_bios;
 use wittyplay_core::consoles::Console;

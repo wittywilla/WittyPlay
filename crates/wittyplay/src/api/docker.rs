@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use witty::Cx;
 use witty::web::{IntoResponse, Path, Query, Response, Router, get, post};
-use wittyplay_docker::{BACKENDS, Backend, Settings, schema};
+use wittyplay_docker::{BACKENDS, Settings, schema};
 use wittyplay_emulators::settings::{SCOPE_ADMIN, SCOPE_GAME, SCOPE_USER};
 use wittyplay_emulators::{Error as EmuError, Own, Values, check_own, clean_values, effective, offered, own_list, save_own, set_own};
 use wittyplay_stream::Hello;

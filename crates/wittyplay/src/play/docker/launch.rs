@@ -13,7 +13,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use wittyplay_docker::{
     Backend, Container, GPU, Lifecycle, NetworkSpec, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Request, Runtime, Settings, Status,
     build, choose, new_secret,

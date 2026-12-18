@@ -7,7 +7,7 @@
 
 use crate::app::App;
 use crate::bios::BiosFinder;
-use crate::platforms::{GPU_PLATFORM_REASON, explain_missing_in, gpu_missing_from, in_container, plain_gpu_reason};
+use crate::platforms::{explain_missing_in, gpu_missing_from, in_container};
 use crate::standalone::Offers;
 use crate::web::Fail;
 use std::path::{Path, PathBuf};

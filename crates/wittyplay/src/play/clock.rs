@@ -5,6 +5,7 @@
 //! could set.
 
 use std::sync::Arc;
+#[cfg(test)]
 use std::sync::atomic::{AtomicI64, Ordering};
 
 /// Where "now" comes from.
