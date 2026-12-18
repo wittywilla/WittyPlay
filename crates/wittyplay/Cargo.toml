@@ -40,6 +40,7 @@ wittyplay-cores = { path = "../wittyplay-cores" }
 wittyplay-docker = { path = "../wittyplay-docker" }
 wittyplay-emulators = { path = "../wittyplay-emulators" }
 wittyplay-file = { path = "../wittyplay-file" }
+wittyplay-gamefiles = { path = "../wittyplay-gamefiles" }
 wittyplay-gameid = { path = "../wittyplay-gameid" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox", features = ["runtime"] }
 wittyplay-inputagent = { path = "../wittyplay-inputagent" }
