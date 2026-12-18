@@ -73,11 +73,6 @@ impl LiveGames {
         self.lock().by_sid.contains_key(sid)
     }
 
-    /// How many games are under a server session.
-    #[cfg(test)]
-    pub fn count(&self) -> usize {
-        self.lock().by_sid.len()
-    }
 }
 
 /// Why a game couldn't be put under a server session.
