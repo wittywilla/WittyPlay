@@ -177,18 +177,26 @@ mod tests {
         assert!(after <= before + 50, "{before} handles became {after} in 200 starts");
     }
 
-    /// The job: one process, no more, and it ends when the job's handle is closed.
+    /// The job: one process, no more, and it ends when the job's handle is closed. The runner here
+    /// is a copy of this test program that would sleep for a minute; closing the job must end it in
+    /// moments. (A process the job ends may say it exited with 0, so the time is what's checked.)
     #[test]
     fn the_job_ends_the_runner_when_it_is_closed() {
-        let mut cmd = Command::new("cmd");
-        cmd.args(["/C", "ping -n 60 127.0.0.1 >nul"]);
+        if std::env::var("WITTYPLAY_JOB_CHILD").as_deref() == Ok("1") {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            std::process::exit(0);
+        }
+        let mut cmd = Command::new(std::env::current_exe().unwrap());
+        cmd.args(["runbox::imp::tests::the_job_ends_the_runner_when_it_is_closed", "--exact"]).env("WITTYPLAY_JOB_CHILD", "1");
         let mut child = cmd.spawn().unwrap();
         let (job, errs) = lock_down(child.id(), 256);
         assert!(errs.is_empty(), "{errs:?}");
-        assert!(child.try_wait().unwrap().is_none());
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(child.try_wait().unwrap().is_none(), "the runner ended before the job did");
+        let start = std::time::Instant::now();
         drop(job);
-        let status = child.wait().unwrap();
-        assert!(!status.success(), "the job's end should have killed it");
+        let _ = child.wait().unwrap();
+        assert!(start.elapsed() < std::time::Duration::from_secs(10), "the job's end should have killed it");
     }
 
     #[test]

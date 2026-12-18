@@ -336,7 +336,8 @@ mod tests {
         let outside = tempfile::tempdir().unwrap();
         crate::lowlabel::folder(save.path()).unwrap();
         let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-        cmd.args(["a_runner_may_only_write_to_its_save_folder_and_start_nothing", "--exact", "--nocapture"])
+        // The full name: with --exact, a short one matches no test, and the child would pass doing nothing.
+        cmd.args(["windows::tests::a_runner_may_only_write_to_its_save_folder_and_start_nothing", "--exact", "--nocapture"])
             .env("WITTYPLAY_SANDBOX_CHILD", "1")
             .env(crate::LOW_INTEGRITY_ENV, "1")
             .env("WITTYPLAY_SAVE", save.path())
