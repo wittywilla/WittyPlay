@@ -15,7 +15,7 @@ const PINNED: &str = "ghcr.io/wittywilla/wittyplay-emu-test:1@sha256:0123456789a
 
 /// A path that is absolute on every system: Windows wants a drive.
 pub(crate) fn abs(p: &str) -> String {
-    if cfg!(windows) { format!("C:{p}") } else { p.to_string() }
+    if cfg!(windows) { format!("C:{}", p.replace('/', "\\")) } else { p.to_string() }
 }
 
 fn request() -> Request {
@@ -541,7 +541,8 @@ fn host_paths_are_refused_or_taken() {
         "/var/lib/wittymediaserver/modules/wittyplay/docker/saves/7/pcsx2",
         "/mnt/nas/bios",
     ] {
-        host_path(p).unwrap_or_else(|e| panic!("{p:?}: {e}"));
+        let p = abs(p);
+        host_path(&p).unwrap_or_else(|e| panic!("{p:?}: {e}"));
     }
 }
 
