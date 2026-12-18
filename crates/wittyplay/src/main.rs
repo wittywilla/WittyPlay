@@ -13,9 +13,11 @@ mod api;
 mod app;
 mod common;
 mod hooks;
+mod log;
 mod personal;
 mod schema;
 mod settings;
+mod sources;
 #[cfg(test)]
 mod testhost;
 mod web;
@@ -30,7 +32,8 @@ use witty::{Module, events};
 async fn main() -> std::process::ExitCode {
     let app = Arc::new(App::new(witty::data()));
     let changed = app.clone();
-    Module::new()
+    let module = sources::register(Module::new(), &app);
+    module
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();

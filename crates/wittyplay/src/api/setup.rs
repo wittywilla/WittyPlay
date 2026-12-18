@@ -22,7 +22,7 @@ pub fn routes() -> Router<Arc<App>> {
 /// host that the step had ended (`POST /setup/games` to the host). Module API 7 has no call for
 /// that: the host ends a step itself when the page it showed (`wittyplay-setup`) is left, so the
 /// module only answers (see the gaps in docs/port/wittyplay.md).
-pub fn do_setup(who: &Who, body: &[u8]) -> Done {
+pub fn do_setup(app: &App, who: &Who, body: &[u8]) -> Done {
     if !who.admin {
         return Err(Fail::new(403, "PLAY403", "Only an administrator sets up WittyPlay."));
     }
@@ -42,9 +42,11 @@ pub fn do_setup(who: &Who, body: &[u8]) -> Done {
             .ok_or_else(|| Fail::bad("A step's end is {skip}."))?
             .skip
     };
+    // What the old host kept: the step is over, which the setup page (`wittyplay.setup`) says.
+    app.set_config("setupDone", Some(&true))?;
     Ok((200, json!({"ok": true, "skipped": skip})))
 }
 
-async fn setup_games(State(_): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_setup(&Who::of(&cx)?, &body)))
+async fn setup_games(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
+    Ok(done(do_setup(&app, &Who::of(&cx)?, &body)))
 }
