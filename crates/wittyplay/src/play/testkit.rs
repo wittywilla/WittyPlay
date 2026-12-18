@@ -215,7 +215,7 @@ pub fn who(id: i64, name: &str, kind: &str) -> Who {
 
 /// The server's profiles as the Go tests have them: an owner, two adults, two Kids profiles and a guest.
 pub async fn crowd() -> (tempfile::TempDir, tempfile::TempDir, Arc<App>, HostClient, LiveHost, [Who; 6]) {
-    let (data, server, app, host, live) = setup(vec![]).await;
+    let (data, server, app, host, live) = setup(vec![game(7, "snes", "/games/a.sfc"), game(12, "snes", "/games/b.sfc")]).await;
     let people = [who(1, "owner", "adult"), who(2, "alex", "adult"), who(3, "sam", "adult"), who(4, "kit", "kids"), who(5, "kira", "kids"), who(6, "gus", "guest")];
     *live.0.users.lock().unwrap() =
         people.iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
