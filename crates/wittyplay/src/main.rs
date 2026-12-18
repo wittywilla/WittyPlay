@@ -12,17 +12,22 @@
 mod api;
 mod app;
 mod bios;
+mod common;
 mod consoles;
 mod custom;
 mod decide;
 mod engine;
 mod fetch;
 mod files;
+mod hooks;
 mod lifecycle;
+mod log;
+mod personal;
 mod platforms;
 mod play;
 mod schema;
 mod settings;
+mod sources;
 mod standalone;
 #[cfg(test)]
 mod testhost;
@@ -56,7 +61,7 @@ async fn main() -> std::process::ExitCode {
             d.startup().await;
         }
     });
-    let code = Module::new()
+    let code = sources::register(Module::new(), &app)
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();

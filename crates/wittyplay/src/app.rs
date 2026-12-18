@@ -23,13 +23,15 @@ pub struct App {
     pub(crate) engine: Mutex<Option<Arc<crate::engine::Engine>>>,
     /// Games being played, who joined them and what limits their connections.
     pub play: crate::play::Play,
+    /// What the other route groups answer for these routes.
+    pub hooks: crate::hooks::Hooks,
     db: Mutex<Option<Arc<Db>>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), options: Default::default(), engine: Mutex::new(None), play: Default::default(), db: Mutex::new(None) }
+        Self { dir, settings: Default::default(), options: Default::default(), engine: Mutex::new(None), play: Default::default(), hooks: Default::default(), db: Mutex::new(None) }
     }
 
     /// The data folder, or 503 when the host gave none.

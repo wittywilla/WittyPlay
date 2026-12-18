@@ -14,6 +14,25 @@ const CONFIG: Migration = Migration {
     sql: "CREATE TABLE IF NOT EXISTS wittyplay_config (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);",
 };
 
+/// Go's api/schema.go version 1: a person's layouts, controller profiles and controller screen picture.
+const CONTROLS: Migration = Migration {
+    version: 1,
+    sql: "
+CREATE TABLE IF NOT EXISTS wittyplay_controls (
+  user_id INTEGER NOT NULL, console TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL,
+  data TEXT NOT NULL, updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, console, kind, key));
+CREATE TABLE IF NOT EXISTS wittyplay_profiles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, controller TEXT NOT NULL, console TEXT NOT NULL,
+  game_id INTEGER NOT NULL, raw INTEGER NOT NULL, active INTEGER NOT NULL,
+  data TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_wittyplay_profiles_user ON wittyplay_profiles(user_id);
+CREATE TABLE IF NOT EXISTS wittyplay_backgrounds (
+  user_id INTEGER PRIMARY KEY,
+  version INTEGER NOT NULL, fit TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, dim INTEGER NOT NULL);",
+};
+
 /// Go's api/schema.go version 2 (the cores group): custom cores and their versions, custom consoles,
 /// which core a game uses, and how each core has played each game.
 const CORES: Migration = Migration {
@@ -66,8 +85,11 @@ CREATE TABLE IF NOT EXISTS wittyplay_sidecars (
   problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0);",
 };
 
+/// Go's api/schema.go version 9: gamepad buttons saved by model name, which nothing reads any more.
+const DROP_PAD_NAMES: Migration = Migration { version: 9, sql: "DELETE FROM wittyplay_controls WHERE kind = 'gamepad';" };
+
 /// Registers every migration, once, before the database is first opened.
 pub fn register_all() {
     static ONCE: Once = Once::new();
-    ONCE.call_once(|| register([CORES, PEOPLE, CONFIG, SIDECARS]));
+    ONCE.call_once(|| register([CONTROLS, CORES, PEOPLE, CONFIG, SIDECARS, DROP_PAD_NAMES]));
 }

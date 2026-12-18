@@ -4,7 +4,12 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+mod achievements;
+mod background;
+mod bezels;
+mod cheats;
 mod consoles;
+mod controls;
 mod cores;
 mod custom;
 pub mod docker;
@@ -12,12 +17,17 @@ pub mod emulators;
 pub mod games;
 mod gaming;
 mod gaming_settings;
+mod home;
 mod invites;
 pub mod online;
+mod options;
+mod patches;
 mod performance;
 pub mod play;
+mod profiles;
 mod saves;
 mod seats;
+mod setup;
 mod shots;
 
 use crate::app::App;
@@ -52,6 +62,16 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(invites::routes())
         .merge(docker::routes())
         .merge(emulators::routes())
+        .merge(profiles::routes())
+        .merge(controls::routes())
+        .merge(background::routes())
+        .merge(achievements::routes())
+        .merge(home::routes())
+        .merge(bezels::routes())
+        .merge(cheats::routes())
+        .merge(options::routes())
+        .merge(patches::routes())
+        .merge(setup::routes())
         .fallback(no_route)
         .with_state(app)
 }
@@ -65,47 +85,9 @@ pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 /// and it is empty when the port is done.
 #[cfg(test)]
 pub const PENDING: &[(&str, &str, &str)] = &[
-    ("GET", "/consoles/{console}/controls", "getConsoleControls"),
-    ("PUT", "/consoles/{console}/controls", "putConsoleControls"),
-    ("GET", "/game-controllers", "listGameControllers"),
-    ("GET", "/game-profiles", "listGameProfiles"),
-    ("POST", "/game-profiles", "createGameProfile"),
-    ("GET", "/game-profiles/resolve", "resolveGameProfile"),
-    ("GET", "/game-profiles/export", "exportGameProfiles"),
-    ("POST", "/game-profiles/import", "importGameProfiles"),
-    ("GET", "/game-profiles/{id}", "getGameProfile"),
-    ("PUT", "/game-profiles/{id}", "putGameProfile"),
-    ("DELETE", "/game-profiles/{id}", "deleteGameProfile"),
-    ("POST", "/game-profiles/{id}/copy", "copyGameProfile"),
-    ("POST", "/game-profiles/{id}/active", "setActiveGameProfile"),
-    ("GET", "/game-background", "getGameBackground"),
-    ("PUT", "/game-background", "putGameBackground"),
-    ("DELETE", "/game-background", "deleteGameBackground"),
-    ("GET", "/game-background/image", "getGameBackgroundImage"),
-    ("PUT", "/game-background/image", "putGameBackgroundImage"),
-    ("GET", "/games/settings/schema", "getGameSettingsSchema"),
-    ("GET", "/games/settings", "getGameSettings"),
-    ("PUT", "/games/settings", "putGameSettings"),
-    ("POST", "/games/settings/validate", "validateGameSettings"),
     ("GET", "/games/recent", "listRecentGames"),
-    ("GET", "/games/{id}/core-options", "getGameCoreOptions"),
     ("GET", "/games/{id}/meta", "getGameMeta"),
     ("PUT", "/games/{id}/meta", "putGameMeta"),
-    ("GET", "/games/{id}/cheats", "getGameCheats"),
-    ("PUT", "/games/{id}/cheats", "putGameCheats"),
-    ("POST", "/games/{id}/cheats/import", "importGameCheats"),
-    ("GET", "/games/{id}/patches", "listGamePatches"),
-    ("POST", "/games/{id}/patches", "addGamePatch"),
-    ("PUT", "/games/{id}/patches/{patch}", "putGamePatch"),
-    ("DELETE", "/games/{id}/patches/{patch}", "deleteGamePatch"),
-    ("GET", "/game-bezels", "listGameBezels"),
-    ("POST", "/game-bezels", "addGameBezel"),
-    ("GET", "/game-bezels/{bezel}", "getGameBezel"),
-    ("DELETE", "/game-bezels/{bezel}", "deleteGameBezel"),
-    ("GET", "/games/scanning", "getGamesScanning"),
-    ("GET", "/games/home", "getGamesHome"),
-    ("GET", "/games/{id}/check", "checkGame"),
-    ("POST", "/setup/games", "setupGames"),
     ("GET", "/libraries/{id}/games/review", "reviewGamesLibrary"),
     ("POST", "/libraries/{id}/games/review/apply", "applyGamesReview"),
     ("GET", "/libraries/{id}/games/import", "getGamesImport"),
@@ -154,9 +136,9 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/console-photos/{id}", "getConsolePhoto"),
     ("GET", "/console-photos/{id}/image", "getConsolePhotoImage"),
     ("PUT", "/console-photos/{id}/variant", "putConsolePhotoVariant"),
-    ("GET", "/items/{id}/achievements", "getItemAchievements"),
-    ("GET", "/items/{id}/achievements/badge/{badge}", "getItemAchievementBadge"),
 ];
 
+#[cfg(test)]
+mod pages_tests;
 #[cfg(test)]
 mod tests;
