@@ -40,6 +40,7 @@ mod windows;
 pub use windows::{apply, claim_stdout, confine, confine_worker, lower_integrity};
 
 pub mod lowlabel;
+pub mod peak;
 pub mod runbox;
 pub use runbox::{Boxed, Job, LOW_INTEGRITY_ENV, confine_child, games_playing, kill_tree, lock_down, namespaces_allowed, spawn};
 
