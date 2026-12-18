@@ -9,7 +9,7 @@ use crate::api::library::details::*;
 use crate::app::App;
 use crate::details::Enqueued;
 use crate::gameitem::Game;
-use crate::sources::{Built, Builder};
+use crate::sources::{Builder, Built};
 use crate::testhost::serve;
 use crate::web::Who;
 use crate::worker::{Worker, backoff, fetch_order};
@@ -19,8 +19,8 @@ use std::sync::{Arc, Mutex};
 use witty::Problem;
 use witty::host::{GetItemParams, HostApi, Item, ItemFile, ItemPage, ItemPatch, Secret};
 use witty::web::HeaderMap;
-use wittyplay_meta::http::mock::MockHttp;
 use wittyplay_meta::http::Response;
+use wittyplay_meta::http::mock::MockHttp;
 use wittyplay_meta::types::{About, Candidate, Info, Source};
 use wittyplay_meta::{Ctx, Error as MetaError};
 
@@ -90,13 +90,23 @@ enum Mode {
 
 impl Source for Fake {
     fn about(&self) -> About {
-        About { id: "igdb".into(), name: "Fake DB".into(), site: "https://example.org".into(), credit: "Data from Fake DB".into(), license: "free".into(), ..Default::default() }
+        About {
+            id: "igdb".into(),
+            name: "Fake DB".into(),
+            site: "https://example.org".into(),
+            credit: "Data from Fake DB".into(),
+            license: "free".into(),
+            ..Default::default()
+        }
     }
     fn lookup(&self, _: &Ctx, q: &wittyplay_meta::types::Query) -> wittyplay_meta::error::Result<Info> {
         self.asked.lock().unwrap().push(q.title.clone());
         match self.mode.lock().unwrap().clone() {
             Mode::Down => Err(MetaError::other("the service is down")),
-            Mode::Wait => Err(MetaError::RateLimited(wittyplay_meta::error::RateLimited { until: std::time::SystemTime::now() + std::time::Duration::from_secs(600), why: "slow down".into() })),
+            Mode::Wait => Err(MetaError::RateLimited(wittyplay_meta::error::RateLimited {
+                until: std::time::SystemTime::now() + std::time::Duration::from_secs(600),
+                why: "slow down".into(),
+            })),
             Mode::Key => Err(MetaError::Key),
             Mode::Knows if q.title.to_lowercase().contains("alpha") => Ok(Info {
                 id: "42".into(),
@@ -164,7 +174,15 @@ async fn rig() -> Rig {
 }
 
 fn queue(app: &App, id: i64, title: &str, file: &str) {
-    app.enqueue_game(&Enqueued { item_id: id, library_id: 1, console: "snes".into(), title: title.into(), files: vec![file.into()], ..Default::default() }).unwrap();
+    app.enqueue_game(&Enqueued {
+        item_id: id,
+        library_id: 1,
+        console: "snes".into(),
+        title: title.into(),
+        files: vec![file.into()],
+        ..Default::default()
+    })
+    .unwrap();
 }
 
 async fn work(r: &Rig) {
@@ -217,11 +235,12 @@ async fn failing_sources_back_off() {
     work(&r).await;
     let row = r.app.game_row(5).unwrap().unwrap();
     assert_eq!((row.status.as_str(), row.tries), ("pending", 1));
-    let next: i64 = r.app.db().unwrap().lock().query_row("SELECT next_try FROM wittyplay_game_details WHERE item_id = 5", [], |x| x.get(0)).unwrap();
+    let next: i64 =
+        r.app.db().unwrap().lock().query_row("SELECT next_try FROM wittyplay_game_details WHERE item_id = 5", [], |x| x.get(0)).unwrap();
     assert!(next > crate::worker::unix_now() + 200, "waits five minutes or so: {next}");
     assert_eq!(backoff(0).as_secs(), 300);
     assert_eq!(backoff(1).as_secs(), 600);
-    assert_eq!(backoff(20).as_secs(), 24 * 3600);
+    assert_eq!(backoff(20).as_secs(), 76_800, "as Go: five minutes doubled eight times");
     // asked to wait: nothing is asked meanwhile, and nothing counts as a failure
     r.app.exec("UPDATE wittyplay_game_details SET status = 'pending', next_try = 0, tries = 0 WHERE item_id = 5", &[]).unwrap();
     *r.source.mode.lock().unwrap() = Mode::Wait;
@@ -253,13 +272,19 @@ async fn matches_are_chosen_locked_and_cleared() {
     assert_eq!(s["failed"], json!([]));
     let (_, s) = do_search(&r.app, &host, &admin(), 5, None).await.unwrap();
     assert_eq!(s["query"], "Alpha Quest");
-    assert_eq!(do_match(&r.app, &host, &admin(), 5, b"{}").await.unwrap_err().message, "say which game this is, or whether to lock the match");
+    assert_eq!(
+        do_match(&r.app, &host, &admin(), 5, b"{}").await.unwrap_err().message,
+        "say which game this is, or whether to lock the match"
+    );
     assert_eq!(do_match(&r.app, &host, &admin(), 5, br#"{"source":"igdb","id":"nope"}"#).await.unwrap_err().status, 404);
     let (_, d) = do_match(&r.app, &host, &admin(), 5, br#"{"source":"igdb","id":"42"}"#).await.unwrap();
     assert_eq!((d["locked"].clone(), d["matchMethod"].clone(), d["confidence"].clone()), (json!(true), json!("manual"), json!(100)));
     let (_, d) = do_match(&r.app, &host, &admin(), 5, br#"{"lock":false}"#).await.unwrap();
     assert_eq!(d["locked"], false);
-    let (_, d) = do_unmatch(&r.app, &host, &admin(), 5).await.map(|(s, _)| (s, serde_json::to_value(r.app.game_details_of(5).unwrap()).unwrap())).unwrap();
+    let (_, d) = do_unmatch(&r.app, &host, &admin(), 5)
+        .await
+        .map(|(s, _)| (s, serde_json::to_value(r.app.game_details_of(5).unwrap()).unwrap()))
+        .unwrap();
     assert_eq!((d["locked"].clone(), d["matchSource"].clone(), d["confidence"].clone()), (json!(true), json!(""), json!(0)));
     assert_eq!(do_unmatch(&r.app, &host, &plain, 5).await.unwrap_err().status, 403);
     assert_eq!(do_metadata(&r.app, &host, &admin(), 99).await.unwrap_err().message, "game not found");
@@ -270,7 +295,9 @@ async fn matches_are_chosen_locked_and_cleared() {
 async fn details_hide_files_from_people() {
     let r = rig().await;
     let host = r.worker_host();
-    r.app.exec("INSERT INTO wittyplay_game_details(item_id, crcs, serial, chosen_entry) VALUES(5, 'deadbeef', 'SLUS-1', 'a.sfc')", &[]).unwrap();
+    r.app
+        .exec("INSERT INTO wittyplay_game_details(item_id, crcs, serial, chosen_entry) VALUES(5, 'deadbeef', 'SLUS-1', 'a.sfc')", &[])
+        .unwrap();
     let (_, a) = do_metadata(&r.app, &host, &admin(), 5).await.unwrap();
     assert_eq!((a["crcs"].clone(), a["serial"].clone(), a["entry"].clone()), (json!("deadbeef"), json!("SLUS-1"), json!("a.sfc")));
     let (_, p) = do_metadata(&r.app, &host, &Who { id: 2, ..Default::default() }, 5).await.unwrap();
@@ -312,7 +339,10 @@ async fn sources_keys_and_tests() {
 #[tokio::test]
 async fn library_refresh_counts() {
     let r = rig().await;
-    assert_eq!(do_library_refresh(&r.app, &admin(), 1).await.unwrap_err().message, "WittyPlay knows no games in this library yet. Scan it first.");
+    assert_eq!(
+        do_library_refresh(&r.app, &admin(), 1).await.unwrap_err().message,
+        "WittyPlay knows no games in this library yet. Scan it first."
+    );
     queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
     queue(&r.app, 6, "Beta Run", "snes/Beta Run.sfc");
     work(&r).await;

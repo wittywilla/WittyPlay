@@ -47,7 +47,11 @@ pub fn console_known(id: &str) -> bool {
 /// The games library a route names, as the server has it: its id, or the refusal.
 async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
     let libs = host.list_libraries().await.map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
-    libs.libraries.iter().find(|l| l.id == id.to_string() && l.kind == "games").map(|_| id).ok_or_else(|| Fail::not_found("library not found"))
+    libs.libraries
+        .iter()
+        .find(|l| l.id == id.to_string() && l.kind == "games")
+        .map(|_| id)
+        .ok_or_else(|| Fail::not_found("library not found"))
 }
 
 /// Asks the server to scan a library again, after someone said what a file is.
@@ -131,7 +135,13 @@ pub async fn do_import(app: &App, host: &HostClient, who: &Who, library: i64) ->
     let mut cursor = None;
     loop {
         let page = host
-            .list_items(&ListItemsParams { library: Some(lib.to_string()), kind: Some(GAME_KIND.into()), limit: Some(500), cursor: cursor.clone(), ..Default::default() })
+            .list_items(&ListItemsParams {
+                library: Some(lib.to_string()),
+                kind: Some(GAME_KIND.into()),
+                limit: Some(500),
+                cursor: cursor.clone(),
+                ..Default::default()
+            })
             .await
             .map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
         for it in &page.items {
@@ -167,7 +177,11 @@ async fn game_at(app: &App, host: &HostClient, id: i64) -> Result<(Game, String)
 pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
     let (it, p) = game_at(app, host, id).await?;
     let db = app.db()?;
-    let listed = scan::listed_game(&db, it.library, &p).unwrap_or_else(|_| scan::Listed { library: it.library, path: p.clone(), ..Default::default() });
+    let listed = scan::listed_game(&db, it.library, &p).unwrap_or_else(|_| scan::Listed {
+        library: it.library,
+        path: p.clone(),
+        ..Default::default()
+    });
     let head = if listed.version_of.is_empty() { p.clone() } else { listed.version_of.clone() };
     let kids = scan::versions_of(&db, it.library, &head).unwrap_or_default();
     // Which of them the person may see: the server says, for the ones whose ids are known.
@@ -279,7 +293,12 @@ macro_rules! id_of {
     };
 }
 
-async fn review(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
+async fn review(
+    witty::web::State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Result<Response, Problem> {
     let who = Who::of(&cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_review(&app, cx.host(), &who, lib, first(&q, "kind").unwrap_or(""), int(&q, "limit", 200), int(&q, "offset", 0)).await))
@@ -360,7 +379,12 @@ mod tests {
     impl HostApi for Server {
         type Ctx = ();
         async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
-            Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into() }, Library { id: "2".into(), name: "Films".into(), kind: "movies".into() }] })
+            Ok(Libraries {
+                libraries: vec![
+                    Library { id: "1".into(), name: "Games".into(), kind: "games".into() },
+                    Library { id: "2".into(), name: "Films".into(), kind: "movies".into() },
+                ],
+            })
         }
         async fn rescan_library(&self, (): (), id: String) -> Result<ScanStarted, Problem> {
             self.scans.lock().unwrap().push(id);
@@ -394,9 +418,18 @@ mod tests {
         assert_eq!(do_review(&app, &host, &admin, 1, "nonsense", 10, 0).await.unwrap_err().message, "no such list");
         let (_, v) = do_review(&app, &host, &admin, 1, "needs", 10, 0).await.unwrap();
         assert_eq!(v["total"], 0);
-        assert_eq!(do_review_apply(&app, &host, &admin, 1, br#"{"ids":[],"action":"add"}"#).await.unwrap_err().message, "say which files, up to 5,000 at a time");
-        assert_eq!(do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"add","console":"nope"}"#).await.unwrap_err().message, "no such console");
-        assert_eq!(do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"x"}"#).await.unwrap_err().message, "the action is add, ignore or forget");
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[],"action":"add"}"#).await.unwrap_err().message,
+            "say which files, up to 5,000 at a time"
+        );
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"add","console":"nope"}"#).await.unwrap_err().message,
+            "no such console"
+        );
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"x"}"#).await.unwrap_err().message,
+            "the action is add, ignore or forget"
+        );
         let (_, v) = do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"ignore"}"#).await.unwrap();
         assert_eq!(v["applied"], 0, "no such file in the list");
         assert!(scans.lock().unwrap().is_empty());
@@ -421,7 +454,10 @@ mod tests {
         assert_eq!(v["versions"][0]["current"], true);
         let (_, i) = do_import(&app, &host, &admin, 1).await.unwrap();
         assert_eq!((i["scanning"].clone(), i["games"]["snes"].clone()), (json!(false), json!(2)));
-        assert_eq!(do_version_pick(&app, &host, &admin, 5, br#"{"entry":"../x"}"#).await.unwrap_err().message, "this game's archive has no such file");
+        assert_eq!(
+            do_version_pick(&app, &host, &admin, 5, br#"{"entry":"../x"}"#).await.unwrap_err().message,
+            "this game's archive has no such file"
+        );
         let (_, p) = do_version_pick(&app, &host, &admin, 5, br#"{"entry":"disc/a.sfc"}"#).await.unwrap();
         assert_eq!(p["entry"], "disc/a.sfc");
         assert_eq!(do_scanning().await.unwrap().1, json!({"scanning": []}));

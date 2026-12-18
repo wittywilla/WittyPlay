@@ -172,11 +172,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/{id}/wittyplay/download", "downloadGameSidecar"),
     ("POST", "/games/{id}/wittyplay/import", "importGameSidecar"),
     ("POST", "/games/{id}/wittyplay/writeout", "writeoutGameSidecar"),
-    ("GET", "/games/console-photos", "getConsolePhotos"),
-    ("PUT", "/games/console-photos", "putConsolePhotos"),
-    ("GET", "/console-photos/{id}", "getConsolePhoto"),
-    ("GET", "/console-photos/{id}/image", "getConsolePhotoImage"),
-    ("PUT", "/console-photos/{id}/variant", "putConsolePhotoVariant"),
     ("GET", "/items/{id}/achievements", "getItemAchievements"),
     ("GET", "/items/{id}/achievements/badge/{badge}", "getItemAchievementBadge"),
 ];

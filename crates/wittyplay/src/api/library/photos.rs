@@ -85,7 +85,10 @@ pub fn routes() -> Router<Arc<App>> {
 /// A console id: lower case letters and digits, `_` and `-`, at most 48.
 pub fn is_console_id(id: &str) -> bool {
     let b = id.as_bytes();
-    !b.is_empty() && b.len() <= 48 && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit()) && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+    !b.is_empty()
+        && b.len() <= 48
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
 }
 
 /// What is kept beside a picture.
@@ -286,7 +289,12 @@ pub async fn console_photo(app: &App, id: &str) -> Result<Option<PhotoFacts>, Fa
     .map_err(|e| Fail::failed("WittyPlay can't look that up", e))?;
     match got {
         Ok(None) => {
-            write_photo(app, id, &PhotoFacts { none: true, at: now(), file: v.map_or(String::new(), |v| v.file.to_string()), ..Default::default() }, None)?;
+            write_photo(
+                app,
+                id,
+                &PhotoFacts { none: true, at: now(), file: v.map_or(String::new(), |v| v.file.to_string()), ..Default::default() },
+                None,
+            )?;
             Ok(None)
         }
         Err(_) => Ok(None), // offline, or Wikimedia busy: asked again next time
@@ -294,7 +302,15 @@ pub async fn console_photo(app: &App, id: &str) -> Result<Option<PhotoFacts>, Fa
             if body.is_empty() || !is_photo(&body) {
                 return Ok(None);
             }
-            let f = PhotoFacts { at: now(), file: c.source_id, credit: c.credit, license: c.license, license_url: c.license_url, page_url: c.page_url, none: false };
+            let f = PhotoFacts {
+                at: now(),
+                file: c.source_id,
+                credit: c.credit,
+                license: c.license,
+                license_url: c.license_url,
+                page_url: c.page_url,
+                none: false,
+            };
             write_photo(app, id, &f, Some(&body))?;
             Ok(Some(f))
         }
@@ -312,7 +328,10 @@ pub async fn do_photo(app: &App, id: &str) -> Done {
     let cut = cutout_on(app) && cut_photo(app, id).1;
     let mut out = Map::new();
     let at36 = to_base36(f.at);
-    out.insert("imageUrl".into(), json!(format!("{BASE}/console-photos/{id}/image?v={at36}&cut={}", if cut { CUTOUT_VERSION } else { "0" })));
+    out.insert(
+        "imageUrl".into(),
+        json!(format!("{BASE}/console-photos/{id}/image?v={at36}&cut={}", if cut { CUTOUT_VERSION } else { "0" })),
+    );
     out.insert("credit".into(), json!(f.credit));
     out.insert("license".into(), json!(f.license));
     out.insert("licenseUrl".into(), json!(f.license_url));
@@ -480,7 +499,9 @@ mod tests {
 
     fn png() -> Vec<u8> {
         let mut b = Vec::new();
-        let img = image::RgbaImage::from_fn(16, 16, |x, y| if (4..12).contains(&x) && (4..12).contains(&y) { image::Rgba([200, 30, 30, 255]) } else { image::Rgba([255, 255, 255, 255]) });
+        let img = image::RgbaImage::from_fn(16, 16, |x, y| {
+            if (4..12).contains(&x) && (4..12).contains(&y) { image::Rgba([200, 30, 30, 255]) } else { image::Rgba([255, 255, 255, 255]) }
+        });
         img.write_to(&mut std::io::Cursor::new(&mut b), image::ImageFormat::Png).unwrap();
         b
     }
@@ -491,7 +512,14 @@ mod tests {
             if console == "dc" {
                 return Err(LogoError::NoPhoto);
             }
-            Ok(LogoCandidate { source_id: "File:X.png".into(), credit: "Someone".into(), license: "CC BY 4.0".into(), license_url: "https://example.org/l".into(), page_url: "https://example.org/p".into(), ..Default::default() })
+            Ok(LogoCandidate {
+                source_id: "File:X.png".into(),
+                credit: "Someone".into(),
+                license: "CC BY 4.0".into(),
+                license_url: "https://example.org/l".into(),
+                page_url: "https://example.org/p".into(),
+                ..Default::default()
+            })
         }
 
         fn fetch(&self, _: &Ctx, _: &LogoCandidate) -> Result<Vec<u8>, LogoError> {
@@ -523,7 +551,10 @@ mod tests {
         let (_, st) = do_photos_put(&app, &admin, br#"{"enabled":true}"#).unwrap();
         assert_eq!((st["enabled"].clone(), st["cutout"].clone(), st["wikidata"].clone()), (json!(true), json!(true), json!(true)));
         let (_, p) = do_photo(&app, "gb").await.unwrap();
-        assert_eq!((p["credit"].clone(), p["license"].clone(), p["source"].clone()), (json!("Someone"), json!("CC BY 4.0"), json!("Wikimedia Commons")));
+        assert_eq!(
+            (p["credit"].clone(), p["license"].clone(), p["source"].clone()),
+            (json!("Someone"), json!("CC BY 4.0"), json!("Wikimedia Commons"))
+        );
         assert_eq!(p["changed"], "background removed");
         assert!(p["imageUrl"].as_str().unwrap().contains("/console-photos/gb/image?v="));
         do_photo(&app, "gb").await.unwrap();
@@ -565,8 +596,12 @@ mod tests {
         let first = console_photo_variants("nes").first().expect("the NES has versions").id;
         assert_eq!(do_photo_variant(&app, &plain, "nes", br#"{"variant":"x"}"#).await.unwrap_err().status, 403);
         assert_eq!(do_photo_variant(&app, &admin, "nes", b"{}").await.unwrap_err().status, 400);
-        assert_eq!(do_photo_variant(&app, &admin, "nes", br#"{"variant":"nonsense"}"#).await.unwrap_err().message, "This console has no version called that.");
-        let (_, v) = do_photo_variant(&app, &admin, "nes", format!(r#"{{"variant":"{first}","keepNames":true}}"#).as_bytes()).await.unwrap();
+        assert_eq!(
+            do_photo_variant(&app, &admin, "nes", br#"{"variant":"nonsense"}"#).await.unwrap_err().message,
+            "This console has no version called that."
+        );
+        let (_, v) =
+            do_photo_variant(&app, &admin, "nes", format!(r#"{{"variant":"{first}","keepNames":true}}"#).as_bytes()).await.unwrap();
         assert_eq!((v["variant"].clone(), v["keepNames"].clone()), (json!(first), json!(true)));
         assert!(v["variants"].as_array().unwrap().len() > 1);
         assert_eq!(do_photo_variant(&app, &admin, "gb", br#"{"variant":"x"}"#).await.unwrap_err().status, 400);

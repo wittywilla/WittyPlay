@@ -85,12 +85,17 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
     }
     if id > 0 {
         let files: Vec<String> = it.files.iter().map(|f| f.path.clone()).collect();
-        let edited = ["title", "overview", "year"].iter().filter(|f| it.fields.contains_key(&format!("wittyplay.{f}"))).map(|f| f.to_string()).collect();
+        let edited = ["title", "overview", "year"]
+            .iter()
+            .filter(|f| it.fields.contains_key(&format!("wittyplay.{f}")))
+            .map(|f| f.to_string())
+            .collect();
         if let Ok(db) = app.db() {
             let _ = wittyplay_scan::store::note_item(&db, library, &file.path, id);
         }
         let row_title = game_title_of(&crate::details::GameRow { path: file.path.clone(), title: title.clone(), ..Default::default() }).0;
-        if app.enqueue_game(&Enqueued { item_id: id, library_id: library, console, title: row_title, files, local: vec![], edited }).is_ok() {
+        if app.enqueue_game(&Enqueued { item_id: id, library_id: library, console, title: row_title, files, local: vec![], edited }).is_ok()
+        {
             if let Some(w) = app.worker() {
                 w.kick();
             }
@@ -112,7 +117,9 @@ mod tests {
     /// TestIdentifyClaims).
     #[test]
     fn claims_by_name() {
-        let id = |kind: &str, path: &str| identify(&Identify { library: "1".into(), kind: kind.into(), path: path.into(), ..Default::default() });
+        let id = |kind: &str, path: &str| {
+            identify(&Identify { library: "1".into(), kind: kind.into(), path: path.into(), ..Default::default() })
+        };
         let a = id("games", "snes/Alpha Quest (USA).sfc");
         assert!(a.claim);
         assert_eq!((a.kind.as_deref(), a.title.as_deref()), (Some("game"), Some("Alpha Quest")));

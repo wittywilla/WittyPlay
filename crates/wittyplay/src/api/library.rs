@@ -19,7 +19,13 @@ use witty::web::{Response, Router, StatusCode, header};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().merge(meta::routes()).merge(logos::routes()).merge(pictures::routes()).merge(details::routes()).merge(review::routes()).merge(photos::routes())
+    Router::new()
+        .merge(meta::routes())
+        .merge(logos::routes())
+        .merge(pictures::routes())
+        .merge(details::routes())
+        .merge(review::routes())
+        .merge(photos::routes())
 }
 
 /// Where this module's routes are, for addresses it gives out (Go's gmBase).

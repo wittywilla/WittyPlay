@@ -8,7 +8,7 @@
 
 use crate::api::AppState;
 use crate::app::App;
-use crate::gameitem::{Game, GAME_KIND, game_of, item_console, path_base};
+use crate::gameitem::{GAME_KIND, Game, game_of, item_console, path_base};
 use crate::web::{Done, Fail, Who, body, done, path_int};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
@@ -104,7 +104,8 @@ pub fn set_game_picture(app: &App, item: i64, source: &str, mut l: Look) -> Resu
 pub fn game_pictures(app: &App) -> Result<BTreeMap<i64, Look>, Fail> {
     let db = app.db()?;
     let c = db.lock();
-    let mut st = c.prepare("SELECT item_id, source, look FROM wittyplay_game_pictures ORDER BY item_id, source = 'admin' DESC").map_err(db_fail)?;
+    let mut st =
+        c.prepare("SELECT item_id, source, look FROM wittyplay_game_pictures ORDER BY item_id, source = 'admin' DESC").map_err(db_fail)?;
     let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(2)?))).map_err(db_fail)?;
     let mut out: BTreeMap<i64, Look> = BTreeMap::new();
     for r in rows {
@@ -293,7 +294,8 @@ pub async fn do_pictures_file(app: &App, module: &HostClient, who: &Who) -> Resu
     let list: Vec<(i64, String)> = {
         let db = app.db()?;
         let c = db.lock();
-        let mut st = c.prepare("SELECT item_id, look FROM wittyplay_game_pictures WHERE source = ? ORDER BY item_id LIMIT ?").map_err(db_fail)?;
+        let mut st =
+            c.prepare("SELECT item_id, look FROM wittyplay_game_pictures WHERE source = ? ORDER BY item_id LIMIT ?").map_err(db_fail)?;
         let rows = st.query_map(params![PICTURE_BY_ADMIN, MAX_GAMES as i64], |r| Ok((r.get(0)?, r.get(1)?))).map_err(db_fail)?;
         rows.collect::<Result<_, _>>().map_err(db_fail)?
     };
@@ -333,7 +335,8 @@ pub async fn do_pictures_check(host: &HostClient, module: &HostClient, raw: &[u8
         let ids = game_match(module, &g.match_, 50, &mut budget)
             .await
             .map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games these are"))?;
-        let seen = visible_ids(host, &ids).await.map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games you can see"))?;
+        let seen =
+            visible_ids(host, &ids).await.map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games you can see"))?;
         matches.push(ids.into_iter().filter(|i| seen.contains(i)).collect());
     }
     // partial: the check stopped asking before the end, and the games left have no matches yet.
@@ -469,7 +472,10 @@ mod tests {
         let b = do_pictures_file(&app, &host, &admin).await.unwrap();
         let d = Doc::parse(&b).unwrap();
         assert_eq!(d.games.len(), 1);
-        assert_eq!((d.games[0].match_.title.as_str(), d.games[0].match_.file.as_str(), d.games[0].match_.console.as_str()), ("Alpha Quest", "Alpha Quest.sfc", "snes"));
+        assert_eq!(
+            (d.games[0].match_.title.as_str(), d.games[0].match_.file.as_str(), d.games[0].match_.console.as_str()),
+            ("Alpha Quest", "Alpha Quest.sfc", "snes")
+        );
     }
 
     /// A check of a file says which games it matches, and stops asking at the budget
