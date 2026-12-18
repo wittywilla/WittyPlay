@@ -20,8 +20,15 @@ serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 tracing.workspace = true
 witty.workspace = true
+wittyplay-archive = { path = "../wittyplay-archive" }
 wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-file = { path = "../wittyplay-file" }
+wittyplay-gameid = { path = "../wittyplay-gameid" }
+wittyplay-meta = { path = "../wittyplay-meta" }
+wittyplay-scan = { path = "../wittyplay-scan" }
 wittyplay-store = { path = "../wittyplay-store" }
+sha1.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }

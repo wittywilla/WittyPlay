@@ -11,6 +11,8 @@
 
 mod api;
 mod app;
+mod egress;
+mod gameitem;
 mod schema;
 mod settings;
 #[cfg(test)]
