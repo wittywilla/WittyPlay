@@ -77,7 +77,14 @@ pub fn game_patches(app: &App, user: i64, item: i64) -> Result<Vec<GamePatch>, F
         .prepare("SELECT id, name, kind, size, enabled, created_at FROM wittyplay_patches WHERE user_id = ? AND item_id = ? ORDER BY id")
         .map_err(fail)?;
     st.query_map(params![user, item], |r| {
-        Ok(GamePatch { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, size: r.get(3)?, enabled: r.get::<_, i64>(4)? != 0, created_at: r.get(5)? })
+        Ok(GamePatch {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            kind: r.get(2)?,
+            size: r.get(3)?,
+            enabled: r.get::<_, i64>(4)? != 0,
+            created_at: r.get(5)?,
+        })
     })
     .and_then(|r| r.collect())
     .map_err(fail)
@@ -117,7 +124,11 @@ fn account_game_room(app: &App, user: i64, size: i64) -> Result<(), Fail> {
     if n <= most {
         return Ok(());
     }
-    Err(Fail::new(409, "PLAY409", format!("your saved games and patches have reached the {} GB this server allows for each person. Delete some first", most >> 30)))
+    Err(Fail::new(
+        409,
+        "PLAY409",
+        format!("your saved games and patches have reached the {} GB this server allows for each person. Delete some first", most >> 30),
+    ))
 }
 
 /// GET /games/{id}/patches
@@ -168,7 +179,10 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, patch: &s
     let n = app
         .db()?
         .lock()
-        .execute("UPDATE wittyplay_patches SET enabled = ? WHERE id = ? AND user_id = ? AND item_id = ?", params![bool_int(b.enabled), pid, who.id, item_number(&it)])
+        .execute(
+            "UPDATE wittyplay_patches SET enabled = ? WHERE id = ? AND user_id = ? AND item_id = ?",
+            params![bool_int(b.enabled), pid, who.id, item_number(&it)],
+        )
         .map_err(fail)?;
     if n == 0 {
         return Err(Fail::not_found("not found"));
@@ -236,11 +250,15 @@ pub async fn patch_rom(app: &App, user: i64, item: i64, rom: &FsPath) -> Patched
         Ok(m) if m.len() as usize <= wittyplay_patch::MAX_OUTPUT => {}
         _ => return plain(vec!["This game is too large to patch, so it started unpatched.".into()]),
     }
-    let Ok(mut data) = std::fs::read(rom) else { return plain(vec!["This game couldn't be read to patch it, so it started unpatched.".into()]) };
+    let Ok(mut data) = std::fs::read(rom) else {
+        return plain(vec!["This game couldn't be read to patch it, so it started unpatched.".into()]);
+    };
     let Ok(dir) = patch_dir(app, user, item) else { return plain(vec![]) };
     let (mut notices, mut applied) = (vec![], 0);
     for p in &on {
-        let res = std::fs::read(patch_file(&dir, p.id)).map_err(|e| e.to_string()).and_then(|b| wittyplay_patch::apply(&data, &b).map_err(|e| e.to_string()));
+        let res = std::fs::read(patch_file(&dir, p.id))
+            .map_err(|e| e.to_string())
+            .and_then(|b| wittyplay_patch::apply(&data, &b).map_err(|e| e.to_string()));
         match res {
             Ok(out) => {
                 data = out;
@@ -272,7 +290,13 @@ pub async fn patch_rom(app: &App, user: i64, item: i64, rom: &FsPath) -> Patched
 async fn list(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     Ok(done(do_list(&app, cx.host(), &Who::of(&cx)?, &id).await))
 }
-async fn add(State(app): AppState, cx: Cx, Path(id): Path<String>, Query(q): Query<Vec<(String, String)>>, body: Bytes) -> Result<Response, Problem> {
+async fn add(
+    State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+    body: Bytes,
+) -> Result<Response, Problem> {
     Ok(done(do_add(&app, cx.host(), &Who::of(&cx)?, &id, &q, &body).await))
 }
 async fn change(State(app): AppState, cx: Cx, Path((id, p)): Path<(String, String)>, body: Bytes) -> Result<Response, Problem> {

@@ -4,11 +4,13 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+mod achievements;
 mod background;
 mod bezels;
 mod cheats;
 mod controls;
 mod gaming;
+mod home;
 mod options;
 mod patches;
 mod profiles;
@@ -28,12 +30,20 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).merge(profiles::routes()).merge(controls::routes()).merge(background::routes())
+    Router::new()
+        .merge(gaming::routes())
+        .merge(profiles::routes())
+        .merge(controls::routes())
+        .merge(background::routes())
+        .merge(achievements::routes())
+        .merge(home::routes())
         .merge(bezels::routes())
         .merge(cheats::routes())
         .merge(options::routes())
         .merge(patches::routes())
-        .merge(setup::routes()).fallback(no_route).with_state(app)
+        .merge(setup::routes())
+        .fallback(no_route)
+        .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -139,8 +149,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/gaming/custom/consoles", "createCustomConsole"),
     ("PUT", "/gaming/custom/consoles/{id}", "putCustomConsole"),
     ("DELETE", "/gaming/custom/consoles/{id}", "deleteCustomConsole"),
-    ("GET", "/games/home", "getGamesHome"),
-    ("GET", "/games/{id}/check", "checkGame"),
     ("GET", "/libraries/{id}/games/review", "reviewGamesLibrary"),
     ("POST", "/libraries/{id}/games/review/apply", "applyGamesReview"),
     ("GET", "/libraries/{id}/games/import", "getGamesImport"),
@@ -189,8 +197,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/console-photos/{id}", "getConsolePhoto"),
     ("GET", "/console-photos/{id}/image", "getConsolePhotoImage"),
     ("PUT", "/console-photos/{id}/variant", "putConsolePhotoVariant"),
-    ("GET", "/items/{id}/achievements", "getItemAchievements"),
-    ("GET", "/items/{id}/achievements/badge/{badge}", "getItemAchievementBadge"),
 ];
 
 #[cfg(test)]

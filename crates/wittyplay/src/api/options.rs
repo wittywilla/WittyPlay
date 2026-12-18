@@ -113,7 +113,11 @@ pub fn game_layer(app: &App, user: i64, console: &str, item: i64) -> Result<Laye
     let data: Option<String> = app
         .db()?
         .lock()
-        .query_row("SELECT data FROM wittyplay_settings WHERE user_id = ? AND console = ? AND item_id = ?", params![user, console, item], |r| r.get(0))
+        .query_row(
+            "SELECT data FROM wittyplay_settings WHERE user_id = ? AND console = ? AND item_id = ?",
+            params![user, console, item],
+            |r| r.get(0),
+        )
         .optional()
         .map_err(fail)?;
     // something unreadable never stops a game starting
@@ -125,7 +129,8 @@ fn set_game_layer(app: &App, user: i64, console: &str, item: i64, l: &Layer) -> 
     let db = app.db()?;
     let c = db.lock();
     if l.is_empty() {
-        c.execute("DELETE FROM wittyplay_settings WHERE user_id = ? AND console = ? AND item_id = ?", params![user, console, item]).map_err(fail)?;
+        c.execute("DELETE FROM wittyplay_settings WHERE user_id = ? AND console = ? AND item_id = ?", params![user, console, item])
+            .map_err(fail)?;
         return Ok(());
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
@@ -196,7 +201,8 @@ pub fn keep_core_options(app: &App, core: &str, list: &[OptionInfo]) {
 }
 
 fn core_option_list(app: &App, core: &str) -> Option<Vec<OptionInfo>> {
-    let data: String = app.db().ok()?.lock().query_row("SELECT data FROM wittyplay_core_options WHERE core = ?", [core], |r| r.get(0)).ok()?;
+    let data: String =
+        app.db().ok()?.lock().query_row("SELECT data FROM wittyplay_core_options WHERE core = ?", [core], |r| r.get(0)).ok()?;
     serde_json::from_str(&data).ok()
 }
 
@@ -262,7 +268,8 @@ pub async fn core_options_for(app: &App, user: i64, console: &str, item: i64) ->
     if core_path.is_empty() {
         return (vec![], core_id);
     }
-    if SILENT_CORES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&core_id).is_some_and(|at| at.elapsed() < SILENT_CORE_FOR) {
+    if SILENT_CORES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&core_id).is_some_and(|at| at.elapsed() < SILENT_CORE_FOR)
+    {
         return (vec![], core_id);
     }
     let Ok(_slot) = PROBE_SLOT.acquire().await else { return (vec![], core_id) };
@@ -474,7 +481,8 @@ pub async fn do_core_options(app: &App, host: &HostClient, who: &Who, id: &str) 
     let (list, core) = core_options_for(app, who.id, &console, n).await;
     let layers = game_layers(app, who.id, &console, n);
     let res = resolve(&named(&layers));
-    let running: BTreeMap<String, String> = running_game(app, who.id, n).map(|s| s.core_options().into_iter().map(|(o, v)| (o.key, v)).collect()).unwrap_or_default();
+    let running: BTreeMap<String, String> =
+        running_game(app, who.id, n).map(|s| s.core_options().into_iter().map(|(o, v)| (o.key, v)).collect()).unwrap_or_default();
     let ignored = check_options(&res.core_options, &list);
     Ok((
         200,

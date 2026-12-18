@@ -20,7 +20,9 @@ use witty::{Cx, Problem};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/game-background", get(get_one).put(put_one).delete(delete_one)).route("/game-background/image", get(image).put(upload))
+    Router::new()
+        .route("/game-background", get(get_one).put(put_one).delete(delete_one))
+        .route("/game-background/image", get(image).put(upload))
 }
 
 /// How a person's picture sits behind their controller screen.
@@ -170,7 +172,10 @@ pub fn do_delete(app: &App, who: &Who) -> Done {
     {
         return Err(Fail::new(500, "PLAY500", e.to_string()));
     }
-    app.db()?.lock().execute("DELETE FROM wittyplay_backgrounds WHERE user_id = ?", [who.id]).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    app.db()?
+        .lock()
+        .execute("DELETE FROM wittyplay_backgrounds WHERE user_id = ?", [who.id])
+        .map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     Ok((200, json!(GameBackground::default())))
 }
 
@@ -184,11 +189,8 @@ pub fn forget_user(app: &App, user: i64) {
 /// GET /game-background/image: only ever the person asking's own.
 pub fn do_image(app: &App, who: &Who) -> Result<Response, Fail> {
     let b = std::fs::read(background_path(app, who.id)?).map_err(|_| Fail::not_found("no picture"))?;
-    let h = [
-        (header::CONTENT_TYPE, "image/jpeg"),
-        (header::CACHE_CONTROL, "private, max-age=86400"),
-        (header::CONTENT_DISPOSITION, "inline"),
-    ];
+    let h =
+        [(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400"), (header::CONTENT_DISPOSITION, "inline")];
     Ok((StatusCode::OK, h, b).into_response())
 }
 

@@ -71,17 +71,25 @@ fn bezel_file(app: &App, user: i64, id: i64) -> Result<PathBuf, Fail> {
 pub fn game_bezels(app: &App, user: i64) -> Result<Vec<GameBezel>, Fail> {
     let db = app.db()?;
     let c = db.lock();
-    let mut st = c.prepare("SELECT id, name, width, height, size, created_at FROM wittyplay_bezels WHERE user_id = ? ORDER BY id").map_err(fail)?;
-    st.query_map([user], |r| Ok(GameBezel { id: r.get(0)?, name: r.get(1)?, width: r.get(2)?, height: r.get(3)?, size: r.get(4)?, created_at: r.get(5)? }))
-        .and_then(|r| r.collect())
-        .map_err(fail)
+    let mut st =
+        c.prepare("SELECT id, name, width, height, size, created_at FROM wittyplay_bezels WHERE user_id = ? ORDER BY id").map_err(fail)?;
+    st.query_map([user], |r| {
+        Ok(GameBezel { id: r.get(0)?, name: r.get(1)?, width: r.get(2)?, height: r.get(3)?, size: r.get(4)?, created_at: r.get(5)? })
+    })
+    .and_then(|r| r.collect())
+    .map_err(fail)
 }
 
 /// Decodes what a person sent and returns a clean PNG of it, with its size. Its size is checked
 /// from the header before any pixel is decoded, so a small file claiming enormous pixels is refused.
 pub fn reencode_image(b: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
     let h = image_header(b).ok_or("use a PNG, JPEG or WebP image")?;
-    if h.width < 1 || h.height < 1 || h.width > MAX_BEZEL_SIDE || h.height > MAX_BEZEL_SIDE || u64::from(h.width) * u64::from(h.height) > MAX_BEZEL_PIXELS {
+    if h.width < 1
+        || h.height < 1
+        || h.width > MAX_BEZEL_SIDE
+        || h.height > MAX_BEZEL_SIDE
+        || u64::from(h.width) * u64::from(h.height) > MAX_BEZEL_PIXELS
+    {
         return Err(format!("this image is too large: {} megapixels at most", MAX_BEZEL_PIXELS >> 20));
     }
     let _one_at_a_time = DECODE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -92,9 +100,13 @@ pub fn reencode_image(b: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
     let img = r.decode().map_err(|_| "this image is damaged".to_string())?;
     let rgba = img.to_rgba8();
     let mut out = Vec::new();
-    image::codecs::png::PngEncoder::new_with_quality(&mut out, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::Adaptive)
-        .write_image_rgba(&rgba)
-        .map_err(|e| e.to_string())?;
+    image::codecs::png::PngEncoder::new_with_quality(
+        &mut out,
+        image::codecs::png::CompressionType::Fast,
+        image::codecs::png::FilterType::Adaptive,
+    )
+    .write_image_rgba(&rgba)
+    .map_err(|e| e.to_string())?;
     Ok((out, h.width, h.height))
 }
 
@@ -149,11 +161,8 @@ pub fn do_add(app: &App, who: &Who, q: &[(String, String)], body: &[u8]) -> Done
 /// GET /game-bezels/{bezel}: only ever the person's own.
 pub fn do_image(app: &App, who: &Who, bezel: &str) -> Result<Response, Fail> {
     let bid = crate::web::path_int(bezel, "bezel").map_err(|_| Fail::not_found("not found"))?;
-    let has = app
-        .db()?
-        .lock()
-        .query_row("SELECT 1 FROM wittyplay_bezels WHERE id = ? AND user_id = ?", params![bid, who.id], |_| Ok(()))
-        .is_ok();
+    let has =
+        app.db()?.lock().query_row("SELECT 1 FROM wittyplay_bezels WHERE id = ? AND user_id = ?", params![bid, who.id], |_| Ok(())).is_ok();
     if !has {
         return Err(Fail::not_found("not found"));
     }

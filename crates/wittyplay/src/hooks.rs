@@ -63,6 +63,11 @@ pub trait CoreHooks: Send + Sync {
     fn profile_settings(&self) -> BoxFut<'_, BTreeMap<String, String>> {
         Box::pin(async { BTreeMap::new() })
     }
+    /// What a game needs and whether this server has it (the answer of `GET /games/{id}/check`).
+    /// Unknown by default.
+    fn check_game<'a>(&'a self, _game: &'a witty::host::Item) -> BoxFut<'a, serde_json::Value> {
+        Box::pin(async { serde_json::json!({"ready": false, "reason": "unknown"}) })
+    }
     /// The resolution setting for a console's games ("" for the default).
     fn resolution_for<'a>(&'a self, _console: &'a str) -> BoxFut<'a, String> {
         Box::pin(async { String::new() })
@@ -71,9 +76,70 @@ pub trait CoreHooks: Send + Sync {
 
 /// What the library group answers.
 pub trait LibraryHooks: Send + Sync {
+    /// A game's achievements (the library's worker holds the key and takes the checksum).
+    fn achievements<'a>(&'a self, _game: &'a witty::host::Item) -> BoxFut<'a, AchievementsAnswer> {
+        Box::pin(async {
+            AchievementsAnswer::without_game(
+                "nokey",
+                "To see this game's achievements, an administrator can add a RetroAchievements Web API key in WittyPlay's settings, Game details.",
+            )
+        })
+    }
+    /// One of the game's own achievement pictures (a valid name, asked of that game only).
+    fn achievement_badge<'a>(&'a self, _game: &'a witty::host::Item, _badge: &'a str) -> BoxFut<'a, Option<Vec<u8>>> {
+        Box::pin(async { None })
+    }
     /// The controls a game's `.wittyplay` file gives (`None` for no game, or none given).
     fn sidecar_controls<'a>(&'a self, _game: i64, _console: &'a str) -> BoxFut<'a, Option<wittyplay_file::ControlSet>> {
         Box::pin(async { None })
+    }
+}
+
+/// A game's achievements at the retro achievements service, as `GET /items/{id}/achievements` says.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct AchievementsAnswer {
+    /// `ok`, `nokey`, `unsupported`, `notfound` or `error`.
+    pub state: String,
+    /// The game there.
+    pub game: Option<AchievementsGame>,
+    /// Its achievements.
+    pub achievements: Vec<AchievementView>,
+    /// Words for a person.
+    pub message: String,
+}
+
+/// The game as the service knows it.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct AchievementsGame {
+    /// Its number there.
+    pub id: i64,
+    /// Its title there.
+    pub title: String,
+    /// Its page there.
+    pub url: String,
+    /// All its points.
+    pub points: i64,
+}
+
+/// One achievement. `badge` is this module's address for its greyed-out picture, or "".
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct AchievementView {
+    /// Its number.
+    pub id: i64,
+    /// Its title.
+    pub title: String,
+    /// What it asks.
+    pub description: String,
+    /// What it is worth.
+    pub points: i64,
+    /// Where its picture is.
+    pub badge: String,
+}
+
+impl AchievementsAnswer {
+    /// An answer that has no game: a state and its words.
+    pub fn without_game(state: &str, message: &str) -> Self {
+        Self { state: state.into(), game: None, achievements: vec![], message: message.into() }
     }
 }
 

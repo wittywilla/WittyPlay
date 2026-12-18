@@ -53,9 +53,11 @@ pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> 
     let row = app
         .db()?
         .lock()
-        .query_row("SELECT favourite, note, plays, last_played, cheats FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?", params![user, item], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?))
-        })
+        .query_row(
+            "SELECT favourite, note, plays, last_played, cheats FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?",
+            params![user, item],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?)),
+        )
         .optional()
         .map_err(fail)?;
     if let Some((fav, note, plays, last, cheats)) = row {
@@ -99,7 +101,9 @@ pub fn game_list(app: &App, user: i64, favourites: bool, most_played: bool, limi
     let db = app.db()?;
     let c = db.lock();
     let mut st = c.prepare(q).map_err(fail)?;
-    st.query_map(params![user, limit], |r| Ok(GameListEntry { item_id: r.get(0)?, favourite: r.get::<_, i64>(1)? != 0, plays: r.get(2)?, last_played: r.get(3)? }))
-        .and_then(|r| r.collect())
-        .map_err(fail)
+    st.query_map(params![user, limit], |r| {
+        Ok(GameListEntry { item_id: r.get(0)?, favourite: r.get::<_, i64>(1)? != 0, plays: r.get(2)?, last_played: r.get(3)? })
+    })
+    .and_then(|r| r.collect())
+    .map_err(fail)
 }

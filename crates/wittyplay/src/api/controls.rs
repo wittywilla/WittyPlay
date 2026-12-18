@@ -20,7 +20,8 @@ use witty::host::HostClient;
 use witty::web::{Path, Query, Response, Router, State, get};
 use witty::{Cx, Problem};
 use wittyplay_core::controls::{
-    self, Binding, KIND_KEYBOARD, KIND_TOUCH, LANDSCAPE, MAX_CONTROL_SIZE, PORTRAIT, Placement, clean_control, default_gamepad_for, default_keyboard_for,
+    self, Binding, KIND_KEYBOARD, KIND_TOUCH, LANDSCAPE, MAX_CONTROL_SIZE, PORTRAIT, Placement, clean_control, default_gamepad_for,
+    default_keyboard_for,
 };
 use wittyplay_core::profiles::default_options;
 use wittyplay_file::ControlSet;
@@ -75,7 +76,16 @@ pub fn apply_file_controls(set: &ControlSet, gamepad: &mut BTreeMap<i32, Binding
         if let Some(b) = wittyplay_file::parse_gamepad(v)
             && id >= 0
         {
-            gamepad.insert(id, Binding { button: b.button.map(|n| n as i32), axis: b.axis.map(|n| n as i32), hat: b.hat.map(|n| n as i32), dir: b.dir, rest: b.rest });
+            gamepad.insert(
+                id,
+                Binding {
+                    button: b.button.map(|n| n as i32),
+                    axis: b.axis.map(|n| n as i32),
+                    hat: b.hat.map(|n| n as i32),
+                    dir: b.dir,
+                    rest: b.rest,
+                },
+            );
         }
     }
     for (t, code) in &p.keyboard {
@@ -180,7 +190,9 @@ pub fn do_put(app: &App, who: &Who, id: &str, body: &[u8]) -> Done {
         }
         KIND_LAYOUT => {
             if !LAYOUT_SHAPES.contains(&b.key.as_str()) {
-                return Err(Fail::bad("a layout is for a shape of device: phone-portrait, phone-landscape, tablet-portrait, tablet-landscape, desktop or tv"));
+                return Err(Fail::bad(
+                    "a layout is for a shape of device: phone-portrait, phone-landscape, tablet-portrait, tablet-landscape, desktop or tv",
+                ));
             }
             b.key.clone()
         }
@@ -190,7 +202,10 @@ pub fn do_put(app: &App, who: &Who, id: &str, body: &[u8]) -> Done {
         None
     } else {
         let data = serde_json::to_vec(&b.data).unwrap_or_default();
-        Some(if b.kind == KIND_LAYOUT { clean_layout(&control_keys(id), &data) } else { clean_control(id, &b.kind, &data) }.map_err(Fail::bad)?)
+        Some(
+            if b.kind == KIND_LAYOUT { clean_layout(&control_keys(id), &data) } else { clean_control(id, &b.kind, &data) }
+                .map_err(Fail::bad)?,
+        )
     };
     set_game_control(app, who.id, id, &b.kind, &key, clean.as_deref())?;
     tracing::debug!(cat = "games", kind = %b.kind, console = %id, removed = clean.is_none(), "control layout saved");
@@ -205,11 +220,19 @@ fn set_game_control(app: &App, user: i64, console: &str, kind: &str, key: &str, 
         Fail::new(500, "PLAY500", e.to_string())
     };
     let Some(data) = data else {
-        c.execute("DELETE FROM wittyplay_controls WHERE user_id = ? AND console = ? AND kind = ? AND key = ?", params![user, console, kind, key]).map_err(fail)?;
+        c.execute(
+            "DELETE FROM wittyplay_controls WHERE user_id = ? AND console = ? AND kind = ? AND key = ?",
+            params![user, console, kind, key],
+        )
+        .map_err(fail)?;
         return Ok(());
     };
     let n: i64 = c
-        .query_row("SELECT COUNT(*) FROM wittyplay_controls WHERE user_id = ? AND console = ? AND NOT (kind = ? AND key = ?)", params![user, console, kind, key], |r| r.get(0))
+        .query_row(
+            "SELECT COUNT(*) FROM wittyplay_controls WHERE user_id = ? AND console = ? AND NOT (kind = ? AND key = ?)",
+            params![user, console, kind, key],
+            |r| r.get(0),
+        )
         .map_err(fail)?;
     if n >= MAX_GAME_CONTROLS {
         return Err(Fail::new(409, "PLAY409", "too many saved layouts for this console; reset one first"));
@@ -298,7 +321,12 @@ pub fn control_keys(console: &str) -> BTreeSet<String> {
     controls::controls(console).into_iter().map(|c| c.key).collect()
 }
 
-async fn get_controls(State(app): AppState, cx: Cx, Path(id): Path<String>, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
+async fn get_controls(
+    State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Result<Response, Problem> {
     let who = Who::of(&cx)?;
     Ok(done(do_get(&app, cx.host(), cx.host_as_module(), &who, &id, &q).await))
 }

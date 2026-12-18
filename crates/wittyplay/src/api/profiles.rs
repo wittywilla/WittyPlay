@@ -21,8 +21,9 @@ use witty::{Cx, Problem};
 use wittyplay_core::controls::Binding;
 use wittyplay_core::layouts::known_controllers;
 use wittyplay_core::profiles::{
-    CONTROLLER_KEYBOARD, MAX_IMPORT_SIZE, MAX_PROFILE_SIZE, MAX_PROFILES, PROFILE_FORMAT, PROFILE_GAMEPAD, PROFILE_KEYBOARD, Profile, ProfileFile,
-    ProfileOptions, clean_profile, effective_keys, effective_map, effective_options, parse_profile_file, resolve_profile, short_text,
+    CONTROLLER_KEYBOARD, MAX_IMPORT_SIZE, MAX_PROFILE_SIZE, MAX_PROFILES, PROFILE_FORMAT, PROFILE_GAMEPAD, PROFILE_KEYBOARD, Profile,
+    ProfileFile, ProfileOptions, clean_profile, effective_keys, effective_map, effective_options, parse_profile_file, resolve_profile,
+    short_text,
 };
 
 /// The routes.
@@ -93,7 +94,8 @@ const COLS: &str = "id, name, kind, controller, console, game_id, raw, active, d
 
 fn scan(r: &Row) -> rusqlite::Result<Profile> {
     let data: String = r.get(8)?;
-    let b: ProfileBody = serde_json::from_str(&data).map_err(|e| rusqlite::Error::FromSqlConversionFailure(8, rusqlite::types::Type::Text, Box::new(e)))?;
+    let b: ProfileBody =
+        serde_json::from_str(&data).map_err(|e| rusqlite::Error::FromSqlConversionFailure(8, rusqlite::types::Type::Text, Box::new(e)))?;
     let int_keys = |m: BTreeMap<String, Option<Binding>>| m.into_iter().filter_map(|(k, v)| k.parse().ok().map(|k| (k, v))).collect();
     Ok(Profile {
         id: r.get(0)?,
@@ -137,9 +139,7 @@ pub async fn game_profiles(app: &App, module: &HostClient, user: i64) -> Result<
         let mut st = c
             .prepare(&format!("SELECT {COLS} FROM wittyplay_profiles WHERE user_id = ? ORDER BY updated_at DESC, id DESC"))
             .map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
-        st.query_map([user], scan)
-            .and_then(|r| r.collect::<Result<Vec<_>, _>>())
-            .map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?
+        st.query_map([user], scan).and_then(|r| r.collect::<Result<Vec<_>, _>>()).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?
     };
     titles(module, &mut out).await;
     Ok(out)
@@ -223,7 +223,10 @@ fn read_profile(b: &[u8]) -> Result<Profile, Fail> {
 pub async fn do_list(app: &App, module: &HostClient, who: &Who, q: &[(String, String)]) -> Done {
     let list = game_profiles(app, module, who.id).await?;
     let (kind, console) = (first(q, "kind").unwrap_or(""), first(q, "console").unwrap_or(""));
-    let out: Vec<_> = list.into_iter().filter(|p| (kind.is_empty() || kind == p.kind) && (console.is_empty() || p.console.is_empty() || console == p.console)).collect();
+    let out: Vec<_> = list
+        .into_iter()
+        .filter(|p| (kind.is_empty() || kind == p.kind) && (console.is_empty() || p.console.is_empty() || console == p.console))
+        .collect();
     Ok((200, json!(out)))
 }
 
