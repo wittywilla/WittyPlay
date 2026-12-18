@@ -3671,6 +3671,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-probe"
+version = "0.10.0-alpha"
+dependencies = [
+ "base64 0.22.1",
+ "futures-util",
+ "getrandom 0.3.4",
+ "image",
+ "jiff",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
+ "ureq",
+ "wittyplay-core",
+ "wittyplay-cores",
+ "wittyplay-engine",
+ "wittyplay-gameid",
+ "wittyplay-ipc",
+ "wittyplay-stream",
+]
+
+[[package]]
 name = "wittyplay-runner"
 version = "0.10.0-alpha"
 dependencies = [

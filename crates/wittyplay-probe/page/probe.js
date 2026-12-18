@@ -1516,7 +1516,7 @@
     }
   };
 
-  // cmd/wittyplay-probe/page/probe.ts
+  // crates/wittyplay-probe/page/probe.ts
   var q = new URLSearchParams(location.search);
   var setup = {
     seconds: Number(q.get("seconds") || 30),
