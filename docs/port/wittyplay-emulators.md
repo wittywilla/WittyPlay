@@ -91,8 +91,9 @@ Counts: 13 full (PLAY-187..197, 499, 501), 1 partly/elsewhere (PLAY-500), 0 miss
 - Go fuzz tests became fixed-mutation tests. Go tests using types serde cannot hold were replaced (NaN / infinity).
 - `is_print` approximates Go's `unicode.IsPrint`.
 - Windows file version is read by scanning the PE resource section for the fixed-info signature.
-- Go consumers (`cmd/wittyplay-emuschema`, `rpc/docker.go`, `emulators/inputmap`) no longer compile against the
-  deleted Go packages; they are replaced by the later ports (rpc, api, tools crates).
+- Go consumers (`rpc/docker.go`, `emulators/inputmap`) no longer compile against the deleted Go packages; they are
+  replaced by the later ports (rpc, api crates). `cmd/wittyplay-emuschema` is now the `wittyplay-emuschema` crate
+  (`docs/port/wittyplay-emuschema.md`).
 
 ## inputmap (`emulators/inputmap`, ported by the archive helper)
 

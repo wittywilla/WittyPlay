@@ -3487,6 +3487,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wittyplay-emuschema"
+version = "0.10.0-alpha"
+dependencies = [
+ "regex",
+ "rustls",
+ "serde_json",
+ "tempfile",
+ "ureq",
+ "wittyplay-emulators",
+]
+
+[[package]]
 name = "wittyplay-engine"
 version = "0.10.0-alpha"
 dependencies = [

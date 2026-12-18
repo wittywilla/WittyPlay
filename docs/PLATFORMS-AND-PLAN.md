@@ -20,7 +20,7 @@ The short version, for the owner:
 | Streaming | `stream` | Sessions, the encoder, WebRTC and the WebSocket fallback, the relay for emulators |
 | Cores | `cores` | Installing cores from libretro's build server |
 | Emulator list | `emulators/manifest.json`, `emulators` | Standalone emulators: pinned, hashed downloads per platform, settings, firmware |
-| Settings | `emulators/configfile`, `emulators/schemas`, `cmd/wittyplay-emuschema` | Every option of each emulator, from its own source, written into its own files |
+| Settings | `emulators/configfile`, `crates/wittyplay-emulators/data/schemas`, `wittyplay-emuschema` (`cargo run -p wittyplay-emuschema`) | Every option of each emulator, from its own source, written into its own files |
 | Controllers | `emulators/inputmap` | Each player's keys in each emulator's own notation, per system |
 | Where emulators run | `sandbox/docker`, `sandbox/local`, `sandbox/host` | A container; Linux's bubblewrap; this machine's own desktop |
 | The module's own side (module API 6) | `gamescan`, `gameid`, `gamemeta`, `api`, `store` | Recognising files, metadata, its own database, the play routes |
@@ -89,7 +89,7 @@ Each has a controller layout, firmware it may need, platform ids for every metad
 
 ## Settings, every one
 
-Each emulator's settings form is generated from the emulator's own configuration: its source at the pinned version declares every option, its type, its default and its choices, and `cmd/wittyplay-emuschema` turns that into a schema (`emulators/schemas`). On top of that, any key found in a person's own settings file that the schema doesn't know is offered too, so a newer emulator's options still appear. Anything that names a folder, a network address, an updater or telemetry is never offered.
+Each emulator's settings form is generated from the emulator's own configuration: its source at the pinned version declares every option, its type, its default and its choices, and `cargo run -p wittyplay-emuschema` turns that into a schema (`crates/wittyplay-emulators/data/schemas`). On top of that, any key found in a person's own settings file that the schema doesn't know is offered too, so a newer emulator's options still appear. Anything that names a folder, a network address, an updater or telemetry is never offered.
 
 Values layer: default, then an administrator's for everyone, then a person's own, then theirs for one game, and are written into the emulator's own files (INI, TOML, YAML, XML or JSON) before each start, without disturbing anything else in them, through `os.Root`.
 
