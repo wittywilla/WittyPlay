@@ -15,7 +15,9 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use witty::Problem;
-use witty::host::{GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemWatched, Libraries, Library, ListItemsParams, User, Users};
+use witty::host::{
+    GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemWatched, Libraries, Library, ListItemsParams, User, Users,
+};
 use witty::module::SourceAnswer;
 
 fn viewer(id: i64, admin: bool, kind: &str) -> Viewer {
@@ -212,7 +214,17 @@ impl World {
 }
 
 fn table(session: &str, host: i64, host_name: &str, device: &str, item: i64, title: &str, open: bool) -> Table {
-    Table { session: session.into(), host, host_name: host_name.into(), game_item: item, game_title: title.into(), game_players: 2, open, device: device.into(), ..Default::default() }
+    Table {
+        session: session.into(),
+        host,
+        host_name: host_name.into(),
+        game_item: item,
+        game_title: title.into(),
+        game_players: 2,
+        open,
+        device: device.into(),
+        ..Default::default()
+    }
 }
 
 fn s(v: &Value, k: &str) -> String {
@@ -240,7 +252,10 @@ async fn friends_rooms_the_room_and_controllers() {
     w.play.tables.lock().unwrap().push(table("s1", 3, "sam", "Living room", 99, "Lost Tide", false));
     let friends = w.rows(&alex(), "wittyplay.friends", json!({})).await;
     assert_eq!(friends.len(), 2, "{friends:?}");
-    assert_eq!((s(&friends[0], "kind"), s(&friends[0], "title"), friends[0]["badges"][0].as_str()), ("person".into(), "sam".into(), Some("Playing")));
+    assert_eq!(
+        (s(&friends[0], "kind"), s(&friends[0], "title"), friends[0]["badges"][0].as_str()),
+        ("person".into(), "sam".into(), Some("Playing"))
+    );
     assert!(friends[0].get("route").is_none());
     // Alex may not open item 99, so the game isn't named.
     assert_eq!(s(&friends[0], "subtitle"), "Playing");
@@ -259,13 +274,27 @@ async fn friends_rooms_the_room_and_controllers() {
     w.play.tables.lock().unwrap()[0].code = "ABCD".into();
     let room = w.rows(&sam(), "wittyplay.room", json!({})).await;
     assert_eq!(room.len(), 3, "{room:?}");
-    assert_eq!((s(&room[0], "kind"), s(&room[0], "title"), s(&room[0], "tagline"), s(&room[0], "link")), ("view".into(), "Lost Tide".into(), "ABCD".into(), "/games?join=ABCD".into()));
-    let ids: Vec<String> = room[0]["actions"].as_array().unwrap().iter().map(|a| format!("{}/{}/{}", s(a, "id"), s(a, "glyph"), s(&a["action"], "op"))).collect();
+    assert_eq!(
+        (s(&room[0], "kind"), s(&room[0], "title"), s(&room[0], "tagline"), s(&room[0], "link")),
+        ("view".into(), "Lost Tide".into(), "ABCD".into(), "/games?join=ABCD".into())
+    );
+    let ids: Vec<String> = room[0]["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| format!("{}/{}/{}", s(a, "id"), s(a, "glyph"), s(&a["action"], "op")))
+        .collect();
     // Opened above, so the third button closes it.
     assert_eq!(ids, ["play/a/", "invite/x/wittyplay.room.invite", "close/y/wittyplay.room.close"]);
     assert_eq!(room[0]["actions"][0]["action"], json!({"type": "play", "item": "99"}));
-    assert_eq!((s(&room[1], "kind"), s(&room[1], "title"), s(&room[1], "subtitle"), room[1]["badges"][0].as_str()), ("person".into(), "sam".into(), "Host".into(), Some("P1")));
-    assert_eq!((s(&room[2], "title"), s(&room[2], "subtitle"), room[2]["badges"][0].as_str()), ("Waiting…".into(), "Free".into(), Some("Free")));
+    assert_eq!(
+        (s(&room[1], "kind"), s(&room[1], "title"), s(&room[1], "subtitle"), room[1]["badges"][0].as_str()),
+        ("person".into(), "sam".into(), "Host".into(), Some("P1"))
+    );
+    assert_eq!(
+        (s(&room[2], "title"), s(&room[2], "subtitle"), room[2]["badges"][0].as_str()),
+        ("Waiting…".into(), "Free".into(), Some("Free"))
+    );
     w.play.tables.lock().unwrap()[0].holders.push(Holder { user: 2, name: "alex".into(), seat: 1 });
     let room = w.rows(&alex(), "wittyplay.room", json!({})).await;
     assert_eq!(room.len(), 3);
@@ -273,8 +302,14 @@ async fn friends_rooms_the_room_and_controllers() {
     assert_eq!(s(&room[2], "title"), "alex");
     let a = room[0]["actions"].as_array().unwrap();
     assert_eq!(a.len(), 2);
-    assert_eq!((s(&a[0]["action"], "type"), s(&a[0]["action"], "to"), s(&a[0], "glyph")), ("navigate".into(), "/game/99?join=s1".into(), "a".into()));
-    assert_eq!((s(&a[1]["action"], "op"), s(&a[1], "glyph"), s(&a[1]["action"]["params"], "user")), ("wittyplay.room.leave".into(), "b".into(), "2".into()));
+    assert_eq!(
+        (s(&a[0]["action"], "type"), s(&a[0]["action"], "to"), s(&a[0], "glyph")),
+        ("navigate".into(), "/game/99?join=s1".into(), "a".into())
+    );
+    assert_eq!(
+        (s(&a[1]["action"], "op"), s(&a[1], "glyph"), s(&a[1]["action"]["params"], "user")),
+        ("wittyplay.room.leave".into(), "b".into(), "2".into())
+    );
     let pads = w.rows(&alex(), "wittyplay.controllers", json!({})).await;
     assert_eq!((s(&pads[0], "subtitle"), s(&pads[1], "subtitle")), ("sam · Living room".into(), "alex".into()));
     let stranger = viewer(5, false, "kids");
@@ -291,7 +326,15 @@ async fn invites_come_with_accept_and_decline() {
         }
         fn invites_to(&self, user: i64) -> Vec<Invite> {
             if user == 2 {
-                vec![Invite { id: "i1".into(), from: 3, from_name: "sam".into(), to: 2, session: "s1".into(), item: 7, title: "Star Tide".into() }]
+                vec![Invite {
+                    id: "i1".into(),
+                    from: 3,
+                    from_name: "sam".into(),
+                    to: 2,
+                    session: "s1".into(),
+                    item: 7,
+                    title: "Star Tide".into(),
+                }]
             } else {
                 vec![]
             }
@@ -303,7 +346,10 @@ async fn invites_come_with_accept_and_decline() {
     w.app.hooks.play = Arc::new(Invites(inner));
     let rows = w.rows(&alex(), "wittyplay.invites", json!({})).await;
     assert_eq!(rows.len(), 1);
-    assert_eq!((s(&rows[0], "id"), s(&rows[0], "title"), s(&rows[0], "subtitle")), ("invite-i1".into(), "sam invites you to play".into(), "Star Tide".into()));
+    assert_eq!(
+        (s(&rows[0], "id"), s(&rows[0], "title"), s(&rows[0], "subtitle")),
+        ("invite-i1".into(), "sam invites you to play".into(), "Star Tide".into())
+    );
     assert_eq!(rows[0]["action"], json!({"type": "navigate", "to": "/game/7?invite=i1"}));
     assert_eq!(s(&rows[0]["actions"][1]["action"], "op"), "wittyplay.invite.decline");
     // An invite to a game that ended is no invite.
@@ -325,7 +371,10 @@ async fn memories_list_only_games_the_profile_may_see() {
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!((s(&got[0], "kind"), s(&got[0], "title"), got[0]["badges"][0].as_str()), ("photo".into(), "Star Tide".into(), Some("Shot")));
     assert_eq!(got[0]["images"]["backdrop"], "/api/modules/wittyplay/games/7/shots/1794460000000000000.png");
-    assert_eq!(got[0]["action"], json!({"type": "navigate", "to": "/page/wittyplay-memory?item=7&name=1794460000000000000.png", "as": "layer"}));
+    assert_eq!(
+        got[0]["action"],
+        json!({"type": "navigate", "to": "/page/wittyplay-memory?item=7&name=1794460000000000000.png", "as": "layer"})
+    );
     assert!(w.rows(&sam(), "wittyplay.memories", json!({})).await.is_empty(), "alex's memories shown to sam");
 }
 
@@ -333,30 +382,50 @@ async fn memories_list_only_games_the_profile_may_see() {
 async fn a_game_played_is_in_the_recent_row() {
     let w = world().await;
     crate::personal::set_game_meta_column(&w.app, 2, 7, "favourite", &0).unwrap();
-    w.app.db().unwrap().lock().execute("UPDATE wittyplay_game_meta SET plays = 1, last_played = 5 WHERE user_id = 2 AND item_id = 7", []).unwrap();
+    w.app
+        .db()
+        .unwrap()
+        .lock()
+        .execute("UPDATE wittyplay_game_meta SET plays = 1, last_played = 5 WHERE user_id = 2 AND item_id = 7", [])
+        .unwrap();
     *w.play.saves.lock().unwrap() = vec![SaveSlot { slot: 3, updated_at: 100, has_thumb: true, name: String::new() }];
     let recent = w.rows(&alex(), "wittyplay.recent", json!({})).await;
     assert_eq!(recent.len(), 1, "{recent:?}");
     let r = &recent[0];
-    assert_eq!((s(r, "kind"), r["badges"][0].as_str(), s(r, "route"), s(r, "console")), ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into()));
+    assert_eq!(
+        (s(r, "kind"), r["badges"][0].as_str(), s(r, "route"), s(r, "console")),
+        ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into())
+    );
     assert_eq!(r["runtimeSec"], 3.0 * 3600.0 + 12.0 * 60.0);
     assert_eq!(r["images"]["poster"], "/api/items/7/poster");
     assert_eq!(s(r, "subtitle"), "16-bit classics · 1 to 2 players · Played 3 hr 12 min · Save state 3 ready");
     let acts = r["actions"].as_array().unwrap();
-    assert_eq!((s(&acts[0], "label"), s(&acts[0]["action"], "to"), s(&acts[1]["action"], "to")), ("Resume".into(), "/game/7".into(), "/item/7".into()));
+    assert_eq!(
+        (s(&acts[0], "label"), s(&acts[0]["action"], "to"), s(&acts[1]["action"], "to")),
+        ("Resume".into(), "/game/7".into(), "/item/7".into())
+    );
     // Nothing played: the classics, oldest era first, then by title.
     let classics = w.rows(&kit(), "wittyplay.recent", json!({})).await;
     assert_eq!(classics.len(), 2, "{classics:?}");
-    assert_eq!((s(&classics[0], "title"), s(&classics[1], "title"), s(&classics[0]["actions"][0], "label")), ("Moth Racer".into(), "Star Tide".into(), "Play".into()));
+    assert_eq!(
+        (s(&classics[0], "title"), s(&classics[1], "title"), s(&classics[0]["actions"][0], "label")),
+        ("Moth Racer".into(), "Star Tide".into(), "Play".into())
+    );
     assert_eq!(s(&classics[0], "subtitle"), "8-bit classics · 1 to 2 players");
 
     let eras = w.rows(&alex(), "wittyplay.collections", json!({})).await;
     assert_eq!((s(&eras[0], "id"), s(&eras[1], "id"), eras[1]["count"].as_i64()), ("era-8-bit".into(), "era-16-bit".into(), Some(2)));
-    assert_eq!((s(&eras[1], "kind"), s(&eras[1], "subtitle"), s(&eras[1], "route")), ("collection".into(), "2 games".into(), "/games?era=16-bit".into()));
+    assert_eq!(
+        (s(&eras[1], "kind"), s(&eras[1], "subtitle"), s(&eras[1], "route")),
+        ("collection".into(), "2 games".into(), "/games?era=16-bit".into())
+    );
     let k = w.rows(&kit(), "wittyplay.collections", json!({})).await;
     assert_eq!((k.len(), k[1]["count"].as_i64(), s(&k[1], "subtitle")), (2, Some(1), "1 game".into()));
     let sixteen = w.rows(&alex(), "wittyplay.collections", json!({"era": "16-bit"})).await;
-    assert_eq!((sixteen.len(), s(&sixteen[0], "kind"), s(&sixteen[0], "title"), sixteen[0]["badges"][0].as_str()), (2, "game".into(), "Grown-up game".into(), Some("16-bit")));
+    assert_eq!(
+        (sixteen.len(), s(&sixteen[0], "kind"), s(&sixteen[0], "title"), sixteen[0]["badges"][0].as_str()),
+        (2, "game".into(), "Grown-up game".into(), Some("16-bit"))
+    );
     assert!(w.rows(&alex(), "wittyplay.collections", json!({"era": "pocket"})).await.is_empty(), "handheld games");
 
     let saves = w.rows(&alex(), "wittyplay.saveStates", json!({"item": "7"})).await;
@@ -371,9 +440,15 @@ async fn a_game_played_is_in_the_recent_row() {
     w.play.tables.lock().unwrap().push(table("room1", 2, "alex", "TV", 7, "Star Tide", true));
     let rooms = w.rows(&sam(), "wittyplay.rooms", json!({})).await;
     assert_eq!(rooms.len(), 1, "{rooms:?}");
-    assert_eq!((s(&rooms[0], "id"), s(&rooms[0], "title"), s(&rooms[0], "subtitle")), ("room1".into(), "Star Tide · 1 of 2".into(), "Shared · alex".into()));
+    assert_eq!(
+        (s(&rooms[0], "id"), s(&rooms[0], "title"), s(&rooms[0], "subtitle")),
+        ("room1".into(), "Star Tide · 1 of 2".into(), "Shared · alex".into())
+    );
     let a = rooms[0]["actions"].as_array().unwrap();
-    assert_eq!((a.len(), s(&a[0], "glyph"), s(&a[0]["action"], "op"), s(&a[0]["action"], "item")), (1, "a".into(), "wittyplay.room.join".into(), "room1".into()));
+    assert_eq!(
+        (a.len(), s(&a[0], "glyph"), s(&a[0]["action"], "op"), s(&a[0]["action"], "item")),
+        (1, "a".into(), "wittyplay.room.join".into(), "room1".into())
+    );
     assert!(w.rows(&alex(), "wittyplay.rooms", json!({})).await.is_empty(), "the host was offered its own room");
     assert!(w.rows(&kit(), "wittyplay.rooms", json!({})).await.is_empty(), "a Kids profile was offered a room");
     // A friend who may see the game is told its name; a friend in a room can be joined.
@@ -417,7 +492,10 @@ async fn privacy_and_kids_friends() {
     *w.play.playing_share.lock().unwrap() = (false, true);
     let rows = w.rows(&alex(), "wittyplay.privacy", json!({})).await;
     assert_eq!(rows.len(), 2);
-    assert_eq!((s(&rows[0]["control"], "name"), rows[0]["control"]["value"].clone(), rows[1]["control"]["value"].clone()), ("sharePlaying".into(), json!(false), json!(true)));
+    assert_eq!(
+        (s(&rows[0]["control"], "name"), rows[0]["control"]["value"].clone(), rows[1]["control"]["value"].clone()),
+        ("sharePlaying".into(), json!(false), json!(true))
+    );
     assert!(rows[0]["control"].get("disabled").is_none());
     let rows = w.rows(&gus(), "wittyplay.privacy", json!({})).await;
     assert!(rows[0]["control"]["disabled"] == true && rows[0]["control"]["value"] == false && !s(&rows[0]["control"], "why").is_empty());
@@ -427,7 +505,10 @@ async fn privacy_and_kids_friends() {
     let by = |n: &str| rows.iter().find(|r| s(r, "title") == n).unwrap().clone();
     // Every profile but kit itself and the guest.
     assert_eq!(rows.len(), 3, "{rows:?}");
-    assert_eq!((s(&by("alex"), "trailing"), by("alex")["control"]["value"].clone(), s(&by("sam"), "trailing")), ("Approved".into(), json!(true), "Not approved".into()));
+    assert_eq!(
+        (s(&by("alex"), "trailing"), by("alex")["control"]["value"].clone(), s(&by("sam"), "trailing")),
+        ("Approved".into(), json!(true), "Not approved".into())
+    );
     let act = &by("sam")["action"];
     assert_eq!((s(act, "op"), s(act, "item")), ("wittyplay.kids.friends".into(), "4".into()));
     assert_eq!(act["params"]["friends"], json!([2, 3]));
@@ -450,7 +531,10 @@ async fn the_consoles_come_ready_first() {
     let w = world().await;
     let all = w.ask_page(&alex(), "wittyplay.consoles", json!({"only": "all"}), 0, 5).await;
     assert_eq!(all.items.len(), 5);
-    assert_eq!((all.items[0]["id"].as_str(), all.items[0]["subtitle"].as_str(), all.items[0]["route"].as_str()), (Some("nes"), Some("On Nestopia"), Some("/settings/games-support")));
+    assert_eq!(
+        (all.items[0]["id"].as_str(), all.items[0]["subtitle"].as_str(), all.items[0]["route"].as_str()),
+        (Some("nes"), Some("On Nestopia"), Some("/settings/games-support"))
+    );
     assert_eq!(all.items[1]["badges"], json!(["Not yet"]));
     assert!(all.next.is_some() && all.total.unwrap() > 5);
     let only = w.ask(&alex(), "wittyplay.consoles", json!({"only": "ready"})).await;
@@ -491,8 +575,19 @@ async fn the_store_is_for_administrators() {
     let w = world().await;
     let mut barred = owner();
     barred.cannot = vec!["games".into()];
-    for name in ["wittyplay.storeConsoles", "wittyplay.storeEmulators", "wittyplay.setup", "wittyplay.refresh", "wittyplay.consolePhotos", "wittyplay.performance"] {
-        for (who, v) in [("not an administrator", alex()), ("nobody", Viewer { admin: true, ..Default::default() }), ("kept from games", barred.clone())] {
+    for name in [
+        "wittyplay.storeConsoles",
+        "wittyplay.storeEmulators",
+        "wittyplay.setup",
+        "wittyplay.refresh",
+        "wittyplay.consolePhotos",
+        "wittyplay.performance",
+    ] {
+        for (who, v) in [
+            ("not an administrator", alex()),
+            ("nobody", Viewer { admin: true, ..Default::default() }),
+            ("kept from games", barred.clone()),
+        ] {
             assert!(w.ask(&v, name, json!({})).await.items.is_empty(), "{name} for {who}");
             assert!(w.ask(&v, name, json!({"console": "nes"})).await.items.is_empty(), "{name} about the NES for {who}");
         }
@@ -512,7 +607,11 @@ async fn the_consoles_rows_say_where_each_stands() {
     let none = view("gb", "Game Boy");
     let w = world_with(Cores { views: vec![none, ps1, nes], ..Default::default() }).await;
     let all = w.rows(&owner(), "wittyplay.storeConsoles", json!({})).await;
-    assert_eq!((s(&all[0], "id"), s(&all[1], "id")), ("console-nes".into(), "console-ps1".into()), "the consoles with the most games first");
+    assert_eq!(
+        (s(&all[0], "id"), s(&all[1], "id")),
+        ("console-nes".into(), "console-ps1".into()),
+        "the consoles with the most games first"
+    );
     assert_eq!((s(&all[0], "trailing"), s(&all[0], "subtitle")), ("Plays here".into(), "12 games · Plays with Nestopia".into()));
     assert!(s(&all[0]["action"], "to").starts_with("/page/wittyplay-store-console?item=nes&name=NES"));
     assert_eq!(s(all.last().unwrap(), "id"), "computer-custom");
@@ -532,8 +631,22 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
         choice: String::new(),
         can_download: true,
         choices: vec![
-            CoreChoice { id: "nestopia".into(), name: "Nestopia".into(), installed: true, source: "installed".into(), license: "GPL-2.0".into(), ..Default::default() },
-            CoreChoice { id: "fceumm".into(), name: "FCEUmm".into(), license: "GPL-2.0".into(), can_install: true, recommended: true, ..Default::default() },
+            CoreChoice {
+                id: "nestopia".into(),
+                name: "Nestopia".into(),
+                installed: true,
+                source: "installed".into(),
+                license: "GPL-2.0".into(),
+                ..Default::default()
+            },
+            CoreChoice {
+                id: "fceumm".into(),
+                name: "FCEUmm".into(),
+                license: "GPL-2.0".into(),
+                can_install: true,
+                recommended: true,
+                ..Default::default()
+            },
             CoreChoice { id: "mine".into(), name: "Mine".into(), installed: true, source: "custom".into(), ..Default::default() },
         ],
     };
@@ -542,7 +655,20 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
     let ids: Vec<String> = rows.iter().map(|r| s(r, "id")).collect();
     assert_eq!(
         ids,
-        ["standing", "plays-with", "core-nestopia", "update-nestopia", "remove-nestopia", "core-fceumm", "install-fceumm", "core-mine", "bios-disksys.rom", "bios-need.rom", "bios-how", "computer-custom-nes"]
+        [
+            "standing",
+            "plays-with",
+            "core-nestopia",
+            "update-nestopia",
+            "remove-nestopia",
+            "core-fceumm",
+            "install-fceumm",
+            "core-mine",
+            "bios-disksys.rom",
+            "bios-need.rom",
+            "bios-how",
+            "computer-custom-nes"
+        ]
     );
     let sel = &rows[1]["control"];
     assert_eq!(sel["type"], "select");
@@ -554,7 +680,10 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
     assert_eq!(s(&rows[6], "title"), "Accept GPL-2.0 and install FCEUmm");
     assert_eq!(rows[6]["action"], json!({"type": "command", "op": "wittyplay.core.install", "item": "fceumm"}));
     assert_eq!((s(&rows[7], "trailing"), rows[7]["badges"][0].as_str()), ("Ready".into(), Some("Custom")));
-    assert_eq!((s(&rows[8], "trailing"), s(&rows[9], "trailing"), s(&rows[9], "icon")), ("Found".into(), "Needed".into(), "warning".into()));
+    assert_eq!(
+        (s(&rows[8], "trailing"), s(&rows[9], "trailing"), s(&rows[9], "icon")),
+        ("Found".into(), "Needed".into(), "warning".into())
+    );
     assert!(s(&rows[10], "subtitle").contains("folder named BIOS beside your NES games"));
 }
 
@@ -569,7 +698,16 @@ async fn a_download_shows_its_progress() {
 }
 
 fn emulator(id: &str) -> EmulatorEntry {
-    EmulatorEntry { id: id.into(), name: format!("Emu {id}"), systems: vec!["snes".into(), "nes".into()], license: "GPL-3.0".into(), installable: true, version: "2.0".into(), download_bytes: 40 << 20, ..Default::default() }
+    EmulatorEntry {
+        id: id.into(),
+        name: format!("Emu {id}"),
+        systems: vec!["snes".into(), "nes".into()],
+        license: "GPL-3.0".into(),
+        installable: true,
+        version: "2.0".into(),
+        download_bytes: 40 << 20,
+        ..Default::default()
+    }
 }
 
 #[tokio::test]
@@ -592,13 +730,32 @@ async fn emulator_rows_offer_what_can_be_done() {
     let ids: Vec<String> = rows.iter().map(|r| s(&serde_json::to_value(r).unwrap(), "id")).collect();
     assert_eq!(
         ids,
-        ["emulator-a", "install-a", "emulator-b", "update-b", "remove-b", "emulator-c", "cancel-c", "emulator-d", "install-d", "emulator-e", "computer-emulator-e", "computer-emulators"]
+        [
+            "emulator-a",
+            "install-a",
+            "emulator-b",
+            "update-b",
+            "remove-b",
+            "emulator-c",
+            "cancel-c",
+            "emulator-d",
+            "install-d",
+            "emulator-e",
+            "computer-emulator-e",
+            "computer-emulators"
+        ]
     );
     let r = |i: usize| serde_json::to_value(&rows[i]).unwrap();
     assert_eq!(s(&r(0), "subtitle"), "Plays SNES, NES. Licence: GPL-3.0.");
-    assert_eq!(r(1)["action"], json!({"type": "command", "op": "wittyplay.emulator.install", "item": "a", "params": {"license": "GPL-3.0"}}));
+    assert_eq!(
+        r(1)["action"],
+        json!({"type": "command", "op": "wittyplay.emulator.install", "item": "a", "params": {"license": "GPL-3.0"}})
+    );
     assert_eq!(s(&r(1), "subtitle"), "A 40 MB download. It is its authors' work, under its own licence, and runs as a separate program.");
-    assert_eq!((s(&r(2), "trailing"), s(&r(5), "trailing"), s(&r(7), "trailing")), ("Update to 2.0".into(), "50%".into(), "Didn't install".into()));
+    assert_eq!(
+        (s(&r(2), "trailing"), s(&r(5), "trailing"), s(&r(7), "trailing")),
+        ("Update to 2.0".into(), "50%".into(), "Didn't install".into())
+    );
     assert!(s(&r(7), "subtitle").ends_with("no space"));
     assert_eq!(r(9)["trailing"], "Can't install here");
 }
@@ -608,7 +765,10 @@ async fn the_library_source_lists_games_and_consoles() {
     let w = world().await;
     let snes = w.rows(&alex(), "wittyplay.library", json!({"library": "1", "console": "snes"})).await;
     assert_eq!(snes.len(), 2, "{snes:?}");
-    assert_eq!((s(&snes[0], "title"), s(&snes[0], "kind"), s(&snes[0], "route")), ("Grown-up game".into(), "game".into(), "/game/12".into()));
+    assert_eq!(
+        (s(&snes[0], "title"), s(&snes[0], "kind"), s(&snes[0], "route")),
+        ("Grown-up game".into(), "game".into(), "/game/12".into())
+    );
     assert!(snes[0]["actions"].as_array().is_some_and(|a| !a.is_empty()));
     assert_eq!(w.rows(&kit(), "wittyplay.library", json!({"library": 1.0, "console": "snes"})).await.len(), 1, "only what kit may see");
     assert!(w.rows(&alex(), "wittyplay.library", json!({"library": "1", "console": "nosuch"})).await.is_empty());
@@ -616,7 +776,10 @@ async fn the_library_source_lists_games_and_consoles() {
     assert_eq!((page.items.len(), page.next.as_deref()), (1, Some("1")));
     let tiles = w.rows(&alex(), "wittyplay.library", json!({})).await;
     assert_eq!((s(&tiles[0], "id"), s(&tiles[1], "id")), ("nes".into(), "snes".into()), "in the console list's order");
-    assert_eq!((tiles[0]["count"].as_i64(), s(&tiles[0], "route"), s(&tiles[0], "kind")), (Some(1), "/library/1?tab=consoles".into(), "view".into()));
+    assert_eq!(
+        (tiles[0]["count"].as_i64(), s(&tiles[0], "route"), s(&tiles[0], "kind")),
+        (Some(1), "/library/1?tab=consoles".into(), "view".into())
+    );
     assert_eq!(tiles[1]["count"], 2);
     for who in [Viewer::default(), Viewer { cannot: vec!["games".into()], ..alex() }] {
         assert!(w.rows(&who, "wittyplay.library", json!({"library": "1", "console": "nes"})).await.is_empty());
@@ -628,17 +791,28 @@ async fn a_scan_going_on_shows_before_the_host_keeps_the_games() {
     struct Scan;
     impl LibraryHooks for Scan {
         fn finding_games(&self, _user: i64) -> BoxFut<'_, Vec<GamesFinding>> {
-            Box::pin(async { vec![GamesFinding { library: "1".into(), name: "Games".into(), found: 2, consoles: [("gba".to_string(), 2)].into() }] })
+            Box::pin(async {
+                vec![GamesFinding { library: "1".into(), name: "Games".into(), found: 2, consoles: [("gba".to_string(), 2)].into() }]
+            })
         }
     }
     let mut w = world().await;
     w.app.hooks.library = Arc::new(Scan);
     let tiles = w.rows(&alex(), "wittyplay.library", json!({})).await;
     let gba = tiles.iter().find(|t| s(t, "id") == "gba").expect("a console the scan has sorted games into");
-    assert_eq!((gba["count"].as_i64(), s(gba, "subtitle"), s(gba, "route")), (Some(2), "Finding games: 2 so far".into(), "/library/1?tab=consoles".into()));
+    assert_eq!(
+        (gba["count"].as_i64(), s(gba, "subtitle"), s(gba, "route")),
+        (Some(2), "Finding games: 2 so far".into(), "/library/1?tab=consoles".into())
+    );
     let cards = super::online::finding_items(&[GamesFinding { library: "1".into(), name: "Games".into(), found: 2, ..Default::default() }]);
-    assert_eq!((s(&json!(cards[0]), "title"), s(&json!(cards[0]), "subtitle"), s(&json!(cards[0]), "route")), ("Finding your games".into(), "2 found so far in Games".into(), "/library/1".into()));
-    let (count, home) = found_consoles(&[GamesFinding { library: "1".into(), consoles: [("gba".to_string(), 2)].into(), ..Default::default() }, GamesFinding { library: "2".into(), consoles: [("gba".to_string(), 5)].into(), ..Default::default() }]);
+    assert_eq!(
+        (s(&json!(cards[0]), "title"), s(&json!(cards[0]), "subtitle"), s(&json!(cards[0]), "route")),
+        ("Finding your games".into(), "2 found so far in Games".into(), "/library/1".into())
+    );
+    let (count, home) = found_consoles(&[
+        GamesFinding { library: "1".into(), consoles: [("gba".to_string(), 2)].into(), ..Default::default() },
+        GamesFinding { library: "2".into(), consoles: [("gba".to_string(), 5)].into(), ..Default::default() },
+    ]);
     assert_eq!((count["gba"], home["gba"].as_str()), (7, "2"));
 }
 
@@ -686,12 +860,18 @@ async fn setup_refresh_photos_and_performance_rows() {
     assert!(lib[0]["action"]["confirm"].is_string());
     assert!(w.rows(&owner(), "wittyplay.refresh", json!({"library": "2"})).await.is_empty());
     let one = w.rows(&owner(), "wittyplay.refresh", json!({"item": "7"})).await;
-    assert_eq!((s(&one[0], "trailing"), s(&one[0]["action"], "op"), s(&one[0]["action"], "item")), ("Looking it up".into(), "wittyplay.game.refresh".into(), "7".into()));
+    assert_eq!(
+        (s(&one[0], "trailing"), s(&one[0]["action"], "op"), s(&one[0]["action"], "item")),
+        ("Looking it up".into(), "wittyplay.game.refresh".into(), "7".into())
+    );
     assert!(w.rows(&owner(), "wittyplay.refresh", json!({"item": "8"})).await.is_empty());
 
     let photos = w.rows(&owner(), "wittyplay.consolePhotos", json!({})).await;
     assert_eq!(photos.len(), 2, "the switch, and why it does nothing");
-    assert_eq!((photos[0]["control"]["value"].clone(), s(&photos[0], "trailing"), s(&photos[0]["action"], "op")), (json!(true), "On".into(), "wittyplay.consolePhotos.off".into()));
+    assert_eq!(
+        (photos[0]["control"]["value"].clone(), s(&photos[0], "trailing"), s(&photos[0]["action"], "op")),
+        (json!(true), "On".into(), "wittyplay.consolePhotos.off".into())
+    );
     assert!(photos[0]["action"]["confirm"].is_string());
     assert_eq!(s(&photos[1], "id"), "wikidata-off");
     assert!(w.rows(&owner(), "wittyplay.performance", json!({})).await.is_empty());
@@ -713,7 +893,13 @@ fn screens_declare_every_source_and_command_that_is_answered() {
     have.sort();
     assert_eq!(have, want, "screens.json and the sources registered differ");
     let routes: serde_json::Value = serde_json::from_str(include_str!("../../../../api.json")).unwrap();
-    let ops: Vec<&str> = routes["paths"].as_object().unwrap().values().flat_map(|m| m.as_object().unwrap().values()).filter_map(|o| o["operationId"].as_str()).collect();
+    let ops: Vec<&str> = routes["paths"]
+        .as_object()
+        .unwrap()
+        .values()
+        .flat_map(|m| m.as_object().unwrap().values())
+        .filter_map(|o| o["operationId"].as_str())
+        .collect();
     for c in d["commands"].as_array().unwrap() {
         let call = c["call"].as_str().unwrap();
         assert!(ops.contains(&call), "{}: no route {call}", c["op"]);
@@ -728,7 +914,8 @@ fn the_recent_row_is_drawn_by_device() {
     let recent = tabs.iter().find(|t| t["id"] == "recent").expect("the recent tab");
     let shelves: Vec<&Value> = recent["children"].as_array().unwrap().iter().filter(|c| c["component"] == "Shelf").collect();
     assert_eq!(shelves.len(), 2, "one row for a phone and one for the rest");
-    let (phone, rest): (Vec<_>, Vec<_>) = shelves.into_iter().partition(|s| s["when"].to_string().contains("phone") && !s["when"].to_string().contains("not"));
+    let (phone, rest): (Vec<_>, Vec<_>) =
+        shelves.into_iter().partition(|s| s["when"].to_string().contains("phone") && !s["when"].to_string().contains("not"));
     assert_eq!((phone.len(), rest.len()), (1, 1), "{phone:?} {rest:?}");
     for s in phone.iter().chain(rest.iter()) {
         assert_eq!(s["source"]["type"], "wittyplay.recent");

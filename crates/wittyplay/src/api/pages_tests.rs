@@ -15,7 +15,9 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use witty::Problem;
-use witty::host::{GetItemParams, HostApi, HostClient, Item, ItemFile, ItemPage, Libraries, Library, ListItemsParams, Settings, User, Users};
+use witty::host::{
+    GetItemParams, HostApi, HostClient, Item, ItemFile, ItemPage, Libraries, Library, ListItemsParams, Settings, User, Users,
+};
 
 fn person(id: i64, name: &str, admin: bool, profile: &str) -> Who {
     Who { id, name: name.into(), admin, profile: profile.into(), limits: vec![], limited: false }
@@ -101,7 +103,16 @@ impl HostApi for Fake {
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
         let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
-        Ok(Users { users: vec![u(1, "owner", true), u(2, "alex", false), u(3, "sam", false), u(4, "kit", false), u(5, "kira", false), u(6, "gus", false)] })
+        Ok(Users {
+            users: vec![
+                u(1, "owner", true),
+                u(2, "alex", false),
+                u(3, "sam", false),
+                u(4, "kit", false),
+                u(5, "kira", false),
+                u(6, "gus", false),
+            ],
+        })
     }
     async fn get_settings(&self, (): ()) -> Result<Settings, Problem> {
         Ok(Settings { values: self.values.lock().unwrap().clone(), ..Default::default() })
@@ -134,6 +145,10 @@ impl World {
         self
     }
 }
+
+/// The places for files read in at once are the whole process's, so the tests that read files in
+/// take turns instead of running into each other's 503.
+static UPLOADS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn ok(d: Done) -> Value {
     let (s, v) = d.unwrap_or_else(|e| panic!("{e:?}"));
@@ -180,16 +195,32 @@ async fn controls_and_profiles() {
     assert!(c["saved"].get("gamepad").is_none());
     assert_eq!(status(put(&sam(), json!({"kind": "gamepad", "key": "Some Pad", "data": {"8": {"b": 1}}}))), 400);
     // A profile for a game: its title comes from the server.
-    let made = profiles::do_create(app, host, host, &sam(), &body(json!({"name": "Mine", "kind": "gamepad", "controller": "045e:028e", "console": "snes", "game": 7, "active": true}))).await;
+    let made = profiles::do_create(
+        app,
+        host,
+        host,
+        &sam(),
+        &body(json!({"name": "Mine", "kind": "gamepad", "controller": "045e:028e", "console": "snes", "game": 7, "active": true})),
+    )
+    .await;
     let (s, p) = made.unwrap();
     assert_eq!(s, 201);
     assert_eq!(p["gameTitle"], "A game");
-    let other = profiles::do_create(app, host, host, &sam(), &body(json!({"name": "Other", "kind": "gamepad", "console": "snes", "game": 8}))).await;
+    let other =
+        profiles::do_create(app, host, host, &sam(), &body(json!({"name": "Other", "kind": "gamepad", "console": "snes", "game": 8})))
+            .await;
     assert_eq!(status(other), 400, "a game that isn't there");
     let id = p["id"].as_i64().unwrap().to_string();
     assert_eq!(status(profiles::do_get(app, host, &person(4, "k", false, "kids"), &id).await), 404, "someone else's profile");
-    let r = ok(profiles::do_resolve(app, host, host, &sam(), &q(&[("kind", "gamepad"), ("controller", "045e:028e"), ("console", "snes"), ("game", "7")])).await);
-    assert_eq!(r["name"], "Mine");
+    let r = ok(profiles::do_resolve(
+        app,
+        host,
+        host,
+        &sam(),
+        &q(&[("kind", "gamepad"), ("controller", "045e:028e"), ("console", "snes"), ("game", "7")]),
+    )
+    .await);
+    assert_eq!(r["profile"]["name"], "Mine");
     assert_eq!(status(profiles::do_controllers()), 200);
     assert_eq!(ok(background::do_get(app, &sam()))["fit"], "cover");
 }
@@ -200,13 +231,28 @@ async fn layouts_have_limits() {
     let app = &w.app;
     let put = |v: Value| controls::do_put(app, &alex(), "snes", &body(v));
     assert_eq!(status(put(json!({"kind": "layout", "key": "tablet", "data": {}}))), 400, "not a shape of device");
-    assert_eq!(status(put(json!({"kind": "layout", "key": "tv", "data": {"controls": {"nosuch": {"x": 0.5, "y": 0.5, "size": 0.2, "opacity": 1.0}}}}))), 400);
-    assert_eq!(status(put(json!({"kind": "layout", "key": "tv", "data": {"screens": [{"x": 0, "y": 0, "size": 1}, {"x": 0, "y": 0, "size": 1}, {"x": 0, "y": 0, "size": 1}]}}))), 400);
+    assert_eq!(
+        status(put(
+            json!({"kind": "layout", "key": "tv", "data": {"controls": {"nosuch": {"x": 0.5, "y": 0.5, "size": 0.2, "opacity": 1.0}}}})
+        )),
+        400
+    );
+    assert_eq!(
+        status(put(
+            json!({"kind": "layout", "key": "tv", "data": {"screens": [{"x": 0, "y": 0, "size": 1}, {"x": 0, "y": 0, "size": 1}, {"x": 0, "y": 0, "size": 1}]}})
+        )),
+        400
+    );
     assert_eq!(status(put(json!({"kind": "layout", "key": "tv", "data": {"unknown": 1}}))), 400);
     assert_eq!(status(put(json!({"kind": "wat", "key": "tv", "data": {}}))), 400);
     ok(put(json!({"kind": "layout", "key": "tv", "data": {"screens": [{"x": 0.1, "y": 0.1, "size": 0.5}]}})));
     for n in 0..64 {
-        let _ = controls::do_put(app, &alex(), "snes", &body(json!({"kind": "touch", "key": format!("d{n}"), "orientation": "landscape", "data": {}})));
+        let _ = controls::do_put(
+            app,
+            &alex(),
+            "snes",
+            &body(json!({"kind": "touch", "key": format!("d{n}"), "orientation": "landscape", "data": {}})),
+        );
     }
     assert_eq!(status(put(json!({"kind": "touch", "key": "late", "orientation": "portrait", "data": {}}))), 409);
 }
@@ -223,6 +269,7 @@ async fn forget_takes_the_picture_away() {
 
 #[tokio::test]
 async fn a_background_is_checked_and_remade() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let app = &w.app;
     assert_eq!(status(background::do_put(app, &alex(), &body(json!({"fit": "stretch", "x": 1, "y": 1, "dim": 1})))), 400);
@@ -245,6 +292,7 @@ async fn a_background_is_checked_and_remade() {
 
 #[tokio::test]
 async fn images_are_decoded_and_remade() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let app = &w.app;
     let good = a_png(16, 9);
@@ -321,6 +369,7 @@ fn crc32(b: &[u8]) -> u32 {
 
 #[tokio::test]
 async fn cheats_are_each_persons_own() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
     w.as_(&alex());
@@ -334,6 +383,7 @@ async fn cheats_are_each_persons_own() {
 
 #[tokio::test]
 async fn cheat_files_are_read_not_kept() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
     let file = b"cheats = 1\ncheat0_desc = \"Lives\"\ncheat0_code = \"7E0DBE:09\"\ncheat0_enable = true\n";
@@ -355,6 +405,7 @@ fn an_ips() -> Vec<u8> {
 
 #[tokio::test]
 async fn patches_are_for_grown_ups_and_their_own() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
     assert_eq!(status(patches::do_add(app, host, &gus(), "7", &q(&[("name", "x")]), &an_ips()).await), 403);
@@ -390,6 +441,7 @@ async fn patches_are_for_grown_ups_and_their_own() {
 
 #[tokio::test]
 async fn patches_have_limits() {
+    let _turn = UPLOADS.lock().await;
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
     for i in 0..patches::MAX_GAME_PATCHES {
@@ -450,7 +502,11 @@ async fn game_settings_follow_their_levels() {
         assert_eq!(status(get_as(&w, &kit(), &qs).await), 404, "{qs:?}");
     }
     w.as_(&alex());
-    assert_eq!(status(options::do_put(app, host, &alex(), &body(json!({"level": "game", "settings": {}}))).await), 400, "a game level with no game");
+    assert_eq!(
+        status(options::do_put(app, host, &alex(), &body(json!({"level": "game", "settings": {}}))).await),
+        400,
+        "a game level with no game"
+    );
 }
 
 #[tokio::test]
@@ -487,20 +543,34 @@ async fn what_the_server_allows_comes_from_its_settings() {
 async fn a_settings_file_goes_through_the_api() {
     let w = world().await;
     let (app, host) = (&w.app, &w.host);
-    let v = ok(options::do_validate(app, host, &alex(), &body(json!({"item": 7, "document": "{\n \"settings\": {\n  \"display.curve\": 42\n }\n}"}))).await);
+    let v = ok(options::do_validate(
+        app,
+        host,
+        &alex(),
+        &body(json!({"item": 7, "document": "{\n \"settings\": {\n  \"display.curve\": 42\n }\n}"})),
+    )
+    .await);
     assert_eq!(v["ok"], false);
     assert_eq!(v["report"]["errors"].as_array().unwrap().len(), 1, "{v}");
     assert_eq!(v["report"]["errors"][0]["line"], 3);
     // A bad file changes nothing.
     ok(options::do_put(app, host, &alex(), &body(json!({"level": "game", "item": 7, "settings": {"display.curve": 0.5}}))).await);
-    let bad = options::do_put(app, host, &alex(), &body(json!({"level": "game", "item": 7, "document": r#"{"settings":{"display.curve":42}}"#}))).await;
+    let bad =
+        options::do_put(app, host, &alex(), &body(json!({"level": "game", "item": 7, "document": r#"{"settings":{"display.curve":42}}"#})))
+            .await;
     let (s, report) = bad.unwrap();
     assert_eq!(s, 422);
     assert_eq!(report["error"], "This settings file has mistakes, so nothing was changed.");
     let s = ok(options::do_get(app, host, &alex(), &q(&[("item", "7")])).await);
     assert_eq!(resolved(&s, "display.curve"), 0.5, "a bad file changed something");
     // A good one replaces the level.
-    let s = ok(options::do_put(app, host, &alex(), &body(json!({"level": "game", "item": 7, "document": r#"{"wittyplay":1,"settings":{"display.glow":0.3},"exec":"rm -rf /"}"#}))).await);
+    let s = ok(options::do_put(
+        app,
+        host,
+        &alex(),
+        &body(json!({"level": "game", "item": 7, "document": r#"{"wittyplay":1,"settings":{"display.glow":0.3},"exec":"rm -rf /"}"#})),
+    )
+    .await);
     assert_eq!(resolved(&s, "display.glow"), 0.3);
     assert_ne!(resolved(&s, "display.curve"), 0.5);
     assert!(s["ignored"].to_string().contains("exec"), "what was ignored wasn't said: {}", s["ignored"]);
@@ -532,7 +602,11 @@ async fn settings_schema_and_core_options() {
         serde_json::from_value(json!({"key": "snes9x_region", "label": "Region", "choices": ["auto", "pal"], "default": "auto"})).unwrap();
     options::keep_core_options(&w.app, "snes9x", &[info]);
     let co = ok(options::do_core_options(&w.app, &w.host, &alex(), "7").await);
-    assert_eq!((co["core"].as_str(), co["known"].as_bool(), co["options"].as_array().map(Vec::len)), (Some("snes9x"), Some(true), Some(1)), "{co}");
+    assert_eq!(
+        (co["core"].as_str(), co["known"].as_bool(), co["options"].as_array().map(Vec::len)),
+        (Some("snes9x"), Some(true), Some(1)),
+        "{co}"
+    );
     w.as_(&kit());
     assert_eq!(status(options::do_core_options(&w.app, &w.host, &kit(), "12").await), 404, "a game the profile may not see");
 }
@@ -597,7 +671,10 @@ async fn games_home() {
     assert_eq!(ids("recent"), ["11", "10"], "recent, newest first, only what they see");
     let cont = mine["continue"].as_array().unwrap();
     assert_eq!(cont.len(), 1, "{cont:?}");
-    assert_eq!((cont[0]["item"]["id"].as_str(), cont[0]["plays"].as_i64(), cont[0]["save"]["hasThumb"].as_bool()), (Some("10"), Some(1), Some(false)));
+    assert_eq!(
+        (cont[0]["item"]["id"].as_str(), cont[0]["plays"].as_i64(), cont[0]["save"]["hasThumb"].as_bool()),
+        (Some("10"), Some(1), Some(false))
+    );
     assert_eq!(ids("favourites"), ["11"]);
     assert_eq!(mine["favouriteIds"], json!([11]));
     assert_eq!(ids("mostPlayed"), ["10"]);
@@ -618,7 +695,11 @@ async fn games_home_asks_the_host_a_few_times() {
     let mut games = vec![];
     for i in 0..60 {
         let mut g = game(100 + i, &format!("Game {i}"), "snes", i, "1");
-        g.detail = Some(witty::host::ItemDetail { genres: vec![format!("Genre {}", i % 6)], score: Some(5.0 + (i % 5) as f64), ..Default::default() });
+        g.detail = Some(witty::host::ItemDetail {
+            genres: vec![format!("Genre {}", i % 6)],
+            score: Some(5.0 + (i % 5) as f64),
+            ..Default::default()
+        });
         games.push(g);
     }
     fake.games = Arc::new(games);

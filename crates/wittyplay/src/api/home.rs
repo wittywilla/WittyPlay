@@ -37,7 +37,7 @@ pub const HOME_SHELVES: usize = 6;
 const HOME_READ: usize = 5000;
 
 #[derive(Serialize)]
-struct Save {
+pub struct Save {
     slot: i32,
     #[serde(rename = "updatedAt")]
     updated_at: i64,

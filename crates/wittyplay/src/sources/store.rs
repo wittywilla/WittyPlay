@@ -62,7 +62,9 @@ pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
 /// What the page's FilterBar says: a genre, a score at least, and how to sort.
 fn filter_of(c: &Ctx<'_>) -> BTreeMap<String, String> {
     match c.ask.params.get("filter") {
-        Some(Value::Object(m)) => m.iter().map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect(),
+        Some(Value::Object(m)) => {
+            m.iter().map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect()
+        }
         _ => BTreeMap::new(),
     }
 }
@@ -112,7 +114,14 @@ async fn all_games(c: &Ctx<'_>, library: &str) -> Result<Vec<witty::host::Item>,
     for lib in libs {
         let mut cursor = None;
         loop {
-            let q = ListItemsParams { library: Some(lib.clone()), kind: Some("game".into()), limit: Some(500), cursor: cursor.clone(), detail: Some(true), ..Default::default() };
+            let q = ListItemsParams {
+                library: Some(lib.clone()),
+                kind: Some("game".into()),
+                limit: Some(500),
+                cursor: cursor.clone(),
+                detail: Some(true),
+                ..Default::default()
+            };
             // a library this person can't open is left out
             let Ok(p) = host.list_items(&q).await else { break };
             out.extend(p.items);
@@ -180,7 +189,8 @@ async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> 
     let (total, mut home) = console_homes(c, library).await?;
     // A scan going on: each console it has sorted games into shows now, with how many so far, rather
     // than only once the scan ends.
-    let finding: Vec<GamesFinding> = c.app.hooks.library.finding_games(c.who.id).await.into_iter().filter(|f| library.is_empty() || f.library == library).collect();
+    let finding: Vec<GamesFinding> =
+        c.app.hooks.library.finding_games(c.who.id).await.into_iter().filter(|f| library.is_empty() || f.library == library).collect();
     let (sorted, sorted_in) = found_consoles(&finding);
     let mut out = vec![];
     for k in wittyplay_core::consoles::all().iter() {
@@ -197,7 +207,11 @@ async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> 
             }
             sub = format!("Finding games: {} so far", thousands(n));
         }
-        let mut it = item(&k.id, "view", console_short(c, &k.id)).sub(sub).count(n).icon("game").route(format!("/library/{}?tab=consoles", home.get(&k.id).cloned().unwrap_or_default()));
+        let mut it = item(&k.id, "view", console_short(c, &k.id))
+            .sub(sub)
+            .count(n)
+            .icon("game")
+            .route(format!("/library/{}?tab=consoles", home.get(&k.id).cloned().unwrap_or_default()));
         if let Some((badge, _)) = era_label(&c.app.hooks.cores.console_traits(&k.id).era) {
             it = it.badges([badge]);
         }
@@ -273,7 +287,10 @@ pub fn standing(v: &ConsoleView) -> (String, String) {
         return ("Plays here".into(), line);
     }
     if v.reason == "gpu" {
-        return ("Needs a graphics card".into(), non_empty(&[&v.message, "Its games are drawn with a graphics card, and this server has none it can use."]).into());
+        return (
+            "Needs a graphics card".into(),
+            non_empty(&[&v.message, "Its games are drawn with a graphics card, and this server has none it can use."]).into(),
+        );
     }
     if v.reason == "unavailable" {
         return ("Not on this server".into(), non_empty(&[&v.message, &v.unavailable]).into());
@@ -326,7 +343,11 @@ async fn store_consoles(c: &Ctx<'_>) -> Vec<Row> {
         let to = format!("{STORE_CONSOLE_PAGE}?item={}&name={}", super::online::query_escape(&v.id), super::online::query_escape(&v.name));
         out.push(item(format!("console-{}", v.id), "view", &v.name).sub(line).trailing(word).icon("game").action(nav(to)).done());
     }
-    out.push(on_a_computer("custom", "Custom cores and consoles", "Adding a core of your own needs your password and a file upload: open WittyPlay's Settings, Cores & emulators, in a browser."));
+    out.push(on_a_computer(
+        "custom",
+        "Custom cores and consoles",
+        "Adding a core of your own needs your password and a file upload: open WittyPlay's Settings, Cores & emulators, in a browser.",
+    ));
     out
 }
 
@@ -384,7 +405,10 @@ async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
     }
     for b in &v.bios {
         let found = v.bios_found.contains(&b.file);
-        let mut it = item(format!("bios-{}", b.file), "view", format!("BIOS: {}", b.file)).icon("check").trailing("Found").sub(format!("Found. {}", b.for_));
+        let mut it = item(format!("bios-{}", b.file), "view", format!("BIOS: {}", b.file))
+            .icon("check")
+            .trailing("Found")
+            .sub(format!("Found. {}", b.for_));
         if !found {
             it = it.icon("info").sub(format!("Not found yet. {}", b.for_)).trailing("Optional");
             if b.required {
@@ -445,7 +469,8 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     } else if k.needs_gpu {
         "Needs a graphics card"
     } else if !can_download {
-        extra = " There are no prebuilt cores for this platform: install it with your system's packages, or place it in the cores folder.".into();
+        extra = " There are no prebuilt cores for this platform: install it with your system's packages, or place it in the cores folder."
+            .into();
         "No downloads here"
     } else {
         "Not installed"
@@ -535,30 +560,49 @@ pub fn emulator_rows(c: &Ctx<'_>, entries: &[EmulatorEntry]) -> Vec<Row> {
 
         let install = cmd_with("wittyplay.emulator.install", &e.id, json!({"license": e.license}));
         if running {
-            out.push(item(format!("cancel-{}", e.id), "view", format!("Stop installing {}", e.name)).icon("warning").action(cmd("wittyplay.emulator.cancel", &e.id)).done());
+            out.push(
+                item(format!("cancel-{}", e.id), "view", format!("Stop installing {}", e.name))
+                    .icon("warning")
+                    .action(cmd("wittyplay.emulator.cancel", &e.id))
+                    .done(),
+            );
             continue;
         }
         if let (Some(m), None) = (&e.manual, &e.installed) {
             out.push(on_a_computer(
                 &format!("emulator-{}", e.id),
                 &format!("installing {}", e.name),
-                &format!("{} is never downloaded: install it from {m}, then add it in WittyPlay's Settings, Standalone emulators, in a browser.", e.name),
+                &format!(
+                    "{} is never downloaded: install it from {m}, then add it in WittyPlay's Settings, Standalone emulators, in a browser.",
+                    e.name
+                ),
             ));
         } else if e.installable && e.installed.is_none() {
             out.push(
-                item(format!("install-{}", e.id), "view", format!("Accept {} and install {}", non_empty(&[&e.license, "its licence"]), e.name))
-                    .icon("download")
-                    .sub(format!("{}It is its authors' work, under its own licence, and runs as a separate program.", size_words(e.download_bytes)))
-                    .action(install)
-                    .done(),
+                item(
+                    format!("install-{}", e.id),
+                    "view",
+                    format!("Accept {} and install {}", non_empty(&[&e.license, "its licence"]), e.name),
+                )
+                .icon("download")
+                .sub(format!(
+                    "{}It is its authors' work, under its own licence, and runs as a separate program.",
+                    size_words(e.download_bytes)
+                ))
+                .action(install)
+                .done(),
             );
         } else if e.installable && e.update_available {
             out.push(
-                item(format!("update-{}", e.id), "view", format!("Accept {} and update to {}", non_empty(&[&e.license, "its licence"]), e.version))
-                    .icon("download")
-                    .sub(format!("{}Its settings and saves stay.", size_words(e.download_bytes)))
-                    .action(install)
-                    .done(),
+                item(
+                    format!("update-{}", e.id),
+                    "view",
+                    format!("Accept {} and update to {}", non_empty(&[&e.license, "its licence"]), e.version),
+                )
+                .icon("download")
+                .sub(format!("{}Its settings and saves stay.", size_words(e.download_bytes)))
+                .action(install)
+                .done(),
             );
         }
         if e.installed.is_some() {
@@ -593,8 +637,16 @@ fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
         ];
     }
     vec![
-        item("done", "view", "Done").icon("check").sub("Stop showing \"Finish setting up WittyPlay\" on Home.").action(json!({"type": "command", "op": "wittyplay.setup.done"})).done(),
-        item("later", "view", "Do this later").icon("history").sub("Everything here is also in WittyPlay's Settings.").action(json!({"type": "command", "op": "wittyplay.setup.later"})).done(),
+        item("done", "view", "Done")
+            .icon("check")
+            .sub("Stop showing \"Finish setting up WittyPlay\" on Home.")
+            .action(json!({"type": "command", "op": "wittyplay.setup.done"}))
+            .done(),
+        item("later", "view", "Do this later")
+            .icon("history")
+            .sub("Everything here is also in WittyPlay's Settings.")
+            .action(json!({"type": "command", "op": "wittyplay.setup.later"}))
+            .done(),
     ]
 }
 
@@ -625,7 +677,11 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             .icon("history")
             .trailing(st.words)
             .sub(format!("All {} games: titles, art, logos and details again. Edits stay.", thousands(st.games)))
-            .action(cmd_confirm("wittyplay.library.refresh", &library, "Look up every game in this library again? It runs in the background, and a big library takes a while."))
+            .action(cmd_confirm(
+                "wittyplay.library.refresh",
+                &library,
+                "Look up every game in this library again? It runs in the background, and a big library takes a while.",
+            ))
             .done(),
     ])
 }
@@ -651,7 +707,12 @@ async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
             .done(),
     ];
     if on && !c.app.hooks.library.wikidata_on().await {
-        out.push(item("wikidata-off", "view", "Wikidata is switched off").icon("info").sub("It's off in the game sources, so no photos are fetched.").done());
+        out.push(
+            item("wikidata-off", "view", "Wikidata is switched off")
+                .icon("info")
+                .sub("It's off in the game sources, so no photos are fetched.")
+                .done(),
+        );
     }
     out
 }

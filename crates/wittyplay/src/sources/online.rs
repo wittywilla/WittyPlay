@@ -341,7 +341,11 @@ pub fn finding_items(found: &[crate::hooks::GamesFinding]) -> Vec<Row> {
             } else {
                 format!("Looking through {}…", f.name)
             };
-            item(format!("finding-{}", f.library), "view", "Finding your games").sub(sub).icon("game").route(format!("/library/{}", f.library)).done()
+            item(format!("finding-{}", f.library), "view", "Finding your games")
+                .sub(sub)
+                .icon("game")
+                .route(format!("/library/{}", f.library))
+                .done()
         })
         .collect()
 }
@@ -495,7 +499,12 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                 it = it.badge("Invited");
                 actions.push(button("uninvite", "Cancel the invite", "y", cmd("wittyplay.invite.cancel", &inv.id)));
             } else {
-                actions.push(button("invite", format!("Invite to {}", m.game_title), "x", cmd("wittyplay.friend.invite", f.id.to_string())));
+                actions.push(button(
+                    "invite",
+                    format!("Invite to {}", m.game_title),
+                    "x",
+                    cmd("wittyplay.friend.invite", f.id.to_string()),
+                ));
             }
         }
         out.push(it.actions(actions).done());
@@ -519,7 +528,10 @@ async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                 .icon("users")
                 .badges(["Invite"])
                 .action(accept.clone())
-                .actions(vec![button("accept", "Accept", "a", accept), button("decline", "Decline", "b", cmd("wittyplay.invite.decline", &inv.id))])
+                .actions(vec![
+                    button("accept", "Accept", "a", accept),
+                    button("decline", "Decline", "b", cmd("wittyplay.invite.decline", &inv.id)),
+                ])
                 .done(),
         );
     }
@@ -560,7 +572,8 @@ fn own_table(c: &Ctx<'_>) -> Option<Table> {
 /// "Waiting…" for a free seat. The room's code, which lets anyone join, is the host's alone to see.
 fn room(c: &Ctx<'_>) -> Vec<Row> {
     let Some(t) = own_table(c) else { return vec![] };
-    let mut room = item(&t.session, "view", &t.game_title).sub(room_words(&t.host_name)).icon("users").badges(["Shared"]).count(seats_taken(&t));
+    let mut room =
+        item(&t.session, "view", &t.game_title).sub(room_words(&t.host_name)).icon("users").badges(["Shared"]).count(seats_taken(&t));
     if t.host == c.who.id {
         if !t.code.is_empty() {
             let join = format!("/games?join={}", t.code);
@@ -584,7 +597,10 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
     }
     let mut out = vec![room.done()];
     for n in 0..t.game_players.max(1) {
-        let mut it = item(format!("{}-p{}", t.session, n + 1), "person", "").sub(format!("Player {}", n + 1)).badges([format!("P{}", n + 1)]).icon("user");
+        let mut it = item(format!("{}-p{}", t.session, n + 1), "person", "")
+            .sub(format!("Player {}", n + 1))
+            .badges([format!("P{}", n + 1)])
+            .icon("user");
         if n == 0 {
             it = it.set("title", json!(t.host_name)).sub("Host");
         } else if let Some(h) = t.holders.iter().find(|h| h.seat == n) {
@@ -625,7 +641,11 @@ async fn save_states(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     Ok(saves
         .iter()
         .map(|sv| {
-            let mut it = item(format!("slot-{}", sv.slot), "view", save_title(sv)).sub(saved_words(sv.updated_at)).icon("history").route(format!("/game/{id}")).badges(["Save"]);
+            let mut it = item(format!("slot-{}", sv.slot), "view", save_title(sv))
+                .sub(saved_words(sv.updated_at))
+                .icon("history")
+                .route(format!("/game/{id}"))
+                .badges(["Save"]);
             if sv.has_thumb {
                 it = it.image("backdrop", save_thumb(id, sv.slot));
             }
@@ -701,7 +721,8 @@ fn controllers(c: &Ctx<'_>) -> Vec<Row> {
     let Some(t) = own_table(c) else { return vec![] };
     (0..t.game_players.max(1))
         .map(|n| {
-            let mut it = item(format!("player-{}", n + 1), "view", format!("Player {}", n + 1)).icon("devices").badges([format!("P{}", n + 1)]);
+            let mut it =
+                item(format!("player-{}", n + 1), "view", format!("Player {}", n + 1)).icon("devices").badges([format!("P{}", n + 1)]);
             let holder = t.holders.iter().find(|h| h.seat == n);
             if n == 0 {
                 let mut sub = t.host_name.clone();
@@ -738,7 +759,11 @@ async fn privacy(c: &Ctx<'_>) -> Vec<Row> {
             .icon("game")
             .control(sw("sharePlaying", playing))
             .done(),
-        item("appearOnline", "view", "Appear online").sub("Off shows you as offline to everyone, playing or not.").icon("users").control(sw("appearOnline", online)).done(),
+        item("appearOnline", "view", "Appear online")
+            .sub("Off shows you as offline to everyone, playing or not.")
+            .icon("users")
+            .control(sw("appearOnline", online))
+            .done(),
     ]
 }
 

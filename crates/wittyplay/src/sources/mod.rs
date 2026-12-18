@@ -48,8 +48,14 @@ pub const NAMES: &[&str] = &[
 ];
 
 /// The sources only an administrator is given rows of.
-const STORE: &[&str] =
-    &["wittyplay.storeConsoles", "wittyplay.storeEmulators", "wittyplay.setup", "wittyplay.refresh", "wittyplay.consolePhotos", "wittyplay.performance"];
+const STORE: &[&str] = &[
+    "wittyplay.storeConsoles",
+    "wittyplay.storeEmulators",
+    "wittyplay.setup",
+    "wittyplay.refresh",
+    "wittyplay.consolePhotos",
+    "wittyplay.performance",
+];
 
 /// Who a source is answering for.
 #[derive(Debug, Clone, Default)]
