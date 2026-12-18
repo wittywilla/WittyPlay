@@ -8,7 +8,7 @@ mod gaming;
 mod games;
 mod invites;
 pub mod online;
-mod play;
+pub mod play;
 mod saves;
 mod seats;
 mod shots;
@@ -42,7 +42,7 @@ pub fn router(app: Arc<App>) -> Router {
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
-pub const SOCKETS: &[&str] = &[];
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket"];
 
 /// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
 /// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
@@ -67,10 +67,7 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/game-background", "deleteGameBackground"),
     ("GET", "/game-background/image", "getGameBackgroundImage"),
     ("PUT", "/game-background/image", "putGameBackgroundImage"),
-    ("POST", "/games/{id}/prepare", "prepareGame"),
-    ("POST", "/games/{id}/play", "playGame"),
     ("POST", "/games/{id}/play/emulator", "playGameEmulator"),
-    ("GET", "/play/{sid}/stream", "openPlayStreamSocket"),
     ("GET", "/docker/status", "getDockerStatus"),
     ("GET", "/docker/diagnostics", "getDockerDiagnostics"),
     ("GET", "/docker/settings", "getDockerSettings"),

@@ -28,14 +28,28 @@ use witty::{Module, events};
 // processes.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::process::ExitCode {
+    // Started again with the archive worker's argument, this program is the worker and never gets further.
+    wittyplay_archive::worker_main();
     let app = Arc::new(App::new(witty::data()));
     let changed = app.clone();
+    let stopped = app.clone();
+    let deleted = app.clone();
+    let socket = app.clone();
     Module::new()
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();
             async { Ok(()) }
         })
+        .event(events::SESSION_STOPPED, move |_, e| {
+            lifecycle::session_stopped(&stopped, &e.data);
+            async { Ok(()) }
+        })
+        .event(events::USER_DELETED, move |_, e| {
+            lifecycle::user_deleted(&deleted, &e.data);
+            async { Ok(()) }
+        })
+        .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
         .run()
         .await
 }

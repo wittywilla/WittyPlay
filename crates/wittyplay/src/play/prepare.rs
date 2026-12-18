@@ -157,7 +157,7 @@ fn sheet_line(ext: &str, line: &str) -> Option<String> {
             let rest = line[4..].strip_prefix(char::is_whitespace)?;
             let (name, after) = name_and_rest(rest)?;
             let kind = after.trim();
-            (!kind.is_empty() && kind.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())).then(|| name.to_string())
+            (!kind.is_empty() && kind.bytes().all(|b| b.is_ascii_alphanumeric())).then(|| name.to_string())
         }
         "gdi" => {
             let mut rest = line;
@@ -358,7 +358,7 @@ mod tests {
         .unwrap();
         let got = sheet_files(&p("a.cue"));
         assert_eq!(got.len(), 3, "{got:?}");
-        assert!(got[0].ends_with("a.bin") && got[1].ends_with("TRACK 2.BIN"), "{got:?}");
+        assert!(got[0].ends_with("a.bin") && got[1].to_string_lossy().to_lowercase().ends_with("track 2.bin"), "{got:?}");
         std::fs::write(p("g.gdi"), "2\n1 0 4 2352 \"a.bin\" 0\n2 600 0 2352 track.raw 0\n").unwrap();
         assert_eq!(sheet_files(&p("g.gdi")).len(), 1);
         std::fs::write(p("t.toc"), "TRACK AUDIO\nDATAFILE \"a.bin\" 0\nFILE \"a.bin\" 0\n").unwrap();

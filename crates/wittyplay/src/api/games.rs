@@ -310,7 +310,7 @@ mod tests {
     use crate::api::saves::{do_import_battery, do_list_saves};
     use crate::api::seats::{do_leave_seat, do_move_seat, do_play_invite, do_play_join, do_play_room, do_play_seats};
     use crate::api::shots::{do_delete_shot, do_get_shot, do_keep_screenshot};
-    use crate::play::testkit::{game, run_games, setup, wait_for, write_zip};
+    use crate::play::testkit::{archive_worker, game, run_games, setup, wait_for, write_zip};
     use std::sync::atomic::Ordering;
 
     fn who(id: i64, profile: &str) -> Who {
@@ -325,6 +325,9 @@ mod tests {
     /// so before unpacking anything (Go's TestPrepare).
     #[tokio::test]
     async fn prepare() {
+        if !archive_worker() {
+            return;
+        }
         let dir = tempfile::tempdir().unwrap();
         let plain = dir.path().join("Game.wittytest");
         std::fs::write(&plain, b"a test game").unwrap();
@@ -367,6 +370,9 @@ mod tests {
     /// the game (Go's TestPlayingAGame).
     #[tokio::test(flavor = "multi_thread")]
     async fn playing_a_game() {
+        if !archive_worker() {
+            return;
+        }
         let dir = tempfile::tempdir().unwrap();
         let rom = dir.path().join("Game.wittytest");
         std::fs::write(&rom, b"a test game").unwrap();

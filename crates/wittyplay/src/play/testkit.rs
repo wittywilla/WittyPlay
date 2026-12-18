@@ -120,6 +120,11 @@ fn runner() -> &'static Result<String, String> {
         let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
         let name = if cfg!(windows) { "wittyplay-game-runner.exe" } else { "wittyplay-game-runner" };
         let built = profile_dir.join(name);
+        if built.exists() {
+            // Built beforehand (`cargo build -p wittyplay-runner -p wittyplay-archive --bins`): a build started from
+            // inside a running test waits for the build folder's lock, which other builds can hold for minutes.
+            return Ok(built.to_string_lossy().into_owned());
+        }
         let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
             .args(["build", "-q", "-p", "wittyplay-runner"])
             .env("CARGO_TARGET_DIR", &target)
@@ -150,6 +155,27 @@ pub fn run_games(app: &App) -> bool {
         c.loopback_only = true;
     });
     true
+}
+
+/// Points the archive crate at its worker program, which is built beside the test program. False (with a word) when
+/// it hasn't been: `cargo build -p wittyplay-archive --bins`.
+pub fn archive_worker() -> bool {
+    use std::sync::OnceLock;
+    static FOUND: OnceLock<bool> = OnceLock::new();
+    *FOUND.get_or_init(|| {
+        let exe = std::env::current_exe().unwrap();
+        let name = format!("wittyplay-archive-worker{}", std::env::consts::EXE_SUFFIX);
+        match exe.parent().and_then(|d| d.parent()).map(|d| d.join(&name)) {
+            Some(p) if p.exists() => {
+                wittyplay_archive::set_worker_program(p);
+                true
+            }
+            _ => {
+                eprintln!("SKIPPED: build the archive worker first (cargo build -p wittyplay-archive --bins)");
+                false
+            }
+        }
+    })
 }
 
 /// A zip file holding one file.
