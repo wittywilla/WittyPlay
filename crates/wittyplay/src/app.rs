@@ -26,12 +26,15 @@ pub struct App {
     /// What the other route groups answer for these routes.
     pub hooks: crate::hooks::Hooks,
     db: Mutex<Option<Arc<Db>>>,
+    logos: std::sync::OnceLock<Arc<wittyplay_meta::logos::Logos>>,
+    photos: Mutex<Option<Arc<dyn crate::api::library::photos::PhotoSource>>>,
+    worker: std::sync::OnceLock<Arc<crate::worker::Worker>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), options: Default::default(), engine: Mutex::new(None), play: Default::default(), hooks: Default::default(), db: Mutex::new(None) }
+        Self { dir, settings: Default::default(), options: Default::default(), engine: Mutex::new(None), play: Default::default(), hooks: Default::default(), db: Mutex::new(None), logos: Default::default(), photos: Mutex::new(None), worker: Default::default() }
     }
 
     /// The data folder, or 503 when the host gave none.
@@ -66,6 +69,39 @@ impl App {
                 Err(Fail::unavailable())
             }
         }
+    }
+
+    /// The logo service (brand logos and game studios), made the first time something needs it. It
+    /// looks nothing up until an administrator has agreed (`brandLogos`).
+    pub fn logos(&self) -> Result<Arc<wittyplay_meta::logos::Logos>, Fail> {
+        if let Some(l) = self.logos.get() {
+            return Ok(l.clone());
+        }
+        let db = self.db()?;
+        let dir = self.dir.clone().unwrap_or_default().join("logos");
+        let agreed = db.clone();
+        let l = wittyplay_meta::logos::Logos::new(db, dir).with_allowed(move || crate::brand::logos_agreed(&agreed));
+        // Tests never reach the network: without a source the service looks for nothing.
+        #[cfg(not(test))]
+        let l = l.with_source(Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::egress::Egress::new())));
+        Ok(self.logos.get_or_init(|| Arc::new(l)).clone())
+    }
+
+    /// The slot the background worker is kept in.
+    pub fn worker_slot(&self) -> &std::sync::OnceLock<Arc<crate::worker::Worker>> {
+        &self.worker
+    }
+
+    /// Where console photos come from: Wikimedia Commons, or what a test gave.
+    pub fn photo_source(&self) -> Arc<dyn crate::api::library::photos::PhotoSource> {
+        let mut slot = self.photos.lock().unwrap_or_else(PoisonError::into_inner);
+        slot.get_or_insert_with(|| Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::egress::Egress::new()))).clone()
+    }
+
+    /// Gives console photos another source (for tests).
+    #[cfg(test)]
+    pub fn set_photo_source(&self, s: Arc<dyn crate::api::library::photos::PhotoSource>) {
+        *self.photos.lock().unwrap_or_else(PoisonError::into_inner) = Some(s);
     }
 
     /// A value the module keeps for itself (Go's App.Config): `None` when it was never set.

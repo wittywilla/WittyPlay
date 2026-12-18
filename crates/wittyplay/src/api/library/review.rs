@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+
+//! Everything about putting a games library right (Go's api/games_review.go and scan_found.go): the
+//! list of files a scan wasn't sure about, how an import is going, and fixing one game. Files aren't
+//! touched by any of it: each choice is kept in WittyPlay's own database, and the next scan goes by
+//! it (the server is asked for one straight away).
+
+use crate::api::AppState;
+use crate::app::App;
+use crate::gameitem::{GAME_KIND, Game, item_console, visible_game};
+use crate::web::{Done, Fail, Who, body, done, first, path_int};
+use bytes::Bytes;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use witty::host::{HostClient, ListItemsParams};
+use witty::web::{Path, Query, Response, Router, get, post, put};
+use witty::{Cx, Problem};
+use wittyplay_scan::ScanError;
+use wittyplay_scan::store as scan;
+
+/// The routes.
+pub fn routes() -> Router<Arc<App>> {
+    Router::new()
+        .route("/libraries/{id}/games/review", get(review))
+        .route("/libraries/{id}/games/review/apply", post(review_apply))
+        .route("/libraries/{id}/games/import", get(import))
+        .route("/games/{id}/versions", get(versions))
+        .route("/games/{id}/version", put(version_pick))
+        .route("/games/{id}/split", post(split))
+        .route("/games/{id}/console", put(console_fix))
+        .route("/games/{id}/not-a-game", post(not_a_game))
+        .route("/games/scanning", get(scanning))
+}
+
+fn scan_fail(e: ScanError) -> Fail {
+    Fail::failed("WittyPlay can't keep that", e)
+}
+
+/// Whether a console is one WittyPlay knows.
+pub fn console_known(id: &str) -> bool {
+    !id.is_empty() && wittyplay_core::consoles::by_id(id).is_some()
+}
+
+/// The games library a route names, as the server has it: its id, or the refusal.
+async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
+    let libs = host.list_libraries().await.map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
+    libs.libraries
+        .iter()
+        .find(|l| l.id == id.to_string() && l.kind == "games")
+        .map(|_| id)
+        .ok_or_else(|| Fail::not_found("library not found"))
+}
+
+/// Asks the server to scan a library again, after someone said what a file is.
+async fn rescan(host: &HostClient, library: i64) {
+    if let Err(p) = host.rescan_library(&library.to_string()).await {
+        tracing::warn!(cat = "games", library, err = %p, "asking the server to scan a games library");
+    }
+}
+
+fn int(q: &[(String, String)], name: &str, def: usize) -> usize {
+    first(q, name).and_then(|v| v.parse::<i64>().ok()).map_or(def, |n| n.max(0) as usize)
+}
+
+/// GET /libraries/{id}/games/review?kind=needs|blocked|left|ignored|duplicate&limit=&offset=
+pub async fn do_review(app: &App, host: &HostClient, who: &Who, library: i64, kind: &str, limit: usize, offset: usize) -> Done {
+    who.admin_only()?;
+    let lib = games_library(host, library).await?;
+    if !matches!(kind, "" | "needs" | "blocked" | "left" | "ignored" | "duplicate") {
+        return Err(Fail::bad("no such list"));
+    }
+    let db = app.db()?;
+    let out = scan::review_list(&db, lib, &[], kind, limit, offset).map_err(scan_fail)?;
+    Ok((200, serde_json::to_value(out).unwrap_or(Value::Null)))
+}
+
+#[derive(Deserialize)]
+struct ApplyBody {
+    #[serde(default)]
+    ids: Vec<i64>,
+    #[serde(default)]
+    action: String,
+    #[serde(default)]
+    console: String,
+}
+
+/// POST /libraries/{id}/games/review/apply {ids, action: add|ignore|forget, console}
+///
+/// `add` says these are games for `console`, `ignore` says they aren't games, and `forget` takes
+/// back whatever was said. A scan follows, and it only has to read what changed.
+pub async fn do_review_apply(app: &App, host: &HostClient, who: &Who, library: i64, raw: &[u8]) -> Done {
+    who.admin_only()?;
+    let lib = games_library(host, library).await?;
+    let mut b: ApplyBody = body(raw, 1 << 20)?;
+    if b.ids.is_empty() || b.ids.len() > 5000 {
+        return Err(Fail::bad("say which files, up to 5,000 at a time"));
+    }
+    match b.action.as_str() {
+        "add" => {
+            if !console_known(&b.console) {
+                return Err(Fail::bad("no such console"));
+            }
+        }
+        "ignore" | "forget" => b.console.clear(),
+        _ => return Err(Fail::bad("the action is add, ignore or forget")),
+    }
+    let db = app.db()?;
+    let mut applied = 0;
+    for id in &b.ids {
+        match scan::decide_reviewed(&db, lib, *id, &b.action, &b.console) {
+            Ok(_) => applied += 1,
+            Err(ScanError::NotFound) => {}
+            Err(e) => return Err(scan_fail(e)),
+        }
+    }
+    if applied > 0 {
+        rescan(host, lib).await;
+    }
+    Ok((200, json!({"applied": applied})))
+}
+
+/// GET /libraries/{id}/games/import: how far a library's import has got, in one answer. The server
+/// does the scanning (its own job progress says how far), so `scan` is always null here.
+pub async fn do_import(app: &App, host: &HostClient, who: &Who, library: i64) -> Done {
+    who.admin_only()?;
+    let lib = games_library(host, library).await?;
+    let review = {
+        let db = app.db()?;
+        scan::review_counts(&db, lib).map_err(scan_fail)?
+    };
+    let mut games: BTreeMap<String, i64> = BTreeMap::new();
+    let mut cursor = None;
+    loop {
+        let page = host
+            .list_items(&ListItemsParams {
+                library: Some(lib.to_string()),
+                kind: Some(GAME_KIND.into()),
+                limit: Some(500),
+                cursor: cursor.clone(),
+                ..Default::default()
+            })
+            .await
+            .map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
+        for it in &page.items {
+            let c = item_console(it);
+            if !c.is_empty() {
+                *games.entry(c).or_default() += 1;
+            }
+        }
+        match page.next {
+            Some(n) if !n.is_empty() => cursor = Some(n),
+            _ => break,
+        }
+    }
+    let lookup = app.worker().map(|w| w.status());
+    Ok((200, json!({"scanning": false, "scan": Value::Null, "lookup": lookup, "review": review, "games": games})))
+}
+
+/// A game a `/games/{id}/...` route names, if the person asking may see it, with its first file
+/// (the path the scan tables are keyed by).
+async fn game_at(app: &App, host: &HostClient, id: i64) -> Result<(Game, String), Fail> {
+    let g = visible_game(host, id).await.map_err(|_| Fail::not_found("not found"))?;
+    let p = g.path().to_string();
+    if p.is_empty() {
+        return Err(Fail::not_found("not found"));
+    }
+    let db = app.db()?;
+    let _ = scan::note_item(&db, g.library, &p, g.id);
+    Ok((g, p))
+}
+
+/// GET /games/{id}/versions: its other versions, in files of their own, and its discs. What is
+/// inside a set (the entries of an archive) is not listed: a module can't open a path.
+pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
+    let (it, p) = game_at(app, host, id).await?;
+    let db = app.db()?;
+    let listed = scan::listed_game(&db, it.library, &p).unwrap_or_else(|_| scan::Listed {
+        library: it.library,
+        path: p.clone(),
+        ..Default::default()
+    });
+    let head = if listed.version_of.is_empty() { p.clone() } else { listed.version_of.clone() };
+    let kids = scan::versions_of(&db, it.library, &head).unwrap_or_default();
+    // Which of them the person may see: the server says, for the ones whose ids are known.
+    let head_id = if head == p { it.id } else { scan::item_at(&db, it.library, &head) };
+    let mut ids: Vec<i64> = Vec::new();
+    if head_id > 0 {
+        ids.push(head_id);
+    }
+    ids.extend(kids.iter().map(|k| k.item).filter(|i| *i > 0));
+    let mut visible = std::collections::BTreeSet::from([it.id]);
+    if ids.len() > 1
+        && let Ok(v) = crate::api::library::pictures::visible_ids(host, &ids).await
+    {
+        visible.extend(v);
+    }
+    let mut versions: Vec<Value> = Vec::new();
+    if head != p {
+        if head_id > 0 && visible.contains(&head_id) {
+            let label = scan::listed_game(&db, it.library, &head).map(|h| h.tagline).unwrap_or_default();
+            versions.push(json!({"id": head_id, "label": label}));
+        }
+    } else {
+        versions.push(json!({"id": it.id, "label": listed.tagline, "current": true}));
+    }
+    for k in &kids {
+        if k.item <= 0 || !visible.contains(&k.item) {
+            continue;
+        }
+        let label = if k.label.is_empty() { k.tagline.clone() } else { k.label.clone() };
+        let mut v = json!({"id": k.item, "label": label});
+        if k.item == it.id {
+            v["current"] = json!(true);
+        }
+        versions.push(v);
+    }
+    let mut out = json!({"versions": versions});
+    if !listed.discs.is_empty() {
+        out["discs"] = serde_json::to_value(&listed.discs).unwrap_or(Value::Null);
+    }
+    Ok((200, out))
+}
+
+#[derive(Deserialize, Default)]
+struct EntryBody {
+    #[serde(default)]
+    entry: String,
+}
+
+/// PUT /games/{id}/version {entry}: which file in an archive to play. Empty goes back to choosing by
+/// itself. A module can't open the archive to check the name, so only a name that is a file name of
+/// an archive's own kind (no folder tricks) is kept.
+pub async fn do_version_pick(app: &App, host: &HostClient, who: &Who, id: i64, raw: &[u8]) -> Done {
+    who.admin_only()?;
+    let (it, p) = game_at(app, host, id).await?;
+    let b: EntryBody = body(raw, 1 << 20)?;
+    if b.entry.contains("..") || b.entry.starts_with('/') || b.entry.contains('\\') || b.entry.len() > 1024 {
+        return Err(Fail::bad("this game's archive has no such file"));
+    }
+    let db = app.db()?;
+    scan::pin_entry(&db, it.library, &p, &b.entry).map_err(scan_fail)?;
+    // That's a different file, so what's known about it is worked out again.
+    let _ = app.exec("UPDATE wittyplay_game_details SET chosen_entry = ?, file_size = -1 WHERE item_id = ?", &[&b.entry, &it.id]);
+    Ok((200, json!({"entry": b.entry})))
+}
+
+/// POST /games/{id}/split: a version becomes a game of its own, and stays one.
+pub async fn do_split(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
+    who.admin_only()?;
+    let (it, p) = game_at(app, host, id).await?;
+    scan::decide(&*app.db()?, it.library, &p, "own", "").map_err(scan_fail)?;
+    rescan(host, it.library).await;
+    Ok((200, json!({"ok": true})))
+}
+
+/// PUT /games/{id}/console {console}: this file is really for another console.
+pub async fn do_console_fix(app: &App, host: &HostClient, who: &Who, id: i64, raw: &[u8]) -> Done {
+    who.admin_only()?;
+    let (it, p) = game_at(app, host, id).await?;
+    #[derive(Deserialize, Default)]
+    struct B {
+        #[serde(default)]
+        console: String,
+    }
+    let b: B = body(raw, 1 << 20)?;
+    if !console_known(&b.console) {
+        return Err(Fail::bad("no such console"));
+    }
+    scan::decide(&*app.db()?, it.library, &p, "add", &b.console).map_err(scan_fail)?;
+    rescan(host, it.library).await;
+    Ok((200, json!({"console": b.console})))
+}
+
+/// POST /games/{id}/not-a-game: this isn't a game. Its file stays where it is, and it goes to the
+/// list of what's been left out, from where it can be brought back.
+pub async fn do_not_a_game(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
+    who.admin_only()?;
+    let (it, p) = game_at(app, host, id).await?;
+    scan::decide(&*app.db()?, it.library, &p, "ignore", "").map_err(scan_fail)?;
+    rescan(host, it.library).await;
+    Ok((200, json!({"ok": true})))
+}
+
+macro_rules! id_of {
+    ($id:expr, $msg:expr) => {
+        match path_int(&$id, "id") {
+            Ok(i) => i,
+            Err(_) => return Ok(done(Err(Fail::bad($msg)))),
+        }
+    };
+}
+
+async fn review(
+    witty::web::State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_review(&app, cx.host(), &who, lib, first(&q, "kind").unwrap_or(""), int(&q, "limit", 200), int(&q, "offset", 0)).await))
+}
+
+async fn review_apply(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_review_apply(&app, cx.host(), &who, lib, &raw).await))
+}
+
+async fn import(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_import(&app, cx.host(), &who, lib).await))
+}
+
+async fn versions(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    Who::of(&cx)?;
+    let id = id_of!(id, "bad id");
+    Ok(done(do_versions(&app, cx.host(), id).await))
+}
+
+async fn version_pick(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let id = id_of!(id, "bad id");
+    Ok(done(do_version_pick(&app, cx.host(), &who, id, &raw).await))
+}
+
+async fn split(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let id = id_of!(id, "bad id");
+    Ok(done(do_split(&app, cx.host(), &who, id).await))
+}
+
+async fn console_fix(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let id = id_of!(id, "bad id");
+    Ok(done(do_console_fix(&app, cx.host(), &who, id, &raw).await))
+}
+
+async fn not_a_game(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let id = id_of!(id, "bad id");
+    Ok(done(do_not_a_game(&app, cx.host(), &who, id).await))
+}
+
+/// GET /games/scanning: the games libraries being scanned now, as far as they have got. The server
+/// does the scanning and keeps what it has found until it's done, so the module has none to list:
+/// the answer is always an empty list (the server's own job progress says how far a scan has got).
+pub async fn do_scanning() -> Done {
+    Ok((200, json!({"scanning": []})))
+}
+
+async fn scanning(witty::web::State(_app): AppState, cx: Cx) -> Result<Response, Problem> {
+    Who::of(&cx)?;
+    Ok(done(do_scanning().await))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testhost::serve;
+    use std::sync::Mutex;
+    use witty::host::{GetItemParams, HostApi, Item, ItemFile, Libraries, Library, ScanStarted};
+
+    struct Server {
+        scans: Arc<Mutex<Vec<String>>>,
+    }
+
+    fn item(id: &str, file: &str) -> Item {
+        let mut it = Item { id: id.into(), library: "1".into(), kind: "game".into(), title: "T".into(), ..Default::default() };
+        it.files.push(ItemFile { path: file.into(), ..Default::default() });
+        it.fields.insert(crate::gameitem::FIELD_CONSOLE.into(), "snes".into());
+        it
+    }
+
+    impl HostApi for Server {
+        type Ctx = ();
+        async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
+            Ok(Libraries {
+                libraries: vec![
+                    Library { id: "1".into(), name: "Games".into(), kind: "games".into() },
+                    Library { id: "2".into(), name: "Films".into(), kind: "movies".into() },
+                ],
+            })
+        }
+        async fn rescan_library(&self, (): (), id: String) -> Result<ScanStarted, Problem> {
+            self.scans.lock().unwrap().push(id);
+            Ok(ScanStarted { task: "t".into() })
+        }
+        async fn get_item(&self, (): (), id: String, _: GetItemParams) -> Result<Item, Problem> {
+            if id == "5" { Ok(item("5", "snes/a.sfc")) } else { Err(Problem::new(404, "WM404", "no", "")) }
+        }
+        async fn list_items(&self, (): (), _: ListItemsParams) -> Result<witty::host::ItemPage, Problem> {
+            Ok(witty::host::ItemPage { items: vec![item("5", "snes/a.sfc"), item("6", "snes/b.sfc")], next: None })
+        }
+    }
+
+    fn fresh() -> (tempfile::TempDir, App) {
+        let d = tempfile::tempdir().unwrap();
+        let a = App::new(Some(d.path().to_path_buf()));
+        (d, a)
+    }
+
+    /// Fixing games: only administrators, only a known console, and a scan is asked for after
+    /// (Go TestGameReview*).
+    #[tokio::test]
+    async fn fixing_games_asks_for_a_scan() {
+        let scans = Arc::new(Mutex::new(vec![]));
+        let (_h, host) = serve(Server { scans: scans.clone() }).await;
+        let (_d, app) = fresh();
+        let admin = Who { id: 1, admin: true, ..Default::default() };
+        let plain = Who { id: 2, ..Default::default() };
+        assert_eq!(do_review(&app, &host, &plain, 1, "", 10, 0).await.unwrap_err().status, 403);
+        assert_eq!(do_review(&app, &host, &admin, 2, "", 10, 0).await.unwrap_err().message, "library not found");
+        assert_eq!(do_review(&app, &host, &admin, 1, "nonsense", 10, 0).await.unwrap_err().message, "no such list");
+        let (_, v) = do_review(&app, &host, &admin, 1, "needs", 10, 0).await.unwrap();
+        assert_eq!(v["total"], 0);
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[],"action":"add"}"#).await.unwrap_err().message,
+            "say which files, up to 5,000 at a time"
+        );
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"add","console":"nope"}"#).await.unwrap_err().message,
+            "no such console"
+        );
+        assert_eq!(
+            do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"x"}"#).await.unwrap_err().message,
+            "the action is add, ignore or forget"
+        );
+        let (_, v) = do_review_apply(&app, &host, &admin, 1, br#"{"ids":[1],"action":"ignore"}"#).await.unwrap();
+        assert_eq!(v["applied"], 0, "no such file in the list");
+        assert!(scans.lock().unwrap().is_empty());
+        assert_eq!(do_console_fix(&app, &host, &admin, 5, br#"{"console":"nope"}"#).await.unwrap_err().message, "no such console");
+        let (_, v) = do_console_fix(&app, &host, &admin, 5, br#"{"console":"nes"}"#).await.unwrap();
+        assert_eq!(v["console"], "nes");
+        do_not_a_game(&app, &host, &admin, 5).await.unwrap();
+        do_split(&app, &host, &admin, 5).await.unwrap();
+        assert_eq!(scans.lock().unwrap().as_slice(), ["1", "1", "1"]);
+        assert_eq!(do_not_a_game(&app, &host, &plain, 5).await.unwrap_err().status, 403);
+        assert_eq!(do_split(&app, &host, &admin, 99).await.unwrap_err().message, "not found");
+    }
+
+    /// The versions of a game, the import's counts, and an archive entry.
+    #[tokio::test]
+    async fn versions_import_and_entry() {
+        let (_h, host) = serve(Server { scans: Arc::new(Mutex::new(vec![])) }).await;
+        let (_d, app) = fresh();
+        let admin = Who { id: 1, admin: true, ..Default::default() };
+        let (_, v) = do_versions(&app, &host, 5).await.unwrap();
+        assert_eq!(v["versions"][0]["id"], 5);
+        assert_eq!(v["versions"][0]["current"], true);
+        let (_, i) = do_import(&app, &host, &admin, 1).await.unwrap();
+        assert_eq!((i["scanning"].clone(), i["games"]["snes"].clone()), (json!(false), json!(2)));
+        assert_eq!(
+            do_version_pick(&app, &host, &admin, 5, br#"{"entry":"../x"}"#).await.unwrap_err().message,
+            "this game's archive has no such file"
+        );
+        let (_, p) = do_version_pick(&app, &host, &admin, 5, br#"{"entry":"disc/a.sfc"}"#).await.unwrap();
+        assert_eq!(p["entry"], "disc/a.sfc");
+        assert_eq!(do_scanning().await.unwrap().1, json!({"scanning": []}));
+    }
+}

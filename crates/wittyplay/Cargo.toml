@@ -30,8 +30,6 @@ tokio-util = { version = "0.7", default-features = false }
 tracing.workspace = true
 md-5.workspace = true
 sha2.workspace = true
-ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 witty.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 wittyplay-appcontrol = { path = "../wittyplay-appcontrol" }
@@ -41,6 +39,7 @@ wittyplay-cores = { path = "../wittyplay-cores" }
 wittyplay-docker = { path = "../wittyplay-docker" }
 wittyplay-emulators = { path = "../wittyplay-emulators" }
 wittyplay-file = { path = "../wittyplay-file" }
+wittyplay-gameid = { path = "../wittyplay-gameid" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox", features = ["runtime"] }
 wittyplay-inputagent = { path = "../wittyplay-inputagent" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }
@@ -50,11 +49,16 @@ wittyplay-patch = { path = "../wittyplay-patch" }
 wittyplay-scan = { path = "../wittyplay-scan" }
 wittyplay-stream = { path = "../wittyplay-stream" }
 wittyplay-store = { path = "../wittyplay-store" }
+sha1.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+# The one TLS provider is ring (no aws-lc): it is installed in `egress::Egress::new`.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
 zip = { version = "4", default-features = false, features = ["deflate"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
 http = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "net"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }

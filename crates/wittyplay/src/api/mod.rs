@@ -19,6 +19,7 @@ mod gaming;
 mod gaming_settings;
 mod home;
 mod invites;
+pub mod library;
 pub mod online;
 mod options;
 mod patches;
@@ -74,6 +75,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(setup::routes())
         .fallback(no_route)
         .with_state(app)
+    Router::new().merge(gaming::routes()).merge(library::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -85,33 +87,6 @@ pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 /// and it is empty when the port is done.
 #[cfg(test)]
 pub const PENDING: &[(&str, &str, &str)] = &[
-    ("GET", "/games/recent", "listRecentGames"),
-    ("GET", "/games/{id}/meta", "getGameMeta"),
-    ("PUT", "/games/{id}/meta", "putGameMeta"),
-    ("GET", "/libraries/{id}/games/review", "reviewGamesLibrary"),
-    ("POST", "/libraries/{id}/games/review/apply", "applyGamesReview"),
-    ("GET", "/libraries/{id}/games/import", "getGamesImport"),
-    ("GET", "/games/{id}/versions", "listGameVersions"),
-    ("PUT", "/games/{id}/version", "pickGameVersion"),
-    ("POST", "/games/{id}/split", "splitGame"),
-    ("PUT", "/games/{id}/console", "putGameConsole"),
-    ("POST", "/games/{id}/not-a-game", "markNotAGame"),
-    ("GET", "/games/facets", "listGameFacets"),
-    ("GET", "/games/{id}/metadata", "getGameMetadata"),
-    ("GET", "/games/{id}/art/{n}", "getGameArt"),
-    ("GET", "/games/{id}/metadata/search", "searchGameMetadata"),
-    ("PUT", "/games/{id}/metadata/match", "matchGameMetadata"),
-    ("DELETE", "/games/{id}/metadata/match", "unmatchGameMetadata"),
-    ("POST", "/games/{id}/metadata/refresh", "refreshGameMetadata"),
-    ("GET", "/gamemeta/status", "getGameMetaStatus"),
-    ("POST", "/gamemeta/refetch", "refetchGameMeta"),
-    ("GET", "/gamemeta/sources", "getGameMetaSources"),
-    ("PUT", "/gamemeta/sources", "putGameMetaSources"),
-    ("POST", "/gamemeta/sources/{id}/test", "testGameMetaSource"),
-    ("GET", "/games/pictures", "getGamePictures"),
-    ("PUT", "/games/pictures", "putGamePictures"),
-    ("GET", "/games/pictures/file", "downloadGamePictures"),
-    ("POST", "/games/pictures/check", "checkGamePictures"),
     ("GET", "/convert/counts", "getSetupConvertCounts"),
     ("POST", "/convert", "startSetupConvert"),
     ("GET", "/games/wittyplay/convert", "getConvertCounts"),
@@ -124,18 +99,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/{id}/wittyplay/download", "downloadGameSidecar"),
     ("POST", "/games/{id}/wittyplay/import", "importGameSidecar"),
     ("POST", "/games/{id}/wittyplay/writeout", "writeoutGameSidecar"),
-    ("PUT", "/games/{id}/picture", "putGamePicture"),
-    ("GET", "/games/brand-logos", "getBrandLogos"),
-    ("PUT", "/games/brand-logos", "putBrandLogos"),
-    ("DELETE", "/games/brand-logos", "deleteBrandLogos"),
-    ("GET", "/game-logos/{id}/image", "getBrandLogoImage"),
-    ("GET", "/games/console-photos", "getConsolePhotos"),
-    ("PUT", "/games/console-photos", "putConsolePhotos"),
-    ("GET", "/libraries/{id}/details/refresh", "getLibraryRefresh"),
-    ("POST", "/libraries/{id}/details/refresh", "refreshLibraryDetails"),
-    ("GET", "/console-photos/{id}", "getConsolePhoto"),
-    ("GET", "/console-photos/{id}/image", "getConsolePhotoImage"),
-    ("PUT", "/console-photos/{id}/variant", "putConsolePhotoVariant"),
 ];
 
 #[cfg(test)]

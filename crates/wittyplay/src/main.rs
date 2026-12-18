@@ -12,19 +12,25 @@
 mod api;
 mod app;
 mod bios;
+mod brand;
 mod common;
 mod consoles;
 mod custom;
 mod decide;
+mod details;
+mod egress;
 mod engine;
 mod fetch;
 mod files;
+mod gameitem;
 mod hooks;
 mod lifecycle;
 mod log;
+mod meta_sources;
 mod personal;
 mod platforms;
 mod play;
+mod scan_hooks;
 mod schema;
 mod settings;
 mod sources;
@@ -32,13 +38,16 @@ mod standalone;
 #[cfg(test)]
 mod testhost;
 mod web;
+mod worker;
+#[cfg(test)]
+mod worker_tests;
 
 use app::App;
 use std::sync::Arc;
 use witty::{Module, events};
 
 // One thread is enough for a module that mostly waits; the games themselves run in their own
-// processes.
+// processes. The game details worker has a thread of its own, asleep until there is work.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::process::ExitCode {
     // Started again with the archive worker's argument, this program is the worker and never gets further.
@@ -46,9 +55,13 @@ async fn main() -> std::process::ExitCode {
     let mut app = App::new(witty::data());
     app.options.fetch = Some(fetch::PublicFetch::new());
     let app = Arc::new(app);
-    let changed = app.clone();
-    let scanned = app.clone();
     let started = app.clone();
+    let busy = app.clone();
+    let on_settings = app.clone();
+    let on_scan = app.clone();
+    let on_library = app.clone();
+    let on_item = app.clone();
+    let describing = app.clone();
     let stopped = app.clone();
     let deleted = app.clone();
     let socket = app.clone();
@@ -61,29 +74,59 @@ async fn main() -> std::process::ExitCode {
             d.startup().await;
         }
     });
+    // The SDK keeps one handler per hook and per event, so each does every group's part.
     let code = sources::register(Module::new(), &app)
         .routes(api::router(app))
-        .event(events::SETTINGS_CHANGED, move |_, _| {
-            changed.settings.forget();
-            async { Ok(()) }
-        })
-        // After a scan, and when the module starts, every games library's BIOS folders are looked
-        // through (Go's scan.finished and server.started), and the console names are read.
-        .event(events::LIBRARY_SCAN_FINISHED, move |_, _| {
-            scanned.sweep_bios(true);
-            async { Ok(()) }
-        })
         .start(move |cx| {
+            // Console names, and every games library's BIOS folders (Go's server.started). Custom
+            // consoles are known from the start: the scanner asks the table about them.
             consoles::refresh_console_names(&started);
             started.sweep_bios(true);
-            // Custom consoles are known from the start: the scanner asks the table about them. What
-            // the host says about native code is asked once now, so what lists approved cores knows.
             custom::publish_custom_consoles(&started);
-            let (app, host) = (started.clone(), cx.host().clone());
+            let app = started.clone();
+            let host = cx.host().clone();
+            let module_host = cx.host_as_module().clone();
             async move {
+                // The details worker, and what the host says about native code, asked once now so
+                // what lists approved cores knows.
+                let w = worker::Worker::new(app.clone(), module_host, tokio::runtime::Handle::current(), egress::Egress::new(), None);
+                if app.worker_slot().set(w.clone()).is_ok() {
+                    w.kick();
+                }
                 let _ = custom::custom_allowed(&app, &host).await;
                 Ok(())
             }
+        })
+        .identify(|_, i| async move { Ok(scan_hooks::identify(&i)) })
+        .describe(move |cx, d| scan_hooks::on_describe(describing.clone(), cx, d))
+        .busy(move || busy.worker().is_some_and(|w| w.busy()))
+        .event(events::SETTINGS_CHANGED, move |_, _| {
+            on_settings.settings.forget();
+            if let Some(w) = on_settings.worker() {
+                w.kick(); // a key given meanwhile is read, and games asked again
+            }
+            async { Ok(()) }
+        })
+        .event(events::LIBRARY_SCAN_FINISHED, move |_, _| {
+            // Every games library's BIOS folders are looked through again (Go's scan.finished).
+            on_scan.sweep_bios(true);
+            if let Some(w) = on_scan.worker() {
+                w.prune_soon();
+                w.kick();
+            }
+            async { Ok(()) }
+        })
+        .event(events::LIBRARY_REMOVED, move |_, _| {
+            if let Some(w) = on_library.worker() {
+                w.prune_soon();
+            }
+            async { Ok(()) }
+        })
+        .event(events::LIBRARY_ITEM_REMOVED, move |_, _| {
+            if let Some(w) = on_item.worker() {
+                w.prune_soon();
+            }
+            async { Ok(()) }
         })
         .event(events::SESSION_STOPPED, move |_, e| {
             lifecycle::session_stopped(&stopped, &e.data);
