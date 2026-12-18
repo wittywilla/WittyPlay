@@ -11,6 +11,7 @@
 
 mod api;
 mod app;
+mod bios;
 mod consoles;
 mod custom;
 mod decide;

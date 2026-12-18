@@ -6,6 +6,7 @@
 //! emulators' offers. One for each [`App`].
 
 use crate::app::App;
+use crate::bios::BiosFinder;
 use crate::platforms::{GPU_PLATFORM_REASON, explain_missing_in, gpu_missing_from, in_container, plain_gpu_reason};
 use crate::standalone::Offers;
 use crate::web::Fail;
@@ -104,6 +105,8 @@ pub struct Engine {
     pub native: Arc<HostNative>,
     /// The graphics card check.
     pub gpu: Mutex<GpuState>,
+    /// The BIOS finder.
+    pub bios: BiosFinder,
     /// The standalone emulators' offers.
     pub offers: Offers,
     /// The system the server runs on (`hostOS`); tests change it.
@@ -153,6 +156,7 @@ impl Engine {
             cores,
             native,
             gpu: Mutex::new(GpuState::default()),
+            bios: BiosFinder::default(),
             offers: Offers::default(),
             host_os: o.host_os.clone().unwrap_or_else(|| crate::platforms::host_goos().to_string()),
             runner: o.runner.clone(),
