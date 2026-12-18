@@ -17,9 +17,12 @@ use wittyplay_archive::{Lease, is_archive};
 use wittyplay_core::consoles::Console;
 use wittyplay_core::threeds::{ERR_ENCRYPTED_3DS, NEW_3DS_OPTION, NEW_3DS_VALUE, ThreeDsFile, inspect_3ds};
 
+/// One thing to undo when the game has ended.
+type Undo = Box<dyn FnOnce() + Send>;
+
 /// What to do when the game has ended: lets the cache have the space back, removes what was made for it.
 #[derive(Clone, Default)]
-pub struct Held(Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>>);
+pub struct Held(Arc<Mutex<Vec<Undo>>>);
 
 impl Held {
     /// Adds something to do at the end.
@@ -61,7 +64,14 @@ pub fn item_discs(g: &GameItem) -> Vec<Disc> {
 
 /// The file a core should open for `path`: the file itself, or an archive unpacked (or already unpacked), waiting
 /// for that. `held` lets the cache have the space back once the game has ended.
-pub async fn prepare_rom(app: &App, cancel: &CancellationToken, path: &str, console: &Console, entry: &str, held: &Held) -> Result<PathBuf, String> {
+pub async fn prepare_rom(
+    app: &App,
+    cancel: &CancellationToken,
+    path: &str,
+    console: &Console,
+    entry: &str,
+    held: &Held,
+) -> Result<PathBuf, String> {
     if !is_archive(path) {
         return Ok(PathBuf::from(path));
     }
@@ -73,7 +83,14 @@ pub async fn prepare_rom(app: &App, cancel: &CancellationToken, path: &str, cons
 
 /// The file a core should open: one disc or cartridge, or a list of a game's discs. Those can be files, archives,
 /// or some of each.
-pub async fn prepare_game(app: &App, cancel: &CancellationToken, game: &GameItem, console: &Console, entry: &str, held: &Held) -> Result<PathBuf, String> {
+pub async fn prepare_game(
+    app: &App,
+    cancel: &CancellationToken,
+    game: &GameItem,
+    console: &Console,
+    entry: &str,
+    held: &Held,
+) -> Result<PathBuf, String> {
     let discs = item_discs(game);
     if discs.len() < 2 || !console.accepts(".m3u") {
         return prepare_rom(app, cancel, game.path(), console, entry, held).await;
@@ -84,7 +101,13 @@ pub async fn prepare_game(app: &App, cancel: &CancellationToken, game: &GameItem
 /// Makes a folder holding a playlist of a game's discs, and the discs or links to them. A core reads a playlist's
 /// names relative to itself, and can't follow one across drives, so what's beside it has to be real, or as near as
 /// the system allows.
-pub async fn prepare_discs(app: &App, cancel: &CancellationToken, discs: &[Disc], console: &Console, held: &Held) -> Result<PathBuf, String> {
+pub async fn prepare_discs(
+    app: &App,
+    cancel: &CancellationToken,
+    discs: &[Disc],
+    console: &Console,
+    held: &Held,
+) -> Result<PathBuf, String> {
     let tmp_root = app.data_dir().map_err(|f| f.message)?.join("tmp");
     std::fs::create_dir_all(&tmp_root).map_err(|e| e.to_string())?;
     let mut r = [0u8; 8];
@@ -247,7 +270,11 @@ pub fn sheet_files(path: &Path) -> Vec<PathBuf> {
 
 fn same_ignoring_case(full: &Path) -> Option<PathBuf> {
     let (dir, want) = (full.parent()?, full.file_name()?.to_string_lossy().to_lowercase());
-    std::fs::read_dir(dir).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_lowercase() == want && e.file_type().is_ok_and(|t| t.is_file())).map(|e| e.path())
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .find(|e| e.file_name().to_string_lossy().to_lowercase() == want && e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.path())
 }
 
 /// Why a 3DS file can't play: it's encrypted (nothing here decrypts or looks for keys).
@@ -330,7 +357,11 @@ fn package_program(app: &App, rom: &Path, info: &ThreeDsFile) -> Result<PathBuf,
 }
 
 /// A copy of `options` with one more.
-pub fn with_option(options: &std::collections::BTreeMap<String, String>, key: &str, value: &str) -> std::collections::BTreeMap<String, String> {
+pub fn with_option(
+    options: &std::collections::BTreeMap<String, String>,
+    key: &str,
+    value: &str,
+) -> std::collections::BTreeMap<String, String> {
     let mut out = options.clone();
     out.insert(key.to_string(), value.to_string());
     out

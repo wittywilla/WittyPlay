@@ -37,7 +37,15 @@ pub fn emulator_id(id: &str) -> bool {
 
 /// POST /games/{id}/play/emulator: starts a game in a standalone emulator for the person. `module` is the host as the
 /// module itself, which the game's session outlives the request with.
-pub async fn do_play_game_emulator(app: &Arc<App>, host: &HostClient, module: &HostClient, who: &Who, id: &str, raw: &[u8], req: &Req) -> Done {
+pub async fn do_play_game_emulator(
+    app: &Arc<App>,
+    host: &HostClient,
+    module: &HostClient,
+    who: &Who,
+    id: &str,
+    raw: &[u8],
+    req: &Req,
+) -> Done {
     let game: GameItem = personal_game(host, id).await?;
     if game.console == crate::play::game::RIG_CONSOLE {
         return Err(Fail::not_found("not found"));
@@ -82,7 +90,15 @@ pub async fn do_play_game_emulator(app: &Arc<App>, host: &HostClient, module: &H
             });
         }
     };
-    let opts = LaunchOptions { user_id: who.id, item_id: game.id, title: game.title.clone(), console: console.id.clone(), rom, system_dir: sys, emulator: b.emulator.clone() };
+    let opts = LaunchOptions {
+        user_id: who.id,
+        item_id: game.id,
+        title: game.title.clone(),
+        console: console.id.clone(),
+        rom,
+        system_dir: sys,
+        emulator: b.emulator.clone(),
+    };
     let launched = tokio::time::timeout(Duration::from_secs(10 * 60), docker.launch(opts)).await;
     let ds = match launched {
         Ok(Ok(ds)) if !ds.id.is_empty() => ds,
@@ -124,8 +140,12 @@ pub async fn do_play_game_emulator(app: &Arc<App>, host: &HostClient, module: &H
             let (docker, sid) = (docker.clone(), sid.clone());
             tokio::spawn(async move {
                 match tokio::time::timeout(Duration::from_secs(30), docker.stop(&sid)).await {
-                    Ok(Err(e)) => tracing::warn!(cat = "emulators", session = %sid, err = %e, "wittyplay: could not stop a game in an emulator"),
-                    Err(_) => tracing::warn!(cat = "emulators", session = %sid, "wittyplay: could not stop a game in an emulator: it took too long"),
+                    Ok(Err(e)) => {
+                        tracing::warn!(cat = "emulators", session = %sid, err = %e, "wittyplay: could not stop a game in an emulator")
+                    }
+                    Err(_) => {
+                        tracing::warn!(cat = "emulators", session = %sid, "wittyplay: could not stop a game in an emulator: it took too long")
+                    }
                     Ok(Ok(())) => {}
                 }
             });
@@ -176,7 +196,9 @@ async fn refuse(socket: &Socket) {
 pub async fn kasm_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(), Problem> {
     use futures_util::{SinkExt, StreamExt};
     use tokio_tungstenite::tungstenite::{Message as Ws, client::IntoClientRequest, http::HeaderValue};
-    let (Some(sid), Some(ticket)) = (socket.path("sid").map(str::to_string), socket.path("ticket").map(str::to_string)) else { return Ok(()) };
+    let (Some(sid), Some(ticket)) = (socket.path("sid").map(str::to_string), socket.path("ticket").map(str::to_string)) else {
+        return Ok(());
+    };
     let rest = socket.path("rest").unwrap_or("").to_string();
     if !kasm_name(&sid, 8, 64) || !kasm_name(&ticket, 64, 64) {
         refuse(&socket).await;

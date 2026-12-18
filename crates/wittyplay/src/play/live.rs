@@ -160,7 +160,12 @@ pub fn problem_line(p: &Problem) -> String {
 /// Ties a started game to the server's session: when the game ends the session does, and when the server ends
 /// the session (`session.stopped`) `stop` ends the game. `module` is the host as the module itself, which outlives
 /// the request that started the game.
-pub fn follow_session(app: &Arc<crate::app::App>, module: HostClient, g: LiveGame, ended: impl std::future::Future<Output = ()> + Send + 'static) {
+pub fn follow_session(
+    app: &Arc<crate::app::App>,
+    module: HostClient,
+    g: LiveGame,
+    ended: impl std::future::Future<Output = ()> + Send + 'static,
+) {
     app.play.live.add(g.clone());
     let app = app.clone();
     tokio::spawn(async move {

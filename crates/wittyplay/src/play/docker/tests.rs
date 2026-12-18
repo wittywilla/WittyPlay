@@ -9,8 +9,8 @@ use super::*;
 use crate::api::docker::*;
 use crate::api::emulators::do_play_game_emulator;
 use crate::api::games::Req;
-use crate::play::game::ROUTE_BASE;
 use crate::play::docker::launch::{LaunchError, LaunchOptions};
+use crate::play::game::ROUTE_BASE;
 use crate::play::testkit::{game, setup, wait_for};
 use crate::web::Who;
 use serde_json::json;
@@ -199,7 +199,11 @@ async fn unavailable_is_graceful() {
     let (s, v) = do_diagnostics(&r.app, &who(1, true)).await.unwrap();
     assert!(s == 200 && v.to_string().contains(r#""state":"fail""#), "diagnostics with Docker down: {v}");
     // No connection at all is the same.
-    let none = Docker::new(Make { data_dir: Some(tempfile::tempdir().unwrap().keep()), mgr: r.app.play.manager.clone(), fetcher: Arc::new(wittyplay_emulators::install::NoFetch) });
+    let none = Docker::new(Make {
+        data_dir: Some(tempfile::tempdir().unwrap().keep()),
+        mgr: r.app.play.manager.clone(),
+        fetcher: Arc::new(wittyplay_emulators::install::NoFetch),
+    });
     lock(&none.st).settings.enabled = true;
     lock(&none.st).settings.runtime = RUNTIME_DOCKER.into();
     none.startup().await;
@@ -226,7 +230,11 @@ async fn settings_are_checked() {
     }
     r.enable(r#","docker.maxContainers":3"#).await;
     // They're kept, and a new process reads them back.
-    let again = Docker::new(Make { data_dir: Some(r.dir.clone()), mgr: r.app.play.manager.clone(), fetcher: Arc::new(wittyplay_emulators::install::NoFetch) });
+    let again = Docker::new(Make {
+        data_dir: Some(r.dir.clone()),
+        mgr: r.app.play.manager.clone(),
+        fetcher: Arc::new(wittyplay_emulators::install::NoFetch),
+    });
     let s = again.settings();
     assert!(s.enabled && s.max_containers == 3, "settings weren't kept: {s:?}");
     // The schema is data a page can draw: every field says who may set it, and maps say their keys.
@@ -237,7 +245,10 @@ async fn settings_are_checked() {
         let (kind, scope) = (f["kind"].as_str().unwrap_or(""), f["scope"].as_str().unwrap_or(""));
         let map_bad = kind == "map" && (f["mapOf"].as_str().unwrap_or("").is_empty() || f["mapKeys"].as_array().is_none_or(Vec::is_empty));
         let choice_bad = kind == "choice" && f["choices"].as_array().is_none_or(Vec::is_empty);
-        assert!(scope == "admin" && !f["label"].as_str().unwrap_or("").is_empty() && !map_bad && !choice_bad, "a field a page couldn't draw: {f}");
+        assert!(
+            scope == "admin" && !f["label"].as_str().unwrap_or("").is_empty() && !map_bad && !choice_bad,
+            "a field a page couldn't draw: {f}"
+        );
     }
 }
 
@@ -258,7 +269,10 @@ async fn startup_sweep() {
 #[allow(clippy::too_many_lines)]
 async fn session_launch() {
     let r = rig().await;
-    r.enable(&format!(r#","docker.maxContainers":4,"docker.memoryMB":8192,"docker.images":{{"cemu":"{TEST_IMAGE}","pcsx2":"{TEST_IMAGE}"}}"#)).await;
+    r.enable(&format!(
+        r#","docker.maxContainers":4,"docker.memoryMB":8192,"docker.images":{{"cemu":"{TEST_IMAGE}","pcsx2":"{TEST_IMAGE}"}}"#
+    ))
+    .await;
     let rom = r.rom();
     // An emulator that doesn't play the console, one that isn't installed, one that isn't listed.
     assert_eq!(refusal(&r.launch(5, 1, "snes", "pcsx2", &rom).await), "wrong-console");
@@ -271,7 +285,9 @@ async fn session_launch() {
     let ds = r.launch(5, 1, "wiiu", "cemu", &rom).await.unwrap();
     let kasm = lock(&ds.kasm_url).clone();
     assert!(
-        ds.backend == Backend::DockerKasmVNC && kasm.starts_with(&format!("/kasm/{}/", ds.id)) && kasm.len() == format!("/kasm/{}/", ds.id).len() + 65,
+        ds.backend == Backend::DockerKasmVNC
+            && kasm.starts_with(&format!("/kasm/{}/", ds.id))
+            && kasm.len() == format!("/kasm/{}/", ds.id).len() + 65,
         "session: {} {kasm}",
         ds.id
     );
@@ -279,7 +295,13 @@ async fn session_launch() {
     assert!(spec.tmpfs.contains_key(CONTAINER_APP_RUN), "an AppImage got no {CONTAINER_APP_RUN}");
     wittyplay_docker::check(&spec).unwrap();
     let b = ds.to_json().to_string();
-    for want in [r#""kasmUrl""#.to_string(), r#""backend":"docker+kasmvnc""#.into(), format!(r#""stop":"/docker/sessions/{}""#, ds.id), r#""players":1"#.into(), r#""notices":["#.into()] {
+    for want in [
+        r#""kasmUrl""#.to_string(),
+        r#""backend":"docker+kasmvnc""#.into(),
+        format!(r#""stop":"/docker/sessions/{}""#, ds.id),
+        r#""players":1"#.into(),
+        r#""notices":["#.into(),
+    ] {
         assert!(b.contains(&want), "start's answer lacks {want}: {b}");
     }
     // Opening the same game again is the same session, not a second emulator.
@@ -288,7 +310,10 @@ async fn session_launch() {
     // The desktop is reached by the ticket in its address and nothing else.
     let ticket = kasm.trim_end_matches('/').rsplit('/').next().unwrap().to_string();
     assert!(r.docker.proxy.upstream(&ds.id, &ticket).is_some(), "the desktop with its ticket");
-    assert!(r.docker.proxy.upstream(&ds.id, &"0".repeat(64)).is_none() && r.docker.proxy.upstream(&ds.id, "").is_none(), "the desktop without its ticket");
+    assert!(
+        r.docker.proxy.upstream(&ds.id, &"0".repeat(64)).is_none() && r.docker.proxy.upstream(&ds.id, "").is_none(),
+        "the desktop without its ticket"
+    );
     // Uninstalling an emulator in use is refused, and so is turning the backend off under a game.
     assert_eq!(fail(do_uninstall(&r.app, &who(1, true), "cemu")).0, 409);
     assert_eq!(fail(r.put(&who(1, true), r#"{"docker.enabled":false}"#).await).0, 409, "turning off under a game");
@@ -356,13 +381,19 @@ async fn refuses_small_machines() {
     let (_, v) = do_list_emulators(&r.app, &who(1, true)).await.unwrap();
     for c in v.as_array().unwrap() {
         match c["id"].as_str().unwrap() {
-            "ppsspp" => assert!(c["runnable"] == false && c["whyNot"].as_str().unwrap().contains("memory") && c["installable"] == true, "ppsspp on a small arm64 machine: {c}"),
+            "ppsspp" => assert!(
+                c["runnable"] == false && c["whyNot"].as_str().unwrap().contains("memory") && c["installable"] == true,
+                "ppsspp on a small arm64 machine: {c}"
+            ),
             // Its only download is for x86-64: the machine containers run on decides, not this one.
             "pcsx2" => assert!(c["installable"] == false && c["why"].as_str().unwrap().contains("linux/arm64"), "pcsx2 on arm64: {c}"),
             _ => {}
         }
     }
-    assert!(do_diagnostics(&r.app, &who(1, true)).await.unwrap().1.to_string().contains("too little memory"), "diagnostics on a small machine");
+    assert!(
+        do_diagnostics(&r.app, &who(1, true)).await.unwrap().1.to_string().contains("too little memory"),
+        "diagnostics on a small machine"
+    );
     // A middling machine: the memory limit never promises more than there is.
     let r2 = rig().await;
     r2.fake.set_machine(Status { arch: "amd64".into(), cpus: 4, memory_mb: 3000, ..Default::default() });
@@ -392,11 +423,21 @@ async fn local_sandbox() {
     r.enable(r#","docker.runtime":"local","docker.memoryMB":8192"#).await;
     r.install_record("cemu", "Cemu-2.6-x86_64.AppImage", &[]);
     let ds = r.launch(5, 1, "wiiu", "cemu", &r.rom()).await.unwrap();
-    assert!(r.fake.specs().is_empty() && local.specs().len() == 1, "docker got {} specs and the local sandbox {}", r.fake.specs().len(), local.specs().len());
+    assert!(
+        r.fake.specs().is_empty() && local.specs().len() == 1,
+        "docker got {} specs and the local sandbox {}",
+        r.fake.specs().len(),
+        local.specs().len()
+    );
     let spec = local.specs()[0].clone();
     // Cemu's own stream is the desktop, which the local sandbox doesn't have: it's streamed.
     assert!(
-        ds.backend == Backend::LocalWebRTC && ds.relay().is_some() && spec.local && spec.image.is_empty() && spec.network == wittyplay_docker::LOCAL_NETWORK && spec.publish.is_empty(),
+        ds.backend == Backend::LocalWebRTC
+            && ds.relay().is_some()
+            && spec.local
+            && spec.image.is_empty()
+            && spec.network == wittyplay_docker::LOCAL_NETWORK
+            && spec.publish.is_empty(),
         "session {}, spec {spec:?}",
         ds.id
     );
@@ -424,7 +465,11 @@ async fn catalog_and_installed() {
         if c["id"] == "duckstation" {
             assert!(c["installable"] == false, "a non-commercial emulator is offered for download");
         }
-        assert!(["license", "licenseUrl", "upstream"].iter().all(|k| !c[*k].as_str().unwrap_or("").is_empty()), "{}: a page couldn't show its licence", c["id"]);
+        assert!(
+            ["license", "licenseUrl", "upstream"].iter().all(|k| !c[*k].as_str().unwrap_or("").is_empty()),
+            "{}: a page couldn't show its licence",
+            c["id"]
+        );
     }
     assert!(!v.to_string().contains(r.dir.to_str().unwrap()), "the list tells a browser where things are on this machine's disk");
     r.install_record("pcsx2", "pcsx2.AppImage", &[]);
@@ -505,7 +550,10 @@ async fn emulator_settings() {
     let keys: Vec<&str> = got["schema"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
     for s in got["schema"].as_array().unwrap() {
         let scope = s["scope"].as_str().unwrap_or("");
-        assert!(!s["label"].as_str().unwrap_or("").is_empty() && (scope == "admin" || scope == "user"), "a setting a page couldn't draw: {s}");
+        assert!(
+            !s["label"].as_str().unwrap_or("").is_empty() && (scope == "admin" || scope == "user"),
+            "a setting a page couldn't draw: {s}"
+        );
         assert!(s["fixed"].is_null(), "a fixed setting is offered: {s}");
     }
     for k in ["stream.size", "stream.kbps", "keys.p1", "keys.p4", "renderer", "scale"] {
@@ -530,20 +578,36 @@ async fn emulator_settings() {
         assert_eq!(fail(put(&who(5, false), body)).0, want, "{body}");
     }
     // A key that isn't a key's name never reaches the sandbox's command line.
-    assert_eq!(fail(put(&who(1, true), r#"{"scope":"admin","values":{"keys.p1":{"a":"x; rm -rf /"}}}"#)).0, 400, "a key with a command in it");
+    assert_eq!(
+        fail(put(&who(1, true), r#"{"scope":"admin","values":{"keys.p1":{"a":"x; rm -rf /"}}}"#)).0,
+        400,
+        "a key with a command in it"
+    );
     // An administrator sets everyone's; a person sets their own; a game has its own.
-    put(&who(1, true), r#"{"scope":"admin","values":{"renderer":"vulkan","scale":"2","stream.size":"1920x1080","keys.p1":{"a":"c"}}}"#).unwrap();
+    put(&who(1, true), r#"{"scope":"admin","values":{"renderer":"vulkan","scale":"2","stream.size":"1920x1080","keys.p1":{"a":"c"}}}"#)
+        .unwrap();
     put(&who(5, false), r#"{"scope":"user","values":{"scale":"3","stream.kbps":3000}}"#).unwrap();
     let got = put(&who(5, false), r#"{"scope":"game","game":42,"values":{"scale":"4","widescreen":true}}"#).unwrap().1;
     assert!(
-        got["effective"]["scale"] == "4" && got["effective"]["renderer"] == "vulkan" && got["game"]["scale"] == "4" && got["user"]["scale"] == "3" && got["admin"]["scale"] == "2",
+        got["effective"]["scale"] == "4"
+            && got["effective"]["renderer"] == "vulkan"
+            && got["game"]["scale"] == "4"
+            && got["user"]["scale"] == "3"
+            && got["admin"]["scale"] == "2",
         "layers: {got}"
     );
     assert_eq!(get(&who(5, false), None)["effective"]["scale"], "3", "without the game");
     let other = get(&who(6, false), Some("42"));
-    assert!(other["effective"]["scale"] == "2" && other["user"] == json!({}) && other["game"] == json!({}), "someone else sees this person's settings: {other}");
+    assert!(
+        other["effective"]["scale"] == "2" && other["user"] == json!({}) && other["game"] == json!({}),
+        "someone else sees this person's settings: {other}"
+    );
     // They're kept: a new process reads them back.
-    let again = Docker::new(Make { data_dir: Some(r.dir.clone()), mgr: r.app.play.manager.clone(), fetcher: Arc::new(wittyplay_emulators::install::NoFetch) });
+    let again = Docker::new(Make {
+        data_dir: Some(r.dir.clone()),
+        mgr: r.app.play.manager.clone(),
+        fetcher: Arc::new(wittyplay_emulators::install::NoFetch),
+    });
     let (a, u, g) = again.store.layers("pcsx2", 5, 42);
     assert!(a["scale"] == "2" && u["scale"] == "3" && g["scale"] == "4", "settings weren't kept");
     // And a start uses them: the emulator's own file, the stream's size, the keys.
@@ -601,7 +665,11 @@ fn emulators_name_consoles_the_library_has() {
     for e in &wittyplay_emulators::builtin().unwrap().emulators {
         for sys in &e.systems {
             assert!(wittyplay_core::consoles::by_id(sys).is_some(), "{} plays {sys:?}, which is no console the library has", e.id);
-            assert!(e.plays(sys) && e.plays(&format!("custom-{sys}")) && !e.plays("custom-") && !e.plays(""), "{}: plays is wrong for {sys:?}", e.id);
+            assert!(
+                e.plays(sys) && e.plays(&format!("custom-{sys}")) && !e.plays("custom-") && !e.plays(""),
+                "{}: plays is wrong for {sys:?}",
+                e.id
+            );
         }
     }
     for c in ["gc", "dc", "ps1"] {
@@ -627,10 +695,15 @@ async fn manual_emulator_routes() {
     program(&drop.join("Ryujinx"));
     let (s, v) = do_get_manual(&r.app, &admin, "ryujinx").unwrap();
     assert!(s == 200 && v.to_string().contains(r#""detected""#) && v.to_string().contains("ryujinx.app"), "view: {v}");
-    assert_eq!(fail(do_add_manual(&r.app, &who(5, false), "ryujinx", br#"{"program":""}"#)).0, 403, "someone who isn't an administrator added it");
+    assert_eq!(
+        fail(do_add_manual(&r.app, &who(5, false), "ryujinx", br#"{"program":""}"#)).0,
+        403,
+        "someone who isn't an administrator added it"
+    );
     let other = r.dir.join("Other");
     program(&other);
-    let (s, _, text) = fail(do_add_manual(&r.app, &admin, "ryujinx", format!(r#"{{"program":{}}}"#, json!(other.to_string_lossy())).as_bytes()));
+    let (s, _, text) =
+        fail(do_add_manual(&r.app, &admin, "ryujinx", format!(r#"{{"program":{}}}"#, json!(other.to_string_lossy())).as_bytes()));
     assert!(s == 400 && text.contains("isn't Ryujinx"), "another program: {s} {text}");
     let (s, v) = do_add_manual(&r.app, &admin, "ryujinx", br#"{"program":""}"#).unwrap();
     assert!(s == 200 && v.to_string().contains(r#""source":"manual""#), "adding it: {v}");
@@ -660,7 +733,17 @@ async fn own_programs() {
     std::fs::write(&prog, "#!/bin/sh\n").unwrap();
     std::fs::set_permissions(&prog, std::fs::Permissions::from_mode(0o755)).unwrap();
     let ok = |c: &str| c == "ps3" || c == "switch";
-    let o = wittyplay_emulators::check_own(Own { name: "RPCS3 from packages".into(), systems: vec!["ps3".into()], program: prog.clone(), like: "rpcs3".into(), ..Default::default() }, Some(&ok)).unwrap();
+    let o = wittyplay_emulators::check_own(
+        Own {
+            name: "RPCS3 from packages".into(),
+            systems: vec!["ps3".into()],
+            program: prog.clone(),
+            like: "rpcs3".into(),
+            ..Default::default()
+        },
+        Some(&ok),
+    )
+    .unwrap();
     assert_eq!(o.id, "own-rpcs3-from-packages");
     let own = |name: &str| Own { name: "x".into(), systems: vec!["ps3".into()], program: prog.clone(), ..Default::default() }.tap(name);
     for (name, bad) in [
@@ -677,7 +760,14 @@ async fn own_programs() {
     }
     let not_exec = dir.path().join("data");
     std::fs::write(&not_exec, b"").unwrap();
-    assert!(wittyplay_emulators::check_own(Own { name: "x".into(), systems: vec!["ps3".into()], program: not_exec, ..Default::default() }, Some(&ok)).is_err(), "a file that can't run was accepted");
+    assert!(
+        wittyplay_emulators::check_own(
+            Own { name: "x".into(), systems: vec!["ps3".into()], program: not_exec, ..Default::default() },
+            Some(&ok)
+        )
+        .is_err(),
+        "a file that can't run was accepted"
+    );
     wittyplay_emulators::set_own(std::slice::from_ref(&o));
     let e = wittyplay_emulators::find(&o.id);
     wittyplay_emulators::set_own(&[]);
@@ -709,7 +799,12 @@ async fn play_with_an_emulator() {
     let rom = data_rom.path().join("Game.iso");
     std::fs::write(&rom, b"a disc").unwrap();
     let p = |p: &Path| p.to_string_lossy().into_owned();
-    let r = rig_with(vec![game(7, "ps2", &p(&rom)), game(8, "ps2", &p(&data_rom.path().join("gone.iso"))), game(9, crate::play::game::RIG_CONSOLE, &p(&rom))]).await;
+    let r = rig_with(vec![
+        game(7, "ps2", &p(&rom)),
+        game(8, "ps2", &p(&data_rom.path().join("gone.iso"))),
+        game(9, crate::play::game::RIG_CONSOLE, &p(&rom)),
+    ])
+    .await;
     let me = who(3, false);
     let req = Req::default();
     let play = |id: &str, body: serde_json::Value| {
@@ -739,7 +834,10 @@ async fn play_with_an_emulator() {
 
     let (s, v) = play("7", json!({"emulator": "pcsx2", "device": "Living room TV"})).await.unwrap();
     let id = v["id"].as_str().unwrap_or("").to_string();
-    assert!(s == 201 && !id.is_empty() && v["stop"] == format!("{ROUTE_BASE}/docker/sessions/{id}") && v["notices"].is_array(), "started: {s} {v}");
+    assert!(
+        s == 201 && !id.is_empty() && v["stop"] == format!("{ROUTE_BASE}/docker/sessions/{id}") && v["notices"].is_array(),
+        "started: {s} {v}"
+    );
     assert!(v["connect"].as_str().is_some_and(|c| c.starts_with(ROUTE_BASE)), "connect: {v}");
     {
         let started = r.live.0.started.lock().unwrap();

@@ -369,10 +369,13 @@ mod tests {
     #[test]
     fn the_command_line() {
         let dolphin = find("dolphin").unwrap();
-        let art = Artifact { args: ["-u", "{config}", "-b", "{settings}", "-e", "{game}"].map(String::from).to_vec(), ..Default::default() };
+        let art =
+            Artifact { args: ["-u", "{config}", "-b", "{settings}", "-e", "{game}"].map(String::from).to_vec(), ..Default::default() };
         let got = command_line(&dolphin, Some(&art), "Dolphin.app/Contents/MacOS/Dolphin", &["--extra".into()], "g.iso");
         let want: Vec<String> =
-            ["/opt/emulator/Dolphin.app/Contents/MacOS/Dolphin", "-u", "/saves/config", "-b", "--extra", "-e", "/game/g.iso"].map(String::from).to_vec();
+            ["/opt/emulator/Dolphin.app/Contents/MacOS/Dolphin", "-u", "/saves/config", "-b", "--extra", "-e", "/game/g.iso"]
+                .map(String::from)
+                .to_vec();
         assert_eq!(got, want);
         // No {game}: it goes last, with the settings' arguments before it.
         let plain = Emulator { args: vec!["-f".into()], ..Default::default() };
@@ -388,7 +391,9 @@ mod tests {
     #[test]
     fn host_paths_turn_back() {
         let mut v = Values::new();
-        for (k, val) in [("biosFolder", json!("/bios")), ("other", json!("/biosphere")), ("n", json!(2.0)), ("saves", json!("/saves/memcards"))] {
+        for (k, val) in
+            [("biosFolder", json!("/bios")), ("other", json!("/biosphere")), ("n", json!(2.0)), ("saves", json!("/saves/memcards"))]
+        {
             v.insert(k.to_string(), val);
         }
         let got = host_paths(&v, Path::new("/s"), "/b");

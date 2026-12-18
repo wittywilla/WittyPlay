@@ -44,7 +44,13 @@ pub struct InstalledJson {
 
 impl From<&Installed> for InstalledJson {
     fn from(i: &Installed) -> Self {
-        InstalledJson { id: i.id.clone(), version: i.version.clone(), sha256: i.sha256.clone(), source: i.source.clone(), installed_at: i.installed_at }
+        InstalledJson {
+            id: i.id.clone(),
+            version: i.version.clone(),
+            sha256: i.sha256.clone(),
+            source: i.source.clone(),
+            installed_at: i.installed_at,
+        }
     }
 }
 
@@ -245,7 +251,9 @@ impl Docker {
         if !self.settings().enabled {
             return Err(InstallError::Off);
         }
-        let Some(inst) = self.inst.clone() else { return Err(InstallError::Other("this module has no folder of its own to install into".into())) };
+        let Some(inst) = self.inst.clone() else {
+            return Err(InstallError::Other("this module has no folder of its own to install into".into()));
+        };
         let Some(e) = find(id) else { return Err(InstallError::NoEmulator) };
         if e.manual.is_some() || e.own {
             return Err(InstallError::Emulators(EmuError::Manual));

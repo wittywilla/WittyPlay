@@ -479,7 +479,7 @@ pub fn forget(app: &App, user: i64) {
 mod tests {
     use super::*;
     use crate::play::seats::SeatGame;
-    use crate::play::testkit::{LiveHost, crowd};
+    use crate::play::testkit::crowd;
 
     const NOW: i64 = 1_800_000_000;
 
@@ -503,7 +503,9 @@ mod tests {
             assert_eq!(names(&app, &host, who).await, want, "{name} sees");
         }
         assert!(
-            may_join_room(&app, &host, &alex, sam.id).await && !may_join_room(&app, &host, &kit, alex.id).await && !may_join_room(&app, &host, &gus, alex.id).await,
+            may_join_room(&app, &host, &alex, sam.id).await
+                && !may_join_room(&app, &host, &kit, alex.id).await
+                && !may_join_room(&app, &host, &gus, alex.id).await,
             "who may join a room"
         );
     }
@@ -521,7 +523,13 @@ mod tests {
         let p = play_presence(&app, &users, NOW).unwrap();
         assert!(p[&2].state == "offline" && p[&3].state == "offline", "not seen for ages: {p:?}");
         let table = |sid: &str, user: &Who, item: i64, title: &str| {
-            app.play.seats.started(sid, user.id, &user.name, "Living room", SeatGame { item, title: title.into(), console: "snes".into(), players: 2 });
+            app.play.seats.started(
+                sid,
+                user.id,
+                &user.name,
+                "Living room",
+                SeatGame { item, title: title.into(), console: "snes".into(), players: 2 },
+            );
         };
         table("s1", &alex, 7, "Star Tide");
         table("s2", &sam, 12, "Moth Racer");
@@ -580,10 +588,17 @@ mod tests {
         assert_eq!(fail(do_kids_friends(&app, &host, &owner, "2").await), 400, "an adult's chosen friends");
         assert_eq!(fail(do_kids_friends(&app, &host, &owner, "99").await), 404, "nobody");
         let (_, page) = do_kids_friends(&app, &host, &owner, &kid).await.unwrap();
-        let approved: HashMap<String, bool> =
-            page["candidates"].as_array().unwrap().iter().map(|c| (c["name"].as_str().unwrap().to_string(), c["approved"].as_bool().unwrap())).collect();
+        let approved: HashMap<String, bool> = page["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| (c["name"].as_str().unwrap().to_string(), c["approved"].as_bool().unwrap()))
+            .collect();
         // Every profile but kit itself and the guest, approved or not.
-        assert!(approved.len() == 4 && approved["alex"] && approved["sam"] && !approved["owner"] && !approved["kira"], "candidates: {approved:?}");
+        assert!(
+            approved.len() == 4 && approved["alex"] && approved["sam"] && !approved["owner"] && !approved["kira"],
+            "candidates: {approved:?}"
+        );
         // Kira kept no friends, so kit sees alex and sam only if they may see it back (adults always may).
         assert_eq!(names(&app, &host, &kit).await, ["alex", "sam"], "kit's friends now");
         let _ = (&sam, &kira);

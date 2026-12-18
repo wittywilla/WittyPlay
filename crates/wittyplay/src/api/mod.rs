@@ -6,8 +6,8 @@
 
 pub mod docker;
 pub mod emulators;
-mod gaming;
 pub mod games;
+mod gaming;
 mod invites;
 pub mod online;
 pub mod play;

@@ -168,7 +168,13 @@ mod tests {
     }
 
     fn table(app: &App, sid: &str, host: &Who, item: i64, title: &str) {
-        app.play.seats.started(sid, host.id, &host.name, "Living room", SeatGame { item, title: title.into(), console: "snes".into(), players: 2 });
+        app.play.seats.started(
+            sid,
+            host.id,
+            &host.name,
+            "Living room",
+            SeatGame { item, title: title.into(), console: "snes".into(), players: 2 },
+        );
     }
 
     /// Inviting: only to the game the profile hosts, only a friend, only one who may open the game; the friend
@@ -186,7 +192,10 @@ mod tests {
         assert_eq!(status(do_invite_send(&app, &host, &sam, "5").await), 404, "a Kids profile that didn't approve sam");
 
         let (s, sent) = do_invite_send(&app, &host, &sam, "2").await.unwrap();
-        assert!(s == 201 && sent["to"] == 2 && sent["sid"] == "s1" && sent["title"] == "Star Tide" && sent["fromName"] == "sam", "invited alex: {s} {sent}");
+        assert!(
+            s == 201 && sent["to"] == 2 && sent["sid"] == "s1" && sent["title"] == "Star Tide" && sent["fromName"] == "sam",
+            "invited alex: {s} {sent}"
+        );
         let id = sent["id"].as_str().unwrap().to_string();
 
         // Alex sees it, and nothing sent.
@@ -194,10 +203,7 @@ mod tests {
         assert!(list["received"].as_array().unwrap().len() == 1 && list["sent"].as_array().unwrap().is_empty(), "alex's invites: {list}");
         assert_eq!(list["received"][0]["id"], id.as_str());
         assert_eq!(do_invites(&app, &sam).unwrap().1["sent"].as_array().unwrap().len(), 1, "sam's sent");
-        assert_eq!(
-            [invite_route(7, &id), join_route(7, "s1")],
-            [format!("/game/7?invite={id}"), "/game/7?join=s1".to_string()]
-        );
+        assert_eq!([invite_route(7, &id), join_route(7, "s1")], [format!("/game/7?invite={id}"), "/game/7?join=s1".to_string()]);
 
         // The invite's game is gone from the server: accepting answers that it has ended, and uses it up.
         assert_eq!(status(do_invite_accept(&app, &host, &alex, &id).await), 404, "accepting with no game running");

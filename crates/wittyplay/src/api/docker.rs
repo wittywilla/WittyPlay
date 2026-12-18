@@ -217,7 +217,11 @@ pub async fn do_install(app: &App, who: &Who, id: &str, raw: &[u8]) -> Done {
     if b.license != e.license {
         let sent: String = b.license.chars().take(80).collect();
         tracing::warn!(cat = "emulators", emulator = id, licence = %e.license, sent = %sent, "an emulator's licence wasn't the one shown");
-        return Err(word("license", 400, format!("{} is under its own licence, {}. Confirm you've seen it to install.", e.name, e.license)));
+        return Err(word(
+            "license",
+            400,
+            format!("{} is under its own licence, {}. Confirm you've seen it to install.", e.name, e.license),
+        ));
     }
     tracing::info!(cat = "emulators", emulator = id, licence = %e.license, by = who.id, audit = "yes", "emulator licence accepted");
     // Know which machine the download is for before choosing it.
@@ -397,7 +401,11 @@ pub fn do_add_manual(app: &App, who: &Who, id: &str, raw: &[u8]) -> Done {
             None => {
                 let folder = drop.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
                 tracing::warn!(cat = "emulators", emulator = %e.id, dir = %folder, why = "not where it's usually installed, nor in the drop folder", "an emulator added by hand wasn't found");
-                return Err(word("not-found", 404, format!("{} wasn't found where it's usually installed, or in {}. Give its full path.", e.name, folder)));
+                return Err(word(
+                    "not-found",
+                    404,
+                    format!("{} wasn't found where it's usually installed, or in {}. Give its full path.", e.name, folder),
+                ));
             }
         }
     } else {
@@ -609,7 +617,12 @@ async fn uninstall(witty::web::State(app): AppState, cx: Cx, Path(id): Path<Stri
     answer(do_uninstall(&app, &who, &id))
 }
 
-async fn get_emulator_settings(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, Query(q): Query<Vec<(String, String)>>) -> Response {
+async fn get_emulator_settings(
+    witty::web::State(app): AppState,
+    cx: Cx,
+    Path(id): Path<String>,
+    Query(q): Query<Vec<(String, String)>>,
+) -> Response {
     let who = signed_in!(app, cx);
     answer(do_get_emulator_settings(&app, &who, &id, first(&q, "game")))
 }

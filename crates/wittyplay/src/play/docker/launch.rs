@@ -15,8 +15,8 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use wittyplay_docker::{
-    Backend, Container, GPU, Lifecycle, NetworkSpec, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Request, Runtime, Settings, Status, build,
-    choose, new_secret,
+    Backend, Container, GPU, Lifecycle, NetworkSpec, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Request, Runtime, Settings, Status,
+    build, choose, new_secret,
 };
 use wittyplay_emulators::{Emulator, Installed, STREAM_KASMVNC, STREAM_PIPE, effective, plan};
 use wittyplay_hostsandbox::host::{Host, encoders};
@@ -266,15 +266,24 @@ impl Docker {
         let image = set.images.get(&e.id).filter(|i| !i.is_empty()).cloned().unwrap_or_else(|| e.image.pinned());
         let local = set.runtime == RUNTIME_LOCAL || set.runtime == RUNTIME_HOST;
         if inst.is_none() && (local || image.is_empty()) {
-            return Err(refuse("not-installed", format!("{} isn't installed. An administrator can install it in Settings, Standalone emulators.", e.name)));
+            return Err(refuse(
+                "not-installed",
+                format!("{} isn't installed. An administrator can install it in Settings, Standalone emulators.", e.name),
+            ));
         }
         if inst.as_ref().is_some_and(|i| i.unverified) {
-            return Err(refuse("unverified", format!("{} was installed from a download nobody had checked, so it isn't run. Install it again.", e.name)));
+            return Err(refuse(
+                "unverified",
+                format!("{} was installed from a download nobody had checked, so it isn't run. Install it again.", e.name),
+            ));
         }
         if !local && image.is_empty() {
             return Err(refuse(
                 "no-image",
-                format!("{} has no container image pinned yet. An administrator sets one in Settings, Standalone emulators (see docker/images in WittyPlay for how to build it).", e.name),
+                format!(
+                    "{} has no container image pinned yet. An administrator sets one in Settings, Standalone emulators (see docker/images in WittyPlay for how to build it).",
+                    e.name
+                ),
             ));
         }
         let (rt, st) = match self.runtime().await {
@@ -294,7 +303,9 @@ impl Docker {
     /// Starts `o.emulator` for a person, or says why it can't. The same person's same game in the same emulator is
     /// the session already running.
     pub async fn launch(self: &Arc<Self>, o: LaunchOptions) -> Result<Arc<Session>, LaunchError> {
-        let Some(e) = wittyplay_emulators::find(&o.emulator) else { return Err(refuse("no-emulator", "There's no emulator by that name.").into()) };
+        let Some(e) = wittyplay_emulators::find(&o.emulator) else {
+            return Err(refuse("no-emulator", "There's no emulator by that name.").into());
+        };
         if o.user_id <= 0 || o.rom.as_os_str().is_empty() || !o.rom.is_absolute() {
             return Err(failed("a start needs an account and a game"));
         }
@@ -329,7 +340,9 @@ impl Docker {
         }
         let backend = choose(&set, true, &e.id, &e.stream).map_err(|er| refuse("turned-off", er.to_string()))?;
         match self.start(ready, set, backend, e, o).await {
-            Err(LaunchError::Failed(m)) if m == wittyplay_docker::Error::Busy.to_string() || m == wittyplay_stream::Error::Busy.to_string() => {
+            Err(LaunchError::Failed(m))
+                if m == wittyplay_docker::Error::Busy.to_string() || m == wittyplay_stream::Error::Busy.to_string() =>
+            {
                 Err(LaunchError::Refused(Refusal { code: "busy".into(), text: wittyplay_docker::Error::Busy.to_string(), busy: true }))
             }
             r => r,
@@ -337,7 +350,14 @@ impl Docker {
     }
 
     #[allow(clippy::too_many_lines)]
-    async fn start(self: &Arc<Self>, r: Ready, set: Settings, backend: Backend, emu: Emulator, o: LaunchOptions) -> Result<Arc<Session>, LaunchError> {
+    async fn start(
+        self: &Arc<Self>,
+        r: Ready,
+        set: Settings,
+        backend: Backend,
+        emu: Emulator,
+        o: LaunchOptions,
+    ) -> Result<Arc<Session>, LaunchError> {
         let Ready { rt, st, inst, image } = r;
         let local_rt = backend == Backend::LocalWebRTC;
         let host_rt = backend == Backend::HostWebRTC;
@@ -362,12 +382,15 @@ impl Docker {
         let fps: i32 = text_of(&eff, "stream.fps").parse().unwrap_or(0);
         let kbps = number_of(&eff, "stream.kbps") as i32;
         let mut limits = set.limits();
-        if st.memory_mb > 0 && ((limits.memory_mb == 0 && wittyplay_docker::DEFAULT_MEMORY_MB > st.memory_mb) || limits.memory_mb > st.memory_mb) {
+        if st.memory_mb > 0
+            && ((limits.memory_mb == 0 && wittyplay_docker::DEFAULT_MEMORY_MB > st.memory_mb) || limits.memory_mb > st.memory_mb)
+        {
             limits.memory_mb = st.memory_mb * 3 / 4; // never promise more than the machine has
         }
         std::fs::create_dir_all(&settings_dir).map_err(failed)?; // some emulators ignore a data folder that isn't there
         let goos = self.platform().0;
-        place_firmware(&emu, &goos, &o.system_dir, &saves).map_err(|e| failed(format!("copying {}'s keys and firmware for this person: {e}", emu.name)))?;
+        place_firmware(&emu, &goos, &o.system_dir, &saves)
+            .map_err(|e| failed(format!("copying {}'s keys and firmware for this person: {e}", emu.name)))?;
         seed_firmware(&emu, &o.system_dir, &saves).map_err(|e| failed(format!("copying {}'s firmware for this person: {e}", emu.name)))?;
         if let Err(e) = write_input_map(&emu, &settings_dir, &eff, std::env::consts::OS, host_rt) {
             tracing::warn!(cat = "emulators", session = %sid, emulator = %emu.id, dir = %settings_dir.display(), err = %e, "the controllers couldn't be set up in the emulator's own settings");
@@ -509,10 +532,13 @@ impl Docker {
             let (b1, b2) = (bridge.clone(), bridge);
             let handle = tokio::runtime::Handle::current();
             let closer = handle.clone();
-            let tx = Sender_::new(move |p| handle.block_on(b1.send(&p)), move || {
-                let b = b2.clone();
-                closer.spawn(async move { b.close().await });
-            });
+            let tx = Sender_::new(
+                move |p| handle.block_on(b1.send(&p)),
+                move || {
+                    let b = b2.clone();
+                    closer.spawn(async move { b.close().await });
+                },
+            );
             *lock(&fwd_slot) = Some(tx);
             req.local = true;
             req.io_dir = dir.to_string_lossy().into_owned();
@@ -586,7 +612,10 @@ impl Docker {
             let up = if set.publish_loopback {
                 wittyplay_docker::loopback_url(c.info.host_ports.get(&format!("{}/tcp", wittyplay_docker::KASM_PORT)).copied().unwrap_or(0))
             } else {
-                format!("http://{}", std::net::SocketAddr::new(c.info.ip.unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST)), wittyplay_docker::KASM_PORT))
+                format!(
+                    "http://{}",
+                    std::net::SocketAddr::new(c.info.ip.unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST)), wittyplay_docker::KASM_PORT)
+                )
             };
             let ttl = if set.max_hours > 0 { Duration::from_secs(set.max_hours as u64 * 3600) } else { wittyplay_docker::DEFAULT_LIFETIME };
             match self.proxy.register(&sid, &up, &req.kasm_token, ttl) {

@@ -58,7 +58,11 @@ impl Docker {
     /// Whether this machine's own sandbox is there.
     pub fn local_status(&self) -> Availability {
         let m = (self.local().1)();
-        if m.is_empty() { Availability { available: true, why: String::new() } } else { Availability { available: false, why: m.join("; ") } }
+        if m.is_empty() {
+            Availability { available: true, why: String::new() }
+        } else {
+            Availability { available: false, why: m.join("; ") }
+        }
     }
 
     /// Whether this machine's own desktop can run an emulator.
@@ -67,7 +71,11 @@ impl Docker {
             None => Availability { available: false, why: "not on this system".into() },
             Some(d) => {
                 let m = d.rt.missing();
-                if m.is_empty() { Availability { available: true, why: String::new() } } else { Availability { available: false, why: m.join("; ") } }
+                if m.is_empty() {
+                    Availability { available: true, why: String::new() }
+                } else {
+                    Availability { available: false, why: m.join("; ") }
+                }
             }
         }
     }
@@ -118,7 +126,12 @@ impl Docker {
                 st = wittyplay_docker::Runtime::available(&*d.rt).await;
             }
             if st.available {
-                add("runtime", "This machine's desktop", "ok", format!("Emulators run on {}, and each one's own window is captured.", st.host));
+                add(
+                    "runtime",
+                    "This machine's desktop",
+                    "ok",
+                    format!("Emulators run on {}, and each one's own window is captured.", st.host),
+                );
             } else {
                 add("runtime", "This machine's desktop", "fail", st.error.clone());
             }
@@ -131,7 +144,12 @@ impl Docker {
                     if st.available {
                         add("runtime", "Docker", "ok", format!("Answering at {}, API {}, {}/{}.", st.host, st.api_version, st.os, st.arch));
                         if st.rootless {
-                            add("rootless", "Who the daemon runs as", "ok", "A rootless daemon: reaching it isn't root on this machine.".into());
+                            add(
+                                "rootless",
+                                "Who the daemon runs as",
+                                "ok",
+                                "A rootless daemon: reaching it isn't root on this machine.".into(),
+                            );
                         } else {
                             add("rootless", "Who the daemon runs as", "warn", "The daemon runs as root, so whatever can reach its socket, this server included, can do anything on this machine. A rootless Docker or Podman is the safer way.".into());
                         }
@@ -152,16 +170,30 @@ impl Docker {
         if st.available {
             let limit = if set.memory_mb <= 0 { DEFAULT_MEMORY_MB } else { set.memory_mb };
             let n = if set.max_containers <= 0 { DEFAULT_MAX_CONTAINERS as i64 } else { set.max_containers };
-            let detail = format!("{} processor cores and {} MB of memory; up to {} emulators at once, {} MB each.", st.cpus, st.memory_mb, n, limit);
+            let detail =
+                format!("{} processor cores and {} MB of memory; up to {} emulators at once, {} MB each.", st.cpus, st.memory_mb, n, limit);
             if st.memory_mb > 0 && st.memory_mb < 2048 {
-                add("machine", "This machine", "fail", format!("{detail} That's too little memory for any emulator in the list. Cores are the way to play here."));
+                add(
+                    "machine",
+                    "This machine",
+                    "fail",
+                    format!("{detail} That's too little memory for any emulator in the list. Cores are the way to play here."),
+                );
             } else if st.memory_mb > 0 && n * limit > st.memory_mb {
-                add("machine", "This machine", "warn", format!("{detail} Together that's more than the machine has, so two demanding games at once may run out."));
+                add(
+                    "machine",
+                    "This machine",
+                    "warn",
+                    format!("{detail} Together that's more than the machine has, so two demanding games at once may run out."),
+                );
             } else {
                 add("machine", "This machine", "ok", detail);
             }
         }
-        let (mut state, mut gpu) = ("off".to_string(), "Off. Emulators draw with the processor, which is enough for older consoles and slow for newer ones.".to_string());
+        let (mut state, mut gpu) = (
+            "off".to_string(),
+            "Off. Emulators draw with the processor, which is enough for older consoles and slow for newer ones.".to_string(),
+        );
         if set.runtime == RUNTIME_HOST {
             // Nothing to pass through: an emulator on this machine's desktop draws on its card as any program does.
             (state, gpu) = ("ok".into(), "An emulator on this machine's desktop draws with this machine's own graphics card.".into());
@@ -173,7 +205,12 @@ impl Docker {
         }
         add("gpu", "Graphics card", &state, gpu);
         match &self.inst {
-            None => add("storage", "Where emulators are kept", "fail", "The server gave this module no folder of its own, so nothing can be installed.".into()),
+            None => add(
+                "storage",
+                "Where emulators are kept",
+                "fail",
+                "The server gave this module no folder of its own, so nothing can be installed.".into(),
+            ),
             Some(inst) => match std::fs::create_dir_all(inst.root()) {
                 Err(e) => add("storage", "Where emulators are kept", "fail", e.to_string()),
                 Ok(()) => {
@@ -187,7 +224,15 @@ impl Docker {
                             .map(|e| e.name)
                             .collect();
                         if !missing.is_empty() {
-                            add("images", "Container images", "warn", format!("No image is pinned for {}. Build one from docker/images in WittyPlay and set it under “Your own image for each”.", missing.join(", ")));
+                            add(
+                                "images",
+                                "Container images",
+                                "warn",
+                                format!(
+                                    "No image is pinned for {}. Build one from docker/images in WittyPlay and set it under “Your own image for each”.",
+                                    missing.join(", ")
+                                ),
+                            );
                         } else if !list.is_empty() {
                             add("images", "Container images", "ok", "Every installed emulator has an image pinned.".into());
                         }
@@ -217,7 +262,15 @@ impl Docker {
     /// The short view: which way of running is chosen, whether it works, what's installed.
     pub async fn summary(&self) -> Summary {
         let set = self.settings();
-        let mut out = Summary { backend: "off".into(), available: false, error: String::new(), missing: vec![], permissions: vec![], installed: vec![], sessions: self.count() };
+        let mut out = Summary {
+            backend: "off".into(),
+            available: false,
+            error: String::new(),
+            missing: vec![],
+            permissions: vec![],
+            installed: vec![],
+            sessions: self.count(),
+        };
         if set.enabled {
             out.backend = super::runtime_name(&set).to_string();
             match out.backend.as_str() {

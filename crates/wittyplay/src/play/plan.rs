@@ -114,7 +114,15 @@ pub trait Planner: Send + Sync {
     }
 
     /// Lays a person's settings, cheats and patches over the options (Go's `applyGameSettings`).
-    fn settings<'a>(&'a self, _app: &'a App, _host: &'a HostClient, _who: &'a Who, _game: &'a GameItem, _opts: &'a mut Options, _safe_mode: bool) -> Boxed<'a, ()> {
+    fn settings<'a>(
+        &'a self,
+        _app: &'a App,
+        _host: &'a HostClient,
+        _who: &'a Who,
+        _game: &'a GameItem,
+        _opts: &'a mut Options,
+        _safe_mode: bool,
+    ) -> Boxed<'a, ()> {
         Box::pin(async {})
     }
 
@@ -136,7 +144,8 @@ impl Planner for BuiltIn {
             if console.id != TEST_CONSOLE {
                 return Err(Refusal { status: 409, body: no_core_body(&console) });
             }
-            let system_dir = app.data_dir().map(|d| d.join("system")).map_err(|_| Refusal::say(503, "WittyPlay's data folder isn't available"))?;
+            let system_dir =
+                app.data_dir().map(|d| d.join("system")).map_err(|_| Refusal::say(503, "WittyPlay's data folder isn't available"))?;
             Ok(Plan { console, core_path: wittyplay_ipc::TEST_CORE.into(), core_id: "test".into(), system_dir, ..Plan::default() })
         })
     }

@@ -44,7 +44,8 @@ pub fn item_entry(app: &App, g: &GameItem) -> String {
 /// Refreshes what the unpacked games may take and which version of a game an archive holds goes by (Go's
 /// `archives()`).
 pub async fn archive_settings(app: &App, host: &HostClient) {
-    let gb: i64 = app.settings.text(host, "gamingUnpackGB", "").await.parse().ok().filter(|n| *n >= 1).unwrap_or(crate::play::DEFAULT_UNPACK_GB);
+    let gb: i64 =
+        app.settings.text(host, "gamingUnpackGB", "").await.parse().ok().filter(|n| *n >= 1).unwrap_or(crate::play::DEFAULT_UNPACK_GB);
     app.play.unpack_limit.store(gb << 30, std::sync::atomic::Ordering::Relaxed);
     wittyplay_archive::set_region_order(&app.settings.text(host, "gamingRegionOrder", "").await);
 }
@@ -274,7 +275,14 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     follow_session(app, module.clone(), LiveGame { host: hid, sid: sess.id().to_string(), user: who.id, item: game.id, stop }, ended);
     tracing::info!(cat = "games", session = %sess.id(), item = game.id, game = %game.title, console = %plan.console.id, core = %plan.core_id, gpu = plan.gpu, software = plan.software, resume = b.resume, "game started");
     let host_name = person_name(host, who.id).await;
-    note_game_started(app, &sess, who.id, &host_name, &device_name(&b.device, &req.user_agent), SeatGame { item: game.id, title: game.title.clone(), console: plan.console.id.clone(), players: 0 });
+    note_game_started(
+        app,
+        &sess,
+        who.id,
+        &host_name,
+        &device_name(&b.device, &req.user_agent),
+        SeatGame { item: game.id, title: game.title.clone(), console: plan.console.id.clone(), players: 0 },
+    );
     if let Err(e) = note_game_played(app, who.id, game.id) {
         tracing::warn!(cat = "games", session = %sess.id(), err = %e.message, "recording a play");
     }
@@ -403,7 +411,10 @@ mod tests {
         let sid = info["id"].as_str().unwrap().to_string();
         {
             let started = live.0.started.lock().unwrap();
-            assert!(started.len() == 1 && started[0].person == 3 && started[0].item.as_deref() == Some("7") && started[0].title == "Game 7", "the host session: {started:?}");
+            assert!(
+                started.len() == 1 && started[0].person == 3 && started[0].item.as_deref() == Some("7") && started[0].title == "Game 7",
+                "the host session: {started:?}"
+            );
         }
         assert_eq!(do_get_play(&app, &me, &sid, "", "").unwrap().0, 200);
         assert_eq!(do_get_play(&app, &pat, &sid, "", "").unwrap_err().status, 404, "someone else's game");
@@ -428,7 +439,11 @@ mod tests {
         assert_eq!(act(me.clone(), json!({"type": "save", "slot": 2, "name": "  Before\nthe boss  "})).await.unwrap().0, 200);
         let s = saves(me.clone()).await;
         assert!(s.contains(r#""slot":2"#) && s.contains(r#""name":"Before the boss""#), "the save's name: {s}");
-        assert_eq!(act(me.clone(), json!({"type": "save", "slot": 3, "name": "x".repeat(81)})).await.unwrap_err().status, 400, "a name too long");
+        assert_eq!(
+            act(me.clone(), json!({"type": "save", "slot": 3, "name": "x".repeat(81)})).await.unwrap_err().status,
+            400,
+            "a name too long"
+        );
         assert_eq!(act(me.clone(), json!({"type": "save", "slot": 2})).await.unwrap().0, 200);
         assert!(!saves(me.clone()).await.contains(r#""name""#), "a quick save kept the old state's name");
         assert_eq!(do_import_battery(&app, &host, &me, "7", b"sram").await.unwrap_err().status, 409, "a battery save while playing");
@@ -461,13 +476,22 @@ mod tests {
         assert_eq!(do_play_join(&app, &host, &pat, &body(json!({"code": code}))).await.unwrap().0, 200, "joining again");
 
         // Rooms: a Kids profile's game can't be opened; the host's can.
-        assert_eq!(do_play_room(&app, &who(3, "kids"), &sid, &body(json!({"open": true}))).unwrap_err().status, 403, "a Kids profile opened a room");
+        assert_eq!(
+            do_play_room(&app, &who(3, "kids"), &sid, &body(json!({"open": true}))).unwrap_err().status,
+            403,
+            "a Kids profile opened a room"
+        );
         let (s, v) = do_play_room(&app, &me, &sid, &body(json!({"open": true}))).unwrap();
         assert!(s == 200 && v["open"] == true, "opening a room: {v}");
-        assert_eq!(do_play_join(&app, &host, &kira, &body(json!({"room": sid}))).await.unwrap_err().status, 404, "a Kids profile joined an open room");
+        assert_eq!(
+            do_play_join(&app, &host, &kira, &body(json!({"room": sid}))).await.unwrap_err().status,
+            404,
+            "a Kids profile joined an open room"
+        );
 
         // The connection's limits.
-        let old = crate::api::play::do_offer_stream(&app, &me, &sid, &body(json!({"hello": {"v": 1}, "sdp": "x"})), "", false).await.unwrap_err();
+        let old =
+            crate::api::play::do_offer_stream(&app, &me, &sid, &body(json!({"hello": {"v": 1}, "sdp": "x"})), "", false).await.unwrap_err();
         assert!(old.status == 400 && old.code == "bad-hello", "an old hello: {old:?}");
         let none = crate::api::play::do_offer_stream(&app, &me, "nosuch", &body(json!({})), "", false).await.unwrap_err();
         assert!(none.status == 404 && none.code == "no-session", "no such game: {none:?}");

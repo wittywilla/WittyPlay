@@ -27,7 +27,6 @@ use wittyplay_emulators::{Cancel, Emulator, Fetcher, Installed, Installer, Progr
 use wittyplay_stream::Manager;
 use wittyplay_stream::relay::Relay;
 
-
 /// A way to reach Docker, for the runtime that isn't this machine's own. The server's module host hands it over
 /// at start (or doesn't, and Docker is unavailable).
 pub type Connect = Arc<dyn Fn() -> Result<Arc<dyn Runtime>, wittyplay_docker::Error> + Send + Sync>;
@@ -183,7 +182,9 @@ impl Docker {
         if let Some(d) = &data_dir {
             match Settings::load(&d.join("docker").join("settings.json")) {
                 Ok(s) => lock(&me.st).settings = s,
-                Err(e) => tracing::warn!(cat = "emulators", err = %e, "docker: the saved settings are unreadable; standalone emulators stay off"),
+                Err(e) => {
+                    tracing::warn!(cat = "emulators", err = %e, "docker: the saved settings are unreadable; standalone emulators stay off")
+                }
             }
             if let Some(inst) = &me.inst {
                 let goos = platform_of(&lock(&me.st)).0;
@@ -298,10 +299,9 @@ impl Docker {
                 g.rt.as_ref().map(|(_, r)| r.clone()).unwrap_or_else(|| self.local().0)
             }
         };
-        let st = tokio::time::timeout(Duration::from_secs(5), rt.available()).await.unwrap_or_else(|_| Status {
-            error: "it didn't answer in time".into(),
-            ..Default::default()
-        });
+        let st = tokio::time::timeout(Duration::from_secs(5), rt.available())
+            .await
+            .unwrap_or_else(|_| Status { error: "it didn't answer in time".into(), ..Default::default() });
         if !st.available {
             return Err((st, wittyplay_docker::Error::Unavailable));
         }

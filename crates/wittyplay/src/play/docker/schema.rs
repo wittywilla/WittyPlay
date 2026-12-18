@@ -168,7 +168,8 @@ pub fn person_schema(e: &Emulator, user: i64, data_dir: Option<&Path>, settings_
     if user <= 0 {
         return schema;
     }
-    let dir = data.join("docker").join("saves").join(user.to_string()).join(&e.id).join(settings_dir.replace('/', std::path::MAIN_SEPARATOR_STR));
+    let dir =
+        data.join("docker").join("saves").join(user.to_string()).join(&e.id).join(settings_dir.replace('/', std::path::MAIN_SEPARATOR_STR));
     if !dir.is_dir() {
         return schema;
     }

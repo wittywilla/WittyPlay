@@ -330,7 +330,7 @@ impl SeatBook {
     pub fn assign(&self, sid: &str, host: i64, user: i64, seat: i64) -> Result<(), SeatErr> {
         let mut g = self.lock();
         let Some(t) = g.tables.get_mut(sid).filter(|t| t.host == host) else { return Err(SeatErr::NotHost) };
-        if seat == 0 || seat < -1 || seat >= SEATS_MAX {
+        if seat == 0 || !(-1..SEATS_MAX).contains(&seat) {
             return Err(SeatErr::Number);
         }
         let Some(at) = t.holders.iter().position(|h| h.user_id == user) else { return Err(SeatErr::Nobody) };
