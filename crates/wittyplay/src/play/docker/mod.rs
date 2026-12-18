@@ -32,6 +32,16 @@ use wittyplay_stream::relay::Relay;
 /// at start (or doesn't, and Docker is unavailable).
 pub type Connect = Arc<dyn Fn() -> Result<Arc<dyn Runtime>, wittyplay_docker::Error> + Send + Sync>;
 
+/// The downloader the installer uses, which can be replaced (for tests, and when the host's egress is known).
+struct Swap(std::sync::RwLock<Arc<dyn Fetcher>>);
+
+impl Fetcher for Swap {
+    fn get(&self, req: &wittyplay_emulators::FetchRequest) -> wittyplay_emulators::Result<wittyplay_emulators::FetchResponse> {
+        let f = self.0.read().unwrap_or_else(PoisonError::into_inner).clone();
+        f.get(req)
+    }
+}
+
 /// What the machine the runtime is on lacks, in words.
 pub type Missing = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 
@@ -100,12 +110,12 @@ pub struct Docker {
     /// Each emulator's settings, by who set them.
     pub store: Store,
     /// This machine's own sandbox.
-    pub(crate) local: Arc<dyn Runtime>,
-    pub(crate) local_missing: Missing,
+    local: Mutex<(Arc<dyn Runtime>, Missing)>,
     /// This machine's own desktop, where there is one.
     pub(crate) desktop: Option<launch::Desktop>,
     pub(crate) st: Arc<Mutex<State>>,
     pub(crate) run: CancellationToken,
+    fetch: Arc<Swap>,
 }
 
 /// Makes the backend.
@@ -136,8 +146,9 @@ impl Docker {
             sessions: HashMap::new(),
         }));
         let store = Store::new(data_dir.as_ref().map(|d| d.join("docker").join("emulator-settings.json")));
+        let fetch = Arc::new(Swap(std::sync::RwLock::new(m.fetcher.clone())));
         let inst = data_dir.as_ref().map(|d| {
-            let mut i = Installer::with_fetcher(d, m.fetcher.clone());
+            let mut i = Installer::with_fetcher(d, fetch.clone());
             let jobs = st.clone();
             i.on_progress = Some(Box::new(move |id: &str, p: &Progress| {
                 if let Some(j) = lock(&jobs).jobs.get_mut(id).filter(|j| j.state == "running") {
@@ -163,11 +174,11 @@ impl Docker {
             proxy: KasmProxy::default(),
             inst,
             store,
-            local,
-            local_missing,
+            local: Mutex::new((local, local_missing)),
             desktop,
             st,
             run: CancellationToken::new(),
+            fetch,
         };
         if let Some(d) = &data_dir {
             match Settings::load(&d.join("docker").join("settings.json")) {
@@ -186,6 +197,21 @@ impl Docker {
             }
         }
         Arc::new(me)
+    }
+
+    /// This machine's own sandbox, and what it lacks.
+    pub fn local(&self) -> (Arc<dyn Runtime>, Missing) {
+        lock(&self.local).clone()
+    }
+
+    /// Replaces this machine's own sandbox (for tests).
+    pub fn set_local(&self, rt: Arc<dyn Runtime>, missing: Missing) {
+        *lock(&self.local) = (rt, missing);
+    }
+
+    /// Replaces how downloads are fetched.
+    pub fn set_fetcher(&self, f: Arc<dyn Fetcher>) {
+        *self.fetch.0.write().unwrap_or_else(PoisonError::into_inner) = f;
     }
 
     /// Says how to reach Docker.
@@ -243,7 +269,7 @@ impl Docker {
             Some(r) => r,
             None => {
                 let r: Arc<dyn Runtime> = match kind.as_str() {
-                    RUNTIME_LOCAL => self.local.clone(),
+                    RUNTIME_LOCAL => self.local().0,
                     RUNTIME_HOST => match &self.desktop {
                         Some(d) => d.rt.clone(),
                         None => {
@@ -269,7 +295,7 @@ impl Docker {
                 if g.rt.as_ref().is_none_or(|(k, _)| *k != kind) {
                     g.rt = Some((kind.clone(), r));
                 }
-                g.rt.as_ref().map(|(_, r)| r.clone()).unwrap_or_else(|| self.local.clone())
+                g.rt.as_ref().map(|(_, r)| r.clone()).unwrap_or_else(|| self.local().0)
             }
         };
         let st = tokio::time::timeout(Duration::from_secs(5), rt.available()).await.unwrap_or_else(|_| Status {
@@ -401,3 +427,6 @@ pub fn runtime_name(s: &Settings) -> &str {
 pub fn in_container(b: &Backend) -> bool {
     matches!(b, Backend::DockerWebRTC | Backend::DockerKasmVNC)
 }
+
+#[cfg(test)]
+mod tests;

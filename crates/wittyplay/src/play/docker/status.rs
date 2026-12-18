@@ -57,7 +57,7 @@ pub struct Summary {
 impl Docker {
     /// Whether this machine's own sandbox is there.
     pub fn local_status(&self) -> Availability {
-        let m = (self.local_missing)();
+        let m = (self.local().1)();
         if m.is_empty() { Availability { available: true, why: String::new() } } else { Availability { available: false, why: m.join("; ") } }
     }
 
@@ -105,7 +105,7 @@ impl Docker {
         }
         let mut st = Status::default();
         if set.runtime == RUNTIME_LOCAL {
-            st = self.local.available().await;
+            st = self.local().0.available().await;
             if st.available {
                 add("runtime", "This machine's own sandbox", "ok", "bubblewrap, systemd-run and everything it starts are here.".into());
             } else {
