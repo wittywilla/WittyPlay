@@ -39,11 +39,6 @@ func TestTheProcessorDrawsWhereACoreCan(t *testing.T) {
 	putCores(t, a, "mupen64plus_next")
 	it := addCoreGame(t, ph, 7, "n64", "Game.z64", append([]byte{0x80, 0x37, 0x12, 0x40}, make([]byte, 4092)...))
 	ctx := context.Background()
-	c := wittyplay.ByID("n64")
-	check := a.CheckGame(ctx, &it, c)
-	if check["ready"] != true || check["software"] != true || check["needsGpu"] != false || check["notice"] != softwareNotice {
-		t.Fatalf("check: %v", check)
-	}
 	if v := consoleView(t, a, "n64"); !v.Ready || !v.Software || v.SoftwareWhy != "no-card" || v.Reason != "" || v.PlaysOn != "mupen64plus_next" {
 		t.Errorf("n64 in the list: %+v", v)
 	}
@@ -62,9 +57,6 @@ func TestTheProcessorDrawsWhereACoreCan(t *testing.T) {
 	// With a card, it draws on the card, where the card draws it right.
 	hostOS = "linux"
 	setCardAnswer(a, stream.GPUProbe{Name: "A card"})
-	if check := a.CheckGame(ctx, &it, c); check["ready"] != true || check["software"] != nil || check["needsGpu"] != true {
-		t.Errorf("with a card: %v", check)
-	}
 	if p, _ := a.PlanGame(ctx, &it); p == nil || p.Software || !p.GPU || p.CPUOptions != nil {
 		t.Errorf("with a card: %+v", p)
 	}
@@ -103,10 +95,6 @@ func TestAGPUGameSaysNotOnThisServerEverywhere(t *testing.T) {
 	dc := addCoreGame(t, ph, 7, "dc", "Game.gdi", []byte("1\n"))
 	if p, no := a.PlanGame(ctx, &dc); p != nil || no == nil || no.Status != 409 || no.Body["reason"] != "gpu" || no.Body["needsGpu"] != true {
 		t.Fatalf("play: %+v %+v", p, no)
-	}
-	check := a.CheckGame(ctx, &dc, wittyplay.ByID("dc"))
-	if check["ready"] != false || check["reason"] != "gpu" || check["runsOn"] == nil {
-		t.Errorf("check: %v", check)
 	}
 	if v := consoleView(t, a, "dc"); v.Ready || v.Reason != "gpu" || v.GPUMissing == "" {
 		t.Errorf("dc in the list: %+v", v)
@@ -149,9 +137,6 @@ func TestPlayRefusals(t *testing.T) {
 	no := func() *Refusal { _, no := a.PlanGame(ctx, &ps2); return no }()
 	if no == nil || no.Body["needBios"] != true || no.Body["file"] == "" {
 		t.Fatalf("no BIOS: %+v", no)
-	}
-	if check := a.CheckGame(ctx, &ps2, wittyplay.ByID("ps2")); check["reason"] != "bios" || check["ready"] != false {
-		t.Errorf("check with no BIOS: %v", check)
 	}
 	// A BIOS left in a folder beside the game, under a name its core takes, is found when it's played.
 	bios := filepath.Join(filepath.Dir(ps2.Files[0].Path), wittyplay.BIOSFolderName, "SCPH-39001_USA.BIN")
@@ -211,10 +196,6 @@ func TestAMacCardPlaysPS2OnPlay(t *testing.T) {
 	}
 	ctx := context.Background()
 	it := addCoreGame(t, ph, 7, "ps2", "Game.iso", make([]byte, 4096))
-	check := a.CheckGame(ctx, &it, wittyplay.ByID("ps2"))
-	if check["ready"] != true || check["software"] != nil || check["needsGpu"] != true || check["core"].(map[string]any)["id"] != "play" {
-		t.Fatalf("check: %v", check)
-	}
 	if v := consoleView(t, a, "ps2"); !v.Ready || v.Software || v.PlaysOn != "play" || v.BIOSMissing != "" {
 		t.Errorf("ps2 in the list: %+v", v)
 	}

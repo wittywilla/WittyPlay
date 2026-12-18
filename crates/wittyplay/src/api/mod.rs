@@ -10,7 +10,8 @@ mod bezels;
 mod cheats;
 mod consoles;
 mod controls;
-mod cores;
+pub mod convert;
+pub mod cores;
 mod custom;
 pub mod docker;
 pub mod emulators;
@@ -30,6 +31,7 @@ mod saves;
 mod seats;
 mod setup;
 mod shots;
+mod sidecar;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -72,6 +74,8 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(patches::routes())
         .merge(setup::routes())
         .merge(library::routes())
+        .merge(convert::routes())
+        .merge(sidecar::routes())
         .fallback(no_route)
         .with_state(app)
 }
@@ -84,20 +88,7 @@ pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 /// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
 /// and it is empty when the port is done.
 #[cfg(test)]
-pub const PENDING: &[(&str, &str, &str)] = &[
-    ("GET", "/convert/counts", "getSetupConvertCounts"),
-    ("POST", "/convert", "startSetupConvert"),
-    ("GET", "/games/wittyplay/convert", "getConvertCounts"),
-    ("POST", "/games/wittyplay/convert", "startConvert"),
-    ("DELETE", "/games/wittyplay/convert", "stopConvert"),
-    ("GET", "/games/wittyplay/convert/status", "getConvertStatus"),
-    ("GET", "/games/{id}/wittyplay", "getGameSidecar"),
-    ("PUT", "/games/{id}/wittyplay", "putGameSidecar"),
-    ("GET", "/games/{id}/wittyplay/picture", "getGameSidecarPicture"),
-    ("GET", "/games/{id}/wittyplay/download", "downloadGameSidecar"),
-    ("POST", "/games/{id}/wittyplay/import", "importGameSidecar"),
-    ("POST", "/games/{id}/wittyplay/writeout", "writeoutGameSidecar"),
-];
+pub const PENDING: &[(&str, &str, &str)] = &[];
 
 #[cfg(test)]
 mod pages_tests;

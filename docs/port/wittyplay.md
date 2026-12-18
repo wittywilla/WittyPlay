@@ -163,10 +163,9 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 - Console counts: no `Counts` call; they are counted from `list_items`. The library a console opens is the one with most of its games (the kept choice of `consoleHomes` is not read).
 - `rpc/manual.go`, `rpc/gen.go`, `rpc/doctor.go`: Go's process RPC plumbing has no Rust equivalent (the crates are called directly); the doctor findings need the play group's Docker summary.
 - `performanceRows` (SDUI) belongs to the settings/pages group.
-- `decide.rs` holds only what this group needs from `decide.go`; `PlanGame`, `CheckGame`, `Configure` stay with the owner of `decide.go`.
+- `decide.rs` holds only what this group needs from `decide.go`; `PlanGame` and `Configure` stay with the owner of `decide.go`; `CheckGame` is `check::check_game`.
 - Item facets: a game's console is read from item field `wittyplay.console` (or `console`); confirm against the scan.
-- Not in the play group, left for the other groups: `wittyplay_sidecar.go` is the scan's hook and goes with the library
-  scan; `rpc/gen.go` has no code that starts, streams or stops a game; `rpc/manual.go`, `rpc/diag_host_test.go` stay.
+- Not in the play group, left for the other groups: `rpc/gen.go` has no code that starts, streams or stops a game; `rpc/manual.go`, `rpc/diag_host_test.go` stay.
 - Routes live under `/api/modules/wittyplay` (`play::game::ROUTE_BASE`), where Go answered under `/api/v1/modules/...`.
 - Item ids are strings in API 7; the play code keeps Go's `i64` and refuses ids that are not numbers.
 - Profiles: API 7 does not say a person's kind, so `play::profiles` notes it from each call (a profile not yet seen counts as
@@ -267,9 +266,45 @@ PLAY rows: 348-350, 372, 407-409, 410 (files of their own only), 411-414, 415-44
 ### Gaps
 
 - The Go files of this group are deleted (with their tests, including the achievements and sidecar tests that lived in gamepictures_test.go: those two features belong to the play group and need a Rust test there).
-- Not ported, so the Go files stay: the convert and sidecar routes (`wittyplay_convert.go`, `wittyplay_edit.go`; they write in the owner's folders and need the play group's sidecar code), and `decide.go` (the consoles group owns it). `GET /games/{id}/check` is not ported.
+- The convert and sidecar routes and `GET /games/{id}/check` are ported (see the check, convert and sidecar section below).
 - A module can't open a path, so the worker reads no checksums, disc serials or headers, and a game is looked up by its title, the tags in its name, a serial in its name and what the scan kept. Identify claims by extension. The entries inside an archive are not listed by `GET /games/{id}/versions`, and a chosen entry is not checked against the archive.
 - `GET /games/scanning` is always empty and `GET .../games/import` always says `scanning: false`: the server scans, and a module sees nothing of a scan's progress.
 - Which fields a person typed (so a source never overwrites them) is known only for a game's first `describe`; API 7 has no later source for it.
 - `refreshConsoleNames` is left to the consoles group. NFO files and box art beside a game are not read.
 - Sets, versions and discs found in a batch scan (`game_items`) don't fit per-file identify.
+
+## Check, convert and sidecar (`check.rs`, `sidecar.rs`, `api/convert.rs`, `api/sidecar.rs`)
+
+### Go to Rust
+
+| Go | Rust |
+|---|---|
+| `App.CheckGame` (`api/decide.go`) | `check::check_game(app, host, game) -> Value`, the answer shape of Go; `api::home::do_check` is pointed at it |
+| `wittyplay_sidecar.go`: the scan's reading of a game's `.wittyplay` | `sidecar::apply(app, host, game, console) -> Applied` (title, year, fields, `local`), to be called from the scan's `describe` |
+| `sidecarControls` | `sidecar::controls(app, game_id, console) -> Option<ControlSet>` |
+| `findSidecar`, `readSidecar`, `writeSidecarFile`, `libraryDoc`, `identityFor`, `gameFacts` | `sidecar::{find_sidecar, read_sidecar, write_sidecar_file, library_doc, identity_for, game_facts}` |
+| `wittyplay_edit.go` (`GET\|PUT /games/{id}/wittyplay`, `/picture`, `/download`, `/import`, `/writeout`) | `api::sidecar::{do_get, do_put, do_picture, do_download, do_import, do_writeout}` |
+| `wittyplay_convert.go` (`GET\|POST\|DELETE /games/wittyplay/convert`, `/status`, `GET /convert/counts`, `POST /convert`) | `api::convert::{do_counts, do_start, do_stop, do_status, do_setup_counts, do_setup_start}`; progress lives in `App::convert` (`Converter`) |
+| `gatherGame`, `writeOutGame`, `convertGames` | `convert::{gather_game, write_out_game, convert_games}` |
+
+### Go test to Rust test
+
+| Go | Rust |
+|---|---|
+| `TestTheProcessorDrawsWhereACoreCan` (check) | `check::tests::the_processor_draws_where_a_core_can` |
+| `TestAGPUGameSaysNotOnThisServerEverywhere` (check) | `check::tests::a_gpu_game_says_not_on_this_server` |
+| `TestPlayRefusals` (check) | `check::tests::the_check_says_what_is_missing` |
+| `TestAMacCardPlaysPS2OnPlay` (check) | `check::tests::a_mac_card_plays_ps2_on_play` |
+| `TestScanReadsAGamesWittyplay` | `sidecar::tests::scan_reads_a_games_wittyplay`, `a_wittyplay_is_found_by_either_name` |
+| `TestConvertAPI` | `api::convert::tests::the_convert_api`, `one_conversion_at_a_time_and_a_stop` |
+| `TestSidecarEditorAPI` | `api::sidecar::tests::the_sidecar_editor_api`, `the_editor_is_for_administrators_and_known_games` |
+| `TestSetupConvertRoutes` | `api::convert::tests::the_setup_convert_routes` |
+
+The Go `decide.go` keeps `PlanGame`, `PickCore` and the rest (other groups); only `CheckGame` and its helpers left it, and the check parts of its tests.
+
+### Gaps
+
+- Where the games are: the routes treat a game's first file (`Game::path()`, the `path` of `wittyplay_game_details`) as a path this process can open, as the play group does. The module API 7 file model gives a module only item-relative files, and `files.write` folder settings refuse a library's folder, so on a strictly sandboxed module writing beside a game fails with the Go message "the game's folder can't be written to" and counts as a failed game; reading works wherever the path opens.
+- A module cannot create a server task in API 7: jobs are started by the host (`POST /v1/jobs/{id}` with a `run` id, then `job_progress`). `POST /convert` therefore answers 202 with the task key Go gave (`wittyplay/wittyplay-convert-<nanos>`) and the conversion's progress is read from `GET /games/wittyplay/convert/status`; no `job_progress` is sent, since there is no run id to send it to.
+- `sortTitle` from a `.wittyplay` is not carried to the server: API 7 items have no such field.
+- The scan hook (`sidecar::apply`) and `sidecar::controls` are wired by the lead into `scan_hooks::describe` and `LibraryHooks::sidecar_controls`.

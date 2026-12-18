@@ -13,6 +13,7 @@ mod api;
 mod app;
 mod bios;
 mod brand;
+mod check;
 mod common;
 mod consoles;
 mod custom;
@@ -33,6 +34,7 @@ mod play;
 mod scan_hooks;
 mod schema;
 mod settings;
+mod sidecar;
 mod sources;
 mod standalone;
 #[cfg(test)]
@@ -52,6 +54,7 @@ use witty::{Module, events};
 async fn main() -> std::process::ExitCode {
     // Started again with the archive worker's argument, this program is the worker and never gets further.
     wittyplay_archive::worker_main();
+    sidecar::init();
     let mut app = App::new(witty::data());
     app.options.fetch = Some(fetch::PublicFetch::new());
     let app = Arc::new(app);

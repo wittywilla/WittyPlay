@@ -13,6 +13,7 @@ name = "wittyplay"
 path = "src/main.rs"
 
 [dependencies]
+base64.workspace = true
 bytes.workspace = true
 crc32fast.workspace = true
 futures-util = "0.3"

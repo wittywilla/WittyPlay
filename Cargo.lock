@@ -3332,6 +3332,7 @@ name = "wittyplay"
 version = "0.10.0-alpha"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "bytes",
  "crc32fast",
  "futures-util",
