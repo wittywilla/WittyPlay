@@ -323,6 +323,11 @@ impl Lister {
         self
     }
 
+    /// Changes how long to wait for the answer for each archive from now on.
+    pub fn set_timeout(&mut self, timeout: Duration) {
+        self.timeout = timeout;
+    }
+
     fn start(&mut self) -> std::io::Result<()> {
         let mut child = worker_command(MODE_LIST, None)?.spawn()?;
         let stdin = child.stdin.take();
