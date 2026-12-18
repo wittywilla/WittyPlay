@@ -589,14 +589,14 @@ async fn settings_schema_and_core_options() {
     assert_eq!(co["known"], false);
     assert!(co["options"].is_array());
     // What a core said it offers is kept, and shown for its games.
-    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
+    crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
     let info: wittyplay_core::settings::OptionInfo =
-        serde_json::from_value(json!({"key": "snes9x_region", "label": "Region", "choices": ["auto", "pal"], "default": "auto"})).unwrap();
-    options::keep_core_options(&w.app, "snes9x", &[info]);
+        serde_json::from_value(json!({"key": "bsnes_region", "label": "Region", "choices": ["auto", "pal"], "default": "auto"})).unwrap();
+    options::keep_core_options(&w.app, "bsnes", &[info]);
     let co = ok(options::do_core_options(&w.app, &w.host, &alex(), "7").await);
     assert_eq!(
         (co["core"].as_str(), co["known"].as_bool(), co["options"].as_array().map(Vec::len)),
-        (Some("snes9x"), Some(true), Some(1)),
+        (Some("bsnes"), Some(true), Some(1)),
         "{co}"
     );
     w.as_(&kit());
@@ -706,11 +706,11 @@ async fn games_home_asks_the_host_a_few_times() {
 }
 
 #[tokio::test]
-async fn game_check_asks_the_cores_group() {
+async fn game_check_says_what_the_console_has() {
     let w = world().await;
     let c = ok(home::do_check(&w.app, &w.host, "7").await);
     assert_eq!(c["ready"], false);
-    assert_eq!(c["reason"], "unknown");
+    assert_eq!(c["reason"], "core", "no core is installed for it");
     w.as_(&kit());
     assert_eq!(status(home::do_check(&w.app, &w.host, "12").await), 404, "a game they may not see");
     assert_eq!(status(home::do_check(&w.app, &w.host, "999999").await), 404);

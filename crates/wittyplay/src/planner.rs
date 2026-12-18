@@ -90,7 +90,8 @@ async fn plan_only(app: &App, host: &HostClient, p: &mut Plan, core: &Core) {
 /// Reads the settings that say how games run into the manager, before a game starts (Go's `Configure`).
 async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
     let (runner, args) = app.runner(host).await;
-    if runner.is_empty() {
+    // A runner the manager was given already (by a test, or an earlier start) stands when none is found now.
+    if runner.is_empty() && app.play.manager.config().runner.is_empty() {
         return Err("WittyPlay's game runner is missing from this install".into());
     }
     let ffmpeg = match host.list_tools().await {
@@ -105,11 +106,27 @@ async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
     let max_gpu = setting("gamingMaxGpuSessions", "2").await.parse::<usize>().unwrap_or(0);
     let port = app.settings.text(host, "gamingUdpPort", "0").await.parse::<u16>().unwrap_or(0);
     let frames_on_card = app.settings.text(host, "gamingGpuFrames", "1").await != "0";
-    let split = |v: String| v.split(',').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect::<Vec<_>>();
-    let public_ips = split(app.settings.text(host, "gamingPublicIp", "").await);
-    let stun = split(app.settings.text(host, "gamingStun", "").await);
+    // The two address lists are arrays in settings.json (a comma-separated text is read as well).
+    let list = |key: &'static str| async move {
+        let all = app.settings.values(host).await;
+        let from = all.ok().and_then(|v| v.get(key).cloned());
+        match from {
+            Some(serde_json::Value::Array(a)) => {
+                a.iter().filter_map(|x| x.as_str()).map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()
+            }
+            Some(serde_json::Value::String(t)) => t.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect::<Vec<_>>(),
+            _ => Vec::new(),
+        }
+    };
+    let (public_ips, stun) = (list("gamingPublicIp").await, list("gamingStun").await);
     app.play.manager.configure(|c| {
-        (c.runner, c.runner_args, c.ffmpeg, c.max_sessions, c.max_gpu) = (runner, args, ffmpeg, max_sessions, max_gpu);
+        if !runner.is_empty() {
+            (c.runner, c.runner_args) = (runner, args);
+        }
+        if !ffmpeg.is_empty() {
+            c.ffmpeg = ffmpeg;
+        }
+        (c.max_sessions, c.max_gpu) = (max_sessions, max_gpu);
         c.udp_ports = (port != 0).then_some((port, port));
         (c.frames_on_card, c.public_ips, c.stun) = (frames_on_card, public_ips, stun);
     });

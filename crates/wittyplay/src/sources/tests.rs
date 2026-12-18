@@ -501,7 +501,7 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
     assert!(s(&sel["options"][0], "label").starts_with("Automatically ("), "{sel}");
     assert_eq!(rows[1]["action"], json!({"type": "command", "op": "wittyplay.console.core", "item": "nes"}));
     let fceumm = rows.iter().find(|r| s(r, "id") == "core-fceumm").unwrap();
-    assert_eq!(s(fceumm, "trailing"), "Found on this server");
+    assert_eq!(s(fceumm, "trailing"), "Installed");
     assert!(rows.iter().any(|r| s(r, "id").starts_with("bios-") == (s(r, "id") != "bios-how")), "BIOS rows are real");
     assert!(w.rows(&owner(), "wittyplay.storeConsoles", json!({"console": "nosuch"})).await.is_empty());
 }
