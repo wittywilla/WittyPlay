@@ -7,9 +7,9 @@
 //! ```text
 //! struct node_core : cfg::node
 //! {
-//! 	node_core(cfg::node* _this) : cfg::node(_this, "Core") {}
-//! 	cfg::_int<1, 8> ppu_threads{ this, "PPU Threads", 2 };
-//! 	cfg::_enum<ppu_decoder_type> ppu_decoder{ this, "PPU Decoder", ppu_decoder_type::llvm };
+//!     node_core(cfg::node* _this) : cfg::node(_this, "Core") {}
+//!     cfg::_int<1, 8> ppu_threads{ this, "PPU Threads", 2 };
+//!     cfg::_enum<ppu_decoder_type> ppu_decoder{ this, "PPU Decoder", ppu_decoder_type::llvm };
 //! ```
 //!
 //! An enum is written in the file as the text its formatter in `system_config_types.cpp` gives

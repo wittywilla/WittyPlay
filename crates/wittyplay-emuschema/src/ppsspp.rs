@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! static const ConfigSetting graphicsSettings[] = {
-//! 	ConfigSetting("FrameSkip", SETTING(g_Config, iFrameSkip), 0, CfgFlag::PER_GAME),
+//!     ConfigSetting("FrameSkip", SETTING(g_Config, iFrameSkip), 0, CfgFlag::PER_GAME),
 //! ```
 //!
 //! and `g_sectionMeta` says which table is which section. A member's first letter says its type
