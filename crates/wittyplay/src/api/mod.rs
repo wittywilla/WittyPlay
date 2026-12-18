@@ -4,6 +4,7 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+mod consoles;
 mod gaming;
 mod gaming_settings;
 
@@ -21,7 +22,7 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).merge(gaming_settings::routes()).fallback(no_route).with_state(app)
+    Router::new().merge(consoles::routes()).merge(gaming::routes()).merge(gaming_settings::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -129,10 +130,7 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/games/online/invites/{id}", "dropOnlineInvite"),
     ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
     ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
-    ("GET", "/games/consoles", "listGameConsoles"),
     ("GET", "/games/scanning", "getGamesScanning"),
-    ("GET", "/games/modes", "listGameModes"),
-    ("GET", "/games/{id}/emulators", "listGameEmulators"),
     ("GET", "/gaming", "getGaming"),
     ("GET", "/gaming/profiles", "listPerformanceProfiles"),
     ("PUT", "/gaming/profiles/{id}", "putPerformanceProfile"),

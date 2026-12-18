@@ -11,11 +11,14 @@
 
 mod api;
 mod app;
+mod consoles;
+mod custom;
+mod decide;
 mod engine;
 mod platforms;
-mod standalone;
 mod schema;
 mod settings;
+mod standalone;
 #[cfg(test)]
 mod testhost;
 mod web;

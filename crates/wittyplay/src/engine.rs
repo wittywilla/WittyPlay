@@ -42,6 +42,14 @@ pub struct Options {
     pub dev_dri: Option<PathBuf>,
     /// Whether this runs in a container, when the files can't say.
     pub container: Option<bool>,
+    /// Whether the machine's owner locks custom cores off (`WMS_GAMING_NO_CUSTOM_CORES=1`), when
+    /// the environment isn't to say.
+    pub custom_locked: Option<bool>,
+    /// Whether cores are boxed in on this system, when the system isn't to say.
+    pub sandboxed: Option<bool>,
+    /// Whether the host lets this module run native code (capability `native.run`), when the host
+    /// isn't to say.
+    pub native_allowed: Option<bool>,
 }
 
 /// What is known about the graphics card.
@@ -108,6 +116,14 @@ pub struct Engine {
     pub dev_dri: PathBuf,
     /// Whether this runs in a container, when given.
     pub container: Option<bool>,
+    /// The streams' manager, which says how a client can connect. The play group configures it.
+    pub mgr: wittyplay_stream::Manager,
+    /// The names consoles are shown by (an administrator's chosen photo version), by id.
+    pub names: Mutex<std::collections::HashMap<String, (String, String)>>,
+    /// What the host said about native code, and when.
+    pub machine: Mutex<Option<(Instant, bool)>>,
+    /// What the options said.
+    pub opts: Options,
 }
 
 impl Engine {
@@ -115,7 +131,11 @@ impl Engine {
     pub(crate) fn build(dir: &Path, db: Arc<wittyplay_store::Db>, o: &Options) -> Engine {
         let data = dir.join("cores");
         let system = dir.join("system");
-        let native_dir = o.native.clone().or_else(|| std::env::var_os(witty::env::NATIVE).filter(|v| !v.is_empty()).map(PathBuf::from)).unwrap_or_else(|| data.clone());
+        let native_dir = o
+            .native
+            .clone()
+            .or_else(|| std::env::var_os(witty::env::NATIVE).filter(|v| !v.is_empty()).map(PathBuf::from))
+            .unwrap_or_else(|| data.clone());
         let extra = o.extra.clone().unwrap_or_else(default_extra);
         let native = Arc::new(HostNative { host: Mutex::new(None), data: dir.to_path_buf() });
         let mut cores = Manager::new(native_dir);
@@ -134,9 +154,16 @@ impl Engine {
             offers: Offers::default(),
             host_os: o.host_os.clone().unwrap_or_else(|| crate::platforms::host_goos().to_string()),
             runner: o.runner.clone(),
-            probe_gpu: o.probe_gpu.clone().unwrap_or_else(|| Arc::new(|runner: &str, dir: &Path| wittyplay_stream::gpu::probe_gpu(runner, dir))),
+            probe_gpu: o
+                .probe_gpu
+                .clone()
+                .unwrap_or_else(|| Arc::new(|runner: &str, dir: &Path| wittyplay_stream::gpu::probe_gpu(runner, dir))),
             dev_dri: o.dev_dri.clone().unwrap_or_else(|| PathBuf::from("/dev/dri")),
             container: o.container,
+            mgr: wittyplay_stream::Manager::new(wittyplay_stream::Config::default()),
+            names: Mutex::default(),
+            machine: Mutex::new(None),
+            opts: o.clone(),
         }
     }
 
@@ -328,4 +355,81 @@ pub fn platform_reason() -> &'static str {
 /// The runner's own reason, plainly.
 pub fn plain(s: &str) -> String {
     plain_gpu_reason(s)
+}
+
+/// Helpers for the tests of the cores and consoles routes: an app whose cores are only those a
+/// test places, with no runner, on a server whose graphics card is whatever the test says, and a
+/// host that holds a few libraries and games.
+#[cfg(test)]
+pub mod coretest {
+    use super::*;
+    use std::collections::BTreeMap;
+    use witty::host::{Item, ItemPage, Libraries, Library};
+
+    /// An app over `dir` with nothing but what a test places.
+    pub fn test_app(dir: &Path) -> App {
+        let mut app = App::new(Some(dir.to_path_buf()));
+        app.options = Options {
+            native: Some(dir.join("cores")),
+            extra: Some(Vec::new()),
+            runner: Some(dir.join("no-such-runner").to_string_lossy().into_owned()),
+            host_os: Some("linux".into()),
+            probe_gpu: Some(Arc::new(|_, _| GpuProbe { name: "A test card".into(), ..GpuProbe::default() })),
+            dev_dri: Some(dir.join("dri")),
+            container: Some(false),
+            custom_locked: Some(false),
+            sandboxed: Some(true),
+            native_allowed: Some(false),
+            ..Options::default()
+        };
+        app
+    }
+
+    /// Gives the graphics card check its answer.
+    pub fn set_card(app: &App, p: GpuProbe) {
+        app.engine().unwrap().set_card_answer(p);
+    }
+
+    /// Puts core files where an administrator would: never loaded.
+    pub fn put_cores(app: &App, ids: &[&str]) {
+        let e = app.engine().unwrap();
+        std::fs::create_dir_all(&e.cores.dir).unwrap();
+        for id in ids {
+            std::fs::write(e.cores.dir.join(format!("{id}_libretro{}", wittyplay_cores::library_ext())), b"x").unwrap();
+        }
+    }
+
+    /// A game, with its console in its fields.
+    pub fn game(id: i64, library: i64, console: &str) -> Item {
+        Item {
+            id: id.to_string(),
+            library: library.to_string(),
+            kind: "game".into(),
+            fields: BTreeMap::from([("wittyplay.console".to_string(), console.into())]),
+            ..Item::default()
+        }
+    }
+
+    /// A server with a few libraries and games.
+    #[derive(Default, Clone)]
+    pub struct Games(pub Vec<Item>);
+
+    impl witty::host::HostApi for Games {
+        type Ctx = ();
+        async fn list_libraries(&self, (): ()) -> Result<Libraries, witty::Problem> {
+            let mut ids: Vec<String> = self.0.iter().map(|i| i.library.clone()).collect();
+            ids.sort();
+            ids.dedup();
+            Ok(Libraries {
+                libraries: ids.into_iter().map(|id| Library { name: format!("Library {id}"), id, kind: "games".into() }).collect(),
+            })
+        }
+        async fn list_items(&self, (): (), q: witty::host::ListItemsParams) -> Result<ItemPage, witty::Problem> {
+            let items = self.0.iter().filter(|i| q.library.as_ref().is_none_or(|l| *l == i.library)).cloned().collect();
+            Ok(ItemPage { items, next: None })
+        }
+        async fn get_item(&self, (): (), id: String, _q: witty::host::GetItemParams) -> Result<Item, witty::Problem> {
+            self.0.iter().find(|i| i.id == id).cloned().ok_or_else(|| witty::Problem::new(404, "WM2001", "not found", ""))
+        }
+    }
 }

@@ -466,7 +466,8 @@ pub fn cpu_drawing_on(id: &str, goos: &str) -> Option<BTreeMap<String, String>> 
 }
 
 /// The speed caveat for a game the processor draws, shown before it starts and when it does.
-pub const SOFTWARE_NOTICE: &str = "Playing on the server's processor, as it has no graphics card games can use. It may run a little slower.";
+pub const SOFTWARE_NOTICE: &str =
+    "Playing on the server's processor, as it has no graphics card games can use. It may run a little slower.";
 
 /// Cores whose drawing on a graphics card goes wrong on a system, as seen with real games.
 pub fn card_fault(goos: &str, id: &str) -> Option<&'static str> {
@@ -513,6 +514,11 @@ pub fn software_args(core_id: &str, args: &[String]) -> Vec<String> {
     out
 }
 
+/// Says no core offered for a console could run without a graphics card.
+pub fn all_offered_need_card(console: &Console, host_os: &str) -> bool {
+    !console.cores.is_empty() && console.cores.iter().all(|c| traits(&c.id).gpu && cpu_drawing_on(&c.id, host_os).is_none())
+}
+
 /// Says the card check named a graphics card cores can draw on with Vulkan.
 pub fn vulkan_card(p: &GpuProbe) -> bool {
     let v = p.vulkan.trim();
@@ -541,7 +547,9 @@ pub fn render_node_reason(dev_dri: &Path, container: bool) -> String {
         return String::new();
     }
     let mut nodes: Vec<std::path::PathBuf> = std::fs::read_dir(dev_dri)
-        .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("renderD"))).collect())
+        .map(|d| {
+            d.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("renderD"))).collect()
+        })
         .unwrap_or_default();
     nodes.sort();
     if nodes.is_empty() {
@@ -601,7 +609,8 @@ pub fn explain_missing_in(why: &str, dev_dri: &Path, container: bool) -> String 
 mod tests {
     use super::*;
 
-    const MAC_NO_GPU: &str = "this server has no usable graphics card for this game: hardware-rendered games run on Windows, Linux and macOS servers";
+    const MAC_NO_GPU: &str =
+        "this server has no usable graphics card for this game: hardware-rendered games run on Windows, Linux and macOS servers";
     const LLVMPIPE_NO: &str = "this server has no usable graphics card for this game (OpenGL here is only llvmpipe)";
 
     /// The table that ships: every core in it, every platform, and what was missing when it was made.
@@ -663,10 +672,14 @@ mod tests {
 
     #[test]
     fn a_no_build_refusal_says_what_to_use() {
-        let alt = CoreAlternative { id: "bsnes2014_performance".into(), name: "bsnes 2014 Performance".into(), console: "Super Nintendo".into() };
+        let alt =
+            CoreAlternative { id: "bsnes2014_performance".into(), name: "bsnes 2014 Performance".into(), console: "Super Nintendo".into() };
         let m = no_build_refusal("Beetle Supafaust", Some(&alt));
         let msg = m["error"].as_str().unwrap();
-        assert!(msg.contains("isn't published for") && msg.contains("bsnes 2014 Performance plays Super Nintendo games here instead"), "{m:?}");
+        assert!(
+            msg.contains("isn't published for") && msg.contains("bsnes 2014 Performance plays Super Nintendo games here instead"),
+            "{m:?}"
+        );
         assert_eq!(m["noBuild"], true);
     }
 
@@ -675,14 +688,25 @@ mod tests {
     fn every_offered_core_is_in_the_build_table() {
         for c in all().iter() {
             for k in &c.cores {
-                assert!(CORE_BUILDS.contains_key(&k.id) || wittyplay_core::customconsoles::is_custom_console(&c.id), "{} ({}) isn't in data/corebuilds.txt", k.id, c.id);
+                assert!(
+                    CORE_BUILDS.contains_key(&k.id) || wittyplay_core::customconsoles::is_custom_console(&c.id),
+                    "{} ({}) isn't in data/corebuilds.txt",
+                    k.id,
+                    c.id
+                );
             }
         }
     }
 
     #[test]
     fn gpu_missing_says_why() {
-        let probe = |name: &str, error: &str, again: bool, checking: bool| GpuProbe { name: name.into(), error: error.into(), again, checking, ..GpuProbe::default() };
+        let probe = |name: &str, error: &str, again: bool, checking: bool| GpuProbe {
+            name: name.into(),
+            error: error.into(),
+            again,
+            checking,
+            ..GpuProbe::default()
+        };
         let again = "the runner could not check: exit status 1";
         for (name, p, goos, want) in [
             ("a card", probe("Apple M3 Pro", "", false, false), "darwin", ""),
@@ -750,7 +774,11 @@ mod tests {
     /// through the processor's OpenGL, which only Linux has, and only it gets `-processor-gl`.
     #[test]
     fn dolphin_with_no_card_only_on_linux() {
-        assert!(cpu_drawing_on("dolphin", "linux").is_some() && cpu_drawing_on("dolphin", "windows").is_none() && cpu_drawing_on("dolphin", "darwin").is_none());
+        assert!(
+            cpu_drawing_on("dolphin", "linux").is_some()
+                && cpu_drawing_on("dolphin", "windows").is_none()
+                && cpu_drawing_on("dolphin", "darwin").is_none()
+        );
         assert!(cpu_drawing_on("mupen64plus_next", "windows").is_some());
         assert_eq!(draws_on("dolphin", true, "linux", "none").0, DRAWS_CPU_FALLBACK);
         assert_eq!(draws_on("dolphin", true, "windows", "none").0, DRAWS_NONE);
@@ -762,7 +790,13 @@ mod tests {
     #[test]
     fn vulkan_card_is_what_the_check_found() {
         let rtx = "NVIDIA GeForce RTX 3070 Laptop GPU";
-        let p = |name: &str, vulkan: &str, error: &str, checking: bool| GpuProbe { name: name.into(), vulkan: vulkan.into(), error: error.into(), checking, ..GpuProbe::default() };
+        let p = |name: &str, vulkan: &str, error: &str, checking: bool| GpuProbe {
+            name: name.into(),
+            vulkan: vulkan.into(),
+            error: error.into(),
+            checking,
+            ..GpuProbe::default()
+        };
         for (probe, want) in [
             (p("RTX", rtx, "", false), true),
             (p("", "", "", true), false),
@@ -795,6 +829,7 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     fn unsafe_is_root() -> bool {
-        std::fs::read_to_string("/proc/self/status").is_ok_and(|s| s.lines().any(|l| l.starts_with("Uid:") && l.split_whitespace().nth(2) == Some("0")))
+        std::fs::read_to_string("/proc/self/status")
+            .is_ok_and(|s| s.lines().any(|l| l.starts_with("Uid:") && l.split_whitespace().nth(2) == Some("0")))
     }
 }
