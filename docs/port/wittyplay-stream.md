@@ -91,7 +91,7 @@ Rust names are in snake_case in the module named.
 | TestAControllerOnlyGetsNoPicture | `connect_tests::a_controller_only_gets_no_picture` |
 | TestAWebSocketMustSayHelloFirst | `connect_tests::a_web_socket_must_say_hello_first` |
 | TestBinaryBeforeTheHelloIsSkipped | `connect_tests::binary_before_the_hello_is_skipped` |
-| TestAWebSocketFallingBehindBringsTheRateDown | not ported (gap 2) |
+| TestAWebSocketFallingBehindBringsTheRateDown | `connect_tests::a_web_socket_falling_behind_brings_the_rate_down` (`Session::new` is now `pub(crate)`; no runner needed) |
 | TestTouchMotionLightsRumbleAndASixthPlayer | `connect_tests::touch_motion_lights_rumble_and_a_sixth_player` |
 | TestPlayersAreAsManyAsTheRunnerTakes | `connect_tests::players_are_as_many_as_the_runner_takes` |
 | TestSlotNames | `control_tests::slot_names` |
@@ -121,7 +121,12 @@ Rust names are in snake_case in the module named.
 | TestRelayRefusesPublicAddresses, TestRelayDropsStrangers | `webrtc_tests::relay_refuses_public_addresses`, `relay_drops_strangers` |
 | runner_linux_test (`TestWhatARunnerIsStartedWith`) | `runner::tests::what_a_runner_is_started_with`, `start_and_kill_a_runner` |
 | kill_test, sandbox_darwin_test (`TestATracedRunnerKeepsRunning`), sandbox_windows_test | in `wittyplay-hostsandbox` (`runbox` tests, see its doc); `TestProbeGPUInSandbox` is `probe::tests::the_gpu_check_answers_cleanly` |
-| crash_test (7), runner_faults_test (13), timing_e2e_test (2), docker_test (3), loopback_test, fork_*_test | not ported yet (gap 3) |
+| crash_test | `fault_tests::{a_crash_while_loading_says_so_plainly, a_crash_while_playing_tells_the_viewer, a_game_that_wont_load_tries_the_next_core, every_core_failing_says_so_and_cleans_up, describe_exit_cases, a_refused_core_steps_aside_for_a_fallback_and_says_why_alone}` |
+| runner_faults_test | `fault_tests::{saying_ready_twice_cant_hold_up_stopping, a_child_cant_hold_up_stopping, a_runner_not_reading_cant_hold_up_stopping, leaving_while_loading_doesnt_start_the_next_core, a_next_core_brings_its_own_settings, two_starts_at_once_end_cleanly, stopping_with_no_runner, a_resume_that_fails_keeps_the_save, loading_isnt_being_left_alone, the_wait_for_a_viewer_starts_when_its_loaded, holding_rewind_isnt_being_stuck, an_encoder_that_dies_is_replaced_and_then_avoided}` (fake runner: `src/bin/fake_runner.rs`, built by the tests) |
+| timing_e2e_test | `webrtc_tests::frames_are_measured` (no playout-delay header check, see gaps), `a_stopped_encoder_is_replaced` |
+| docker_test | `docker_tests::{stream_through_the_servers_proxy, no_web_rtc_behind_a_bridge, stream_origin_check}` (the 403 itself is the host's; here it is `same_origin`) |
+| loopback_test | `peer_kit.rs` (the test viewer) |
+| fork_*_test | the `forks` mode of the fake runner (a `sleep` child in its own group); `fault_tests::a_child_cant_hold_up_stopping` (Unix) |
 
 ## Parity rows
 
@@ -140,7 +145,7 @@ Rust names are in snake_case in the module named.
 | PLAY-530 | full | `session_tests::a_paused_game_repeats_its_picture_slowly` |
 | PLAY-576 | full | `probe::tests::the_gpu_check_answers_cleanly`, `gpu::tests::*` |
 | PLAY-577 | partly: the 30 s log line is built, untested | `gpu::tests::*` |
-| PLAY-578 | partly: the ladder and rate control are tested; the WebSocket delay test is not (gap 2) | `ratelad::tests::*`, `feedback::*` |
+| PLAY-578 | full | `ratelad::tests::*`, `feedback::*`, `connect_tests::a_web_socket_falling_behind_brings_the_rate_down` |
 | PLAY-603 | full | `webrtc_tests::web_rtc_end_to_end`, `session_tests::web_socket_fallbacks_*` |
 | PLAY-604 | full | `modes::tests::modes` |
 | PLAY-605 | full | `connect_tests::a_game_takes_only_so_many_viewers_over_web_socket`, `webrtc_tests::offers_that_never_connect_are_let_go` |
@@ -151,12 +156,10 @@ Rust names are in snake_case in the module named.
 ## Gaps
 
 1. Done: `peer_kit.rs` is a test viewer on `str0m`; `webrtc_tests.rs` runs it against the module over loopback UDP.
-2. `TestAWebSocketFallingBehindBringsTheRateDown` needs a session without a runner. Add a constructor for a
-   bare `Session` and port it (the logic is `wsv2::report_queue` and `Session::note_ws_delay`).
-3. Not ported: crash_test, runner_faults_test, timing_e2e_test, docker_test, kill_test, loopback_test,
-   fork_*_test, runner_linux_test, sandbox_darwin_test, sandbox_windows_test, relay tests 2 and 3. The runner
-   fault tests need a fake runner program that speaks the protocol and misbehaves (a second binary in
-   `wittyplay-fakecore`).
+2. Done: the bare session is `Session::new`.
+3. Done, with these differences: the playout-delay extension check of `TestFramesAreMeasuredAndMayNotWait` isn't ported (`str0m` doesn't give header extensions with a frame); `TestStreamThroughTheServersProxy` tests `same_origin` only (the module host answers the upgrade); the Go `TestProbeGPUInSandbox` is the existing GPU probe test.
+   Found and fixed by the new tests: a relay peer (RTP mode) panicked in `MediaAdded` (str0m refuses a frame writer in that mode); and a runner's child holding its pipes kept a session from ever ending (the Go had `pipesGrace`; now `session::PIPES_GRACE_MS`, 5 s).
+   Known flake: `relay_carries_rtp_to_web_rtc` has its test viewer reconnect (up to 10 times, 2 s each) because a str0m viewer in RTP mode, joining a stream already running, sometimes never binds the stream (about 1 run in 3 at the first try). Not seen with frame-mode viewers; browsers untested here. Worth a look with a real browser.
 4. Done: the runner's sandbox at start is in `wittyplay-hostsandbox::runbox` (see its doc): Windows job object
    and priority raise, the low-integrity token (lowered by the runner itself, since `Command` can't take a
    token), Linux `PR_SET_PDEATHSIG`, namespaces and the ambient capability exactly as the Go set them, and a
