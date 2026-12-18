@@ -44,6 +44,8 @@ fn who(id: i64, admin: bool) -> Who {
 async fn rig_with(items: Vec<witty::host::Item>) -> Rig {
     let (data, server, app, host, live) = setup(items).await;
     let app = Arc::new(app);
+    // The game runner is only asked for when a game starts; these tests start no libretro game.
+    app.play.manager.configure(|c| c.runner = "a-runner-that-is-never-run".into());
     let docker = app.play.docker(&app).unwrap();
     let fake = Arc::new(Fake::new());
     let f = fake.clone();
