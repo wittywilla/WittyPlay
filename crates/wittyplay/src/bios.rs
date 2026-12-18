@@ -180,7 +180,10 @@ pub fn bios_folders_in_library(roots: &[PathBuf]) -> Vec<PathBuf> {
     for root in roots {
         dirs.push(root.clone());
         if let Ok(ents) = std::fs::read_dir(root) {
-            let mut subs: Vec<_> = ents.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !e.file_name().to_string_lossy().starts_with('.')).collect();
+            let mut subs: Vec<_> = ents
+                .flatten()
+                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !e.file_name().to_string_lossy().starts_with('.'))
+                .collect();
             subs.sort_by_key(|e| e.file_name());
             dirs.extend(subs.into_iter().map(|e| e.path()));
         }
@@ -248,7 +251,14 @@ impl App {
             let Ok(rel) = file.strip_prefix(&sys) else { return };
             let rel = rel.to_string_lossy().replace('\\', "/");
             let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-            let r = BiosRecord { file: rel.clone(), console: k.console.clone(), from: from.to_string_lossy().into_owned(), md5: k.md5.clone(), region: k.region.clone(), at };
+            let r = BiosRecord {
+                file: rel.clone(),
+                console: k.console.clone(),
+                from: from.to_string_lossy().into_owned(),
+                md5: k.md5.clone(),
+                region: k.region.clone(),
+                at,
+            };
             if let Err(e) = self.note_bios(r) {
                 tracing::warn!(cat = "games", console = %k.console, file = %rel, err = %e, "could not note where a BIOS came from");
             }
@@ -508,11 +518,21 @@ pub fn bios_files_for(console: &str, system: &Path, records: &BTreeMap<String, B
         if r.console != console || std::fs::metadata(system.join(&r.file)).is_err() {
             continue;
         }
-        out.push(BiosFileView { file: r.file.clone(), from: r.from.clone(), region: r.region.clone(), using: !using.is_empty() && r.file == using });
+        out.push(BiosFileView {
+            file: r.file.clone(),
+            from: r.from.clone(),
+            region: r.region.clone(),
+            using: !using.is_empty() && r.file == using,
+        });
     }
     if !using.is_empty() && !out.iter().any(|v| v.using) {
         let base = using.rsplit('/').next().unwrap_or(using);
-        out.push(BiosFileView { file: using.to_string(), region: bios_region(base, &BiosRecord::default(), false), using: true, ..Default::default() });
+        out.push(BiosFileView {
+            file: using.to_string(),
+            region: bios_region(base, &BiosRecord::default(), false),
+            using: true,
+            ..Default::default()
+        });
     }
     out.sort_by(|a, b| a.file.cmp(&b.file));
     out
@@ -556,7 +576,10 @@ mod tests {
             assert_eq!(BIOS_KNOWN.by_md5[md5].dest, want, "{md5}");
         }
         for k in BIOS_KNOWN.by_md5.values() {
-            assert!(k.console != "ps2" || (k.dest.contains("bios") && !k.region.is_empty()), "a PlayStation 2 BIOS its rule wouldn't take, or without a region: {k:?}");
+            assert!(
+                k.console != "ps2" || (k.dest.contains("bios") && !k.region.is_empty()),
+                "a PlayStation 2 BIOS its rule wouldn't take, or without a region: {k:?}"
+            );
         }
     }
 
@@ -600,7 +623,10 @@ mod tests {
         }
         assert!(!sys.join("scph5502.bin").exists(), "a file was taken by its name");
         let rec = &g.bios_records()["scph5501.bin"];
-        assert!(rec.console == "ps1" && rec.from.ends_with("PSX BIOS (USA) v4.1.bin") && rec.region == "usa", "where it came from: {rec:?}");
+        assert!(
+            rec.console == "ps1" && rec.from.ends_with("PSX BIOS (USA) v4.1.bin") && rec.region == "usa",
+            "where it came from: {rec:?}"
+        );
 
         // Looked at again: nothing more is copied.
         assert_eq!(g.find_bios(&table, &folders, &|| false), 0, "copied again");
@@ -610,7 +636,10 @@ mod tests {
         let g2 = test_app(d2.path());
         write(&g2.system_dir().unwrap().join("pcsx2/bios/SCPH-39001_BIOS_V7_USA_160.BIN"), &ps2);
         g2.find_bios(&table, &folders, &|| false);
-        assert!(!g2.system_dir().unwrap().join("pcsx2/bios/ps2-bios-usa-0160a.bin").exists(), "copied beside the same firmware under another name");
+        assert!(
+            !g2.system_dir().unwrap().join("pcsx2/bios/ps2-bios-usa-0160a.bin").exists(),
+            "copied beside the same firmware under another name"
+        );
         assert_eq!(g2.bios_records()["pcsx2/bios/SCPH-39001_BIOS_V7_USA_160.BIN"].console, "ps2");
         // Someone's own different file under the name is left alone.
         let d3 = tempfile::tempdir().unwrap();
@@ -631,9 +660,16 @@ mod tests {
 
     #[test]
     fn a_game_starts_on_a_bios_of_its_region() {
-        let files: Vec<String> = ["SCPH-10000_JAP.BIN", "SCPH-39001_USA.BIN", "SCPH-39004_EUR.BIN", "SCPH-77004_EUR.BIN"].map(String::from).to_vec();
+        let files: Vec<String> =
+            ["SCPH-10000_JAP.BIN", "SCPH-39001_USA.BIN", "SCPH-39004_EUR.BIN", "SCPH-77004_EUR.BIN"].map(String::from).to_vec();
         let region_of = |n: &str| bios_region(n, &BiosRecord::default(), false);
-        for (region, want) in [("usa", "SCPH-39001_USA.BIN"), ("europe", "SCPH-39004_EUR.BIN"), ("japan", "SCPH-10000_JAP.BIN"), ("", "SCPH-39001_USA.BIN"), ("brazil", "SCPH-39001_USA.BIN")] {
+        for (region, want) in [
+            ("usa", "SCPH-39001_USA.BIN"),
+            ("europe", "SCPH-39004_EUR.BIN"),
+            ("japan", "SCPH-10000_JAP.BIN"),
+            ("", "SCPH-39001_USA.BIN"),
+            ("brazil", "SCPH-39001_USA.BIN"),
+        ] {
             assert_eq!(pick_region_bios(&files, "SCPH-39001_USA.BIN", region, &region_of), want, "{region:?}");
         }
         for (serial, want) in [("SLUS_203.12", "usa"), ("SCES-50490", "europe"), ("SLPM_654.01", "japan"), ("", "")] {

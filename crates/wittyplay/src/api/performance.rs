@@ -51,7 +51,14 @@ pub struct Profile {
 /// The profiles, lightest first. Resolution "native" is 1 for every console; "" is the console's
 /// own default (2 for N64, PS1, PSP and Dreamcast); "up" is one step more than that.
 pub fn profiles() -> Vec<Profile> {
-    let p = |id, label, for_, examples, does, s: &[(&'static str, &'static str)]| Profile { id, label, for_, examples, does, settings: s.iter().copied().collect() };
+    let p = |id, label, for_, examples, does, s: &[(&'static str, &'static str)]| Profile {
+        id,
+        label,
+        for_,
+        examples,
+        does,
+        settings: s.iter().copied().collect(),
+    };
     vec![
         p(
             "lightest",
@@ -269,7 +276,13 @@ mod tests {
 
         let (status, got) = do_profile_put(&app, &host, &admin, "lightest").await.unwrap();
         assert_eq!(status, 200);
-        assert!(got["chosen"] == "lightest" && got["inUse"] == "lightest" && got["profiles"].as_array().unwrap().len() == 4 && got["recommended"] != "", "{got}");
+        assert!(
+            got["chosen"] == "lightest"
+                && got["inUse"] == "lightest"
+                && got["profiles"].as_array().unwrap().len() == 4
+                && got["recommended"] != "",
+            "{got}"
+        );
         assert_eq!(gaming_setting(&app, &host, "gamingMaxSessions", "2").await, "1");
         assert_eq!(gaming_setting(&app, &host, "gamingQuality", "").await, "low");
         assert_eq!(gaming_setting(&app, &host, "gamingRunAhead", "1").await, "0");

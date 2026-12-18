@@ -77,7 +77,10 @@ pub async fn gaming_consoles(app: &App, host: &HostClient) -> Vec<crate::console
             }
         }
         let using = crate::bios::default_bios(&v.console, &system);
-        v.bios_files = crate::bios::bios_files_for(&v.console.id, &system, &records, &using).into_iter().filter_map(|f| serde_json::to_value(f).ok()).collect();
+        v.bios_files = crate::bios::bios_files_for(&v.console.id, &system, &records, &using)
+            .into_iter()
+            .filter_map(|f| serde_json::to_value(f).ok())
+            .collect();
         if !v.installed.is_empty() && v.reason != "gpu" {
             // a BIOS wouldn't help otherwise
             let (core, blocked) = e.cores.playable(&v.console, &v.default_core, &system);
@@ -738,7 +741,19 @@ mod tests {
         assert_eq!(do_gaming(&app, &host, &other()).await.unwrap_err().status, 403);
         let (status, v) = do_gaming(&app, &host, &admin()).await.unwrap();
         assert_eq!(status, 200);
-        for k in ["runner", "encoders", "consoles", "cores", "canDownload", "coresDir", "systemDir", "running", "unpackedBytes", "gpu", "biosFolder"] {
+        for k in [
+            "runner",
+            "encoders",
+            "consoles",
+            "cores",
+            "canDownload",
+            "coresDir",
+            "systemDir",
+            "running",
+            "unpackedBytes",
+            "gpu",
+            "biosFolder",
+        ] {
             assert!(v.get(k).is_some(), "no {k}");
         }
         let nes = v["consoles"].as_array().unwrap().iter().find(|c| c["id"] == "nes").unwrap();

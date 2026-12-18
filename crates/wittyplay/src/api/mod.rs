@@ -28,7 +28,8 @@ async fn no_route() -> Response {
 pub fn router(app: Arc<App>) -> Router {
     Router::new()
         .merge(consoles::routes())
-        .merge(cores::routes()).merge(performance::routes())
+        .merge(cores::routes())
+        .merge(performance::routes())
         .merge(gaming::routes())
         .merge(gaming_settings::routes())
         .fallback(no_route)
