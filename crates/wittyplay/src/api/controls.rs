@@ -8,7 +8,9 @@
 use super::AppState;
 use super::profiles::{active_profiles_for, game_profiles};
 use crate::app::App;
-use crate::common::{console_known, go_f64, read_json, visible_game};
+use crate::common::{go_f64, read_json};
+use crate::consoles::console_known;
+use crate::gameitem::visible_game;
 use crate::web::{Done, Fail, Who, done, first};
 use bytes::Bytes;
 use rusqlite::params;

@@ -8,7 +8,8 @@ use super::AppState;
 use super::online::play_friends;
 use super::seats::person_name;
 use crate::app::App;
-use crate::play::game::{caller, visible_game};
+use crate::gameitem::visible_game;
+use crate::play::game::caller;
 use crate::play::invites::{GameInvite, InviteView};
 use crate::play::seats::{SeatErr, TableView};
 use crate::web::{Done, Fail, Who, done, path_int};
@@ -104,7 +105,7 @@ pub async fn do_invite_accept(app: &App, host: &HostClient, who: &Who, id: &str)
     let gone = || Fail::not_found("That invite has run out, or the game has ended.");
     let inv = app.play.invites.take(id, who.id).filter(|i| live_invite(app, i)).ok_or_else(gone)?;
     let sess = app.play.manager.get(&inv.session).ok_or_else(gone)?;
-    if visible_game(host, &inv.item.to_string()).await.is_err() {
+    if visible_game(host, inv.item).await.is_err() {
         return Err(Fail::new(403, "PLAY403", "This game isn’t one this profile can play."));
     }
     let name = person_name(host, who.id).await;

@@ -7,7 +7,7 @@
 //! copied out.
 
 use crate::app::App;
-use crate::play::game::GameItem;
+use crate::gameitem::Game;
 use sha2::{Digest, Sha256};
 use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
@@ -55,11 +55,11 @@ pub struct Disc {
 
 /// A game's discs, in order: the item's files, when the server names more than one (it sends each disc of a game
 /// on several). Empty for a game on one disc.
-pub fn item_discs(g: &GameItem) -> Vec<Disc> {
+pub fn item_discs(g: &Game) -> Vec<Disc> {
     if g.files.len() < 2 {
         return Vec::new();
     }
-    g.files.iter().enumerate().map(|(i, f)| Disc { disc: i + 1, path: f.path.clone() }).collect()
+    g.files.iter().enumerate().map(|(i, f)| Disc { disc: i + 1, path: f.clone() }).collect()
 }
 
 /// The file a core should open for `path`: the file itself, or an archive unpacked (or already unpacked), waiting
@@ -86,7 +86,7 @@ pub async fn prepare_rom(
 pub async fn prepare_game(
     app: &App,
     cancel: &CancellationToken,
-    game: &GameItem,
+    game: &Game,
     console: &Console,
     entry: &str,
     held: &Held,
@@ -403,10 +403,9 @@ mod tests {
     /// Only a game the server names more than one file of is on several discs.
     #[test]
     fn discs_are_the_items_files() {
-        use crate::play::game::GameItem;
-        use witty::host::ItemFile;
-        let f = |p: &str| ItemFile { path: p.into(), ..Default::default() };
-        let g = |files| GameItem { raw_id: "1".into(), id: 1, library: String::new(), title: String::new(), console: String::new(), files };
+        use crate::gameitem::Game;
+        let f = |p: &str| p.to_string();
+        let g = |files| Game { id: 1, library: 0, title: String::new(), console: String::new(), files };
         assert!(item_discs(&g(vec![f("/a")])).is_empty());
         assert_eq!(item_discs(&g(vec![f("/a"), f("/b")])), vec![Disc { disc: 1, path: "/a".into() }, Disc { disc: 2, path: "/b".into() }]);
     }

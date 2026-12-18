@@ -10,7 +10,7 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{clean_upload_name, image_header, take_upload_slot, write_file_atomic};
+use crate::files::{clean_upload_name, image_header, take_upload_slot, write_file_atomic};
 use crate::web::{Done, Fail, Who, done, first};
 use bytes::Bytes;
 use rusqlite::params;

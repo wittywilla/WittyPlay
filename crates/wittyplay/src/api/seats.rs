@@ -8,7 +8,8 @@ use super::AppState;
 use super::online::may_join_room;
 use super::play::{session, watch_session};
 use crate::app::App;
-use crate::play::game::{caller, visible_game};
+use crate::gameitem::visible_game;
+use crate::play::game::caller;
 use crate::play::seats::SeatErr;
 use crate::web::{Done, Fail, Who, body, done, path_int};
 use bytes::Bytes;
@@ -121,7 +122,7 @@ pub async fn do_play_join(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -
     let info = sess.info();
     // Someone whose limits wouldn't let them open this game can't join it either: the server answers for this
     // profile.
-    if !j.host && visible_game(host, &info.item_id.to_string()).await.is_err() {
+    if !j.host && visible_game(host, info.item_id).await.is_err() {
         app.play.seats.leave(&j.sid, who.id, who.id);
         return Err(Fail::new(403, "PLAY403", "This game isn’t one this profile can play."));
     }

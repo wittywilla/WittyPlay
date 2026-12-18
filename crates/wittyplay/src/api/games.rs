@@ -9,7 +9,8 @@
 use super::AppState;
 use super::seats::{device_name, note_game_started, person_name};
 use crate::app::App;
-use crate::play::game::{GameItem, RIG_CONSOLE, caller, note_game_played, personal_game};
+use crate::gameitem::{Game, personal_game, route_game};
+use crate::play::game::{RIG_CONSOLE, caller, note_game_played};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::prepare::{Checked3ds, Held, NEW_3DS, encrypted_message, item_discs, prepare_3ds, prepare_game, with_option};
 use crate::play::reach;
@@ -33,12 +34,12 @@ pub fn routes() -> Router<Arc<App>> {
 }
 
 /// The file in a game's archive someone chose to play, or "" to choose by the rules (Go's `itemEntry`).
-pub fn item_entry(app: &App, g: &GameItem) -> String {
+pub fn item_entry(app: &App, g: &Game) -> String {
     if g.path().is_empty() {
         return String::new();
     }
     let db = app.db().ok();
-    wittyplay_scan::store::entry(db.as_deref(), g.library.parse().unwrap_or(0), g.path())
+    wittyplay_scan::store::entry(db.as_deref(), g.library, g.path())
 }
 
 /// Refreshes what the unpacked games may take and which version of a game an archive holds goes by (Go's
@@ -54,7 +55,7 @@ pub async fn archive_settings(app: &App, host: &HostClient) {
 /// show progress for a slow unpack. Call it again to follow it (about once a second). Starting a game works
 /// without it: POST play simply takes as long as unpacking does.
 pub async fn do_prepare_game(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
-    let game = personal_game(host, id).await?;
+    let game = personal_game(host, route_game(id)?).await?;
     let plan = match app.play.planner().plan(app, host, who, &game).await {
         Ok(p) => p,
         Err(r) => return Ok(r.answer()),
@@ -142,7 +143,7 @@ fn over_options(a: &mut std::collections::BTreeMap<String, String>, b: &std::col
 /// POST /games/{id}/play: starts a game. `host` acts as the person; `module` is the host as the module itself,
 /// which the game's session outlives the request with.
 pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient, who: &Who, id: &str, raw: &[u8], req: &Req) -> Done {
-    let game = personal_game(host, id).await?;
+    let game = personal_game(host, route_game(id)?).await?;
     let b: PlayBody = body(raw, 1 << 20)?;
     if game.console == RIG_CONSOLE {
         // A rig's game runs on that PC, not here: see POST /rigs/games/{id}/play.
@@ -207,7 +208,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     }
     tracing::debug!(cat = "games", item = game.id, console = %plan.console.id, core = %plan.core_id, seconds = began.elapsed().as_secs_f64(), "game prepared");
     // The server counts it from here: its screen time, play time and "playing now". If it says no, nothing starts.
-    let hid = match begin_session(host, who.id, &game.raw_id, &game.title).await {
+    let hid = match begin_session(host, who.id, &game.id.to_string(), &game.title).await {
         Ok(h) => h,
         Err(e) => {
             held.finish();

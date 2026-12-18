@@ -8,6 +8,7 @@
 use super::AppState;
 use crate::app::App;
 use crate::consoles::{ConsoleView, console_views, hide_custom};
+use crate::gameitem::{item_console, personal_game, route_game};
 use crate::web::{Done, Fail, Who, done, first, path_int};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -21,11 +22,6 @@ use wittyplay_stream::ClientKind;
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
     Router::new().route("/games/consoles", get(consoles)).route("/games/modes", get(modes)).route("/games/{id}/emulators", get(emulators))
-}
-
-/// The console a game item is for (its `console` field).
-pub fn item_console(it: &Item) -> String {
-    ["wittyplay.console", "console"].iter().find_map(|k| it.fields.get(*k).and_then(Value::as_str)).unwrap_or_default().to_string()
 }
 
 /// Counts one library's games by console, as this person sees them: the host counts nothing, so
@@ -112,23 +108,12 @@ pub fn do_modes(app: &App, client: &str, reached: &str) -> Done {
     Ok((200, json!({"client": name, "modes": modes})))
 }
 
-/// The game a route's `{id}` names, if the person may see it: the server is asked as them.
-pub async fn game_from_route(host: &HostClient, id: &str) -> Result<Item, Fail> {
-    if path_int(id, "id").is_err() {
-        return Err(Fail::not_found("not found"));
-    }
-    match host.get_item(id, &GetItemParams::default()).await {
-        Ok(it) if it.kind == "game" => Ok(it),
-        _ => Err(Fail::not_found("not found")),
-    }
-}
-
 /// `GET /games/{id}/emulators` lists the standalone emulators set up to play this game. It's what a
 /// game's page asks before offering "Play with ...", so it never fails for a game the person can
 /// see: with the emulators off or none installed, the list is empty.
 pub async fn do_emulators(app: &App, host: &HostClient, id: &str) -> Done {
-    let it = game_from_route(host, id).await?;
-    let cid = item_console(&it);
+    let it = personal_game(host, route_game(id)?).await?;
+    let cid = it.console.clone();
     let c = by_id(&cid);
     let Some(c) = c.filter(|_| cid != "rig") else { return Err(Fail::not_found("not found")) };
     let e = app.engine()?;

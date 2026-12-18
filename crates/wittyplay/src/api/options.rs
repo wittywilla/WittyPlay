@@ -9,7 +9,9 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{console_known, item_console, item_number, personal_game, read_json, visible_game};
+use crate::common::read_json;
+use crate::consoles::console_known;
+use crate::gameitem::{personal_game, visible_game};
 use crate::hooks::RunningGame;
 use crate::web::{Done, Fail, Who, done, first};
 use bytes::Bytes;
@@ -313,7 +315,7 @@ mod wittyplay_stream_consts {
 async fn game_scope(host: &HostClient, console_q: &str, item_q: i64) -> Option<(String, i64)> {
     if item_q != 0 {
         let it = visible_game(host, item_q).await.ok()?;
-        return Some((item_console(&it), item_number(&it)));
+        return Some((it.console, it.id));
     }
     if !console_q.is_empty() && !console_known(console_q) {
         return None;
@@ -477,7 +479,7 @@ pub async fn do_validate(app: &App, host: &HostClient, who: &Who, body: &[u8]) -
 /// person has set that it won't take.
 pub async fn do_core_options(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let item = personal_game(host, crate::web::path_int(id, "id").map_err(|_| Fail::not_found("not found"))?).await?;
-    let (n, console) = (item_number(&item), item_console(&item));
+    let (n, console) = (item.id, item.console);
     let (list, core) = core_options_for(app, who.id, &console, n).await;
     let layers = game_layers(app, who.id, &console, n);
     let res = resolve(&named(&layers));

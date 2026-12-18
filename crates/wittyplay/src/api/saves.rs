@@ -8,7 +8,8 @@ use super::AppState;
 use super::play::{download_name, session_for};
 use crate::app::App;
 use crate::files::{account_game_room, growth, take_upload_slot, write_file_atomic};
-use crate::play::game::{caller, only_looks, personal_game};
+use crate::gameitem::{personal_game, route_game};
+use crate::play::game::{caller, only_looks};
 use crate::web::{Done, Fail, Who, body, done};
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
@@ -102,21 +103,21 @@ fn slot_in_range(s: &str) -> Option<i32> {
 
 /// GET /games/{id}/saves.
 pub async fn do_list_saves(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let list = list_saves_in(&app.save_dir(who.id, it.id)?);
     Ok((200, serde_json::to_value(list).unwrap_or_default()))
 }
 
 /// GET /games/{id}/saves/{slot}/thumb: the picture kept with a save state.
 pub async fn do_save_thumb(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Result<Vec<u8>, Fail> {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     std::fs::read(app.save_dir(who.id, it.id)?.join(format!("{name}.png"))).map_err(|_| Fail::not_found("not found"))
 }
 
 /// PATCH /games/{id}/saves/{slot}: names a save state, or takes its name away: `{"name": "..."}`.
 pub async fn do_rename_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str, raw: &[u8]) -> Done {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let Some(slot) = slot_in_range(slot) else {
         return Err(Fail::bad(format!("only slots 1 to {MAX_SLOT} can be named")));
     };
@@ -142,7 +143,7 @@ pub async fn do_rename_save(app: &App, host: &HostClient, who: &Who, id: &str, s
 
 /// DELETE /games/{id}/saves/{slot}.
 pub async fn do_delete_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Done {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
     let _ = std::fs::remove_file(dir.join(format!("{name}.png")));
@@ -216,7 +217,7 @@ pub fn save_room(dir: &FsPath, size: u64, replacing: &FsPath) -> bool {
 
 /// GET /games/{id}/saves/{slot}/file: a state to keep, with its header; and the name it is downloaded as.
 pub async fn do_export_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Result<(Vec<u8>, String), Fail> {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
     let path = dir.join(format!("{name}.state"));
@@ -252,12 +253,12 @@ pub async fn do_import_save(app: &App, host: &HostClient, who: &Who, id: &str, s
     if only_looks(who) {
         return Err(Fail::new(403, "PLAY403", "a guest can only look"));
     }
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let Some(slot) = slot_in_range(slot) else {
         return Err(Fail::bad(format!("a state can be imported into slots 1 to {MAX_SLOT}")));
     };
     let name = slot_name(slot).map_err(|e| Fail::bad(e.to_string()))?;
-    let _slot = take_upload_slot(app)?;
+    let _slot = take_upload_slot()?;
     if raw.len() > MAX_IMPORT_STATE {
         return Err(too_large(MAX_IMPORT_STATE >> 20));
     }
@@ -295,7 +296,7 @@ pub async fn do_import_save(app: &App, host: &HostClient, who: &Who, id: &str, s
 
 /// GET /games/{id}/battery: the battery save, and the name it is downloaded as.
 pub async fn do_export_battery(app: &App, host: &HostClient, who: &Who, id: &str) -> Result<(Vec<u8>, String), Fail> {
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     let path = app.save_dir(who.id, it.id)?.join("save.srm");
     let data = std::fs::read(path).map_err(|_| Fail::not_found("this game has no battery save yet"))?;
     Ok((data, format!("{}.srm", download_name(&it.title, "save"))))
@@ -307,7 +308,7 @@ pub async fn do_import_battery(app: &App, host: &HostClient, who: &Who, id: &str
     if only_looks(who) {
         return Err(Fail::new(403, "PLAY403", "a guest can only look"));
     }
-    let it = personal_game(host, id).await?;
+    let it = personal_game(host, route_game(id)?).await?;
     if session_for(app, who.id, it.id).is_some() {
         return Err(Fail::new(409, "PLAY409", "leave the game first: it would write over this"));
     }
@@ -536,8 +537,8 @@ mod tests {
     #[tokio::test]
     async fn uploads_wait_their_turn() {
         let (_d, _s, app, host, _live) = setup(vec![game(7, "snes", "/games/a.sfc")]).await;
-        let _a = take_upload_slot(&app).unwrap();
-        let _b = take_upload_slot(&app).unwrap();
+        let _a = take_upload_slot().unwrap();
+        let _b = take_upload_slot().unwrap();
         let e = do_import_battery(&app, &host, &person(3), "7", b"sram").await.unwrap_err();
         assert_eq!(e.status, 503);
     }

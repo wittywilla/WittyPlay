@@ -126,18 +126,6 @@ fn photo_path(app: &App, id: &str) -> PathBuf {
     photo_dir(app).join(format!("{id}.img"))
 }
 
-/// Writes a file whole or not at all.
-pub fn write_file_atomic(path: &std::path::Path, b: &[u8]) -> std::io::Result<()> {
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
-    std::fs::write(&tmp, b)?;
-    std::fs::rename(&tmp, path).inspect_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-    })
-}
-
 fn config_text(app: &App, key: &str) -> Option<String> {
     app.config::<Value>(key).ok().flatten().and_then(|v| match v {
         Value::String(s) => Some(s),
@@ -214,7 +202,7 @@ fn read_photo(app: &App, id: &str) -> Result<Option<PhotoFacts>, Fail> {
 
 fn write_photo(app: &App, id: &str, f: &PhotoFacts, body: Option<&[u8]>) -> Result<(), Fail> {
     if let Some(b) = body {
-        write_file_atomic(&photo_path(app, id), b).map_err(|e| Fail::failed("WittyPlay can't keep that", e))?;
+        crate::files::write_file_atomic(&photo_path(app, id), b).map_err(|e| Fail::failed("WittyPlay can't keep that", e))?;
     }
     let db = app.db()?;
     db.lock()
@@ -245,10 +233,10 @@ pub fn cut_photo(app: &App, id: &str) -> (PathBuf, bool) {
     }
     let Ok(body) = std::fs::read(&src) else { return (src, false) };
     match wittyplay_meta::logos::cut_out(&body) {
-        Ok(Some(out)) if write_file_atomic(&cut, &out).is_ok() => (cut, true),
+        Ok(Some(out)) if crate::files::write_file_atomic(&cut, &out).is_ok() => (cut, true),
         Ok(Some(_)) => (src, false),
         _ => {
-            let _ = write_file_atomic(&none, &[]);
+            let _ = crate::files::write_file_atomic(&none, &[]);
             (src, false)
         }
     }

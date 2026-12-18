@@ -7,7 +7,9 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{personal_game, read_json, take_upload_slot};
+use crate::common::read_json;
+use crate::gameitem::personal_game;
+use crate::files::take_upload_slot;
 use crate::personal::{game_meta, set_game_meta_column};
 use crate::web::{Done, Fail, Who, done, path_int};
 use bytes::Bytes;
@@ -31,7 +33,7 @@ fn game_id(s: &str) -> Result<i64, Fail> {
 /// GET /games/{id}/cheats
 pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let it = personal_game(host, game_id(id)?).await?;
-    let m = game_meta(app, who.id, crate::common::item_number(&it))?;
+    let m = game_meta(app, who.id, it.id)?;
     Ok((200, json!(m.cheats)))
 }
 
@@ -46,7 +48,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, body: &[u
     let b: B = read_json(body, MAX_CHEAT_FILE, "this list can't be read")?;
     let clean = clean_cheats(&b.cheats).map_err(Fail::bad)?;
     let raw = serde_json::to_string(&clean).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
-    let item = crate::common::item_number(&it);
+    let item = it.id;
     set_game_meta_column(app, who.id, item, "cheats", &raw)?;
     // The game they're playing takes them at once.
     if let Some(sess) = app.hooks.running.for_user(who.id, item)

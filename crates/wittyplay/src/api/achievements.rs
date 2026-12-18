@@ -8,7 +8,7 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{item_number, visible_game};
+use crate::gameitem::visible_game;
 use crate::hooks::AchievementsAnswer;
 use crate::web::{Done, Fail, done, path_int};
 use serde_json::json;
@@ -30,7 +30,7 @@ fn game_id(s: &str) -> Result<i64, Fail> {
 pub async fn do_list(app: &App, host: &HostClient, id: &str) -> Done {
     let it = visible_game(host, game_id(id)?).await?;
     let mut ans: AchievementsAnswer = app.hooks.library.achievements(&it).await;
-    let n = item_number(&it);
+    let n = it.id;
     for a in &mut ans.achievements {
         if !a.badge.is_empty() && !a.badge.contains('/') {
             a.badge = format!("/api/modules/wittyplay/items/{n}/achievements/badge/{}", a.badge);

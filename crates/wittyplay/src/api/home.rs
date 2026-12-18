@@ -10,7 +10,7 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{item_number, visible_game};
+use crate::gameitem::{item_number, visible_game};
 use crate::personal::{GameListEntry, game_list};
 use crate::web::{Done, Fail, Who, done, first, path_int};
 use serde::Serialize;
@@ -184,7 +184,7 @@ pub async fn do_home(app: &App, host: &HostClient, who: &Who, q: &[(String, Stri
             item: it,
             plays: e.map_or(0, |e| e.plays),
             last_played: e.map_or(0, |e| e.last_played),
-            save: resume_save(&app.person_game_dir(who.id, n)?),
+            save: resume_save(&app.save_dir(who.id, n)?),
         });
     }
     let fav_items: Vec<&Item> = all_favs.iter().copied().take(HOME_SHELF_GAMES).collect();

@@ -864,6 +864,14 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
     out
 }
 
+/// The consoles this server plays (Go's console): a hidden one (the test core's) only when testing.
+pub fn console_known(id: &str) -> bool {
+    match wittyplay_core::consoles::by_id(id) {
+        Some(c) => !c.hidden || testing_games(),
+        None => false,
+    }
+}
+
 /// The test console is listed only when testing (Go's testingGames: `WMS_GAMING_TESTCORE=1`; the
 /// host's hello no longer says so, so the variable alone decides).
 pub fn testing_games() -> bool {

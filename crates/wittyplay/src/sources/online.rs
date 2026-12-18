@@ -8,7 +8,7 @@
 //! screenshots, friends and the games being played now are WittyPlay's own (hooks of the play group).
 
 use super::{Ctx, button, cmd, cmd_with, item, nav, nav_layer, plural, switch};
-use crate::common::{item_console, item_number};
+use crate::gameitem::{item_console, item_number};
 use crate::hooks::{Row, SaveSlot, Table};
 use crate::personal::game_list;
 use crate::web::Fail;

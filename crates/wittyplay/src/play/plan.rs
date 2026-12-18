@@ -8,7 +8,7 @@
 //! the routes changing; until then the planner built in plays the test console only and answers every other
 //! console with the words for "no core installed".
 
-use super::game::GameItem;
+use crate::gameitem::Game;
 use crate::app::App;
 use crate::web::Who;
 use serde_json::{Value, json};
@@ -100,7 +100,7 @@ pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// Decides what a game starts with. See the module's words.
 pub trait Planner: Send + Sync {
     /// Decides for a game, or says why it can't play (Go's `PlanGame`).
-    fn plan<'a>(&'a self, app: &'a App, host: &'a HostClient, who: &'a Who, game: &'a GameItem) -> Boxed<'a, Result<Plan, Refusal>>;
+    fn plan<'a>(&'a self, app: &'a App, host: &'a HostClient, who: &'a Who, game: &'a Game) -> Boxed<'a, Result<Plan, Refusal>>;
 
     /// Sets the manager up from the settings, before a game starts (Go's `Configure`).
     fn configure<'a>(&'a self, _app: &'a App, _host: &'a HostClient) -> Boxed<'a, Result<(), String>> {
@@ -119,7 +119,7 @@ pub trait Planner: Send + Sync {
         _app: &'a App,
         _host: &'a HostClient,
         _who: &'a Who,
-        _game: &'a GameItem,
+        _game: &'a Game,
         _opts: &'a mut Options,
         _safe_mode: bool,
     ) -> Boxed<'a, ()> {
@@ -129,7 +129,7 @@ pub trait Planner: Send + Sync {
     /// A game failed to start: recorded against the core, so that one console that can't run here never takes
     /// every other game off the server with it. The answer, when the failure is one a person is told of in
     /// words of its own (Go's `CoreStartFailed` and `StartRefusal`).
-    fn start_failed<'a>(&'a self, _app: &'a App, _plan: &'a Plan, _game: &'a GameItem, _err: &'a str) -> Boxed<'a, Option<Refusal>> {
+    fn start_failed<'a>(&'a self, _app: &'a App, _plan: &'a Plan, _game: &'a Game, _err: &'a str) -> Boxed<'a, Option<Refusal>> {
         Box::pin(async { None })
     }
 }
@@ -138,7 +138,7 @@ pub trait Planner: Send + Sync {
 pub struct BuiltIn;
 
 impl Planner for BuiltIn {
-    fn plan<'a>(&'a self, app: &'a App, _host: &'a HostClient, _who: &'a Who, game: &'a GameItem) -> Boxed<'a, Result<Plan, Refusal>> {
+    fn plan<'a>(&'a self, app: &'a App, _host: &'a HostClient, _who: &'a Who, game: &'a Game) -> Boxed<'a, Result<Plan, Refusal>> {
         Box::pin(async move {
             let Some(console) = by_id(&game.console) else { return Err(Refusal::say(404, "not found")) };
             if console.id != TEST_CONSOLE {

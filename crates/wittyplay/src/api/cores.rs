@@ -5,7 +5,7 @@
 //! api/cores.go). Every route here is for administrators.
 
 use super::AppState;
-use super::consoles::{game_from_route, item_console};
+use crate::gameitem::{personal_game, route_game};
 use crate::app::App;
 use crate::consoles::{CoreNote, core_note_for};
 use crate::custom::audit_core;
@@ -521,10 +521,10 @@ struct CoreBody {
 /// picker, and options, the installed ones.
 pub async fn do_game_core_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     who.admin_only()?;
-    let it = game_from_route(host, id).await?;
-    let item: i64 = it.id.parse().unwrap_or(0);
+    let it = personal_game(host, route_game(id)?).await?;
+    let item = it.id;
     let e = app.engine()?;
-    let c = by_id(&item_console(&it));
+    let c = by_id(&it.console);
     let mut options: Vec<GameCoreOption> = Vec::new();
     if let Some(c) = &c {
         let mut no_gpu: Option<String> = None;
@@ -566,8 +566,8 @@ pub async fn do_game_core_get(app: &App, host: &HostClient, who: &Who, id: &str)
 /// `PUT /gaming/games/{id}/core {core}`: this game's own core; empty for the console's.
 pub async fn do_game_core_put(app: &App, host: &HostClient, who: &Who, id: &str, raw: &[u8]) -> Done {
     who.admin_only()?;
-    let it = game_from_route(host, id).await?;
-    let item: i64 = it.id.parse().unwrap_or(0);
+    let it = personal_game(host, route_game(id)?).await?;
+    let item = it.id;
     let b: CoreBody = body(raw, 1 << 20)?;
     let db = app.db()?;
     if b.core.is_empty() {
@@ -575,7 +575,7 @@ pub async fn do_game_core_put(app: &App, host: &HostClient, who: &Who, id: &str,
             .execute("DELETE FROM game_core_choice WHERE item_id = ?", [item])
             .map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     } else {
-        let Some(c) = by_id(&item_console(&it)).filter(|c| core_fits_console(app, c, &b.core)) else {
+        let Some(c) = by_id(&it.console).filter(|c| core_fits_console(app, c, &b.core)) else {
             return Err(Fail::bad("that core isn't available for this game's console"));
         };
         let _ = c;

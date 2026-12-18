@@ -7,7 +7,9 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{bool_int, console_known, item_console, visible_game};
+use crate::common::bool_int;
+use crate::consoles::console_known;
+use crate::gameitem::visible_game;
 use crate::web::{Done, Fail, Who, done, first};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, Row, params};
@@ -206,7 +208,7 @@ async fn save_game_profile(app: &App, module: &HostClient, user: i64, mut p: Pro
 async fn clean_game_profile(host: &HostClient, p: &Profile) -> Result<Profile, Fail> {
     let clean = clean_profile(p, console_known).map_err(Fail::bad)?;
     if clean.game != 0 {
-        let ok = matches!(visible_game(host, clean.game).await, Ok(it) if item_console(&it) == clean.console);
+        let ok = matches!(visible_game(host, clean.game).await, Ok(it) if it.console == clean.console);
         if !ok {
             return Err(Fail::bad("that game isn't in your libraries"));
         }
@@ -361,7 +363,7 @@ pub async fn do_import(app: &App, host: &HostClient, module: &HostClient, who: &
         e.id = 0;
         if e.game != 0 {
             // another server's numbers: only the same title is the same game
-            let same = matches!(visible_game(host, e.game).await, Ok(it) if item_console(&it) == e.console && it.title == e.game_title);
+            let same = matches!(visible_game(host, e.game).await, Ok(it) if it.console == e.console && it.title == e.game_title);
             if !same {
                 e.game = 0;
                 notes.push(format!("“{}” was for a game that isn't here, so it now applies to the whole console.", short_text(&e.name)));

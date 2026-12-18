@@ -73,9 +73,9 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(options::routes())
         .merge(patches::routes())
         .merge(setup::routes())
+        .merge(library::routes())
         .fallback(no_route)
         .with_state(app)
-    Router::new().merge(gaming::routes()).merge(library::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in

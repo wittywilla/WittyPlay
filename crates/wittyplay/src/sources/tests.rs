@@ -361,7 +361,7 @@ async fn invites_come_with_accept_and_decline() {
 #[tokio::test]
 async fn memories_list_only_games_the_profile_may_see() {
     let w = world().await;
-    let keep = |item: i64| std::fs::create_dir_all(w.app.person_game_dir(2, item).unwrap()).unwrap();
+    let keep = |item: i64| std::fs::create_dir_all(w.app.save_dir(2, item).unwrap()).unwrap();
     w.play.shots.lock().unwrap().push(Shot { name: "1794460000000000000.png".into(), taken: 1_794_460_000 });
     keep(99);
     // Item 99 isn't a game alex may open, so it gives nothing.

@@ -6,7 +6,8 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{image_header, read_json, take_upload_slot, write_file_atomic};
+use crate::common::read_json;
+use crate::files::{image_header, take_upload_slot, write_file_atomic};
 use crate::web::{Done, Fail, Who, done};
 use bytes::Bytes;
 use image::{DynamicImage, ImageDecoder, ImageEncoder, imageops};

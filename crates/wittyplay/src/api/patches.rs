@@ -7,7 +7,9 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::common::{bool_int, clean_upload_name, item_number, personal_game, read_json, take_upload_slot, write_file_atomic};
+use crate::common::{bool_int, read_json};
+use crate::files::{account_game_room, clean_upload_name, take_upload_slot, write_file_atomic};
+use crate::gameitem::personal_game;
 use crate::web::{Done, Fail, Who, done, first, path_int};
 use bytes::Bytes;
 use rusqlite::params;
@@ -15,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, Ordering};
 use tokio::sync::Semaphore;
 use witty::host::HostClient;
 use witty::web::{Path, Query, Response, Router, State, get, put};
@@ -28,10 +29,6 @@ pub fn routes() -> Router<Arc<App>> {
 
 /// How many patches one game may have for one person.
 pub const MAX_GAME_PATCHES: i64 = 16;
-
-/// What one account's imports and patches can bring the files it keeps for its games up to, across
-/// all of them (the server's limit; a test lowers it).
-pub static MAX_ACCOUNT_GAME_BYTES: AtomicI64 = AtomicI64::new(10 << 30);
 
 /// A patch file of a person's own for one game.
 #[derive(Debug, Clone, Serialize)]
@@ -61,7 +58,7 @@ fn game_id(s: &str) -> Result<i64, Fail> {
 
 /// A person's folder of patches for a game.
 pub fn patch_dir(app: &App, user: i64, item: i64) -> Result<PathBuf, Fail> {
-    Ok(app.person_game_dir(user, item)?.join("patches"))
+    Ok(app.save_dir(user, item)?.join("patches"))
 }
 
 /// One patch's file in that folder.
@@ -106,35 +103,10 @@ fn add_game_patch(app: &App, user: i64, item: i64, name: &str, kind: &str, size:
     Ok((n > 0).then(|| c.last_insert_rowid()))
 }
 
-/// Says whether this much more fits in what an account may keep for its games.
-fn account_game_room(app: &App, user: i64, size: i64) -> Result<(), Fail> {
-    fn walk(p: &FsPath, n: &mut i64) {
-        let Ok(rd) = std::fs::read_dir(p) else { return };
-        for e in rd.flatten() {
-            match e.file_type() {
-                Ok(t) if t.is_dir() => walk(&e.path(), n),
-                Ok(t) if t.is_file() => *n += e.metadata().map_or(0, |m| m.len() as i64),
-                _ => {}
-            }
-        }
-    }
-    let mut n = size;
-    walk(&app.data_dir()?.join("saves").join(format!("u{user}")), &mut n);
-    let most = MAX_ACCOUNT_GAME_BYTES.load(Ordering::Relaxed);
-    if n <= most {
-        return Ok(());
-    }
-    Err(Fail::new(
-        409,
-        "PLAY409",
-        format!("your saved games and patches have reached the {} GB this server allows for each person. Delete some first", most >> 30),
-    ))
-}
-
 /// GET /games/{id}/patches
 pub async fn do_list(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let it = personal_game(host, game_id(id)?).await?;
-    Ok((200, json!(game_patches(app, who.id, item_number(&it))?)))
+    Ok((200, json!(game_patches(app, who.id, it.id)?)))
 }
 
 /// POST /games/{id}/patches?name=: a patch changes what a core is given to run, so that's for
@@ -144,7 +116,7 @@ pub async fn do_add(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(Str
         return Err(Fail::new(403, "PLAY403", "this profile can't add patches"));
     }
     let it = personal_game(host, game_id(id)?).await?;
-    let item = item_number(&it);
+    let item = it.id;
     let too_many = || Fail::new(409, "PLAY409", format!("a game can have {MAX_GAME_PATCHES} patches at most; remove one first"));
     if game_patches(app, who.id, item)?.len() as i64 >= MAX_GAME_PATCHES {
         return Err(too_many());
@@ -154,7 +126,7 @@ pub async fn do_add(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(Str
         return Err(Fail::new(413, "PLAY413", format!("this patch is too large: {} MB at most", wittyplay_patch::MAX_PATCH >> 20)));
     }
     let kind = wittyplay_patch::detect(body).map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
-    account_game_room(app, who.id, body.len() as i64)?;
+    account_game_room(app, who.id, i128::from(body.len() as u64))?;
     let name = clean_upload_name(first(q, "name").unwrap_or(""), &format!("patch.{kind}"));
     let dir = patch_dir(app, who.id, item)?;
     std::fs::create_dir_all(&dir).map_err(fail)?;
@@ -181,7 +153,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, patch: &s
         .lock()
         .execute(
             "UPDATE wittyplay_patches SET enabled = ? WHERE id = ? AND user_id = ? AND item_id = ?",
-            params![bool_int(b.enabled), pid, who.id, item_number(&it)],
+            params![bool_int(b.enabled), pid, who.id, it.id],
         )
         .map_err(fail)?;
     if n == 0 {
@@ -194,7 +166,7 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, patch: &s
 pub async fn do_delete(app: &App, host: &HostClient, who: &Who, id: &str, patch: &str) -> Done {
     let it = personal_game(host, game_id(id)?).await?;
     let pid = path_int(patch, "patch").map_err(|_| Fail::not_found("not found"))?;
-    let item = item_number(&it);
+    let item = it.id;
     let n = app
         .db()?
         .lock()

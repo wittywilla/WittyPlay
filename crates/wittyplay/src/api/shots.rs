@@ -7,7 +7,8 @@
 use super::AppState;
 use super::play::session;
 use crate::app::App;
-use crate::play::game::{ROUTE_BASE, caller, personal_game};
+use crate::gameitem::{game_number, personal_game};
+use crate::play::game::{ROUTE_BASE, caller};
 use crate::web::{Done, Fail, Who};
 use serde_json::json;
 use std::path::{Path as FsPath, PathBuf};
@@ -86,7 +87,7 @@ fn write_private(path: &FsPath, b: &[u8]) -> std::io::Result<()> {
 
 /// One of the profile's kept screenshots of a game it may see, or `None` (Go's `shotPath`).
 async fn shot_path(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Option<PathBuf> {
-    let it = personal_game(host, id).await.ok()?;
+    let it = personal_game(host, game_number(id)?).await.ok()?;
     if !is_shot_name(name) {
         return None;
     }

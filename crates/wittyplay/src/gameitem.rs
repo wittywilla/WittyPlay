@@ -6,7 +6,7 @@
 //! numbers, so an item whose id isn't a whole number isn't one of the module's games.
 
 use crate::web::Fail;
-use witty::host::{HostClient, Item};
+use witty::host::{GetItemParams, HostClient, Item};
 
 /// The kind of item a game is.
 pub const GAME_KIND: &str = "game";
@@ -55,16 +55,42 @@ pub fn item_console(it: &Item) -> String {
     it.fields.get(FIELD_CONSOLE).and_then(|v| v.as_str()).unwrap_or_default().to_string()
 }
 
-/// A game the person asking may see, from the server: 404 when it isn't one, or isn't theirs.
-/// `host` acts as the person.
-pub async fn visible_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
-    let it = host.get_item(&id.to_string(), &Default::default()).await.map_err(|p| Fail::from_host(&p))?;
-    Game::of(&it).ok_or_else(|| Fail::not_found("not found"))
+/// A server item id as this module's number: a positive whole number, or `None`.
+pub fn game_number(id: &str) -> Option<i64> {
+    id.parse::<i64>().ok().filter(|n| *n > 0)
 }
 
-/// A game a `/games/{id}/...` route names, if the person may see it (Go's gameOf and personalGame).
+/// An item's number, or 0 when the server's id isn't a whole number.
+pub fn item_number(it: &Item) -> i64 {
+    it.id.parse().unwrap_or(0)
+}
+
+/// A game the person asking may see, from the server (Go's `visibleGame`): 404 "not found" when they may not, or
+/// it isn't a game. `host` acts as the person.
+pub async fn visible_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
+    if id <= 0 {
+        return Err(Fail::not_found("not found"));
+    }
+    match host.get_item(&id.to_string(), &GetItemParams::default()).await {
+        Ok(it) => Game::of(&it).ok_or_else(|| Fail::not_found("not found")),
+        Err(e) if e.status == 404 || e.status == 403 => Err(Fail::not_found("not found")),
+        Err(e) => Err(Fail::failed("the server couldn't say what this game is just now", e)),
+    }
+}
+
+/// A game a `/games/{id}/...` route names, if the person may see it (Go's gameOf): `message` is what a refusal says.
 pub async fn game_of(host: &HostClient, id: i64, message: &str) -> Result<Game, Fail> {
     visible_game(host, id).await.map_err(|_| Fail::not_found(message))
+}
+
+/// The game a `/games/{id}/...` route names, if the person may see it (Go's `personalGame`).
+pub async fn personal_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
+    game_of(host, id, "not found").await
+}
+
+/// The game number a route's `{id}` gives: 404 "not found" when it isn't a positive whole number.
+pub fn route_game(id: &str) -> Result<i64, Fail> {
+    game_number(id).ok_or_else(|| Fail::not_found("not found"))
 }
 
 /// A path's last part, whichever separator it was written with (Go's pathBase).
@@ -98,12 +124,6 @@ pub fn thousands(n: i64) -> String {
         out.push(c);
     }
     if n < 0 { format!("-{out}") } else { out }
-}
-
-/// A person's own folder for one game in the module's data folder: built only from numbers (Go's
-/// personGameDir). Saves, the battery save and the person's patches live in it.
-pub fn person_game_dir(data: &std::path::Path, user: i64, item: i64) -> std::path::PathBuf {
-    data.join("saves").join(format!("u{user}")).join(format!("i{item}"))
 }
 
 #[cfg(test)]

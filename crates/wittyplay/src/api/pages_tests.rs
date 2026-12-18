@@ -448,9 +448,9 @@ async fn patches_have_limits() {
         assert_eq!(status(patches::do_add(app, host, &alex(), "7", &[], &an_ips()).await), 201, "{i}");
     }
     assert_eq!(status(patches::do_add(app, host, &alex(), "7", &[], &an_ips()).await), 409, "one too many");
-    patches::MAX_ACCOUNT_GAME_BYTES.store(10, Ordering::SeqCst);
+    app.play.account_limit.store(10, Ordering::SeqCst);
     let e = patches::do_add(app, host, &alex(), "12", &[], &an_ips()).await;
-    patches::MAX_ACCOUNT_GAME_BYTES.store(10 << 30, Ordering::SeqCst);
+    app.play.account_limit.store(crate::files::MAX_ACCOUNT_GAME_BYTES, Ordering::SeqCst);
     let e = e.unwrap_err();
     assert!(e.status == 409 && e.message.contains("GB"), "{e:?}");
     patches::forget_user(app, 2);
@@ -659,7 +659,7 @@ async fn games_home() {
         note_played(&app, 4, id, 1, at);
     }
     crate::personal::set_game_meta_column(&app, 4, 11, "favourite", &1).unwrap();
-    let saves = app.person_game_dir(4, 10).unwrap();
+    let saves = app.save_dir(4, 10).unwrap();
     std::fs::create_dir_all(&saves).unwrap();
     std::fs::write(saves.join("auto.state"), b"x").unwrap();
     let mine = ok(home::do_home(&app, &host, &kit(), &q(&[("library", "1")])).await);

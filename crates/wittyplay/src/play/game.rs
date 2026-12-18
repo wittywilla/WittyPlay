@@ -8,70 +8,9 @@
 //! did, so an id is read as a positive whole number and anything else isn't a game.
 
 use crate::web::{Fail, Who};
-use witty::host::{GetItemParams, HostClient, Item, ItemFile};
 
 /// The console a game of someone's own PC is for (the server's `library.RigConsole`); it plays on that PC.
 pub const RIG_CONSOLE: &str = "rig";
-
-/// A game item.
-#[derive(Debug, Clone, Default)]
-pub struct GameItem {
-    /// The server's id, as text.
-    pub raw_id: String,
-    /// The id as this module keeps it.
-    pub id: i64,
-    /// The library it is in.
-    pub library: String,
-    /// Its title.
-    pub title: String,
-    /// Its console, from the item's `console` field.
-    pub console: String,
-    /// Its files, one per disc of a game on several.
-    pub files: Vec<ItemFile>,
-}
-
-impl GameItem {
-    /// The item's file, as the server describes it (Go's `gamePath`): the first, or empty.
-    pub fn path(&self) -> &str {
-        self.files.first().map_or("", |f| f.path.as_str())
-    }
-
-    /// A game from an item of the server: `None` for anything that isn't a game, or whose id isn't a number.
-    pub fn of(it: &Item) -> Option<GameItem> {
-        if it.kind != "game" {
-            return None;
-        }
-        let id = item_number(&it.id)?;
-        let console = match it.fields.get("wittyplay.console").or_else(|| it.fields.get("console")) {
-            Some(serde_json::Value::String(s)) => s.clone(),
-            _ => String::new(),
-        };
-        Some(GameItem { raw_id: it.id.clone(), id, library: it.library.clone(), title: it.title.clone(), console, files: it.files.clone() })
-    }
-}
-
-/// A server item id as this module's number: a positive whole number, or `None`.
-pub fn item_number(id: &str) -> Option<i64> {
-    id.parse::<i64>().ok().filter(|n| *n > 0)
-}
-
-/// A game the person asking may see, from the server (Go's `visibleGame`): 404 "not found" when they may not, or
-/// it isn't a game.
-pub async fn visible_game(host: &HostClient, id: &str) -> Result<GameItem, Fail> {
-    if item_number(id).is_none() {
-        return Err(Fail::not_found("not found"));
-    }
-    match host.get_item(id, &GetItemParams::default()).await {
-        Ok(it) => GameItem::of(&it).ok_or_else(|| Fail::not_found("not found")),
-        Err(e) if e.status == 404 || e.status == 403 => Err(Fail::not_found("not found")),
-        Err(e) => Err(Fail::failed("the server couldn't say what this game is just now", e)),
-    }
-}
-
-/// The game a `/games/{id}/...` route names, if the person may see it (Go's `personalGame`).
-pub async fn personal_game(host: &HostClient, id: &str) -> Result<GameItem, Fail> {
-    visible_game(host, id).await.map_err(|_| Fail::not_found("not found"))
-}
 
 /// A guest can look, and bring nothing (the server's `canReact`). A Kids profile may bring its own saves.
 pub fn only_looks(who: &Who) -> bool {

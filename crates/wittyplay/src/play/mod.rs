@@ -23,12 +23,7 @@ pub mod testkit;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{OnceLock, RwLock};
-use tokio::sync::Semaphore;
 use wittyplay_stream::{Config, Manager};
-
-/// The places for a file being read in: two at once, shared by every route that takes an upload (Go's
-/// `importSlots`).
-pub const IMPORT_SLOTS: usize = 2;
 
 /// Everything about games being played, as fields of [`crate::app::App`].
 pub struct Play {
@@ -46,8 +41,6 @@ pub struct Play {
     pub manager: Manager,
     /// Where "now" comes from.
     pub clock: clock::Clock,
-    /// Files being read in now: [`IMPORT_SLOTS`] at most.
-    pub imports: Arc<Semaphore>,
     /// What one account may keep for its games across all of them, in bytes (a test lowers it).
     pub account_limit: AtomicU64,
     /// Decides what a game starts with (see [`plan`]).
@@ -73,7 +66,6 @@ impl Default for Play {
             profiles: profiles::Profiles::default(),
             manager: Manager::new(Config::default()),
             clock: clock::Clock::default(),
-            imports: Arc::new(Semaphore::new(IMPORT_SLOTS)),
             account_limit: AtomicU64::new(crate::files::MAX_ACCOUNT_GAME_BYTES),
             planner: RwLock::new(Arc::new(plan::BuiltIn)),
             archives: OnceLock::new(),

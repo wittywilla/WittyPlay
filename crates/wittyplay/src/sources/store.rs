@@ -11,7 +11,7 @@
 
 use super::online::{console_short, era_label, era_line, finding_items, game_actions, game_item};
 use super::{Ctx, cmd, cmd_confirm, cmd_with, item, nav, plural, switch, thousands};
-use crate::common::{item_console, item_number};
+use crate::gameitem::{item_console, item_number};
 use crate::hooks::{ConsoleView, CoreChoice, EmulatorEntry, GamesFinding, Row};
 use crate::web::Fail;
 use serde_json::{Value, json};

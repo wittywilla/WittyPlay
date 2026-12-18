@@ -1006,7 +1006,7 @@ impl Worker {
             _ => return Err(PictureError::None),
         };
         let p = dir.join(image_name(r, ext));
-        crate::api::library::photos::write_file_atomic(&p, &res.body).map_err(|e| PictureError::Later(e.to_string()))?;
+        crate::files::write_file_atomic(&p, &res.body).map_err(|e| PictureError::Later(e.to_string()))?;
         Ok(p)
     }
 

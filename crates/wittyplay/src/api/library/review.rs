@@ -8,6 +8,7 @@
 
 use crate::api::AppState;
 use crate::app::App;
+use crate::consoles::console_known;
 use crate::gameitem::{GAME_KIND, Game, item_console, visible_game};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
@@ -37,11 +38,6 @@ pub fn routes() -> Router<Arc<App>> {
 
 fn scan_fail(e: ScanError) -> Fail {
     Fail::failed("WittyPlay can't keep that", e)
-}
-
-/// Whether a console is one WittyPlay knows.
-pub fn console_known(id: &str) -> bool {
-    !id.is_empty() && wittyplay_core::consoles::by_id(id).is_some()
 }
 
 /// The games library a route names, as the server has it: its id, or the refusal.

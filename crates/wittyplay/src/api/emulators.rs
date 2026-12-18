@@ -9,7 +9,8 @@ use super::docker::{docker_for, system_dir};
 use super::games::{Req, item_entry};
 use crate::app::App;
 use crate::play::docker::launch::{LaunchError, LaunchOptions};
-use crate::play::game::{GameItem, ROUTE_BASE, caller, note_game_played, personal_game};
+use crate::gameitem::{Game, personal_game, route_game};
+use crate::play::game::{ROUTE_BASE, caller, note_game_played};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::prepare::Held;
 use crate::web::{Done, Fail, Who, body, done};
@@ -46,7 +47,7 @@ pub async fn do_play_game_emulator(
     raw: &[u8],
     req: &Req,
 ) -> Done {
-    let game: GameItem = personal_game(host, id).await?;
+    let game: Game = personal_game(host, route_game(id)?).await?;
     if game.console == crate::play::game::RIG_CONSOLE {
         return Err(Fail::not_found("not found"));
     }
@@ -80,7 +81,7 @@ pub async fn do_play_game_emulator(
             return Err(Fail::new(422, "PLAY422", e));
         }
     };
-    let hid = match begin_session(host, who.id, &game.raw_id, &game.title).await {
+    let hid = match begin_session(host, who.id, &game.id.to_string(), &game.title).await {
         Ok(h) => h,
         Err(e) => {
             held.finish();

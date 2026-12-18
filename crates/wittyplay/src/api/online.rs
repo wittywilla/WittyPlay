@@ -12,7 +12,8 @@
 
 use super::AppState;
 use crate::app::App;
-use crate::play::game::{caller, visible_game};
+use crate::gameitem::visible_game;
+use crate::play::game::caller;
 use crate::web::{Done, Fail, Who, body, done, path_int};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
@@ -344,7 +345,7 @@ pub async fn friend_views(app: &App, host: &HostClient, who: &Who) -> Result<Vec
             item: 0,
         };
         // A game this profile couldn't open itself is "playing", with no title.
-        if p.state == "playing" && visible_game(host, &p.item.to_string()).await.is_ok() {
+        if p.state == "playing" && visible_game(host, p.item).await.is_ok() {
             v.game = p.game;
             v.item = p.item;
         }
