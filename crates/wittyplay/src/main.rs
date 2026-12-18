@@ -11,8 +11,16 @@
 
 mod api;
 mod app;
+mod bios;
+mod consoles;
+mod custom;
+mod decide;
+mod engine;
+mod fetch;
+mod platforms;
 mod schema;
 mod settings;
+mod standalone;
 #[cfg(test)]
 mod testhost;
 mod web;
@@ -25,13 +33,35 @@ use witty::{Module, events};
 // processes.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> std::process::ExitCode {
-    let app = Arc::new(App::new(witty::data()));
+    let mut app = App::new(witty::data());
+    app.options.fetch = Some(fetch::PublicFetch::new());
+    let app = Arc::new(app);
     let changed = app.clone();
+    let scanned = app.clone();
+    let started = app.clone();
     Module::new()
         .routes(api::router(app))
         .event(events::SETTINGS_CHANGED, move |_, _| {
             changed.settings.forget();
             async { Ok(()) }
+        })
+        // After a scan, and when the module starts, every games library's BIOS folders are looked
+        // through (Go's scan.finished and server.started), and the console names are read.
+        .event(events::LIBRARY_SCAN_FINISHED, move |_, _| {
+            scanned.sweep_bios(true);
+            async { Ok(()) }
+        })
+        .start(move |cx| {
+            consoles::refresh_console_names(&started);
+            started.sweep_bios(true);
+            // Custom consoles are known from the start: the scanner asks the table about them. What
+            // the host says about native code is asked once now, so what lists approved cores knows.
+            custom::publish_custom_consoles(&started);
+            let (app, host) = (started.clone(), cx.host().clone());
+            async move {
+                let _ = custom::custom_allowed(&app, &host).await;
+                Ok(())
+            }
         })
         .run()
         .await

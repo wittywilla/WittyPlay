@@ -4,11 +4,18 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
+mod consoles;
+mod cores;
+mod custom;
 mod gaming;
+mod gaming_settings;
+mod performance;
 
 use crate::app::App;
 use std::sync::Arc;
 use witty::web::{IntoResponse, Response, Router, StatusCode};
+
+pub use cores::UnpackedCache;
 
 /// What a route of this module is given.
 pub type AppState = witty::web::State<Arc<App>>;
@@ -20,7 +27,15 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).fallback(no_route).with_state(app)
+    Router::new()
+        .merge(consoles::routes())
+        .merge(cores::routes())
+        .merge(custom::routes())
+        .merge(performance::routes())
+        .merge(gaming::routes())
+        .merge(gaming_settings::routes())
+        .fallback(no_route)
+        .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -128,38 +143,7 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/games/online/invites/{id}", "dropOnlineInvite"),
     ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
     ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
-    ("GET", "/games/consoles", "listGameConsoles"),
     ("GET", "/games/scanning", "getGamesScanning"),
-    ("GET", "/games/modes", "listGameModes"),
-    ("GET", "/games/{id}/emulators", "listGameEmulators"),
-    ("GET", "/gaming", "getGaming"),
-    ("GET", "/gaming/settings", "getGamingSettings"),
-    ("PUT", "/gaming/settings", "putGamingSettings"),
-    ("GET", "/gaming/profiles", "listPerformanceProfiles"),
-    ("PUT", "/gaming/profiles/{id}", "putPerformanceProfile"),
-    ("GET", "/gaming/cores/{id}/install", "getCoreInstall"),
-    ("POST", "/gaming/cores/{id}/install", "installCore"),
-    ("DELETE", "/gaming/cores/{id}", "removeCore"),
-    ("DELETE", "/gaming/unpacked", "clearUnpacked"),
-    ("GET", "/gaming/consoles/{console}/core", "getConsoleCore"),
-    ("PUT", "/gaming/consoles/{console}/core", "putConsoleCore"),
-    ("GET", "/gaming/games/{id}/core", "getGameCore"),
-    ("PUT", "/gaming/games/{id}/core", "putGameCore"),
-    ("GET", "/gaming/custom", "getCustomCores"),
-    ("PUT", "/gaming/custom/enabled", "putCustomEnabled"),
-    ("POST", "/gaming/custom/staged/upload", "stageCustomUpload"),
-    ("POST", "/gaming/custom/staged/url", "stageCustomUrl"),
-    ("POST", "/gaming/custom/staged/placed", "stageCustomPlaced"),
-    ("POST", "/gaming/custom/staged/{token}/approve", "approveCustomStaged"),
-    ("DELETE", "/gaming/custom/staged/{token}", "cancelCustomStaged"),
-    ("PUT", "/gaming/custom/cores/{id}", "putCustomCore"),
-    ("DELETE", "/gaming/custom/cores/{id}", "deleteCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/reapprove", "reapproveCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/rollback", "rollbackCustomCore"),
-    ("POST", "/gaming/custom/cores/{id}/files", "addCustomCoreFiles"),
-    ("POST", "/gaming/custom/consoles", "createCustomConsole"),
-    ("PUT", "/gaming/custom/consoles/{id}", "putCustomConsole"),
-    ("DELETE", "/gaming/custom/consoles/{id}", "deleteCustomConsole"),
     ("GET", "/games/home", "getGamesHome"),
     ("GET", "/games/{id}/check", "checkGame"),
     ("POST", "/setup/games", "setupGames"),
