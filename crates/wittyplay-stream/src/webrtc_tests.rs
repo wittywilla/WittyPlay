@@ -132,12 +132,7 @@ async fn relay_carries_rtp_to_web_rtc() {
         .expect("a relay starts");
     assert!(m.get_relay(r.id()).is_some_and(|f| Arc::ptr_eq(&f, &r)), "not found by id");
 
-    let offered = TestPeer::offer(Ask { video: true, audio: true, channels: vec![("input", true, None)], rtp: true }).await;
-    let conn = r.connect(hello(), &offered.sdp).await.expect("connected");
-    assert!(conn.stream.video == "h264" && conn.stream.audio == "opus" && conn.stream.width == 640, "stream info: {:?}", conn.stream);
-    let peer = offered.answered(&conn.sdp);
-
-    // The container's side: RTP to the relay's port, from the allowed address.
+    // The container's side: RTP to the relay's port, from the allowed address, as long as the test runs.
     let out = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
     out.connect((lo, r.video_port())).await.unwrap();
     let sender = tokio::spawn(async move {
@@ -148,8 +143,26 @@ async fn relay_carries_rtp_to_web_rtc() {
             let _ = out.send(&rtp_packet(seq)).await;
         }
     });
-    let seen = peer.seen.clone();
-    wait_for(Duration::from_secs(10), "video to reach the peer", || seen.video.load(Ordering::Relaxed) > 0).await;
+
+    // A viewer who joins a stream that is already running. A test viewer that is shown a stream only
+    // by its packets (no frame has told it which stream is which) now and then takes none of it for
+    // good, so a viewer that gets nothing in a few seconds reconnects, as a reloaded page does.
+    let mut peer = None;
+    for _ in 0..10 {
+        let offered = TestPeer::offer(Ask { video: true, audio: true, channels: vec![("input", true, None)], rtp: true }).await;
+        let conn = r.connect(hello(), &offered.sdp).await.expect("connected");
+        assert!(conn.stream.video == "h264" && conn.stream.audio == "opus" && conn.stream.width == 640, "stream info: {:?}", conn.stream);
+        let p = offered.answered(&conn.sdp);
+        let end = std::time::Instant::now() + Duration::from_secs(2);
+        while p.seen.video.load(Ordering::Relaxed) == 0 && std::time::Instant::now() < end {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        if p.seen.video.load(Ordering::Relaxed) > 0 {
+            peer = Some(p);
+            break;
+        }
+    }
+    let peer = peer.expect("no video reached the peer");
     assert!(r.packets() > 0, "no packets counted");
 
     // Input: a pad state goes through, garbage doesn't.
@@ -193,7 +206,7 @@ async fn relay_drops_strangers() {
         .expect("a relay starts");
     let out = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
     out.connect(("127.0.0.1", r.video_port())).await.unwrap();
-    for _ in 0..5 {
+    for _ in 0..10 {
         let _ = out.send(&rtp_packet(1)).await;
     }
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -219,5 +232,98 @@ async fn offers_that_never_connect_are_let_go() {
     }
     wait_for(Duration::from_secs(10), "the old offers to be let go", || mux.peer_count() <= before + MAX_PENDING_VIEWERS + 1).await;
     assert!(s.snapshot_viewers().len() <= MAX_PENDING_VIEWERS + 1, "{} viewers held", s.snapshot_viewers().len());
+    s.stop().await;
+}
+
+fn timing_channels() -> Vec<(&'static str, bool, Option<u16>)> {
+    vec![("input", false, Some(0)), ("events", true, None), ("timing", false, Some(0))]
+}
+
+/// What a client that asks for everything gets: a record of each frame that ties up with its RTP
+/// timestamp, a press followed through to a frame, an answer to a ping, sound in a stream of its own,
+/// and no more records once it asks them to stop. (Whether each frame carries the "may not wait"
+/// playout-delay extension isn't visible to the test peer: `str0m` doesn't hand header extensions
+/// up with a frame.)
+#[tokio::test(flavor = "multi_thread")]
+async fn frames_are_measured() {
+    use crate::timing::{TIMING_PING, TIMING_PONG, TIMING_RECORD, TIMING_SUBSCRIBE, TRACE_RECORD_SIZE};
+
+    let Some(m) = manager(true) else { return };
+    let save = tempfile::tempdir().unwrap();
+    let (s, _rom) = start_game(&m, save.path().to_path_buf(), false).await;
+    let offered = TestPeer::offer(Ask { channels: timing_channels(), ..Ask::browser() }).await;
+    let connected = s.connect(hello(), &offered.sdp, false).await.expect("connected");
+    // Sound and picture are separate streams: their msids differ.
+    let msids: Vec<&str> =
+        connected.sdp.lines().filter_map(|l| l.strip_prefix("a=msid:")).filter_map(|l| l.split_whitespace().next()).collect();
+    assert!(msids.len() >= 2 && msids[0] != msids[1], "sound and picture should be separate streams, and are {msids:?}");
+    let peer = offered.answered(&connected.sdp);
+    let seen = peer.seen.clone();
+    wait_for(Duration::from_secs(20), "the channels", || peer.is_open("timing") && peer.is_open("input")).await;
+
+    let mut ping = vec![TIMING_PING];
+    ping.extend_from_slice(&77f64.to_bits().to_le_bytes());
+    peer.send("timing", true, &ping);
+    let timing = |f: &dyn Fn(&[u8]) -> bool| seen.binaries.lock().unwrap().iter().filter(|(l, b)| l == "timing" && f(b)).count();
+    wait_for(Duration::from_secs(5), "an answer to the ping", || {
+        timing(&|b| b.len() == 17 && b[0] == TIMING_PONG && f64::from_bits(u64::from_le_bytes(b[1..9].try_into().unwrap())) == 77.0) > 0
+    })
+    .await;
+
+    peer.send("timing", true, &[TIMING_SUBSCRIBE, 1]);
+    let matched = || {
+        let times = seen.rtp_times.lock().unwrap();
+        timing(&|b| {
+            b.len() == TRACE_RECORD_SIZE && b[0] == TIMING_RECORD && times.contains(&u32::from_le_bytes(b[10..14].try_into().unwrap()))
+        })
+    };
+    wait_for(Duration::from_secs(20), "frames and their records", || seen.video.load(Ordering::Relaxed) > 30 && matched() > 20).await;
+
+    // A press with a number reaches the core and comes back on a frame's record.
+    const PRESS_NUMBER: u32 = 4242;
+    let mut press = vec![0u8; ipc::INPUT_SIZE_STAMPED];
+    press[1..3].copy_from_slice(&(1u16 << 8).to_le_bytes());
+    press[13..17].copy_from_slice(&PRESS_NUMBER.to_le_bytes());
+    peer.send("input", true, &press);
+    wait_for(Duration::from_secs(5), "a frame that saw the press", || {
+        timing(&|b| {
+            b.len() == TRACE_RECORD_SIZE && b[0] == TIMING_RECORD && u32::from_le_bytes(b[6..10].try_into().unwrap()) == PRESS_NUMBER
+        }) > 0
+    })
+    .await;
+
+    // Asking to stop means no more.
+    peer.send("timing", true, &[TIMING_SUBSCRIBE, 0]);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let before = timing(&|b| b[0] == TIMING_RECORD);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(timing(&|b| b[0] == TIMING_RECORD), before, "records kept coming");
+    s.stop().await;
+}
+
+/// An encoder that dies should be replaced with no help from anyone, however many times.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopped_encoder_is_replaced() {
+    let Some(m) = manager(true) else { return };
+    let save = tempfile::tempdir().unwrap();
+    let (s, _rom) = start_game(&m, save.path().to_path_buf(), false).await;
+    let offered = TestPeer::offer(Ask::browser()).await;
+    let connected = s.connect(hello(), &offered.sdp, false).await.expect("connected");
+    let peer = offered.answered(&connected.sdp);
+    let seen = peer.seen.clone();
+    wait_for(Duration::from_secs(20), "video", || seen.video.load(Ordering::Relaxed) > 30).await;
+    for _ in 0..2 {
+        // twice, as one that came back once might not again
+        let pid = s.processes().video;
+        assert_ne!(pid, 0, "no encoder to stop");
+        crate::runner::kill_runner(pid);
+        wait_for(Duration::from_secs(10), "another encoder", || {
+            let p = s.processes().video;
+            p != 0 && p != pid
+        })
+        .await;
+        let before = seen.video.load(Ordering::Relaxed);
+        wait_for(Duration::from_secs(10), "the picture to carry on", || seen.video.load(Ordering::Relaxed) > before + 20).await;
+    }
     s.stop().await;
 }

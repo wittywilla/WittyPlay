@@ -105,6 +105,61 @@ pub(crate) fn fake_core(variant: &str) -> Option<(tempfile::TempDir, PathBuf)> {
     Some((out, to))
 }
 
+/// The fake runner (it fails as a test says), built once, or why it couldn't be.
+pub(crate) fn fake_runner() -> &'static Result<String, String> {
+    static R: OnceLock<Result<String, String>> = OnceLock::new();
+    R.get_or_init(|| {
+        let dir = profile_dir()?;
+        let target = dir.parent().ok_or("no target folder")?.to_path_buf();
+        let name = if cfg!(windows) { "wittyplay-fake-runner.exe" } else { "wittyplay-fake-runner" };
+        let built = dir.join(name);
+        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+            .args(["build", "-q", "-p", "wittyplay-stream", "--bin", "wittyplay-fake-runner"])
+            .env("CARGO_TARGET_DIR", &target)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !st.success() || !built.exists() {
+            return Err("the fake runner could not be built".into());
+        }
+        Ok(built.to_string_lossy().into_owned())
+    })
+}
+
+/// A manager whose runner is the fake one, set to behave as `mode` says; `None` when it can't be built.
+pub(crate) fn fake_manager(mode: &str) -> Option<Manager> {
+    let runner = match fake_runner() {
+        Ok(r) => r.clone(),
+        Err(e) => {
+            skip(&format!("no fake runner: {e}"));
+            return None;
+        }
+    };
+    let cfg = Config {
+        runner,
+        runner_args: vec![mode.into()],
+        ffmpeg: "ffmpeg-is-not-needed".into(),
+        have_encoder: Arc::new(|_| true),
+        loopback_only: true,
+        ..Config::default()
+    };
+    Some(Manager::new(cfg))
+}
+
+/// Options for a game on the fake runner, in folders that stay for the run.
+pub(crate) fn fake_options(core: &str) -> Options {
+    let dir = |_: ()| tempfile::tempdir().unwrap().keep().to_string_lossy().into_owned();
+    Options {
+        user_id: 1,
+        item_id: 7,
+        title: "Test".into(),
+        core: core.into(),
+        rom: "fake".into(),
+        system_dir: dir(()),
+        save_dir: dir(()),
+        ..Options::default()
+    }
+}
+
 /// FFmpeg, if there is one: `WMS_TEST_FFMPEG`, or the first on the path.
 pub(crate) fn ffmpeg() -> Option<String> {
     if let Ok(p) = std::env::var("WMS_TEST_FFMPEG") {

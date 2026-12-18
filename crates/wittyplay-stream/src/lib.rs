@@ -68,6 +68,10 @@ mod connect_tests;
 #[cfg(test)]
 mod control_tests;
 #[cfg(test)]
+mod docker_tests;
+#[cfg(test)]
+mod fault_tests;
+#[cfg(test)]
 mod peer_kit;
 #[cfg(test)]
 mod session_tests;

@@ -92,6 +92,28 @@ pub(crate) struct VideoEncoder {
 }
 
 impl VideoEncoder {
+    /// An encoder with no process behind it, for tests of what a session does when one is lost.
+    #[cfg(test)]
+    pub(crate) fn bare(name: &str, codec: &str) -> Arc<VideoEncoder> {
+        Arc::new(VideoEncoder {
+            name: name.to_string(),
+            codec: codec.to_string(),
+            hdr: ipc::VideoHeader::default(),
+            pid: 0,
+            tx: Mutex::new(None),
+            got: AtomicBool::new(false),
+            inside: TraceRing::default(),
+            asked: AtomicBool::new(false),
+            started: Instant::now(),
+            killed: AtomicBool::new(false),
+            last_out: AtomicI64::new(0),
+            fed_gen: AtomicU64::new(0),
+            replacing: AtomicBool::new(false),
+            kill: Notify::new(),
+            rt: tokio::runtime::Handle::current(),
+        })
+    }
+
     pub(crate) fn pid(&self) -> u32 {
         self.pid
     }
@@ -662,7 +684,7 @@ impl Session {
 
     /// For one that was working and went away: the next frame starts another. One that keeps doing
     /// that isn't to be trusted, and isn't started again.
-    fn encoder_lost(&self, e: &Arc<VideoEncoder>) {
+    pub(crate) fn encoder_lost(&self, e: &Arc<VideoEncoder>) {
         let lost = {
             let mut st = self.view();
             if e.started.elapsed() > ENCODER_TRUSTED {

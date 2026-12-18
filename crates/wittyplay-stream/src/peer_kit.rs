@@ -34,6 +34,8 @@ pub(crate) struct Seen {
     pub audio: AtomicU64,
     /// Video codecs the media came in, by name.
     pub codecs: Mutex<Vec<String>>,
+    /// The RTP timestamps of the video frames that arrived (the low 32 bits).
+    pub rtp_times: Mutex<HashSet<u32>>,
     /// Labels of the data channels that are open.
     pub open: Mutex<HashSet<String>>,
     /// Text messages by channel label.
@@ -173,6 +175,9 @@ async fn run(mut rtc: Rtc, socket: UdpSocket, mut rx: mpsc::UnboundedReceiver<Cm
                         let codec = d.params.spec().codec;
                         let kind = if codec == Codec::Opus { MediaKind::Audio } else { MediaKind::Video };
                         count(&seen, Some(kind), d.data.len());
+                        if kind == MediaKind::Video {
+                            seen.rtp_times.lock().unwrap_or_else(|e| e.into_inner()).insert(d.time.numer() as u32);
+                        }
                         let codec = format!("{codec:?}");
                         let mut c = seen.codecs.lock().unwrap_or_else(|e| e.into_inner());
                         if !c.contains(&codec) {
