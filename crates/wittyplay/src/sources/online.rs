@@ -205,7 +205,7 @@ pub fn played_words(sec: f64) -> String {
 }
 
 /// Starts a game's line with its era and how many may play, and gives it its era's badge.
-pub fn era_line(c: &Ctx<'_>, it: super::Item, console: &str) -> (super::Item, Vec<String>) {
+pub fn era_line(it: super::Item, console: &str) -> (super::Item, Vec<String>) {
     let (era, ports) = crate::consoles::era_and_ports(console);
     let mut line = vec![];
     let mut it = it;

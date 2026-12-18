@@ -345,7 +345,7 @@ fn on_a_computer(id: &str, what: &str, how: &str) -> Row {
 /// a row to install it, download it again or remove it; any custom cores; and its BIOS files.
 async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
     let views = crate::api::cores::gaming_consoles(c.app, c.host).await;
-    let Some(v) = views.iter().find(|v| v.id == id) else { return vec![] };
+    let Some(v) = views.iter().find(|v| v.console.id == id) else { return vec![] };
     let Some(console) = wittyplay_core::consoles::by_id(&v.console.id) else { return vec![] };
     let ch = crate::api::cores::core_choices(c.app, c.host, &console, 0).await;
     let (mut word, line) = standing(v);

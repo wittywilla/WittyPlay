@@ -102,7 +102,7 @@ fn server_game_layer(app: &App, console: &str) -> Layer {
 
 /// Turns rewind on in the everyone-on-this-console layer of a console that rewinds by default,
 /// unless an administrator has said either way. It changes what's read, never what's stored.
-fn with_rewind_default(app: &App, console: &str, server: &Layer, server_console: &mut Layer) {
+fn with_rewind_default(console: &str, server: &Layer, server_console: &mut Layer) {
     const KEY: &str = "emulation.rewind";
     if !crate::consoles::console_rewinds(console) || server.values.contains_key(KEY) || server_console.values.contains_key(KEY) {
         return;
@@ -152,7 +152,7 @@ pub fn game_layers(app: &App, user: i64, console: &str, item: i64) -> Vec<(&'sta
     let mut out = vec![];
     if !console.is_empty() {
         let mut everyone = server_game_layer(app, console);
-        with_rewind_default(app, console, &server, &mut everyone);
+        with_rewind_default(console, &server, &mut everyone);
         out.push((LEVEL_SERVER_CONSOLE, everyone));
     }
     out.insert(0, (LEVEL_SERVER, server));

@@ -5,8 +5,8 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod achievements;
-mod background;
-mod bezels;
+pub mod background;
+pub mod bezels;
 mod cheats;
 mod consoles;
 mod controls;
@@ -16,15 +16,15 @@ mod custom;
 pub mod docker;
 pub mod emulators;
 pub mod games;
-mod gaming;
+pub mod gaming;
 mod gaming_settings;
 mod home;
 mod invites;
 pub mod library;
 pub mod online;
-mod options;
-mod patches;
-mod performance;
+pub mod options;
+pub mod patches;
+pub mod performance;
 pub mod play;
 mod profiles;
 pub mod saves;
