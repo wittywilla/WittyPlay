@@ -5,6 +5,11 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod gaming;
+mod invites;
+pub mod online;
+mod play;
+mod seats;
+mod shots;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -20,7 +25,15 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).fallback(no_route).with_state(app)
+    Router::new()
+        .merge(gaming::routes())
+        .merge(play::routes())
+        .merge(shots::routes())
+        .merge(seats::routes())
+        .merge(online::routes())
+        .merge(invites::routes())
+        .fallback(no_route)
+        .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -61,23 +74,7 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("PUT", "/games/{id}/saves/{slot}/file", "importGameSave"),
     ("GET", "/games/{id}/battery", "exportGameBattery"),
     ("PUT", "/games/{id}/battery", "importGameBattery"),
-    ("GET", "/games/{id}/shots/{name}", "getGameShot"),
-    ("DELETE", "/games/{id}/shots/{name}", "deleteGameShot"),
-    ("GET", "/games/playing", "listGamesPlaying"),
-    ("POST", "/play/join", "joinPlay"),
-    ("GET", "/play/{sid}", "getPlay"),
-    ("DELETE", "/play/{sid}", "stopPlay"),
     ("GET", "/play/{sid}/stream", "openPlayStreamSocket"),
-    ("POST", "/play/{sid}/stream", "offerPlayStream"),
-    ("POST", "/play/{sid}/action", "actPlay"),
-    ("GET", "/play/{sid}/stats", "getPlayStats"),
-    ("GET", "/play/{sid}/screenshot", "getPlayScreenshot"),
-    ("POST", "/play/{sid}/screenshot", "keepPlayScreenshot"),
-    ("POST", "/play/{sid}/invite", "invitePlay"),
-    ("POST", "/play/{sid}/room", "openPlayRoom"),
-    ("GET", "/play/{sid}/seats", "listPlaySeats"),
-    ("PUT", "/play/{sid}/seats/{user}", "movePlaySeat"),
-    ("DELETE", "/play/{sid}/seats/{user}", "leavePlaySeat"),
     ("GET", "/docker/status", "getDockerStatus"),
     ("GET", "/docker/diagnostics", "getDockerDiagnostics"),
     ("GET", "/docker/settings", "getDockerSettings"),
@@ -119,15 +116,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/game-bezels", "addGameBezel"),
     ("GET", "/game-bezels/{bezel}", "getGameBezel"),
     ("DELETE", "/game-bezels/{bezel}", "deleteGameBezel"),
-    ("GET", "/games/online/me", "getOnlineMe"),
-    ("PUT", "/games/online/me", "putOnlineMe"),
-    ("GET", "/games/online/friends", "listOnlineFriends"),
-    ("GET", "/games/online/invites", "listOnlineInvites"),
-    ("POST", "/games/online/friends/{user}/invite", "inviteOnlineFriend"),
-    ("POST", "/games/online/invites/{id}/accept", "acceptOnlineInvite"),
-    ("DELETE", "/games/online/invites/{id}", "dropOnlineInvite"),
-    ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
-    ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
     ("GET", "/games/consoles", "listGameConsoles"),
     ("GET", "/games/scanning", "getGamesScanning"),
     ("GET", "/games/modes", "listGameModes"),

@@ -11,6 +11,8 @@
 
 mod api;
 mod app;
+mod lifecycle;
+mod play;
 mod schema;
 mod settings;
 #[cfg(test)]

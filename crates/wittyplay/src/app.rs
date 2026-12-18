@@ -18,13 +18,27 @@ pub struct App {
     pub dir: Option<PathBuf>,
     /// The administrator's settings, as last read from the server.
     pub settings: crate::settings::Settings,
+    /// Games being played, who joined them and what limits their connections.
+    pub play: crate::play::Play,
     db: Mutex<Option<Arc<Db>>>,
 }
 
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
-        Self { dir, settings: Default::default(), db: Mutex::new(None) }
+        Self { dir, settings: Default::default(), play: Default::default(), db: Mutex::new(None) }
+    }
+
+    /// The data folder, or 503 when the host gave none.
+    pub fn data_dir(&self) -> Result<&std::path::Path, Fail> {
+        self.dir.as_deref().ok_or_else(Fail::unavailable)
+    }
+
+    /// One account's folder for one game in the module's own folder: built only from numbers, as the server's
+    /// `<data>/gaming/saves/u<user>/i<item>` was. Saves, the battery save, screenshots and the person's patches
+    /// live in it (Go's `personGameDir`, `saveDir`).
+    pub fn save_dir(&self, user: i64, item: i64) -> Result<PathBuf, Fail> {
+        Ok(self.data_dir()?.join("saves").join(format!("u{user}")).join(format!("i{item}")))
     }
 
     /// The database, opened the first time something needs it. As in Go, a route that can't reach

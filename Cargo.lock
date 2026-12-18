@@ -3381,7 +3381,9 @@ version = "0.10.0-alpha"
 dependencies = [
  "axum",
  "bytes",
+ "getrandom 0.3.4",
  "http",
+ "png",
  "rusqlite",
  "serde",
  "serde_json",
@@ -3391,7 +3393,13 @@ dependencies = [
  "tracing",
  "witty",
  "wittyplay-core",
+ "wittyplay-docker",
+ "wittyplay-emulators",
+ "wittyplay-hostsandbox",
+ "wittyplay-local",
+ "wittyplay-scan",
  "wittyplay-store",
+ "wittyplay-stream",
 ]
 
 [[package]]
