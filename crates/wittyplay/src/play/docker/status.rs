@@ -226,7 +226,7 @@ impl Docker {
                     (out.available, out.error) = (st.available, st.why);
                     if let Some(d) = &self.desktop {
                         out.missing.extend(d.rt.missing());
-                        out.permissions = d.rt.permissions().iter().filter_map(|p| serde_json::to_value(p).ok()).collect();
+                        out.permissions = d.rt.permissions().iter().map(|p| json!({"name": p.name, "granted": p.granted})).collect();
                     }
                 }
                 RUNTIME_LOCAL => {

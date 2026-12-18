@@ -20,7 +20,8 @@ use witty::web::{IntoResponse, Path, Query, Response, Router, get, post};
 use wittyplay_docker::{BACKENDS, Backend, Settings, schema};
 use wittyplay_emulators::settings::{SCOPE_ADMIN, SCOPE_GAME, SCOPE_USER};
 use wittyplay_emulators::{Error as EmuError, Own, Values, check_own, clean_values, effective, offered, own_list, save_own, set_own};
-use wittyplay_stream::{Hello, MAX_OFFER_SIZE};
+use wittyplay_stream::Hello;
+use wittyplay_stream::connect::MAX_OFFER_SIZE;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {

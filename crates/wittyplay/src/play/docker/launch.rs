@@ -6,7 +6,7 @@
 
 use super::host::{command_line, dump_root, emulator_encoder, host_paths, place_firmware, portable_copy, seed_firmware, write_input_map};
 use super::schema::{number_of, size_of, text_of};
-use super::{Docker, NO_EMULATOR, OFF, UNWATCHED_LIMIT, lock};
+use super::{Docker, OFF, UNWATCHED_LIMIT, lock};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::net::{IpAddr, Ipv4Addr};
@@ -21,7 +21,9 @@ use wittyplay_docker::{
 use wittyplay_emulators::{Emulator, Installed, STREAM_KASMVNC, STREAM_PIPE, effective, plan};
 use wittyplay_hostsandbox::host::{Host, encoders};
 use wittyplay_inputagent::{Forwarder, KIND_VIDEO, bitrate_message};
-use wittyplay_stream::{END_EVICTED, END_IDLE, END_QUIT, END_STOPPED, Manager, Relay, RelayOptions};
+use wittyplay_stream::Manager;
+use wittyplay_stream::hello::{END_EVICTED, END_IDLE, END_QUIT, END_STOPPED};
+use wittyplay_stream::relay::{Relay, RelayOptions};
 
 /// This machine's own desktop, where an emulator can be run in its own window and captured.
 pub struct Desktop {
@@ -506,7 +508,11 @@ impl Docker {
             }
             let (b1, b2) = (bridge.clone(), bridge);
             let handle = tokio::runtime::Handle::current();
-            let tx = Sender_::new(move |p| handle.block_on(b1.send(&p)), move || b2.close());
+            let closer = handle.clone();
+            let tx = Sender_::new(move |p| handle.block_on(b1.send(&p)), move || {
+                let b = b2.clone();
+                closer.spawn(async move { b.close().await });
+            });
             *lock(&fwd_slot) = Some(tx);
             req.local = true;
             req.io_dir = dir.to_string_lossy().into_owned();
@@ -691,4 +697,3 @@ pub fn since(t: Instant) -> Duration {
 }
 
 pub(crate) use super::catalog as catalog_bios;
-pub use NO_EMULATOR as NO_EMULATOR_WORDS;

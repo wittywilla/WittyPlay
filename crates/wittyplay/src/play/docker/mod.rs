@@ -24,10 +24,9 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 use wittyplay_docker::{Backend, KasmProxy, Lifecycle, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Runtime, Settings, Status};
 use wittyplay_emulators::{Cancel, Emulator, Fetcher, Installed, Installer, Progress, Store};
-use wittyplay_stream::{Manager, Relay};
+use wittyplay_stream::Manager;
+use wittyplay_stream::relay::Relay;
 
-pub use catalog::{CatalogEntry, Offer};
-pub use launch::{LaunchOptions, Refusal};
 
 /// A way to reach Docker, for the runtime that isn't this machine's own. The server's module host hands it over
 /// at start (or doesn't, and Docker is unavailable).
