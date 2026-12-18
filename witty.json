@@ -130,7 +130,7 @@
   "build": {
     "main": {
       "kind": "rust",
-      "main": "wittyplay-module"
+      "main": "wittyplay"
     }
   },
   "routes": "api.json",
