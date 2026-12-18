@@ -44,10 +44,10 @@ pub fn console_by_name(rel: &str) -> String {
     let folders: Vec<&str> = rel.split(['/', '\\']).collect();
     for f in folders.iter().take(folders.len().saturating_sub(1)).rev() {
         let f = f.to_lowercase();
-        if let Some(c) = t.list().iter().find(|c| c.id == f || c.name.to_lowercase() == f || c.short.to_lowercase() == f) {
-            if c.accepts(&ext) {
-                return c.id.clone();
-            }
+        if let Some(c) = t.list().iter().find(|c| c.id == f || c.name.to_lowercase() == f || c.short.to_lowercase() == f)
+            && c.accepts(&ext)
+        {
+            return c.id.clone();
         }
     }
     String::new()
@@ -95,10 +95,9 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
         }
         let row_title = game_title_of(&crate::details::GameRow { path: file.path.clone(), title: title.clone(), ..Default::default() }).0;
         if app.enqueue_game(&Enqueued { item_id: id, library_id: library, console, title: row_title, files, local: vec![], edited }).is_ok()
+            && let Some(w) = app.worker()
         {
-            if let Some(w) = app.worker() {
-                w.kick();
-            }
+            w.kick();
         }
     }
     Ok(out)

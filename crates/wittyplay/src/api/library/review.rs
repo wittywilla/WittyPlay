@@ -192,10 +192,10 @@ pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
     }
     ids.extend(kids.iter().map(|k| k.item).filter(|i| *i > 0));
     let mut visible = std::collections::BTreeSet::from([it.id]);
-    if ids.len() > 1 {
-        if let Ok(v) = crate::api::library::pictures::visible_ids(host, &ids).await {
-            visible.extend(v);
-        }
+    if ids.len() > 1
+        && let Ok(v) = crate::api::library::pictures::visible_ids(host, &ids).await
+    {
+        visible.extend(v);
     }
     let mut versions: Vec<Value> = Vec::new();
     if head != p {

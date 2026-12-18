@@ -437,10 +437,10 @@ impl Worker {
         let keys = self.current_keys();
         let fresh = build_signature(&self.app, &keys);
         let mut s = lock(&self.state);
-        if let Some(set) = &s.set {
-            if set.signature == fresh {
-                return set.clone();
-            }
+        if let Some(set) = &s.set
+            && set.signature == fresh
+        {
+            return set.clone();
         }
         let set = Arc::new(build_set(&self.app, &keys, self.builder.as_ref()));
         s.set = Some(set.clone());
@@ -611,10 +611,11 @@ impl Worker {
                 Err(_) => return (j.lookup.clone(), false),
             }
         }
-        if let Some(i) = info {
-            if i.confidence >= 90 && !i.title.is_empty() {
-                j.lookup.title = search_title(&game_clean_title(&i.title));
-            }
+        if let Some(i) = info
+            && i.confidence >= 90
+            && !i.title.is_empty()
+        {
+            j.lookup.title = search_title(&game_clean_title(&i.title));
         }
         (j.lookup.clone(), true)
     }
@@ -659,11 +660,12 @@ impl Worker {
         let mut q = j.lookup.clone();
         // Someone chose this game or a source recognised the exact file: use its name.
         for sid in order {
-            if let Some(a) = answers.get(sid) {
-                if a.confidence >= 90 && !a.title.is_empty() {
-                    q.title = search_title(&game_clean_title(&a.title));
-                    break;
-                }
+            if let Some(a) = answers.get(sid)
+                && a.confidence >= 90
+                && !a.title.is_empty()
+            {
+                q.title = search_title(&game_clean_title(&a.title));
+                break;
             }
         }
         let later = |a: Option<SystemTime>, b: SystemTime| Some(a.map_or(b, |a| a.max(b)));
@@ -848,11 +850,11 @@ impl Worker {
                 let _ = l.ensure_logo(wittyplay_meta::logos::LOGO_GAME_STUDIO, &m.developer);
             }
         }
-        if let Some(v) = m.rating() {
-            if fills(&r, "rating") {
-                f.put("rating", json!(v));
-                r.applied.insert("rating".into());
-            }
+        if let Some(v) = m.rating()
+            && fills(&r, "rating")
+        {
+            f.put("rating", json!(v));
+            r.applied.insert("rating".into());
         }
         let cr = m.content_rating();
         if !cr.is_empty() && fills(&r, "contentRating") {
@@ -1189,14 +1191,14 @@ impl Worker {
                 )
                 .ok()
         };
-        if let Some((source, id)) = manual.filter(|(s, i)| !s.is_empty() && !i.is_empty()) {
-            if let Some(src) = self.sources().all.get(&source) {
-                let ctx = Ctx::background().with_timeout(Duration::from_secs(30));
-                let mut info = src.fetch(&ctx, &g.console, &id).map_err(ChooseError::Source)?;
-                info.method = METHOD_MANUAL.into();
-                info.confidence = 100;
-                self.app.save_game_answer(g.id, &source, Some(&info)).map_err(f)?;
-            }
+        if let Some((source, id)) = manual.filter(|(s, i)| !s.is_empty() && !i.is_empty())
+            && let Some(src) = self.sources().all.get(&source)
+        {
+            let ctx = Ctx::background().with_timeout(Duration::from_secs(30));
+            let mut info = src.fetch(&ctx, &g.console, &id).map_err(ChooseError::Source)?;
+            info.method = METHOD_MANUAL.into();
+            info.confidence = 100;
+            self.app.save_game_answer(g.id, &source, Some(&info)).map_err(f)?;
         }
         // Refreshing a game means reading its file again too, and downloading its pictures again.
         self.app.refresh_details(&[g.id], true).map_err(f)
@@ -1258,7 +1260,7 @@ impl Worker {
                 }
             }
         }
-        out.sort_by(|a, b| b.score.cmp(&a.score));
+        out.sort_by_key(|c| std::cmp::Reverse(c.score));
         out.truncate(40);
         if let Some(art) = set.art.as_ref().filter(|_| set.is_on("libretroart")) {
             art.decorate(&ctx, console, &mut out);

@@ -261,10 +261,10 @@ fn meter_for(app: &Arc<App>, id: &str, src: &dyn Source) -> Option<Meter> {
         let _g = METER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let now = SystemTime::now();
         let mut st = MeterState { period: period_key(al.period, now), used: 0 };
-        if let Ok(Some(saved)) = app.config::<MeterState>(&key) {
-            if saved.period == st.period {
-                st.used = saved.used;
-            }
+        if let Ok(Some(saved)) = app.config::<MeterState>(&key)
+            && saved.period == st.period
+        {
+            st.used = saved.used;
         }
         if st.used + n > al.n {
             return Err(MetaError::RateLimited(wittyplay_meta::error::RateLimited {
@@ -327,10 +327,10 @@ pub fn source_views(app: &App, set: &SourceSet, keys: &BTreeMap<String, String>)
             if let Some(al) = src.allowance() {
                 v.allowance = al.n;
                 v.period = al.period.to_string();
-                if let Ok(Some(st)) = app.config::<MeterState>(&format!("gameSourceUse.{id}")) {
-                    if st.period == period_key(al.period, SystemTime::now()) {
-                        v.used = st.used;
-                    }
+                if let Ok(Some(st)) = app.config::<MeterState>(&format!("gameSourceUse.{id}"))
+                    && st.period == period_key(al.period, SystemTime::now())
+                {
+                    v.used = st.used;
                 }
             }
             v

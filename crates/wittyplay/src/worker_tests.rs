@@ -203,16 +203,17 @@ async fn finds_details_and_sets_the_item() {
     work(&r).await;
     let row = r.app.game_row(5).unwrap().unwrap();
     assert_eq!((row.status.as_str(), row.tries), ("done", 0));
-    let told = r.told.lock().unwrap();
-    let (id, p) = told.patches.first().expect("the item was updated");
-    assert_eq!(id, "5");
-    assert_eq!(p.year, Some(1994));
-    assert_eq!(p.fields["wittyplay.overview"], "A fine game.");
-    assert_eq!(p.fields["wittyplay.studio"], "Studio X");
-    assert_eq!(p.fields["wittyplay.genres"], json!(["Action"]));
-    assert_eq!(p.fields["wittyplay.provider"], "game:igdb");
-    assert_eq!(told.images, vec![("5".to_string(), "poster".to_string(), png().len())]);
-    drop(told);
+    {
+        let told = r.told.lock().unwrap();
+        let (id, p) = told.patches.first().expect("the item was updated");
+        assert_eq!(id, "5");
+        assert_eq!(p.year, Some(1994));
+        assert_eq!(p.fields["wittyplay.overview"], "A fine game.");
+        assert_eq!(p.fields["wittyplay.studio"], "Studio X");
+        assert_eq!(p.fields["wittyplay.genres"], json!(["Action"]));
+        assert_eq!(p.fields["wittyplay.provider"], "game:igdb");
+        assert_eq!(told.images, vec![("5".to_string(), "poster".to_string(), png().len())]);
+    }
     assert_eq!(r.net.count(), 1, "the picture is downloaded once");
     let d = r.app.game_details_of(5).unwrap();
     assert_eq!((d.match_source.as_str(), d.confidence, d.players, d.released.as_str()), ("igdb", 95, 2, "1994-05-01"));
