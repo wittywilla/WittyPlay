@@ -41,6 +41,9 @@ pub use windows::{apply, claim_stdout, confine, confine_worker};
 
 pub mod lowlabel;
 
+#[cfg(feature = "runtime")]
+pub mod host;
+
 /// Limits are the boundaries a host sets for itself.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Limits {
