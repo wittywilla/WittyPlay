@@ -474,3 +474,122 @@ pub fn forget(app: &App, user: i64) {
         let _ = c.execute("DELETE FROM wittyplay_kids_friends WHERE kid_id = ? OR friend_id = ?", params![user, user]);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::play::seats::SeatGame;
+    use crate::play::testkit::{LiveHost, crowd};
+
+    const NOW: i64 = 1_800_000_000;
+
+    async fn names(app: &App, host: &HostClient, who: &Who) -> Vec<String> {
+        play_friends(app, host, who).await.unwrap().into_iter().map(|p| p.name).collect()
+    }
+
+    /// Friends are the server's other profiles: a Kids profile sees, and is seen by, only those an administrator
+    /// chose; a guest has none and is nobody's (Go's TestPlayFriendsFollowTheRules).
+    #[tokio::test]
+    async fn friends_follow_the_rules() {
+        let (_d, _s, app, host, _l, [owner, alex, sam, kit, kira, gus]) = crowd().await;
+        set_kids_friends(&app, kit.id, &[alex.id, kit.id]).unwrap();
+        for (name, who, want) in [
+            ("owner", &owner, vec!["alex", "sam"]),
+            ("alex", &alex, vec!["kit", "owner", "sam"]),
+            ("kit", &kit, vec!["alex"]), // never itself, though it was listed
+            ("kira", &kira, vec![]),
+            ("gus", &gus, vec![]),
+        ] {
+            assert_eq!(names(&app, &host, who).await, want, "{name} sees");
+        }
+        assert!(
+            may_join_room(&app, &host, &alex, sam.id).await && !may_join_room(&app, &host, &kit, alex.id).await && !may_join_room(&app, &host, &gus, alex.id).await,
+            "who may join a room"
+        );
+    }
+
+    fn person(id: i64, name: &str, last_seen: i64) -> Person {
+        Person { id, name: name.into(), kind: Some("adult".into()), last_seen }
+    }
+
+    /// What a friend is doing shows only as far as it shares: someone who doesn't appear online is offline to everyone
+    /// (Go's TestPresenceSharesOnlyWhatAProfileAllows).
+    #[tokio::test]
+    async fn presence_shares_only_what_a_profile_allows() {
+        let (_d, _s, app, host, live, [_owner, alex, sam, kit, _kira, gus]) = crowd().await;
+        let users = [person(2, "alex", 1), person(3, "sam", 0)];
+        let p = play_presence(&app, &users, NOW).unwrap();
+        assert!(p[&2].state == "offline" && p[&3].state == "offline", "not seen for ages: {p:?}");
+        let table = |sid: &str, user: &Who, item: i64, title: &str| {
+            app.play.seats.started(sid, user.id, &user.name, "Living room", SeatGame { item, title: title.into(), console: "snes".into(), players: 2 });
+        };
+        table("s1", &alex, 7, "Star Tide");
+        table("s2", &sam, 12, "Moth Racer");
+        set_presence(&app, sam.id, Presence { playing: false, online: false }).unwrap();
+        let p = play_presence(&app, &users, NOW).unwrap();
+        assert!(p[&2].state == "playing" && p[&2].game == "Star Tide", "alex: {:?}", p[&2]);
+        assert!(p[&3].state == "offline" && p[&3].game.is_empty(), "sam doesn't appear online, and showed {:?}", p[&3]);
+        set_presence(&app, sam.id, Presence { playing: false, online: true }).unwrap();
+        let p = play_presence(&app, &users, NOW).unwrap();
+        assert!(p[&3].state == "online" && p[&3].game.is_empty(), "sam appears online without its game, and showed {:?}", p[&3]);
+
+        // The friends list: playing first, and a game the asking profile may not see has no title.
+        set_presence(&app, sam.id, Presence { playing: true, online: true }).unwrap();
+        set_kids_friends(&app, kit.id, &[alex.id, sam.id]).unwrap();
+        live.0.hidden.lock().unwrap().push("12".into());
+        let list = friend_views(&app, &host, &kit).await.unwrap();
+        assert!(list.len() == 2 && list.iter().all(|f| f.state == "playing"), "{list:?}");
+        for f in &list {
+            if f.name == "sam" {
+                assert!(f.game.is_empty() && f.item == 0, "a game kit may not see was named: {f:?}");
+            }
+            if f.name == "alex" {
+                assert_eq!(f.game, "Star Tide", "alex: {f:?}");
+            }
+        }
+        assert!(friend_views(&app, &host, &gus).await.unwrap().is_empty(), "a guest's friends");
+    }
+
+    fn fail(r: Done) -> u16 {
+        r.unwrap_err().status
+    }
+
+    /// The choices, the Kids profiles' friends an administrator sets, and what an account that goes takes with it
+    /// (Go's TestPlayOnlineRoutes).
+    #[tokio::test]
+    async fn online_routes() {
+        let (_d, _s, app, host, live, [owner, alex, sam, kit, kira, gus]) = crowd().await;
+        let put = |who: &Who, body: serde_json::Value| do_online_me_put(&app, who, body.to_string().as_bytes());
+        let me = do_online_me(&app, &alex).unwrap().1;
+        assert!(me["sharePlaying"] == true && me["appearOnline"] == true && me["canShare"] == true, "{me}");
+        let me = put(&alex, json!({"sharePlaying": false})).unwrap().1;
+        assert!(me["sharePlaying"] == false && me["appearOnline"] == true, "one choice changes only that one: {me}");
+        let me = put(&alex, json!({"appearOnline": false})).unwrap().1;
+        assert!(me["sharePlaying"] == false && me["appearOnline"] == false, "{me}");
+        assert_eq!(fail(put(&gus, json!({"sharePlaying": true}))), 403, "a guest shared");
+        let me = do_online_me(&app, &gus).unwrap().1;
+        assert!(me["sharePlaying"] == false && me["appearOnline"] == false && me["canShare"] == false, "a guest: {me}");
+        assert_eq!(fail(put(&alex, json!({}))), 400, "no choice");
+
+        let kid = kit.id.to_string();
+        assert_eq!(fail(do_kids_friends(&app, &host, &alex, &kid).await), 403, "not an administrator");
+        assert_eq!(fail(do_kids_friends_put(&app, &host, &alex, &kid, br#"{"friends":[2]}"#).await), 403, "not an administrator, changing");
+        let (s, v) = do_kids_friends_put(&app, &host, &owner, &kid, br#"{"friends":[3,2]}"#).await.unwrap();
+        assert!(s == 200 && v["friends"] == json!([2, 3]) && live.0.audits.lock().unwrap().len() == 1, "{s} {v}");
+        assert_eq!(fail(do_kids_friends_put(&app, &host, &owner, &kid, br#"{"friends":[6]}"#).await), 400, "a guest as a friend");
+        assert_eq!(fail(do_kids_friends(&app, &host, &owner, "2").await), 400, "an adult's chosen friends");
+        assert_eq!(fail(do_kids_friends(&app, &host, &owner, "99").await), 404, "nobody");
+        let (_, page) = do_kids_friends(&app, &host, &owner, &kid).await.unwrap();
+        let approved: HashMap<String, bool> =
+            page["candidates"].as_array().unwrap().iter().map(|c| (c["name"].as_str().unwrap().to_string(), c["approved"].as_bool().unwrap())).collect();
+        // Every profile but kit itself and the guest, approved or not.
+        assert!(approved.len() == 4 && approved["alex"] && approved["sam"] && !approved["owner"] && !approved["kira"], "candidates: {approved:?}");
+        // Kira kept no friends, so kit sees alex and sam only if they may see it back (adults always may).
+        assert_eq!(names(&app, &host, &kit).await, ["alex", "sam"], "kit's friends now");
+        let _ = (&sam, &kira);
+        // An account that goes takes its choices and its place in Kids profiles' friends.
+        forget(&app, alex.id);
+        assert!(!kids_friends(&app, kit.id).unwrap().contains(&alex.id), "a gone account is still a friend");
+        assert!(presence_of(&app, alex.id, "adult").unwrap().online, "a gone account's choices stayed");
+    }
+}

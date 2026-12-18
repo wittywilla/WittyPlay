@@ -6,6 +6,7 @@
 //! network or makes a sound.
 
 use crate::app::App;
+use crate::web::Who;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use witty::Problem;
@@ -27,6 +28,10 @@ pub struct Live {
     pub ended: Mutex<Vec<String>>,
     /// Audit rows written.
     pub audits: Mutex<Vec<AuditEntry>>,
+    /// The accounts, when a test names its own (otherwise a few fixed ones).
+    pub users: Mutex<Vec<User>>,
+    /// Items one person may not open: (person, item).
+    pub hidden_for: Mutex<Vec<(i64, String)>>,
     /// The server says no to the next game (time is up).
     pub refuse: std::sync::atomic::AtomicBool,
 }
@@ -70,13 +75,18 @@ impl HostApi for LiveHost {
     }
 
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
+        let own = self.0.users.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        if !own.is_empty() {
+            return Ok(Users { users: own });
+        }
         let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
         Ok(Users { users: vec![u(1, "owner", true), u(3, "willow", false), u(4, "kit", false), u(9, "pat", false)] })
     }
 
     async fn items_allowed(&self, (): (), body: AllowedRequest) -> Result<Allowed, Problem> {
         let hidden = self.0.hidden.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        Ok(Allowed { allowed: body.items.iter().map(|i| !hidden.contains(i)).collect() })
+        let hidden_for = self.0.hidden_for.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        Ok(Allowed { allowed: body.items.iter().map(|i| !hidden.contains(i) && !hidden_for.contains(&(body.person, i.clone()))).collect() })
     }
 
     async fn add_audit(&self, (): (), body: AuditEntry) -> Result<(), Problem> {
@@ -197,4 +207,21 @@ pub async fn wait_for(mut ok: impl FnMut() -> bool) {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     panic!("it never happened");
+}
+
+pub fn who(id: i64, name: &str, kind: &str) -> Who {
+    Who { id, name: name.into(), admin: id == 1, profile: kind.into(), ..Default::default() }
+}
+
+/// The server's profiles as the Go tests have them: an owner, two adults, two Kids profiles and a guest.
+pub async fn crowd() -> (tempfile::TempDir, tempfile::TempDir, Arc<App>, HostClient, LiveHost, [Who; 6]) {
+    let (data, server, app, host, live) = setup(vec![]).await;
+    let people = [who(1, "owner", "adult"), who(2, "alex", "adult"), who(3, "sam", "adult"), who(4, "kit", "kids"), who(5, "kira", "kids"), who(6, "gus", "guest")];
+    *live.0.users.lock().unwrap() =
+        people.iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    for p in &people {
+        app.play.profiles.set(p.id, &p.profile, if matches!(p.id, 2 | 3) { now } else { 0 });
+    }
+    (data, server, Arc::new(app), host, live, people)
 }
