@@ -822,7 +822,7 @@ mod tests {
         if unsafe_is_root() {
             return;
         }
-        std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0)).unwrap();
+        std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o0)).unwrap();
         let r = render_node_reason(dir.path(), true);
         assert!(r.contains(&format!("can't open {}", node.display())) && r.contains("group_add"), "{r}");
     }

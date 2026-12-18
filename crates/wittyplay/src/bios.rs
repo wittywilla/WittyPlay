@@ -101,6 +101,9 @@ struct HashedFile {
     md5: String,
 }
 
+/// Says where a games library's folders are.
+type Roots = Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>;
+
 /// Remembers what it has hashed, so a folder looked at again costs a directory read.
 #[derive(Default)]
 pub struct BiosFinder {
@@ -111,7 +114,7 @@ pub struct BiosFinder {
     last_sweep: Mutex<Option<Instant>>,
     /// Where the games libraries' folders are: the host keeps them, and says them (see the doc's
     /// gaps).
-    roots: Mutex<Option<Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>>>,
+    roots: Mutex<Option<Roots>>,
 }
 
 impl BiosFinder {

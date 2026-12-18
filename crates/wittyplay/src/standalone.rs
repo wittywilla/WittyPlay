@@ -52,11 +52,14 @@ pub trait OfferSource: Send + Sync {
 /// How long the offers for every console are kept.
 pub const STANDALONE_TTL: Duration = Duration::from_secs(5);
 
+/// The offers for every console.
+type OfferMap = BTreeMap<String, Vec<Offer>>;
+
 /// Keeps which emulators are set up for each console for a few seconds.
 #[derive(Default)]
 pub struct Offers {
     source: Mutex<Option<Arc<dyn OfferSource>>>,
-    last: Mutex<Option<(Instant, Arc<BTreeMap<String, Vec<Offer>>>)>>,
+    last: Mutex<Option<(Instant, Arc<OfferMap>)>>,
 }
 
 impl Offers {

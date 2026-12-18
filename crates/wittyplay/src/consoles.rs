@@ -850,7 +850,7 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
         if v.ready || c.cores.is_empty() || !own.is_empty() {
             v.apply_standalone(own);
         }
-        if !(v.ready || !v.reason.is_empty()) {
+        if !v.ready && v.reason.is_empty() {
             if !v.console.unavailable.is_empty() {
                 v.reason = "unavailable".into();
                 v.message = v.console.unavailable.clone();
