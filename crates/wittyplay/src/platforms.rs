@@ -598,4 +598,203 @@ pub fn explain_missing_in(why: &str, dev_dri: &Path, container: bool) -> String 
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+
+    const MAC_NO_GPU: &str = "this server has no usable graphics card for this game: hardware-rendered games run on Windows, Linux and macOS servers";
+    const LLVMPIPE_NO: &str = "this server has no usable graphics card for this game (OpenGL here is only llvmpipe)";
+
+    /// The table that ships: every core in it, every platform, and what was missing when it was made.
+    #[test]
+    fn the_core_build_table_is_read() {
+        assert!(CORE_BUILDS.len() >= 30, "{} cores", CORE_BUILDS.len());
+        for (core, goos, goarch, want) in [
+            ("fceumm", "darwin", "arm64", true),
+            ("mednafen_supafaust", "darwin", "arm64", false),
+            ("mednafen_supafaust", "windows", "amd64", true),
+            ("azahar", "linux", "arm64", false),
+            ("pcsx2", "darwin", "arm64", true),
+        ] {
+            let (has, known) = core_build_for(core, goos, goarch);
+            assert!(known && has == want, "{core} on {goos}/{goarch}: {has} (known {known}), want {want}");
+        }
+        assert_eq!(core_build_for("fceumm", "freebsd", "amd64"), (false, true), "nothing is published for FreeBSD");
+        assert!(!core_build_for("a_core_added_since", "linux", "amd64").1, "a core missing from the table should be tried, not refused");
+    }
+
+    /// How a core draws on each kind of server.
+    #[test]
+    fn how_a_core_draws() {
+        for (core, gpu, goos, no_gpu, want, note) in [
+            ("fceumm", false, "darwin", GPU_PLATFORM_REASON, DRAWS_CPU, ""),
+            ("mupen64plus_next", true, "linux", "", DRAWS_GPU, "graphics card"),
+            ("mupen64plus_next", true, "linux", "OpenGL here is only llvmpipe", DRAWS_CPU_FALLBACK, "M3 Pro"),
+            ("mupen64plus_next", true, "darwin", "", DRAWS_CPU_FALLBACK, "processor"),
+            ("flycast", true, "darwin", "", DRAWS_GPU, "graphics card"),
+            ("azahar", true, "darwin", "", DRAWS_CPU_FALLBACK, "Vulkan"),
+            ("flycast", true, "freebsd", "", DRAWS_NONE, "graphics card"),
+            ("flycast", true, "windows", "", DRAWS_GPU, ""),
+            ("pcsx2", true, "freebsd", "", DRAWS_CPU_FALLBACK, ""),
+        ] {
+            let (got, n) = draws_on(core, gpu, goos, no_gpu);
+            assert!(got == want && n.contains(note), "{core} on {goos} (no card: {no_gpu:?}): {got} {n:?}, want {want} and {note:?}");
+        }
+        let s = core_support_for("mednafen_supafaust", false, "", host_goos());
+        assert_eq!(s.platforms.len(), BUILD_PLATFORMS.len() + 1);
+        assert_eq!(s.platforms.last().unwrap().os, "freebsd");
+        for p in &s.platforms {
+            if p.os == "macos" {
+                assert!(!p.build && p.draws == DRAWS_NONE, "macOS: {p:?}");
+            }
+            if p.os == "windows" {
+                assert!(p.build && p.draws == DRAWS_CPU, "Windows: {p:?}");
+            }
+        }
+        let (has, known) = core_build_for("mednafen_supafaust", host_goos(), host_goarch());
+        if known {
+            assert_eq!(s.here.build, has, "here: {:?}", s.here);
+        }
+        // How a card is reached is said where one is used, and only there.
+        for p in core_support_for("flycast", true, "", host_goos()).platforms {
+            assert_eq!(p.draws == DRAWS_GPU, p.api == "opengl", "flycast on {}/{}: draws {}, api {:?}", p.os, p.arch, p.draws, p.api);
+        }
+        assert!(s.platforms.iter().all(|p| p.api.is_empty()), "a core the processor draws has an api");
+    }
+
+    #[test]
+    fn a_no_build_refusal_says_what_to_use() {
+        let alt = CoreAlternative { id: "bsnes2014_performance".into(), name: "bsnes 2014 Performance".into(), console: "Super Nintendo".into() };
+        let m = no_build_refusal("Beetle Supafaust", Some(&alt));
+        let msg = m["error"].as_str().unwrap();
+        assert!(msg.contains("isn't published for") && msg.contains("bsnes 2014 Performance plays Super Nintendo games here instead"), "{m:?}");
+        assert_eq!(m["noBuild"], true);
+    }
+
+    /// Every core the module offers is in the table, so none is offered blind.
+    #[test]
+    fn every_offered_core_is_in_the_build_table() {
+        for c in all().iter() {
+            for k in &c.cores {
+                assert!(CORE_BUILDS.contains_key(&k.id) || wittyplay_core::customconsoles::is_custom_console(&c.id), "{} ({}) isn't in data/corebuilds.txt", k.id, c.id);
+            }
+        }
+    }
+
+    #[test]
+    fn gpu_missing_says_why() {
+        let probe = |name: &str, error: &str, again: bool, checking: bool| GpuProbe { name: name.into(), error: error.into(), again, checking, ..GpuProbe::default() };
+        let again = "the runner could not check: exit status 1";
+        for (name, p, goos, want) in [
+            ("a card", probe("Apple M3 Pro", "", false, false), "darwin", ""),
+            ("the runner said no, on FreeBSD", probe("", MAC_NO_GPU, false, false), "freebsd", GPU_PLATFORM_REASON),
+            ("the runner said no, on Linux", probe("", LLVMPIPE_NO, false, false), "linux", "OpenGL here is only llvmpipe"),
+            ("no answer yet, on a Mac", probe("", "", false, true), "darwin", ""),
+            ("couldn't ask, on FreeBSD", probe("", again, true, false), "freebsd", GPU_PLATFORM_REASON),
+            ("no answer yet, on Linux", probe("", "", false, false), "linux", ""),
+            ("couldn't ask, on Windows", probe("", again, true, false), "windows", ""),
+        ] {
+            assert_eq!(gpu_missing_from(&p, goos), want, "{name}");
+        }
+        assert_eq!(
+            plain_gpu_reason("this server has no usable graphics card for this game: no OpenGL library (libEGL) is installed"),
+            "no OpenGL library (libEGL) is installed"
+        );
+    }
+
+    #[test]
+    fn gpu_message_says_not_here_and_why() {
+        let m = gpu_message("Nintendo 64", GPU_PLATFORM_REASON);
+        for want in ["Nintendo 64 games can't play on this server", "graphics card", GPU_PLATFORM_REASON] {
+            assert!(m.contains(want), "{m:?} doesn't say {want:?}");
+        }
+        let m = gpu_message("PSP", "");
+        assert!(!m.contains(": .") && m.ends_with('.'), "{m:?}");
+    }
+
+    #[test]
+    fn every_card_fault_has_a_processor_path() {
+        for (goos, ids) in card_fault_systems() {
+            for id in ids {
+                assert!(card_fault(goos, id).is_some(), "{id} on {goos}");
+                assert!(cpu_drawing(id).is_some(), "{id} on {goos}: listed with no way for the processor to draw it");
+            }
+        }
+    }
+
+    /// What a server says about how a core draws here follows its own card: on a Mac whose runner
+    /// can use the card, the cores that draw right there use it and the rest are drawn by the processor.
+    #[test]
+    fn how_a_core_draws_on_a_mac_with_a_card() {
+        for (id, no_gpu, want) in [
+            ("ppsspp", "", DRAWS_GPU),
+            ("play", "", DRAWS_GPU),
+            ("swanstation", "", DRAWS_GPU),
+            ("mupen64plus_next", "", DRAWS_CPU_FALLBACK),
+            ("parallel_n64", "", DRAWS_CPU_FALLBACK),
+            ("pcsx2", "", DRAWS_CPU_FALLBACK),
+            ("azahar", "", DRAWS_CPU_FALLBACK),
+            ("ppsspp", MAC_NO_GPU, DRAWS_CPU_FALLBACK),
+            ("play", MAC_NO_GPU, DRAWS_NONE),
+            ("mupen64plus_next", MAC_NO_GPU, DRAWS_CPU_FALLBACK),
+        ] {
+            let (got, note) = draws_here(id, true, no_gpu, "darwin");
+            assert_eq!(got, want, "{id} (no card: {no_gpu:?}): {note}");
+            if no_gpu.is_empty() && got == DRAWS_CPU_FALLBACK {
+                assert!(note.contains("Mac"), "{id}: the note doesn't say why: {note}");
+            }
+        }
+        assert_eq!(draws_here("mupen64plus_next", true, "", "linux").0, DRAWS_GPU, "on Linux with a card");
+    }
+
+    /// Dolphin has no software renderer outside its debug builds, so with no card it's drawn
+    /// through the processor's OpenGL, which only Linux has, and only it gets `-processor-gl`.
+    #[test]
+    fn dolphin_with_no_card_only_on_linux() {
+        assert!(cpu_drawing_on("dolphin", "linux").is_some() && cpu_drawing_on("dolphin", "windows").is_none() && cpu_drawing_on("dolphin", "darwin").is_none());
+        assert!(cpu_drawing_on("mupen64plus_next", "windows").is_some());
+        assert_eq!(draws_on("dolphin", true, "linux", "none").0, DRAWS_CPU_FALLBACK);
+        assert_eq!(draws_on("dolphin", true, "windows", "none").0, DRAWS_NONE);
+        assert_eq!(software_args("dolphin", &["-gpu".into(), "-normal-priority".into()]), vec!["-normal-priority", "-processor-gl"]);
+        assert!(software_args("ppsspp", &["-gpu".into()]).is_empty(), "PPSSPP draws without OpenGL");
+    }
+
+    /// A game is offered Vulkan only where the card check named a Vulkan card.
+    #[test]
+    fn vulkan_card_is_what_the_check_found() {
+        let rtx = "NVIDIA GeForce RTX 3070 Laptop GPU";
+        let p = |name: &str, vulkan: &str, error: &str, checking: bool| GpuProbe { name: name.into(), vulkan: vulkan.into(), error: error.into(), checking, ..GpuProbe::default() };
+        for (probe, want) in [
+            (p("RTX", rtx, "", false), true),
+            (p("", "", "", true), false),
+            (p("", rtx, "", true), true),
+            (p("RTX", "none: Vulkan here is only the processor's", "", false), false),
+            (p("", "", "the runner could not check: signal: segmentation fault", false), false),
+            (p("D3D12", "", "", false), false),
+        ] {
+            assert_eq!(vulkan_card(&probe), want, "{probe:?}");
+        }
+    }
+
+    /// Why no card could be used, when the render node is the reason, says what to add to the container.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn render_node_reason_says_what_to_add() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        assert!(render_node_reason(dir.path(), true).contains("no graphics device was passed into the container"));
+        let node = dir.path().join("renderD128");
+        std::fs::write(&node, b"").unwrap();
+        assert_eq!(render_node_reason(dir.path(), true), "", "one this user can open");
+        if unsafe_is_root() {
+            return;
+        }
+        std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0)).unwrap();
+        let r = render_node_reason(dir.path(), true);
+        assert!(r.contains(&format!("can't open {}", node.display())) && r.contains("group_add"), "{r}");
+    }
+
+    #[cfg(target_os = "linux")]
+    fn unsafe_is_root() -> bool {
+        std::fs::read_to_string("/proc/self/status").is_ok_and(|s| s.lines().any(|l| l.starts_with("Uid:") && l.split_whitespace().nth(2) == Some("0")))
+    }
+}

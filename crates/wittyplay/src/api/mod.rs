@@ -5,6 +5,7 @@
 //! `routes()` that this file merges, so groups can be ported side by side.
 
 mod gaming;
+mod gaming_settings;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -20,7 +21,7 @@ async fn no_route() -> Response {
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().merge(gaming::routes()).fallback(no_route).with_state(app)
+    Router::new().merge(gaming::routes()).merge(gaming_settings::routes()).fallback(no_route).with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
@@ -133,8 +134,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("GET", "/games/modes", "listGameModes"),
     ("GET", "/games/{id}/emulators", "listGameEmulators"),
     ("GET", "/gaming", "getGaming"),
-    ("GET", "/gaming/settings", "getGamingSettings"),
-    ("PUT", "/gaming/settings", "putGamingSettings"),
     ("GET", "/gaming/profiles", "listPerformanceProfiles"),
     ("PUT", "/gaming/profiles/{id}", "putPerformanceProfile"),
     ("GET", "/gaming/cores/{id}/install", "getCoreInstall"),
