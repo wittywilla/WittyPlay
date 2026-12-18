@@ -57,3 +57,31 @@ Every helper who ports a package follows these. The plan, the crate map and the 
 - Name copyrighted media, games, brands or competitors in comments, docs or commit messages. Data tables the Go
   already has, such as console and emulator ids and names, are ported as they are.
 - Weaken a sandbox, a limit or a security check to make a test pass.
+
+## Porting a group of routes (`api/`, `rpc/`, `ui/` into the crate `wittyplay`)
+
+The module crate is `crates/wittyplay`. Read `src/web.rs`, `src/app.rs`, `src/settings.rs`, `src/testhost.rs` and the
+example group `src/api/gaming.rs` first.
+
+- **One file per group**: `src/api/<group>.rs` with `pub fn routes() -> Router<Arc<App>>`, merged in `api::router`
+  (one `.merge(<group>::routes())` line). Paths and methods are `api.json`'s; a rest parameter `{rest...}` is
+  axum's `{*rest}`.
+- **Every route is a `do_*` function** taking `&App`, `&HostClient` and `&Who` (plus what the call carries) and
+  answering [`Done`](crates/wittyplay/src/web.rs) or a response. The axum handler only unpacks the call
+  (`Who::of(&cx)?`, `cx.host()`). Errors are `Fail`, with the Go message word for word and the Go status.
+- **Take each route you port off `api::PENDING`.** The test `every_operation_has_a_route` checks the list is
+  exact. A socket (`x-witty-socket`) is registered in `main.rs` with `Module::socket` and listed in
+  `api::SOCKETS`.
+- **The host.** Use the SDK's `HostClient` calls (sessions, audit, items, settings, secrets, native verify,
+  store, notify, sockets). Go's `a.Host.Do(...)` calls to old API 6 paths have an API 7 call; where none fits, write
+  it as a gap, don't invent a path.
+- **Settings** an administrator sets are in `settings.json` and read through `app.settings` (Go's `configText`
+  becomes `app.settings.text(host, key, def)`). The `wittyplay_config` table (`app.config`/`app.set_config`) is
+  only for values the module keeps for itself.
+- **Tables.** A Go migration goes into `src/schema.rs` with **its Go version number** and SQL unchanged, so a
+  database the Go module left behind opens as it is.
+- **State** a group keeps (managers, caches) is a field on `App`; add it in `app.rs`.
+- **Tests.** Go handler tests become tests of the `do_*` functions. A test that needs the server writes a small
+  `impl HostApi for Mine { type Ctx = (); ... }` answering only what it needs, and calls `testhost::serve(Mine)`
+  for a real `HostClient`.
+- Don't touch another group's file. If two groups share a Go helper, put it in a new `src/<topic>.rs`.
