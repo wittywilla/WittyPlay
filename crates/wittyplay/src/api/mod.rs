@@ -7,9 +7,18 @@
 mod consoles;
 mod cores;
 mod custom;
+pub mod docker;
+pub mod emulators;
+pub mod games;
 mod gaming;
 mod gaming_settings;
+mod invites;
+pub mod online;
 mod performance;
+pub mod play;
+mod saves;
+mod seats;
+mod shots;
 
 use crate::app::App;
 use std::sync::Arc;
@@ -34,13 +43,22 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(performance::routes())
         .merge(gaming::routes())
         .merge(gaming_settings::routes())
+        .merge(play::routes())
+        .merge(shots::routes())
+        .merge(games::routes())
+        .merge(saves::routes())
+        .merge(seats::routes())
+        .merge(online::routes())
+        .merge(invites::routes())
+        .merge(docker::routes())
+        .merge(emulators::routes())
         .fallback(no_route)
         .with_state(app)
 }
 
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
-pub const SOCKETS: &[&str] = &[];
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 
 /// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
 /// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
@@ -65,56 +83,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("DELETE", "/game-background", "deleteGameBackground"),
     ("GET", "/game-background/image", "getGameBackgroundImage"),
     ("PUT", "/game-background/image", "putGameBackgroundImage"),
-    ("POST", "/games/{id}/prepare", "prepareGame"),
-    ("POST", "/games/{id}/play", "playGame"),
-    ("POST", "/games/{id}/play/emulator", "playGameEmulator"),
-    ("GET", "/games/{id}/saves", "listGameSaves"),
-    ("PATCH", "/games/{id}/saves/{slot}", "renameGameSave"),
-    ("DELETE", "/games/{id}/saves/{slot}", "deleteGameSave"),
-    ("GET", "/games/{id}/saves/{slot}/thumb", "getGameSaveThumb"),
-    ("GET", "/games/{id}/saves/{slot}/file", "exportGameSave"),
-    ("PUT", "/games/{id}/saves/{slot}/file", "importGameSave"),
-    ("GET", "/games/{id}/battery", "exportGameBattery"),
-    ("PUT", "/games/{id}/battery", "importGameBattery"),
-    ("GET", "/games/{id}/shots/{name}", "getGameShot"),
-    ("DELETE", "/games/{id}/shots/{name}", "deleteGameShot"),
-    ("GET", "/games/playing", "listGamesPlaying"),
-    ("POST", "/play/join", "joinPlay"),
-    ("GET", "/play/{sid}", "getPlay"),
-    ("DELETE", "/play/{sid}", "stopPlay"),
-    ("GET", "/play/{sid}/stream", "openPlayStreamSocket"),
-    ("POST", "/play/{sid}/stream", "offerPlayStream"),
-    ("POST", "/play/{sid}/action", "actPlay"),
-    ("GET", "/play/{sid}/stats", "getPlayStats"),
-    ("GET", "/play/{sid}/screenshot", "getPlayScreenshot"),
-    ("POST", "/play/{sid}/screenshot", "keepPlayScreenshot"),
-    ("POST", "/play/{sid}/invite", "invitePlay"),
-    ("POST", "/play/{sid}/room", "openPlayRoom"),
-    ("GET", "/play/{sid}/seats", "listPlaySeats"),
-    ("PUT", "/play/{sid}/seats/{user}", "movePlaySeat"),
-    ("DELETE", "/play/{sid}/seats/{user}", "leavePlaySeat"),
-    ("GET", "/docker/status", "getDockerStatus"),
-    ("GET", "/docker/diagnostics", "getDockerDiagnostics"),
-    ("GET", "/docker/settings", "getDockerSettings"),
-    ("PUT", "/docker/settings", "putDockerSettings"),
-    ("GET", "/docker/emulators", "listDockerEmulators"),
-    ("GET", "/docker/installed", "listDockerInstalled"),
-    ("GET", "/docker/emulators/{id}/install", "getDockerEmulatorInstall"),
-    ("POST", "/docker/emulators/{id}/install", "installDockerEmulator"),
-    ("DELETE", "/docker/emulators/{id}/install", "cancelDockerEmulatorInstall"),
-    ("DELETE", "/docker/emulators/{id}", "uninstallDockerEmulator"),
-    ("GET", "/docker/emulators/{id}/manual", "getDockerEmulatorManual"),
-    ("POST", "/docker/emulators/{id}/manual", "addDockerEmulatorManual"),
-    ("GET", "/docker/own", "getDockerOwn"),
-    ("PUT", "/docker/own", "putDockerOwn"),
-    ("GET", "/docker/emulators/{id}/settings", "getDockerEmulatorSettings"),
-    ("PUT", "/docker/emulators/{id}/settings", "putDockerEmulatorSettings"),
-    ("GET", "/docker/sessions", "listDockerSessions"),
-    ("POST", "/docker/sessions/{sid}/connect", "connectDockerSession"),
-    ("POST", "/docker/sessions/{sid}/pause", "pauseDockerSession"),
-    ("POST", "/docker/sessions/{sid}/resume", "resumeDockerSession"),
-    ("DELETE", "/docker/sessions/{sid}", "stopDockerSession"),
-    ("GET", "/kasm/{sid}/{ticket}/{rest...}", "kasmSocket"),
     ("GET", "/games/settings/schema", "getGameSettingsSchema"),
     ("GET", "/games/settings", "getGameSettings"),
     ("PUT", "/games/settings", "putGameSettings"),
@@ -134,15 +102,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[
     ("POST", "/game-bezels", "addGameBezel"),
     ("GET", "/game-bezels/{bezel}", "getGameBezel"),
     ("DELETE", "/game-bezels/{bezel}", "deleteGameBezel"),
-    ("GET", "/games/online/me", "getOnlineMe"),
-    ("PUT", "/games/online/me", "putOnlineMe"),
-    ("GET", "/games/online/friends", "listOnlineFriends"),
-    ("GET", "/games/online/invites", "listOnlineInvites"),
-    ("POST", "/games/online/friends/{user}/invite", "inviteOnlineFriend"),
-    ("POST", "/games/online/invites/{id}/accept", "acceptOnlineInvite"),
-    ("DELETE", "/games/online/invites/{id}", "dropOnlineInvite"),
-    ("GET", "/games/online/kids/{user}", "getOnlineKidsFriends"),
-    ("PUT", "/games/online/kids/{user}", "putOnlineKidsFriends"),
     ("GET", "/games/scanning", "getGamesScanning"),
     ("GET", "/games/home", "getGamesHome"),
     ("GET", "/games/{id}/check", "checkGame"),

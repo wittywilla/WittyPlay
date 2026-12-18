@@ -127,6 +127,15 @@ impl KasmProxy {
         if Instant::now() > t.expires { None } else { Some(t.ticket.clone()) }
     }
 
+    /// Where a session's desktop is, for a relay that isn't this proxy's own HTTP (a WebSocket the module carries
+    /// message by message): its `host:port` and the password to give it. Only for the ticket the session was given,
+    /// compared in constant time; anything else is `None`, as is a ticket that ran out.
+    pub fn upstream(&self, session: &str, ticket: &str) -> Option<(String, String)> {
+        let t = self.targets().get(session).cloned()?;
+        let ok = constant_time_eq(ticket.as_bytes(), t.ticket.as_bytes());
+        (ok && Instant::now() <= t.expires).then(|| (t.authority.clone(), t.password.clone()))
+    }
+
     /// Where a session's desktop is, on the module's own routes: the session, then its ticket.
     pub fn path(&self, session: &str) -> Option<String> {
         self.ticket(session).map(|t| format!("/kasm/{session}/{t}/"))
