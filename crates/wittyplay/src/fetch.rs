@@ -28,6 +28,7 @@ impl PublicFetch {
     /// proxy, which machines may be reached is the proxy's to say.
     pub fn new() -> Arc<PublicFetch> {
         // The ring provider, not aws-lc: it builds on every machine this runs on.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let config = Config::builder()
             .http_status_as_error(false)

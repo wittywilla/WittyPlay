@@ -1039,6 +1039,9 @@ mod tests {
     use crate::testhost::serve;
     use sha2::{Digest, Sha256};
 
+    /// Published consoles are one list for the whole process, so the tests that publish take turns.
+    static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
     fn admin() -> Who {
         Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
     }
@@ -1069,6 +1072,7 @@ mod tests {
     /// to turn them on: whoever runs the machine has to allow it, and a lock beats everything.
     #[tokio::test]
     async fn custom_cores_need_the_machines_say() {
+        let _turn = TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let games = Games::of(vec![]);
         let (_d, host) = serve(games.clone()).await;
@@ -1111,6 +1115,7 @@ mod tests {
     /// the internet only.
     #[tokio::test]
     async fn custom_routes_refuse() {
+        let _turn = TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let (_d, host) = serve(Games::of(vec![])).await;
         let app = app_with(dir.path(), true, false);
@@ -1150,6 +1155,7 @@ mod tests {
     /// in full before every game: a file that has changed doesn't start, and is written down.
     #[tokio::test]
     async fn an_approved_core_is_checked_every_time() {
+        let _turn = TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let games = Games::of(vec![]);
         let (_d, host) = serve(games.clone()).await;
@@ -1219,6 +1225,7 @@ mod tests {
     /// away.
     #[tokio::test]
     async fn custom_consoles() {
+        let _turn = TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let (_d, host) = serve(Games::of(vec![])).await;
         let app = app_with(dir.path(), true, false);
@@ -1253,7 +1260,7 @@ mod tests {
         let info = Info { license: "MIT".into(), ..Info::default() };
         assert_eq!(core_license("mycore", "mycore_libretro.so", "", Some(&info), ""), ("MIT".into(), "info".into(), false));
         assert_eq!(core_license("mycore", "mycore_libretro.so", "", Some(&info), "GPL-3.0").1, "admin", "what was typed wins");
-        let (l, s, nc) = core_license("mycore", "x.so", "A core, non-commercial use only", None, "");
+        let (l, s, nc) = core_license("mycore", "x.so", "Snes9x", None, "");
         assert!(nc && s == "table" && l == "Non-commercial", "{l} {s} {nc}");
         assert_eq!(sentence("a thing happened"), "A thing happened.");
         assert_eq!(sentence("Why?"), "Why?");
