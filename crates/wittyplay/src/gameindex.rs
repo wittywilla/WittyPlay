@@ -252,7 +252,6 @@ pub struct Light {
     pub genres: Vec<String>,
     pub collections: Vec<String>,
     pub score: f64,
-    pub added: i64,
     pub year: Option<i64>,
     pub has_poster: bool,
 }
@@ -263,7 +262,7 @@ pub fn lights(app: &App, library: i64, most: usize) -> Result<Vec<Light>, Fail> 
     let c = db.lock();
     let mut st = c
         .prepare(
-            "SELECT item_id, genres, collections, score, added, year, poster FROM wittyplay_game_index
+            "SELECT item_id, genres, collections, score, year, poster FROM wittyplay_game_index
              WHERE library_id = ? ORDER BY added IS NULL, added DESC, item_id LIMIT ?",
         )
         .map_err(fail)?;
@@ -275,9 +274,8 @@ pub fn lights(app: &App, library: i64, most: usize) -> Result<Vec<Light>, Fail> 
                 genres: split(r.get(1)?),
                 collections: split(r.get(2)?),
                 score: r.get::<_, Option<f64>>(3)?.unwrap_or(0.0),
-                added: r.get::<_, Option<i64>>(4)?.unwrap_or(0),
-                year: r.get(5)?,
-                has_poster: r.get::<_, i64>(6)? != 0,
+                year: r.get(4)?,
+                has_poster: r.get::<_, i64>(5)? != 0,
             })
         })
         .map_err(fail)?;
