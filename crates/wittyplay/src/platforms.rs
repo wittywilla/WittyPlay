@@ -549,7 +549,10 @@ pub fn render_node_reason(dev_dri: &Path, container: bool) -> String {
         return String::new();
     }
     let mut denied: Option<std::path::PathBuf> = None;
+    #[cfg(unix)]
     let mut gid = 0u32;
+    #[cfg(not(unix))]
+    let gid = 0u32;
     for n in &nodes {
         match std::fs::OpenOptions::new().read(true).write(true).open(n) {
             Ok(_) => return String::new(), // one can be opened: the reason is elsewhere

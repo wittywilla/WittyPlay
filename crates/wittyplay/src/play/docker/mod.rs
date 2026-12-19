@@ -206,8 +206,8 @@ impl Docker {
         lock(&self.local).clone()
     }
 
-    /// Replaces this machine's own sandbox (for tests).
-    #[cfg(test)]
+    /// Replaces this machine's own sandbox (for tests, which only exercise it on Unix).
+    #[cfg(all(test, unix))]
     pub fn set_local(&self, rt: Arc<dyn Runtime>, missing: Missing) {
         *lock(&self.local) = (rt, missing);
     }

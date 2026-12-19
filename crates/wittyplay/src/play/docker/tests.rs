@@ -808,16 +808,6 @@ async fn own_programs() {
     assert!(i.dir == dir.path() && i.entry == "rpcs3", "installed {i:?}");
 }
 
-trait Tap {
-    fn tap(self, _: &str) -> Self;
-}
-
-impl Tap for Own {
-    fn tap(self, _: &str) -> Self {
-        self
-    }
-}
-
 /// A game in a standalone emulator is a host session like any game: the server is told, a refusal is the backend's
 /// words, and the server ending the session stops the emulator (Go's TestPlayWithAnEmulator, on the fake Docker).
 #[tokio::test]

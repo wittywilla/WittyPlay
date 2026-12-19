@@ -20,7 +20,9 @@ use wittyplay_docker::{
 };
 use wittyplay_emulators::{Emulator, Installed, STREAM_KASMVNC, STREAM_PIPE, effective, plan};
 use wittyplay_hostsandbox::host::{Host, encoders};
-use wittyplay_inputagent::{Forwarder, KIND_VIDEO, bitrate_message};
+#[cfg(unix)]
+use wittyplay_inputagent::KIND_VIDEO;
+use wittyplay_inputagent::{Forwarder, bitrate_message};
 use wittyplay_stream::Manager;
 use wittyplay_stream::hello::{END_EVICTED, END_IDLE, END_QUIT, END_STOPPED};
 use wittyplay_stream::relay::{Relay, RelayOptions};
@@ -449,7 +451,10 @@ impl Docker {
         let lc = self.lifecycle(&rt);
         let fwd_slot: Arc<Mutex<Option<Arc<Sender_>>>> = Arc::new(Mutex::new(None));
         let mut relay: Option<Arc<Relay>> = None;
+        #[cfg(unix)]
         let mut io_dir: Option<PathBuf> = None;
+        #[cfg(not(unix))]
+        let io_dir: Option<PathBuf> = None;
         let undo = |relay: &Option<Arc<Relay>>, fwd: &Arc<Mutex<Option<Arc<Sender_>>>>, io: &Option<PathBuf>| {
             if let Some(r) = relay {
                 r.stop();
