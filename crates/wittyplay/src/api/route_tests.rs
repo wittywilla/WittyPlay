@@ -456,7 +456,7 @@ async fn controller_profiles_are_listed_exported_imported_changed_copied_and_del
     a["active"] = json!(true);
     let a = make(&sam, a).await.unwrap().1;
     let b = make(&sam, pad("Pad B", "snes")).await.unwrap().1;
-    let keys = make(&sam, json!({"name": "Keys", "kind": "keyboard", "keys": {"0": "KeyZ"}})).await.unwrap().1;
+    let keys = make(&sam, json!({"name": "Keys", "kind": "keyboard", "keys": {"0": "KeyZ"}, "active": true})).await.unwrap().1;
     let (a_id, b_id) = (a["id"].as_i64().unwrap().to_string(), b["id"].as_i64().unwrap().to_string());
 
     // Listing: newest first, filtered by kind and console; a profile with no console shows for any console.

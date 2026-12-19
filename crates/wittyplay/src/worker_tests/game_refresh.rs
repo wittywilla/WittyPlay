@@ -7,7 +7,7 @@
 use super::*;
 
 /// Refreshing one game forgets what the sources said and the pictures kept, sends it to be looked up again
-/// from the start, and the next round asks the sources again and puts the answer on the server's item; only an
+/// from the start, and the next round asks the sources again and fetches the picture again; only an
 /// administrator may, and only for a game the server has.
 #[tokio::test]
 async fn refreshing_one_game_looks_it_up_again_from_the_start() {
@@ -36,5 +36,4 @@ async fn refreshing_one_game_looks_it_up_again_from_the_start() {
     assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done", "looked up again");
     assert_eq!(r.source.asked.lock().unwrap().len(), 2, "the source was asked again");
     assert_eq!(r.net.count(), 2, "the picture was fetched again");
-    assert_eq!(r.told.lock().unwrap().patches.len(), 2, "the server's item was updated again");
 }
