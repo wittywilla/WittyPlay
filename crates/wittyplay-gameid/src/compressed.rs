@@ -46,7 +46,7 @@ impl<'a> CompressedIso<'a> {
             return Err("cut short");
         }
         let raw = at(r, 0x18, (want * 4) as usize).ok_or("cut short")?;
-        let index = raw.chunks_exact(4).map(le32).collect();
+        let index = raw.as_chunks::<4>().0.iter().map(|w| le32(w)).collect();
         Ok(CompressedIso { r, zso: &h[..4] == b"ZISO", size, block_size, align, index, cache: RefCell::new(None) })
     }
 

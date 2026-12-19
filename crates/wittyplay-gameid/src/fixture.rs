@@ -80,7 +80,7 @@ pub fn n64(title: &str, code: &str) -> Vec<u8> {
 /// The same in the byte-swapped `.v64` order.
 pub fn n64_swapped(title: &str, code: &str) -> Vec<u8> {
     let mut b = n64(title, code);
-    for pair in b.chunks_exact_mut(2) {
+    for pair in b.as_chunks_mut::<2>().0 {
         pair.swap(0, 1);
     }
     b

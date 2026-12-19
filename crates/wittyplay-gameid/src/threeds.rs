@@ -117,7 +117,7 @@ pub(crate) fn align64(n: i64) -> i64 {
 /// Reads a fixed field of UTF-16 text, keeping what can be shown.
 pub(crate) fn utf16_title(b: &[u8]) -> String {
     let mut out = Vec::with_capacity(b.len() / 2);
-    for pair in b.chunks_exact(2) {
+    for pair in b.as_chunks::<2>().0 {
         let c = le16(pair);
         if c == 0 {
             break;

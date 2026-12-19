@@ -125,16 +125,15 @@ fn sniff_n64(head: &[u8]) -> Option<Finding> {
         return None;
     }
     let mut b = [0u8; 0x40];
-    let order;
-    if head[0] == 0x80 && head[3] == 0x40 && (head[1] == 0x37 || head[1] == 0x27 || head[1] == 0x20) {
+    let order = if head[0] == 0x80 && head[3] == 0x40 && (head[1] == 0x37 || head[1] == 0x27 || head[1] == 0x20) {
         b.copy_from_slice(&head[..0x40]);
-        order = "big-endian";
+        "big-endian"
     } else if head[0] == 0x37 && head[1] == 0x80 && head[2] == 0x40 {
         for i in (0..0x3F).step_by(2) {
             b[i] = head[i + 1];
             b[i + 1] = head[i];
         }
-        order = "byte-swapped";
+        "byte-swapped"
     } else if head[0] == 0x40 && head[1] == 0x12 && head[2] == 0x37 && head[3] == 0x80 {
         for i in (0..0x3D).step_by(4) {
             b[i] = head[i + 3];
@@ -142,10 +141,10 @@ fn sniff_n64(head: &[u8]) -> Option<Finding> {
             b[i + 2] = head[i + 1];
             b[i + 3] = head[i];
         }
-        order = "little-endian";
+        "little-endian"
     } else {
         return None;
-    }
+    };
     let mut f = Finding::of("n64", Kind::Game, format!("It starts with the Nintendo 64's cartridge settings, in {order} order."));
     let t = clean(&b[0x20..0x34]);
     if usable_title(&t) {
