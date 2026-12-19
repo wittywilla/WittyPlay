@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { api, PENDING, resolve } from '../app/api'
 import { useHost } from '../app/bridge'
+import { ROUTE_SORTS } from '../app/pages/games/sorts'
 
 const here = new URL('../app/', import.meta.url)
 const read = (rel: string) => readFileSync(new URL(rel, here), 'utf8')
@@ -17,9 +18,20 @@ const walk = (dir: URL): string[] => readdirSync(dir).flatMap((n) => {
 })
 const sources = walk(here).filter((p) => /\.tsx?$/.test(p) && !p.endsWith('/operations.ts'))
 
-const listParams: { name: string; schema: { enum?: string[] } }[] = apiJson.paths['/games'].get.parameters
+const listParams: { name: string; description?: string }[] = apiJson.paths['/games'].get.parameters
 const documented = new Set(listParams.map((p) => p.name))
-const sorts: string[] = listParams.find((p) => p.name === 'sort')!.schema.enum!
+// api.json can't carry an enum on a parameter (witty check, WM3010), so the sorts are one list in the web code, held to
+// both the route's description and the Rust enum the server parses the sort with.
+const sorts: string[] = [...ROUTE_SORTS]
+
+test('the sorts the web code lists are the ones the route documents and the server parses', () => {
+  const description = listParams.find((p) => p.name === 'sort')!.description ?? ''
+  for (const s of sorts) assert.ok(description.includes(s), `api.json's sort description lacks ${s}`)
+  const rust = readFileSync(new URL('../../crates/wittyplay/src/api/listing.rs', import.meta.url), 'utf8')
+  const arms = rust.slice(rust.indexOf('fn of(s: &str)'), rust.indexOf('_ => return Err'))
+  const parsed = [...arms.matchAll(/"([a-z]+)"(?= *(?:=>|\|))/g)].map((m) => m[1])
+  assert.deepEqual([...new Set(parsed)].sort(), [...sorts].sort(), 'the Sort enum of listing.rs')
+})
 
 test('the games list, a game and the libraries are routes of api.json, no longer pending', () => {
   assert.equal(resolve('GET', '/games?library=1&sort=title')?.op, 'listGames')

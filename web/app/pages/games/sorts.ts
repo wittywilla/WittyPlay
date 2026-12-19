@@ -33,6 +33,9 @@ export const MORE_SORTS: readonly SortOption[] = [
 ]
 export const DEFAULT_SORT = 'rating'
 
+/** Every sort of listGames: the Sort enum of crates/wittyplay/src/api/listing.rs, which a test checks this against. */
+export const ROUTE_SORTS: readonly string[] = ['title', 'released', 'rating', 'added', 'played', 'favourites']
+
 /** The option a page's sort and desc parameters name (the route's own direction when desc isn't one it knows). */
 export function sortOptionOf(sort: string, desc: string): SortOption {
   const all = [...SORTS, ...MORE_SORTS]

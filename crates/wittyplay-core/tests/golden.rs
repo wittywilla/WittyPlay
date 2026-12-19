@@ -171,7 +171,10 @@ fn traits_match_go() {
         let mut start = Map::new();
         for res in ["", "1", "2", "3", "4", "9", "x"] {
             for con in ["n64", "ps1", "ps2", "nes"] {
-                start.insert(format!("{con}/{res}"), to_value(&start_options(con, id, res, std::path::Path::new("/nonexistent"))));
+                start.insert(
+                    format!("{con}/{res}"),
+                    to_value(&start_options_with_cores(con, id, res, std::path::Path::new("/nonexistent"), THREADED_MIN_CORES)),
+                );
             }
         }
         let bios = t.required_bios.map(|r| json!({"Folder": r.folder, "Example": r.example, "For": r.for_, "MinSize": r.min_size, "MaxSize": r.max_size, "Option": r.option}));

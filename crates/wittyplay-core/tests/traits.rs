@@ -48,6 +48,15 @@ fn runner_args_per_core() {
 }
 
 #[test]
+fn threaded_options_need_enough_cores() {
+    let dir = tempfile::tempdir().unwrap();
+    let on = start_options_with_cores("ps2", "pcsx2", "", dir.path(), THREADED_MIN_CORES);
+    let off = start_options_with_cores("ps2", "pcsx2", "", dir.path(), THREADED_MIN_CORES - 1);
+    assert_eq!(on["pcsx2_mtvu"], "enabled", "enough cores");
+    assert!(!off.contains_key("pcsx2_mtvu") || off["pcsx2_mtvu"] != "enabled", "too few cores");
+}
+
+#[test]
 fn start_options_resolution() {
     let dir = tempfile::tempdir().unwrap();
     let o = start_options("n64", "mupen64plus_next", "", dir.path());

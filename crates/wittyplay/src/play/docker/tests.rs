@@ -20,7 +20,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use wittyplay_docker::{Backend, RUNTIME_DOCKER};
 use wittyplay_docker::{CONTAINER_APP_RUN, CONTAINER_BIOS, Fake, LABEL_MANAGED, LABEL_SESSION};
-use wittyplay_emulators::{FetchRequest, FetchResponse, Own};
+#[cfg(unix)]
+use wittyplay_emulators::Own;
+use wittyplay_emulators::{FetchRequest, FetchResponse};
 
 const TEST_IMAGE: &str = "ghcr.io/wittywilla/wittyplay-emu-test:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

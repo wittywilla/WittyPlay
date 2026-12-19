@@ -393,12 +393,27 @@ pub fn default_resolution(console_id: &str) -> i32 {
 /// graphics card takes. `resolution` is the setting: "" for the console's default, or "1" to "4".
 /// `system_dir` is where its BIOS files are.
 pub fn start_options(console_id: &str, core_id: &str, resolution: &str, system_dir: &Path) -> BTreeMap<String, String> {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    start_options_with_cores(console_id, core_id, resolution, system_dir, cores)
+}
+
+/// Fewer processor cores than this and a core's `threaded` options stay off: its extra threads would only compete.
+pub const THREADED_MIN_CORES: usize = 4;
+
+/// [`start_options`] for a machine with `cores` processor cores, so the answer doesn't depend on the one it runs on.
+pub fn start_options_with_cores(
+    console_id: &str,
+    core_id: &str,
+    resolution: &str,
+    system_dir: &Path,
+    cores: usize,
+) -> BTreeMap<String, String> {
     let t = traits(core_id);
     let mut out = core_options(core_id).unwrap_or_default();
     for (k, v) in &t.options {
         out.insert(k.to_string(), v.to_string());
     }
-    if std::thread::available_parallelism().map_or(1, |n| n.get()) >= 4 {
+    if cores >= THREADED_MIN_CORES {
         for (k, v) in &t.threaded {
             out.insert(k.to_string(), v.to_string());
         }
