@@ -51,6 +51,8 @@ pub struct Options {
     /// Whether the host lets this module run native code (capability `native.run`), when the host
     /// isn't to say.
     pub native_allowed: Option<bool>,
+    /// The pinned builds, in place of the list this crate was built with.
+    pub builds: Option<wittyplay_cores::Builds>,
 }
 
 /// What is known about the graphics card.
@@ -146,6 +148,9 @@ impl Engine {
         cores.system = Some(system.clone());
         cores.extra = Some(extra);
         cores.fetch = o.fetch.clone();
+        if let Some(b) = &o.builds {
+            cores.builds = b.clone();
+        }
         cores.native = Some(native.clone() as Arc<dyn NativeVerify>);
         let machine: crate::custom::Machine = Arc::default();
         let mut placed = vec![cores.dir.clone()];

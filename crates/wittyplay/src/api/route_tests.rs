@@ -23,13 +23,14 @@ use crate::play::testkit::{archive_worker, game, run_games, setup, wait_for, who
 use crate::testhost::serve;
 use crate::web::{Done, Who};
 use serde_json::{Value, json};
+use sha2::Digest;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use witty::Problem;
 use witty::host::{HostApi, HostClient, NativeFile, NativePath, User};
-use wittyplay_cores::{Fetch, FetchError, FetchRequest, Fetched, can_download, file_name};
+use wittyplay_cores::{Builds, Fetch, FetchError, FetchRequest, Fetched, can_download, file_name};
 use wittyplay_stream::gpu::GpuProbe;
 
 fn ok(d: Done) -> Value {
@@ -320,8 +321,22 @@ impl HostApi for Places {
 
 /// An app that downloads from `server` and a host that places what it downloads.
 async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
+    installer_pinned(dir, server, None).await
+}
+
+/// As [`installer`], with a catalogue of its own: a stand-in build of `fceumm` for this system, pinned to
+/// the hash and size of `lib` when given, so the test doesn't depend on `builds.json`.
+async fn installer_pinned(dir: &Path, server: &Download, lib: Option<&[u8]>) -> (App, HostClient, tempfile::TempDir) {
     let native = dir.join("native");
     let mut app = test_app(dir);
+    let (os, arch) = wittyplay_cores::builds::platform().expect("a system with cores");
+    let (sha, size) = lib.map(|l| (format!("{:x}", sha2::Sha256::digest(l)), l.len())).unwrap_or_default();
+    app.options.builds = Some(
+        Builds::parse(&format!(
+            r#"{{"builds":[{{"name":"fceumm","os":"{os}","arch":"{arch}","kind":"core","sha256":"{sha}","size":{size}}}]}}"#
+        ))
+        .unwrap(),
+    );
     app.options.native = Some(native.clone());
     app.options.fetch = Some(Arc::new(ViaLocal(server.at)));
     set_card(&app, GpuProbe { name: "A test card".into(), ..GpuProbe::default() });
@@ -345,7 +360,7 @@ async fn a_core_is_installed_from_the_download_server_and_removed_again() {
     };
     let server = download_server(200, zip);
     let dir = tempfile::tempdir().unwrap();
-    let (app, host, _sock) = installer(dir.path(), &server).await;
+    let (app, host, _sock) = installer_pinned(dir.path(), &server, Some(&lib)).await;
     let e = app.engine().unwrap();
     assert!(e.cores.find("fceumm").is_none(), "nothing installed yet");
 
