@@ -11,6 +11,8 @@
 //! sources; the store's are an administrator's alone.
 
 pub mod consoles;
+#[cfg(test)]
+mod consoles_tests;
 pub mod online;
 pub mod store;
 #[cfg(test)]

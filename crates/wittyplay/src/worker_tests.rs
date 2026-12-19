@@ -24,6 +24,8 @@ use wittyplay_meta::http::mock::MockHttp;
 use wittyplay_meta::types::{About, Candidate, Info, Source};
 use wittyplay_meta::{Ctx, Error as MetaError};
 
+mod game_refresh;
+
 /// What the fake server was told.
 #[derive(Default)]
 struct Told {
