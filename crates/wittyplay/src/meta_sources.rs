@@ -143,7 +143,8 @@ pub async fn read_keys(host: &HostClient, last: Option<&BTreeMap<String, String>
             Ok(s) => {
                 keys.insert(k.to_string(), s.value.trim().to_string());
             }
-            Err(_) => {
+            Err(e) => {
+                eprintln!("DIAG get_secret {k}: {e:?}");
                 if let Some(v) = last.and_then(|l| l.get(k)) {
                     keys.insert(k.to_string(), v.clone());
                 }
