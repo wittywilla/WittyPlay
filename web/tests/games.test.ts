@@ -65,7 +65,8 @@ test('the views list games with the parameters and sorts api.json documents', ()
   assert.ok(seen >= 8, `only ${seen} game queries found: the scan lost its way`)
   // The sorts the library page offers are all sorts of the route.
   const page = read('pages/games/Library.tsx')
-  const offered = [...page.matchAll(/\{ id: '([a-z]+)', label:/g)].map((m) => m[1])
+  const sortsFile = read('pages/games/sorts.ts')
+  const offered = [...sortsFile.matchAll(/(?:ways|one)\('([a-z]+)'/g)].map((m) => m[1])
   assert.ok(offered.length >= 5, 'the sorts the page offers')
   for (const s of offered) assert.ok(sorts.includes(s), `the page offers sort ${s}`)
 })
@@ -79,7 +80,7 @@ test('no view asks for the server’s old item routes of a game any more', () =>
       // A game's edit and artwork are still PENDING routes (PUT /items/{id}); reading one or listing them is not.
       const reads = /api\.get(?:<[^(]*>)?\(\s*`\/items[/?]/.test(l) && !/artwork/.test(l)
       assert.ok(!reads, `${p}:${i + 1} reads /items: ${l.trim()}`)
-      assert.ok(!/(?:kind=game|[&?]desc=[01]|[&?]search=)/.test(l), `${p}:${i + 1} sends a parameter listGames does not have: ${l.trim()}`)
+      assert.ok(!/(?:kind=game|[&?]search=)/.test(l), `${p}:${i + 1} sends a parameter listGames does not have: ${l.trim()}`)
     })
   }
 })
@@ -91,11 +92,18 @@ test('the library page offers every sort of the route, Most played and Favourite
   assert.equal(all.find((s) => s.id === 'played')?.label, 'Most played')
   assert.equal(all.find((s) => s.id === 'favourites')?.label, 'Favourites')
   // Every sort the route has is offered, and the one that is chosen by default is one of them.
-  assert.deepEqual([...all.map((s) => s.id)].sort(), [...sorts].sort())
+  assert.deepEqual([...new Set(all.map((s) => s.id))].sort(), [...sorts].sort())
   assert.ok(sorts.includes(DEFAULT_SORT))
+  // Latest first and earliest first are both on the page, on the same sort.
+  const chips = SORTS.map((s) => s.label)
+  assert.ok(chips.includes('Newest first') && chips.includes('Oldest first'))
+  const released = SORTS.filter((s) => s.id === 'released')
+  assert.deepEqual(released.map((s) => s.desc), ['', '0'])
   // The sheet lists them all, and the chosen one is on.
   const sheet = JSON.stringify(gameFiltersSpec('favourites', [...all], [], {}))
-  for (const s of all) assert.ok(sheet.includes(`"sort:${s.id}"`) && sheet.includes(s.label), `${s.id} is not in the sheet`)
+  // Every way round of a sort that has one is its own option, and the key is unique.
+  assert.equal(new Set(all.map((s) => s.key)).size, all.length)
+  for (const s of all) assert.ok(sheet.includes(`"sort:${s.key}"`) && sheet.includes(s.label), `${s.id} is not in the sheet`)
   // The page uses them and doesn't keep a list of its own.
   const page = read('pages/games/Library.tsx')
   assert.ok(/from '\.\/sorts'/.test(page) && !/const SORTS = \[/.test(page))
@@ -115,4 +123,30 @@ test('the home answer draws every game as listGames does: a number for its id, a
   const data = read('pages/games/data.ts')
   assert.ok(/export type Game = Item & \{ favourite: boolean; plays: number; lastPlayed: number \}/.test(data))
   assert.ok(/hero: Game\[\]/.test(data) && /mostPlayed: Game\[\]/.test(data) && /item: Game;/.test(data))
+})
+
+test('a sort with a direction sends the sort and desc the route documents, and the page keeps both in its address', async () => {
+  const { SORTS, MORE_SORTS, sortOptionOf } = await import('../app/pages/games/sorts')
+  const desc = new Set(listParams.map((p) => p.name))
+  assert.ok(desc.has('desc'))
+  // The route goes greatest and latest first, A to Z the other way: each reverse sends the other value of desc.
+  const way = (id: string) => [...SORTS, ...MORE_SORTS].filter((s) => s.id === id).map((s) => s.desc)
+  for (const id of ['rating', 'released', 'added']) assert.deepEqual(way(id), ['', '0'], id)
+  assert.deepEqual(way('title'), ['', '1'])
+  assert.deepEqual(way('played'), [''])
+  assert.deepEqual(way('favourites'), [''])
+  // What an address says picks the option back: sort=released&desc=0 is Oldest first, and a desc that means nothing is the default.
+  assert.equal(sortOptionOf('released', '0').label, 'Oldest first')
+  assert.equal(sortOptionOf('released', '').label, 'Newest first')
+  assert.equal(sortOptionOf('released', 'x').label, 'Newest first')
+  assert.equal(sortOptionOf('title', '1').label, 'Z to A')
+  assert.equal(sortOptionOf('', '').key, 'rating')
+  assert.equal(sortOptionOf('played', '0').key, 'played')
+  // The page puts the chosen desc in the query it sends.
+  assert.ok(/sort=\$\{sort\}\$\{desc \? '&desc=' \+ desc : ''\}/.test(read('pages/games/Library.tsx')))
+  // And the route takes it through to the host.
+  const calls: { op: string; o: any }[] = []
+  useHost({ call: async (op: string, o: unknown) => { calls.push({ op, o: o as any }); return { items: [], total: 0 } } })
+  await api.get('/games?library=1&sort=released&desc=0')
+  assert.deepEqual(calls[0].o.query, { library: '1', sort: 'released', desc: '0' })
 })

@@ -3,7 +3,7 @@
 import SpecPage from '../../host/spec/SpecPage'
 import { handledIds, withIds } from '../../host/spec/model'
 import { gameFiltersSpec, letterSpec, splitFilterId } from './specs/gameLibrary'
-import { DEFAULT_SORT, MORE_SORTS, SORTS } from './sorts'
+import { DEFAULT_SORT, MORE_SORTS, SORTS, sortOptionOf, type SortOption } from './sorts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PromptBar, type Prompt } from './prompts'
@@ -126,7 +126,7 @@ function Hero({ items: list, consoles, resumable, title, place }: { items: Item[
   )
 }
 
-function FiltersSheet({ facets, params, set, onClose }: { facets: GameFacets | null; params: URLSearchParams; set: (k: string, v: string) => void; onClose: () => void }) {
+function FiltersSheet({ facets, params, set, setSort, onClose }: { facets: GameFacets | null; params: URLSearchParams; set: (k: string, v: string) => void; setSort: (o: SortOption) => void; onClose: () => void }) {
   const groups = [
     { name: 'genre', title: 'Genre', options: (facets?.genres || []).slice(0, 40).map((g) => ({ value: g.value, label: `${g.value} (${g.count.toLocaleString()})` })) },
     { name: 'series', title: 'Series', options: (facets?.series || []).slice(0, 40).map((g) => ({ value: g.value, label: `${g.value} (${g.count.toLocaleString()})` })) },
@@ -134,13 +134,13 @@ function FiltersSheet({ facets, params, set, onClose }: { facets: GameFacets | n
     { name: 'players', title: 'Players', options: [...new Set((facets?.players || []).map((g) => Number(g.value)).filter((n) => n > 1))].map((n) => ({ value: String(n), label: `${n} or more` })) },
     ...(facets?.rated ? [{ name: 'score', title: 'Rating', options: [9, 8, 7, 6].map((n) => ({ value: String(n), label: `${n} and up` })) }] : []),
   ]
-  const sort = params.get('sort') || DEFAULT_SORT
+  const sort = sortOptionOf(params.get('sort') || '', params.get('desc') || '').key
   const spec = gameFiltersSpec(sort, [...SORTS, ...MORE_SORTS], groups, Object.fromEntries(groups.map((g) => [g.name, params.get(g.name) || ''])))
   return (
     <Sheet title="Filter and sort" onClose={onClose} actions={<button type="button" className="btn primary" onClick={onClose}>Done</button>}>
       <SpecPage embedded page={spec} handled={handledIds(withIds(spec))} onAction={(id) => {
         const [k, v] = splitFilterId(id)
-        if (k === 'sort') set('sort', v === DEFAULT_SORT ? '' : v)
+        if (k === 'sort') setSort([...SORTS, ...MORE_SORTS].find((o) => o.key === v)!)
         else set(k, (params.get(k) || '') === v ? '' : v)
       }} />
     </Sheet>
@@ -184,7 +184,8 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
 
   const consoleId = params.get('console') || ''
   const q = params.get('q') || ''
-  const sort = params.get('sort') || DEFAULT_SORT
+  const sortOpt = sortOptionOf(params.get('sort') || '', params.get('desc') || '')
+  const sort = sortOpt.id, desc = sortOpt.desc
   const genre = params.get('genre') || '', decade = params.get('decade') || '', players = params.get('players') || '', score = params.get('score') || '', series = params.get('series') || ''
   const unmatched = params.get('unmatched') === '1'
   const narrowed = !!(q || genre || decade || players || score || series || unmatched)
@@ -195,7 +196,11 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
     setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
   }, [setParams])
 
-  const query = `library=${lib.id}&sort=${sort}&console=${encodeURIComponent(consoleId)}&q=${encodeURIComponent(q)}&genre=${encodeURIComponent(genre)}&series=${encodeURIComponent(series)}&decade=${decade}&players=${players}&minRating=${score}${unmatched ? '&unmatched=1' : ''}`
+  const setSort = useCallback((o: SortOption) => {
+    setParams((p) => { const n = new URLSearchParams(p); if (o.key === DEFAULT_SORT) { n.delete('sort'); n.delete('desc') } else { n.set('sort', o.id); if (o.desc) n.set('desc', o.desc); else n.delete('desc') } return n }, { replace: true })
+  }, [setParams])
+
+  const query = `library=${lib.id}&sort=${sort}${desc ? '&desc=' + desc : ''}&console=${encodeURIComponent(consoleId)}&q=${encodeURIComponent(q)}&genre=${encodeURIComponent(genre)}&series=${encodeURIComponent(series)}&decade=${decade}&players=${players}&minRating=${score}${unmatched ? '&unmatched=1' : ''}`
 
   const loadConsoles = useCallback(() => api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib.id}`).then(setConsoles).catch(() => {}), [lib.id])
   const loadHome = useCallback(() => getHome(lib.id).then((h) => { setHome(h); setFavs(new Set(h.favouriteIds)); setHomeFailed(false) }).catch(() => setHomeFailed(true)), [lib.id])
@@ -248,7 +253,7 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
 
   // Jumping along titles: only when the list is every game of this view, by title.
   const letters = useMemo(() => {
-    if (sort !== 'title' || q || genre || decade || players || score || series || unmatched) return []
+    if (sortOpt.key !== 'title' || q || genre || decade || players || score || series || unmatched) return []
     let offset = 0
     const out: { label: string; offset: number; count: number }[] = []
     for (const f of facets?.letters || []) {
@@ -259,7 +264,7 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
       offset += f.count
     }
     return out
-  }, [facets, sort, q, genre, decade, players, score, series, unmatched])
+  }, [facets, sortOpt.key, q, genre, decade, players, score, series, unmatched])
 
   const toggleFav = useCallback(async (id: number) => {
     const on = !favs.has(id)
@@ -275,11 +280,11 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
   // Controller and keyboard shortcuts. tv.ts turns a controller's buttons into keys, which
   // aren't "trusted" like real ones, so that letters typed on a keyboard mean nothing here.
   const cycleSort = useCallback(() => {
-    const i = SORTS.findIndex((s) => s.id === sort)
+    const i = SORTS.findIndex((s) => s.key === sortOpt.key)
     const next = SORTS[(i + 1) % SORTS.length]
-    set('sort', next.id === DEFAULT_SORT ? '' : next.id)
+    setSort(next)
     toast(next.label)
-  }, [sort, set])
+  }, [sortOpt, setSort])
   const sectionJump = useCallback((by: number) => {
     const all = Array.from(document.querySelectorAll<HTMLElement>('[data-gm-section]'))
     if (!all.length) return
@@ -426,8 +431,8 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
             </label>
           )}
           <div className="chips gm-sorts" role="group" aria-label="Sort">
-            {SORTS.map((s) => <Chip key={s.id} selected={sort === s.id} onClick={() => set('sort', s.id === DEFAULT_SORT ? '' : s.id)}>{s.label}</Chip>)}
-            {MORE_SORTS.some((s) => s.id === sort) && <Chip selected onClick={() => setFiltersOpen(true)}>{MORE_SORTS.find((s) => s.id === sort)!.label}</Chip>}
+            {SORTS.map((s) => <Chip key={s.key} selected={sortOpt.key === s.key} onClick={() => setSort(s)}>{s.label}</Chip>)}
+            {MORE_SORTS.some((s) => s.key === sortOpt.key) && <Chip selected onClick={() => setFiltersOpen(true)}>{sortOpt.label}</Chip>}
             <button type="button" className="chip gm-filter-btn" onClick={() => setFiltersOpen(true)}><IconTune size={16} /> Filter{activeFilters.length ? ` (${activeFilters.length})` : ''}</button>
             {letters.length > 1 && <button type="button" className="chip" onClick={() => setLettersOpen(true)}>Jump to a letter</button>}
           </div>
@@ -447,7 +452,7 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
       </section>
       <LegalNote kind="games" />
       {!links.couch && <GamesDock />}
-      {filtersOpen && <FiltersSheet facets={facets} params={params} set={set} onClose={() => setFiltersOpen(false)} />}
+      {filtersOpen && <FiltersSheet facets={facets} params={params} set={set} setSort={setSort} onClose={() => setFiltersOpen(false)} />}
       {lettersOpen && <LetterSheet letters={letters} onJump={(o) => grid.current?.jumpTo(o)} onClose={() => setLettersOpen(false)} />}
       <PromptBar className="gm-prompts" always={links.couch} items={prompts} />
     </div>

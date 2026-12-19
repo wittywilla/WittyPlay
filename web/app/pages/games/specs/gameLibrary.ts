@@ -8,8 +8,9 @@ import type { SpecPageData, SpecSection } from '../../../host/spec/types'
 export interface FilterGroup { name: string; title: string; options: { value: string; label: string }[] }
 
 // One chips section per group, the chosen value on; choosing it again clears it. Ids: <group>:<value>.
-export function gameFiltersSpec(sort: string, sorts: { id: string; label: string }[], groups: FilterGroup[], now: Record<string, string>): SpecPageData {
-  const sections: SpecSection[] = [secP('Sort', sorts.map((s) => ({ ...Cc(s.label, sort === s.id), id: 'sort:' + s.id })))]
+// sort is the key of the one chosen (a sort, and :reverse for the other way round).
+export function gameFiltersSpec(sort: string, sorts: { key: string; label: string }[], groups: FilterGroup[], now: Record<string, string>): SpecPageData {
+  const sections: SpecSection[] = [secP('Sort', sorts.map((s) => ({ ...Cc(s.label, sort === s.key), id: 'sort:' + s.key })))]
   for (const g of groups) if (g.options.length) sections.push(secP(g.title, g.options.map((o) => ({ ...Cc(o.label, (now[g.name] || '') === o.value), id: g.name + ':' + o.value }))))
   return mk('filters', 'Library · Filters', 'Filter and sort', '', sections)
 }
