@@ -8,8 +8,9 @@
 //
 // What is hashed is the file the host verifies, not the download: a core is the
 // <id>_libretro.<ext> inside its zip, an emulator the program (`entry`) inside its archive. Its
-// name in native.json is the file's name without folders. Schema 7 has no name for 32-bit ARM or
-// FreeBSD, so those builds are dropped (as is one with an `unlisted` reason in builds.json); a universal macOS build is one entry for each architecture.
+// name in native.json is the file's name without folders. Schema 7 has no name for 32-bit ARM,
+// 32-bit x86 or FreeBSD yet, so those builds stay in builds.json and are left out here (see SUPPORTED;
+// so is one with an `unlisted` reason in builds.json); a universal macOS build is one entry for each architecture.
 //
 // Options: --file <path>      the catalogue (default builds.json at the repository root)
 //          --out <path>       native.json (default: beside the catalogue)
@@ -49,10 +50,17 @@ const PLATFORMS = {
   'macos/arm64': 'apple/osx/arm64',
 };
 const EXT = { windows: '.dll', macos: '.dylib', linux: '.so' };
-/** builds.json's operating systems as schema 7 names them; FreeBSD has no name there. */
-const OS = { windows: 'windows', linux: 'linux', macos: 'macos' };
-/** builds.json's architectures as schema 7 names them; `arm32` has none and `universal` is both. */
-const ARCH = { x64: ['x86_64'], arm64: ['aarch64'], universal: ['x86_64', 'aarch64'] };
+/** builds.json's operating systems as native.json names them. */
+const OS = { windows: 'windows', linux: 'linux', macos: 'macos', freebsd: 'freebsd' };
+/** builds.json's architectures as native.json names them; `universal` (macOS) is both. */
+const ARCH = { x64: ['x86_64'], arm64: ['aarch64'], arm32: ['armv7'], x86: ['x86'], universal: ['x86_64', 'aarch64'] };
+/**
+ * The os/arch pairs the pinned schema (module API 7, schemas/7/native.json) can express: the one
+ * place that says what native.json may hold. A build for any other pair stays in builds.json and is
+ * left out of native.json; when the schema gains a target (linux/armv7, linux/x86, freebsd/x86_64,
+ * freebsd/aarch64), add it here and nowhere else.
+ */
+export const SUPPORTED = ['linux/x86_64', 'linux/aarch64', 'macos/x86_64', 'macos/aarch64', 'windows/x86_64', 'windows/aarch64'];
 const KIND = { core: 'library', program: 'program' };
 
 /** The URL a build is downloaded from: its own `url`, or for a core the build server's latest nightly. */
@@ -72,9 +80,9 @@ export function buildUrl(build, base = BUILDBOT) {
 export function planBuild(b) {
   if (b.unlisted) return { dropped: `unlisted: ${b.unlisted}` };
   const os = OS[b.os];
-  if (!os) return { dropped: `no schema 7 operating system for ${b.os}` };
+  if (!os) return { dropped: `unknown operating system ${b.os}` };
   const arches = ARCH[b.arch];
-  if (!arches) return { dropped: `no schema 7 architecture for ${b.arch}` };
+  if (!arches) return { dropped: `unknown architecture ${b.arch}` };
   const kind = KIND[b.kind];
   if (!kind) return { dropped: `unknown kind ${b.kind}` };
   let archive, entry;
@@ -88,7 +96,9 @@ export function planBuild(b) {
     if (!archive || !entry) throw new Error('a program needs its archive and entry');
   }
   const name = basename(entry);
-  return { archive, entry, targets: arches.map((arch) => ({ name, os, arch, kind })) };
+  const targets = arches.map((arch) => ({ name, os, arch, kind })).filter((t) => SUPPORTED.includes(`${t.os}/${t.arch}`));
+  if (!targets.length) return { dropped: `the pinned schema has no ${os}/${arches.join(' or ')} yet` };
+  return { archive, entry, targets };
 }
 
 const keyOf = (e) => `${e.os}/${e.arch}/${e.name}`;
@@ -107,8 +117,7 @@ export function validate(list) {
     if (keys !== 'arch,kind,name,os,sha256,size') bad.push(`${label}: fields are ${keys}`);
     if (!NAME.test(e.name ?? '')) bad.push(`${label}: not a file name`);
     if (!/^[0-9a-f]{64}$/.test(e.sha256 ?? '')) bad.push(`${label}: sha256`);
-    if (!Object.values(OS).includes(e.os)) bad.push(`${label}: os`);
-    if (!['x86_64', 'aarch64'].includes(e.arch)) bad.push(`${label}: arch`);
+    if (!SUPPORTED.includes(`${e.os}/${e.arch}`)) bad.push(`${label}: os/arch`);
     if (!['library', 'program'].includes(e.kind)) bad.push(`${label}: kind`);
     if (!Number.isInteger(e.size) || e.size <= 0 || e.size > MAX_SIZE) bad.push(`${label}: size`);
     if (seen.has(keyOf(e))) bad.push(`${label}: listed twice`);

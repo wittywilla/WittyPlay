@@ -7,7 +7,7 @@ import { chmod, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildUrl, hashEntry, pin, planBuild, render, validate } from './pin-native.mjs';
+import { SUPPORTED, buildUrl, hashEntry, pin, planBuild, render, validate } from './pin-native.mjs';
 
 const script = fileURLToPath(new URL('./pin-native.mjs', import.meta.url));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -33,7 +33,7 @@ test('planBuild maps names, drops what schema 7 cannot name and splits universal
   assert.equal(planBuild(core('windows', 'x64')).targets[0].name, 'fceumm_libretro.dll');
   assert.equal(planBuild(core('macos', 'arm64')).targets[0].name, 'fceumm_libretro.dylib');
   assert.equal(planBuild(core('macos', 'arm64')).targets[0].arch, 'aarch64');
-  assert.match(planBuild(core('linux', 'arm32')).dropped, /arm32/);
+  assert.match(planBuild(core('linux', 'arm32')).dropped, /armv7/);
   const prog = (os, arch, entry, archive = 'zip') => ({ name: 'emu', os, arch, kind: 'program', archive, entry });
   assert.match(planBuild(prog('freebsd', 'x64', 'emu')).dropped, /freebsd/);
   const uni = planBuild(prog('macos', 'universal', 'Emu.app/Contents/MacOS/Emu'));
@@ -50,7 +50,7 @@ test('validate holds a list to schema 7', () => {
   const good = { name: 'a_libretro.so', sha256: sha('a'), os: 'linux', arch: 'x86_64', kind: 'library', size: 1 };
   assert.deepEqual(validate([good]), []);
   for (const bad of [
-    { ...good, sha256: sha('a').toUpperCase() }, { ...good, size: 0 }, { ...good, os: 'darwin' }, { ...good, arch: 'x64' },
+    { ...good, sha256: sha('a').toUpperCase() }, { ...good, size: 0 }, { ...good, os: 'darwin' }, { ...good, arch: 'x64' }, { ...good, os: 'freebsd' }, { ...good, arch: 'armv7' },
     { ...good, kind: 'core' }, { ...good, name: 'dir/a.so' }, { ...good, extra: 1 },
   ]) assert.notEqual(validate([bad]).length, 0, JSON.stringify(bad));
   assert.match(validate([good, good])[0], /twice/);
@@ -211,4 +211,13 @@ test('a dropped connection is tried again', async () => {
     const never = await pin({ builds: [core('linux', 'x64')] }, { base, open: fakeOpen, fetchFn: () => Promise.reject(new TypeError('fetch failed')), wait: 1 });
     assert.equal(never.failed.length, 1);
   } finally { srv.close(); }
+});
+
+test('adding a target to SUPPORTED lets its builds into the list', () => {
+  const arm = core('linux', 'arm32');
+  assert.match(planBuild(arm).dropped, /armv7/);
+  SUPPORTED.push('linux/armv7');
+  try {
+    assert.deepEqual(planBuild(arm).targets, [{ name: 'fceumm_libretro.so', os: 'linux', arch: 'armv7', kind: 'library' }]);
+  } finally { SUPPORTED.pop(); }
 });
