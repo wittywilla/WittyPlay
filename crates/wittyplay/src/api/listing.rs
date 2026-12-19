@@ -287,7 +287,7 @@ fn wanted(a: &Ask, it: &Item, mine: &Mine, found: Option<&Found>) -> bool {
     {
         return false;
     }
-    !(a.unmatched && !found.is_some_and(|f| f.unmatched))
+    !a.unmatched || found.is_some_and(|f| f.unmatched)
 }
 
 /// Puts the games in the order of a sort.
