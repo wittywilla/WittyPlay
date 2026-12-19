@@ -448,10 +448,8 @@ impl Worker {
         lock(&self.state).keys = Some(keys.clone());
         if let Some(old) = last {
             let changed = GAME_SOURCE_KEYS.iter().any(|k| old.get(*k) != keys.get(*k) && !ACHIEVEMENT_KEYS.contains(k));
-            if changed {
-                if let Err(e) = self.requeue_all() {
-                    tracing::warn!(cat = "games", err = %e.message, "a key changed, but the games could not be asked again");
-                }
+            if changed && let Err(e) = self.requeue_all() {
+                tracing::warn!(cat = "games", err = %e.message, "a key changed, but the games could not be asked again");
             }
         }
         keys
