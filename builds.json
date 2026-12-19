@@ -1,5 +1,5 @@
 {
-  "note": "Libretro core builds by name, operating system and architecture, from api/corebuilds.txt (y marks a build the libretro build server publishes); standalone emulator builds from emulators/manifest.json, with their sha256 and size. The cores' sha256 and size are left out because the build server republishes them weekly and api/corebuilds.txt holds neither: they must be pinned when the module is released.",
+  "note": "Libretro core builds by name, operating system and architecture, from api/corebuilds.txt (y marks a build the libretro build server publishes); standalone emulator builds from emulators/manifest.json, with the sha256 and size of their download, the kind of archive and the program inside it. A core carries no hash here: the build server republishes cores weekly, and the hash of the file that runs (the core inside its zip, the program inside an emulator's archive) is pinned in native.json by scripts/pin-native.mjs when the module is released. Operating systems are windows, linux and macos; architectures x64, arm64, arm32, or universal (macOS, both). A build with `unlisted` is catalogued but kept out of native.json.",
   "builds": [
     {
       "name": "fceumm",
@@ -1494,50 +1494,60 @@
       "version": "2.8.2",
       "sha256": "0c46bb6a88aa2782b10853a7b07cf3387ba99cbef2b966372cd2315b8571abea",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 60119544,
-      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage"
+      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage",
+      "archive": "appimage",
+      "entry": "pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage"
     },
     {
       "name": "pcsx2",
       "version": "2.8.2",
       "sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
-      "os": "darwin",
-      "arch": "amd64",
+      "os": "macos",
+      "arch": "x64",
       "kind": "program",
       "size": 24377200,
-      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-macos-Qt.tar.xz"
+      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-macos-Qt.tar.xz",
+      "archive": "tar.xz",
+      "entry": "PCSX2-v2.8.2.app/Contents/MacOS/PCSX2"
     },
     {
       "name": "pcsx2",
       "version": "2.8.2",
       "sha256": "7dfc829ca1994cc1045ac49f05e39b6cf968b72e6a374c40e05c2a2b4ac200b4",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 25670075,
-      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-windows-x64-Qt.7z"
+      "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-windows-x64-Qt.7z",
+      "archive": "7z",
+      "entry": "pcsx2-qt.exe"
     },
     {
       "name": "dolphin",
       "version": "2609b",
       "sha256": "d7a3464ae2b71106e9bce9f53dfdbf5a6a3df2637ee8f3f78234f77653eb0a64",
-      "os": "darwin",
+      "os": "macos",
       "arch": "universal",
       "kind": "program",
       "size": 43433850,
-      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-universal.dmg"
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-universal.dmg",
+      "archive": "dmg",
+      "entry": "Dolphin.app/Contents/MacOS/Dolphin"
     },
     {
       "name": "dolphin",
       "version": "2609b",
       "sha256": "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 20028240,
-      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z"
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+      "archive": "7z",
+      "entry": "Dolphin-x64/Dolphin.exe"
     },
     {
       "name": "dolphin",
@@ -1547,27 +1557,34 @@
       "arch": "arm64",
       "kind": "program",
       "size": 16838368,
-      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-arm64.7z"
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-arm64.7z",
+      "archive": "7z",
+      "entry": "Dolphin-arm64/Dolphin.exe"
     },
     {
       "name": "duckstation",
       "version": "0.1-12442",
       "sha256": "4d5c3dcfd9937dc9e77b8fcd5f879b8ec0c69551d5ed13462592073608542fca",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 94519584,
-      "url": "https://github.com/stenzek/duckstation/releases/download/v0.1-12442/DuckStation-x64.AppImage"
+      "url": "https://github.com/stenzek/duckstation/releases/download/v0.1-12442/DuckStation-x64.AppImage",
+      "archive": "appimage",
+      "entry": "DuckStation-x64.AppImage",
+      "unlisted": "Non-commercial, so the installer never offers it, and its release was withdrawn upstream: not in native.json."
     },
     {
       "name": "ppsspp",
       "version": "1.20.4",
       "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 50689748,
-      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-x86_64.AppImage"
+      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
+      "archive": "appimage",
+      "entry": "PPSSPP-v1.20.4-anylinux-x86_64.AppImage"
     },
     {
       "name": "ppsspp",
@@ -1577,27 +1594,33 @@
       "arch": "arm64",
       "kind": "program",
       "size": 48581283,
-      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-aarch64.AppImage"
+      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-aarch64.AppImage",
+      "archive": "appimage",
+      "entry": "PPSSPP-v1.20.4-anylinux-aarch64.AppImage"
     },
     {
       "name": "ppsspp",
       "version": "1.20.4",
       "sha256": "fb32a215861a293c28f641bf47f3164766ba512214025f4457796c8d14242665",
-      "os": "darwin",
+      "os": "macos",
       "arch": "universal",
       "kind": "program",
       "size": 37389023,
-      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPPSDL-macOS-v1.20.4.zip"
+      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPPSDL-macOS-v1.20.4.zip",
+      "archive": "zip",
+      "entry": "PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL"
     },
     {
       "name": "ppsspp",
       "version": "1.20.4",
       "sha256": "fbc9cd2f5131b159a92424e5c458c35ce43ba603cdded64dfc98e4bd4f17ff93",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 20390334,
-      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-x64.zip"
+      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-x64.zip",
+      "archive": "zip",
+      "entry": "PPSSPPWindows64.exe"
     },
     {
       "name": "ppsspp",
@@ -1607,17 +1630,21 @@
       "arch": "arm64",
       "kind": "program",
       "size": 20322129,
-      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-ARM64.zip"
+      "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-ARM64.zip",
+      "archive": "zip",
+      "entry": "PPSSPPWindowsARM64.exe"
     },
     {
       "name": "xemu",
       "version": "0.8.139",
       "sha256": "220282aacf09b30b35c55ba900a774fb6940c70deca1408bc70a4c9cc67c322f",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 17971704,
-      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-x86_64.AppImage"
+      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-x86_64.AppImage",
+      "archive": "appimage",
+      "entry": "xemu-0.8.139-x86_64.AppImage"
     },
     {
       "name": "xemu",
@@ -1627,27 +1654,33 @@
       "arch": "arm64",
       "kind": "program",
       "size": 16706056,
-      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-aarch64.AppImage"
+      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-aarch64.AppImage",
+      "archive": "appimage",
+      "entry": "xemu-0.8.139-aarch64.AppImage"
     },
     {
       "name": "xemu",
       "version": "0.8.139",
       "sha256": "9817aaa5e187a698416271a6ddc083a40d7ff5e09c3231cff32a692638c7427d",
-      "os": "darwin",
+      "os": "macos",
       "arch": "universal",
       "kind": "program",
       "size": 21479533,
-      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-macos-universal.zip"
+      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-macos-universal.zip",
+      "archive": "zip",
+      "entry": "xemu.app/Contents/MacOS/xemu"
     },
     {
       "name": "xemu",
       "version": "0.8.139",
       "sha256": "fbb14dd7ea08120ca9ec99c955758786645af16a5058250553b3b7d7592e8701",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 11420991,
-      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-x86_64.zip"
+      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-x86_64.zip",
+      "archive": "zip",
+      "entry": "xemu.exe"
     },
     {
       "name": "xemu",
@@ -1657,47 +1690,57 @@
       "arch": "arm64",
       "kind": "program",
       "size": 10026353,
-      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-arm64.zip"
+      "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-arm64.zip",
+      "archive": "zip",
+      "entry": "xemu.exe"
     },
     {
       "name": "cemu",
       "version": "2.6",
       "sha256": "0c20c4aeb800bb13d9bab9474ef45a6f8fcde6402cad9b32ac2a1bbd03186313",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 61423960,
-      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/Cemu-2.6-x86_64.AppImage"
+      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/Cemu-2.6-x86_64.AppImage",
+      "archive": "appimage",
+      "entry": "Cemu-2.6-x86_64.AppImage"
     },
     {
       "name": "cemu",
       "version": "2.6",
       "sha256": "698c4b298f94983e4d6c30e9687ba8ff05094dd3930837c5104cddc0b0a49e4e",
-      "os": "darwin",
-      "arch": "amd64",
+      "os": "macos",
+      "arch": "x64",
       "kind": "program",
       "size": 36588188,
-      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-macos-12-x64.dmg"
+      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-macos-12-x64.dmg",
+      "archive": "dmg",
+      "entry": "Cemu.app/Contents/MacOS/Cemu"
     },
     {
       "name": "cemu",
       "version": "2.6",
       "sha256": "a6bcc2bc42a362d10213819948f3152fae7d47f70067f25939b51d3ddcfb0896",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 26374093,
-      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-windows-x64.zip"
+      "url": "https://github.com/cemu-project/Cemu/releases/download/v2.6/cemu-2.6-windows-x64.zip",
+      "archive": "zip",
+      "entry": "Cemu_2.6/Cemu.exe"
     },
     {
       "name": "rpcs3",
       "version": "0.0.43-20582",
       "sha256": "855ecc1f56375190858ece0031dfd7fc17fad927b0c188f8e1ace3ecb2472c8e",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 83110833,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage",
+      "archive": "appimage",
+      "entry": "rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage"
     },
     {
       "name": "rpcs3",
@@ -1707,37 +1750,45 @@
       "arch": "arm64",
       "kind": "program",
       "size": 79067340,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-linux-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-linux-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage",
+      "archive": "appimage",
+      "entry": "rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage"
     },
     {
       "name": "rpcs3",
       "version": "0.0.43-20582",
       "sha256": "0051ceb5bf49f31cb4dbba7333aa6355fc503de92495cb080b5ca8a7a8081efa",
-      "os": "darwin",
-      "arch": "amd64",
+      "os": "macos",
+      "arch": "x64",
       "kind": "program",
       "size": 39856623,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-mac/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos.7z"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-mac/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos.7z",
+      "archive": "7z",
+      "entry": "RPCS3.app/Contents/MacOS/rpcs3"
     },
     {
       "name": "rpcs3",
       "version": "0.0.43-20582",
       "sha256": "7cb16269cf0e6917e3fafe6a3cce19ac37f4c73853470d0e8edd321c4ff795a1",
-      "os": "darwin",
+      "os": "macos",
       "arch": "arm64",
       "kind": "program",
       "size": 35596390,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-mac-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos_aarch64.7z"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-mac-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos_aarch64.7z",
+      "archive": "7z",
+      "entry": "RPCS3.app/Contents/MacOS/rpcs3"
     },
     {
       "name": "rpcs3",
       "version": "0.0.43-20582",
       "sha256": "0c044111bfaca4e20c4b782d15c329071f520e03777ee90fd57436288f451002",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 37213339,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_msvc.7z"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_msvc.7z",
+      "archive": "7z",
+      "entry": "rpcs3.exe"
     },
     {
       "name": "rpcs3",
@@ -1747,17 +1798,21 @@
       "arch": "arm64",
       "kind": "program",
       "size": 72469064,
-      "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_aarch64_clang.7z"
+      "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_aarch64_clang.7z",
+      "archive": "7z",
+      "entry": "rpcs3.exe"
     },
     {
       "name": "melonds",
       "version": "1.1",
       "sha256": "bf377420a2e95f2cd2cdda17d5372b51c2534f858b038db9ec6d129554875124",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 34289284,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-x86_64.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-x86_64.zip",
+      "archive": "zip",
+      "entry": "melonDS-x86_64.AppImage"
     },
     {
       "name": "melonds",
@@ -1767,27 +1822,33 @@
       "arch": "arm64",
       "kind": "program",
       "size": 33391635,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-aarch64.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-appimage-aarch64.zip",
+      "archive": "zip",
+      "entry": "melonDS-aarch64.AppImage"
     },
     {
       "name": "melonds",
       "version": "1.1",
       "sha256": "79843a5e5cab93188bd11942bff5440b9505ee91c6f526f7e90c22e3cff6718d",
-      "os": "darwin",
+      "os": "macos",
       "arch": "universal",
       "kind": "program",
       "size": 24378474,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-macOS-universal.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-macOS-universal.zip",
+      "archive": "zip",
+      "entry": "melonDS.app/Contents/MacOS/melonDS"
     },
     {
       "name": "melonds",
       "version": "1.1",
       "sha256": "9f3f8a244103be20b5b657af5b0ed1b2a66bb20a7181476a6d294c9a53d4f8c8",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 19484283,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-x86_64.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-x86_64.zip",
+      "archive": "zip",
+      "entry": "melonDS.exe"
     },
     {
       "name": "melonds",
@@ -1797,47 +1858,57 @@
       "arch": "arm64",
       "kind": "program",
       "size": 12552465,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-aarch64.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-aarch64.zip",
+      "archive": "zip",
+      "entry": "melonDS.exe"
     },
     {
       "name": "melonds",
       "version": "1.1",
       "sha256": "35a5c597c67df2beddffa102373038920862faf761d77e84d98c44ca5e2a7d3c",
       "os": "freebsd",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 1704213,
-      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-freebsd-x86_64.zip"
+      "url": "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-freebsd-x86_64.zip",
+      "archive": "zip",
+      "entry": "melonDS"
     },
     {
       "name": "flycast",
       "version": "2.7",
       "sha256": "5b9f8a636a6acb8446bc78fe96650d8cb8233ac9f8ce69665dab3f39a1cbaae1",
       "os": "linux",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 20396536,
-      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-x86_64-2.7.AppImage"
+      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-x86_64-2.7.AppImage",
+      "archive": "appimage",
+      "entry": "flycast-x86_64-2.7.AppImage"
     },
     {
       "name": "flycast",
       "version": "2.7",
       "sha256": "dbd59cb88f52a95ea4de90693bb4ac156530452d5457f2cc4f656fdfd242fc26",
-      "os": "darwin",
+      "os": "macos",
       "arch": "universal",
       "kind": "program",
       "size": 19424997,
-      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-macOS-2.7.zip"
+      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-macOS-2.7.zip",
+      "archive": "zip",
+      "entry": "Flycast.app/Contents/MacOS/Flycast"
     },
     {
       "name": "flycast",
       "version": "2.7",
       "sha256": "7edf489ba6b3053703a18ce8233767eb71a2d89e4bda0421b312c2167a739161",
       "os": "windows",
-      "arch": "amd64",
+      "arch": "x64",
       "kind": "program",
       "size": 9885102,
-      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-win64-2.7.zip"
+      "url": "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-win64-2.7.zip",
+      "archive": "zip",
+      "entry": "flycast.exe"
     }
   ]
 }
