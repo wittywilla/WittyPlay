@@ -35,5 +35,14 @@ async fn refreshing_one_game_looks_it_up_again_from_the_start() {
     work(&r).await;
     assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done", "looked up again");
     assert_eq!(r.source.asked.lock().unwrap().len(), 2, "the source was asked again");
-    assert_eq!(r.net.count(), 2, "the picture was fetched again");
+    let art: (String, String, i64) = r
+        .app
+        .db()
+        .unwrap()
+        .lock()
+        .query_row("SELECT poster_ref, poster_url, art_wanted FROM wittyplay_game_details WHERE item_id = 5", [], |x| {
+            Ok((x.get(0)?, x.get(1)?, x.get(2)?))
+        })
+        .unwrap();
+    assert_eq!(r.net.count(), 2, "the picture was fetched again (poster_ref, poster_url, art_wanted: {art:?})");
 }
