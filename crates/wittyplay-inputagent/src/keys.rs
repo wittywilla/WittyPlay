@@ -22,9 +22,6 @@ pub const BUTTONS: [&str; 24] = [
 /// `keys.p1` to `keys.p4` settings) to match the keys an emulator already knows.
 pub type KeyMap = [BTreeMap<String, String>; MAX_PLAYERS];
 
-/// The Go `DefaultKeys` is a function; this alias keeps its name findable.
-pub type DefaultKeys = KeyMap;
-
 /// The map used when nothing else is set. An emulator's own settings have to map these keys to its
 /// pads; an image ships settings that do. Player 4's use the function keys, which some emulators
 /// keep for themselves, so those are the first to change.
