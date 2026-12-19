@@ -98,6 +98,9 @@ pub(crate) struct ListReply {
     pub(crate) head: Option<Vec<u8>>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) peeked: bool,
+    /// The worker's first line, sent once it has set itself up and is waiting for a request.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) ready: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub(crate) code: String,
 }
@@ -152,6 +155,9 @@ fn run_worker(args: &[OsString]) -> i32 {
             let Ok(out) = wittyplay_hostsandbox::claim_stdout() else { return 1 };
             let _ = wittyplay_hostsandbox::apply(&limits);
             let mut out = out;
+            if send(&mut out, &ListReply { ready: true, ..ListReply::default() }).is_err() {
+                return 1;
+            }
             let mut stdin = BufReader::with_capacity(1 << 16, std::io::stdin());
             loop {
                 let mut line = String::new();
@@ -357,10 +363,18 @@ impl Lister {
                 }
             }
         });
+        // The wait for an answer is for reading an archive, not for the process to start: that
+        // takes however long the machine needs, a worker at a lower priority on a busy Windows PC
+        // included. A worker that dies while starting ends the wait.
+        let ready = rx.recv().ok().and_then(|l| serde_json::from_slice::<ListReply>(&l).ok()).is_some_and(|r| r.ready);
         self.child = Some(child);
         self.stdin = Some(stdin);
         self.lines = Some(rx);
         self.reader = Some(reader);
+        if !ready {
+            self.kill();
+            return Err(std::io::Error::other("the worker did not start"));
+        }
         Ok(())
     }
 
