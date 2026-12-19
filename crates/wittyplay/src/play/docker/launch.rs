@@ -290,7 +290,8 @@ impl Docker {
         }
         let (rt, st) = match self.runtime().await {
             Ok(x) => x,
-            Err((st, _)) => {
+            Err(b) => {
+                let st = b.0;
                 let what = if local { "This server can't run emulators itself" } else { "Docker isn't reachable on this server" };
                 return Err(refuse("unavailable", format!("{what}: {}", st.error)));
             }

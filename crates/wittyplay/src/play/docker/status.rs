@@ -141,7 +141,10 @@ impl Docker {
         let set = self.settings();
         let (st, off) = match self.runtime().await {
             Ok((_, st)) => (st, false),
-            Err((st, e)) => (st, is_off(&e)),
+            Err(b) => {
+                let (st, e) = *b;
+                (st, is_off(&e))
+            }
         };
         let st = if off { Status { error: OFF.into(), ..Default::default() } } else { st };
         let mut v = serde_json::to_value(&st).unwrap_or_else(|_| json!({}));
@@ -177,7 +180,7 @@ impl Docker {
             }
             _ => match tokio::time::timeout(Duration::from_secs(2), self.runtime()).await {
                 Ok(Ok(_)) => (true, String::new()),
-                Ok(Err((st, e))) => (false, if is_off(&e) { String::new() } else { st.error }),
+                Ok(Err(b)) => (false, if is_off(&b.1) { String::new() } else { b.0.error }),
                 Err(_) => (false, "Docker didn't answer in time".into()),
             },
         };

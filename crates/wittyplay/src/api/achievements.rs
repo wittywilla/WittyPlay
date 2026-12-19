@@ -249,10 +249,13 @@ async fn find(
     it: &Item,
     game: &Game,
     time: Duration,
-) -> Result<(Arc<RetroAchievements>, Arc<RaGame>), AchievementsAnswer> {
+) -> Result<(Arc<RetroAchievements>, Arc<RaGame>), Box<AchievementsAnswer>> {
     let consoles = ra_consoles(&game.console);
     if consoles.is_empty() || game.files.is_empty() || is_disc(game.path()) {
-        return Err(AchievementsAnswer::without_game(UNSUPPORTED, "Achievements can't be looked up for this console's games yet."));
+        return Err(Box::new(AchievementsAnswer::without_game(
+            UNSUPPORTED,
+            "Achievements can't be looked up for this console's games yet.",
+        )));
     }
     let Some(worker) = app.worker() else { return Err(no_key()) };
     let w = worker.clone();
@@ -260,17 +263,17 @@ async fn find(
     let ra = worker.achievements(keys.get(KEY).map_or("", String::as_str));
     let on = saved_source_order(app).iter().any(|o| o.id == ra.about().id && o.on);
     if !on || !source_usable(&ra.about(), &keys) {
-        return Err(no_key());
+        return Err(Box::new(no_key()));
     }
     let ctx = Ctx::background().with_timeout(time);
     let hash = match hash_of(app, host, it, game).await {
         Ok(h) => h,
         Err(NoHash::NotCovered) => {
-            return Err(AchievementsAnswer::without_game(UNSUPPORTED, "Achievements can't be looked up for this game's file."));
+            return Err(Box::new(AchievementsAnswer::without_game(UNSUPPORTED, "Achievements can't be looked up for this game's file.")));
         }
         Err(NoHash::Unreadable(e)) => {
             tracing::info!(cat = "games", item = game.id, err = %e, "achievements: no checksum");
-            return Err(AchievementsAnswer::without_game(ERROR, "This game's file couldn't be read to find its achievements."));
+            return Err(Box::new(AchievementsAnswer::without_game(ERROR, "This game's file couldn't be read to find its achievements.")));
         }
     };
     let asked = ra.clone();
@@ -286,11 +289,11 @@ async fn find(
             if ans.state == ERROR {
                 tracing::info!(cat = "games", item = game.id, err = %e, "achievements");
             }
-            Err(ans)
+            Err(Box::new(ans))
         }
         Err(e) => {
             tracing::info!(cat = "games", item = game.id, err = %e, "achievements");
-            Err(error_answer(&MetaError::other(e.to_string())))
+            Err(Box::new(error_answer(&MetaError::other(e.to_string()))))
         }
     }
 }
@@ -320,7 +323,7 @@ pub async fn do_list(app: &App, host: &HostClient, id: &str) -> Done {
                 .collect(),
             message: String::new(),
         },
-        Err(ans) => ans,
+        Err(ans) => *ans,
     };
     Ok((200, json!(ans)))
 }

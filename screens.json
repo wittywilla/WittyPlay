@@ -338,7 +338,7 @@
                     "title": "What this server plays"
                   },
                   "source": {
-                    "limit": 40,
+                    "limit": 20,
                     "only": "ready",
                     "type": "wittyplay.consoles"
                   }
@@ -552,7 +552,7 @@
                       "source": {
                         "console": "a2600",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -567,7 +567,7 @@
                       "source": {
                         "console": "a7800",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -582,7 +582,7 @@
                       "source": {
                         "console": "nes",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -597,7 +597,7 @@
                       "source": {
                         "console": "sms",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -612,7 +612,7 @@
                       "source": {
                         "console": "snes",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -627,7 +627,7 @@
                       "source": {
                         "console": "md",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -642,7 +642,7 @@
                       "source": {
                         "console": "pce",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -657,7 +657,7 @@
                       "source": {
                         "console": "n64",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -672,7 +672,7 @@
                       "source": {
                         "console": "ps1",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -687,7 +687,7 @@
                       "source": {
                         "console": "dc",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -702,7 +702,7 @@
                       "source": {
                         "console": "ps2",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -717,7 +717,7 @@
                       "source": {
                         "console": "gc",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -732,7 +732,7 @@
                       "source": {
                         "console": "wii",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -747,7 +747,7 @@
                       "source": {
                         "console": "xbox",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -762,7 +762,7 @@
                       "source": {
                         "console": "ps3",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -777,7 +777,7 @@
                       "source": {
                         "console": "wiiu",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -792,7 +792,7 @@
                       "source": {
                         "console": "switch",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -807,7 +807,7 @@
                       "source": {
                         "console": "switch2",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -822,7 +822,7 @@
                       "source": {
                         "console": "gb",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -837,7 +837,7 @@
                       "source": {
                         "console": "gg",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -852,7 +852,7 @@
                       "source": {
                         "console": "lynx",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -867,7 +867,7 @@
                       "source": {
                         "console": "ngp",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -882,7 +882,7 @@
                       "source": {
                         "console": "ws",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -897,7 +897,7 @@
                       "source": {
                         "console": "vb",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -912,7 +912,7 @@
                       "source": {
                         "console": "gba",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -927,7 +927,7 @@
                       "source": {
                         "console": "nds",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -942,7 +942,7 @@
                       "source": {
                         "console": "psp",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     },
@@ -957,7 +957,7 @@
                       "source": {
                         "console": "3ds",
                         "library": "$library",
-                        "limit": 40,
+                        "limit": 20,
                         "type": "wittyplay.library"
                       }
                     }
@@ -2148,7 +2148,7 @@
           "title": "What this server plays"
         },
         "source": {
-          "limit": 40,
+          "limit": 20,
           "only": "ready",
           "type": "wittyplay.consoles"
         }
@@ -2186,7 +2186,7 @@
           "title": "What this server plays"
         },
         "source": {
-          "limit": 40,
+          "limit": 20,
           "only": "ready",
           "type": "wittyplay.consoles"
         }

@@ -261,14 +261,17 @@ impl Docker {
     }
 
     /// The runtime for the saved settings, and what it says it is. The error says why it isn't there.
-    pub async fn runtime(&self) -> Result<(Arc<dyn Runtime>, Status), (Status, wittyplay_docker::Error)> {
+    pub async fn runtime(&self) -> Result<(Arc<dyn Runtime>, Status), Box<(Status, wittyplay_docker::Error)>> {
         let (enabled, kind, held) = {
             let g = lock(&self.st);
             let held = g.rt.as_ref().filter(|(k, _)| *k == g.settings.runtime).map(|(_, r)| r.clone());
             (g.settings.enabled, g.settings.runtime.clone(), held)
         };
         if !enabled {
-            return Err((Status { error: "standalone emulators are off".into(), ..Default::default() }, wittyplay_docker::Error::msg(OFF)));
+            return Err(Box::new((
+                Status { error: "standalone emulators are off".into(), ..Default::default() },
+                wittyplay_docker::Error::msg(OFF),
+            )));
         }
         let rt = match held {
             Some(r) => r,
@@ -279,7 +282,7 @@ impl Docker {
                         Some(d) => d.rt.clone(),
                         None => {
                             let st = Status { error: wittyplay_docker::Error::Unavailable.to_string(), ..Default::default() };
-                            return Err((st, wittyplay_docker::Error::Unavailable));
+                            return Err(Box::new((st, wittyplay_docker::Error::Unavailable)));
                         }
                     },
                     _ => {
@@ -291,7 +294,7 @@ impl Docker {
                                     Some(Err(e)) => e.to_string(),
                                     _ => wittyplay_docker::Error::Unavailable.to_string(),
                                 };
-                                return Err((Status { error: msg, ..Default::default() }, wittyplay_docker::Error::Unavailable));
+                                return Err(Box::new((Status { error: msg, ..Default::default() }, wittyplay_docker::Error::Unavailable)));
                             }
                         }
                     }
@@ -307,7 +310,7 @@ impl Docker {
             .await
             .unwrap_or_else(|_| Status { error: "it didn't answer in time".into(), ..Default::default() });
         if !st.available {
-            return Err((st, wittyplay_docker::Error::Unavailable));
+            return Err(Box::new((st, wittyplay_docker::Error::Unavailable)));
         }
         lock(&self.st).machine = st.clone();
         Ok((rt, st))
@@ -330,7 +333,8 @@ impl Docker {
     /// Removes the containers an earlier run left behind. Called once, when the module starts.
     pub async fn startup(&self) {
         match self.runtime().await {
-            Err((st, e)) => {
+            Err(b) => {
+                let (st, e) = *b;
                 if !is_off(&e) {
                     tracing::info!(cat = "emulators", err = %st.error, "docker: not reachable at startup; standalone emulators stay off");
                 }
