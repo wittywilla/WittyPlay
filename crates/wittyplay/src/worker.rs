@@ -438,8 +438,7 @@ impl Worker {
         if let Some(old) = last {
             let changed = GAME_SOURCE_KEYS.iter().any(|k| old.get(*k) != keys.get(*k) && !ACHIEVEMENT_KEYS.contains(k));
             if changed {
-                let r = self.requeue_all();
-                eprintln!("DIAG requeue {:?}", r.is_ok());
+                let _ = self.requeue_all();
             }
         }
         keys
