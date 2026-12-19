@@ -5,6 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { api, PENDING, resolve } from '../app/api'
 import { useHost } from '../app/bridge'
 import { ROUTE_SORTS } from '../app/pages/games/sorts'
@@ -14,9 +15,9 @@ const read = (rel: string) => readFileSync(new URL(rel, here), 'utf8')
 const apiJson = JSON.parse(readFileSync(new URL('../../api.json', import.meta.url), 'utf8'))
 const walk = (dir: URL): string[] => readdirSync(dir).flatMap((n) => {
   const u = new URL(n + (statSync(new URL(n, dir)).isDirectory() ? '/' : ''), dir)
-  return u.pathname.endsWith('/') ? walk(u) : [u.pathname]
+  return u.pathname.endsWith('/') ? walk(u) : [fileURLToPath(u)]
 })
-const sources = walk(here).filter((p) => /\.tsx?$/.test(p) && !p.endsWith('/operations.ts'))
+const sources = walk(here).filter((p) => /\.tsx?$/.test(p) && !/[\\/]operations\.ts$/.test(p))
 
 const listParams: { name: string; description?: string }[] = apiJson.paths['/games'].get.parameters
 const documented = new Set(listParams.map((p) => p.name))
@@ -85,7 +86,7 @@ test('the views list games with the parameters and sorts api.json documents', ()
 
 test('no view asks for the server’s old item routes of a game any more', () => {
   for (const p of sources) {
-    if (p.endsWith('/api.ts')) continue
+    if (/[\\/]api\.ts$/.test(p)) continue
     const lines = readFileSync(p, 'utf8').split('\n')
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//')) return
