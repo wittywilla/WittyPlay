@@ -9,7 +9,7 @@
 // What is hashed is the file the host verifies, not the download: a core is the
 // <id>_libretro.<ext> inside its zip, an emulator the program (`entry`) inside its archive. Its
 // name in native.json is the file's name without folders. Schema 7 has no name for 32-bit ARM or
-// FreeBSD, so those builds are dropped; a universal macOS build is one entry for each architecture.
+// FreeBSD, so those builds are dropped (as is one with an `unlisted` reason in builds.json); a universal macOS build is one entry for each architecture.
 //
 // Options: --file <path>      the catalogue (default builds.json at the repository root)
 //          --out <path>       native.json (default: beside the catalogue)
@@ -70,6 +70,7 @@ export function buildUrl(build, base = BUILDBOT) {
  * else the archive to open, the file inside, and the entries (name, os, arch, kind) it stands for.
  */
 export function planBuild(b) {
+  if (b.unlisted) return { dropped: `unlisted: ${b.unlisted}` };
   const os = OS[b.os];
   if (!os) return { dropped: `no schema 7 operating system for ${b.os}` };
   const arches = ARCH[b.arch];

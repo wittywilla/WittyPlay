@@ -51,8 +51,8 @@ fn every_emulator_the_host_would_verify_is_in_native_json() {
     for e in &builtin().unwrap().emulators {
         for a in &e.artifacts {
             let (os, _) = catalogue_names(&a.os, &a.arch);
-            if os == "freebsd" {
-                continue; // schema 7 has no name for it
+            if os == "freebsd" || e.non_commercial {
+                continue; // schema 7 has no name for it, or it is never installed
             }
             let arches: &[&str] = match a.arch.as_str() {
                 "universal" => &["x86_64", "aarch64"],

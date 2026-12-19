@@ -39,6 +39,8 @@ pub struct Build {
     pub archive: String,
     /// The program inside its archive, with forward slashes: its last part is its name in `native.json`.
     pub entry: String,
+    /// Why the build is catalogued but kept out of `native.json`; empty for one that is in it.
+    pub unlisted: String,
 }
 
 /// The list of pinned builds.
@@ -180,7 +182,7 @@ mod tests {
         };
         let mut want = 0;
         for b in Builds::embedded().all() {
-            if !["windows", "linux", "macos"].contains(&b.os.as_str()) {
+            if !b.unlisted.is_empty() || !["windows", "linux", "macos"].contains(&b.os.as_str()) {
                 continue; // no schema 7 name (FreeBSD)
             }
             let arches: &[&str] = match b.arch.as_str() {

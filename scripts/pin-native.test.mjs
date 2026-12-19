@@ -42,6 +42,7 @@ test('planBuild maps names, drops what schema 7 cannot name and splits universal
   ]);
   assert.equal(uni.entry, 'Emu.app/Contents/MacOS/Emu');
   assert.equal(planBuild(prog('windows', 'x64', 'Emu_2.6\\Emu.exe')).targets[0].name, 'Emu.exe');
+  assert.match(planBuild({ ...prog('linux', 'x64', 'emu'), unlisted: 'withdrawn' }).dropped, /withdrawn/);
   assert.throws(() => planBuild({ name: 'emu', os: 'linux', arch: 'x64', kind: 'program' }));
 });
 
