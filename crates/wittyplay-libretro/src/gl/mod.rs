@@ -109,7 +109,7 @@ macro_rules! gl_funcs {
                 $(
                     self.$field = p.proc($name);
                     if self.$field == 0 {
-                        return Err(Error::other(format!("the graphics driver has no {}", $name)));
+                        return Err(Error::no_gpu(format!("the graphics driver has no {}", $name)));
                     }
                 )*
                 Ok(())
