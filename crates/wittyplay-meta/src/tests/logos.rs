@@ -10,7 +10,6 @@ use wittyplay_store::Db;
 use super::{mock, param, path_of};
 use crate::ctx::Ctx;
 use crate::http::Response;
-use crate::logos::console_photos::*;
 use crate::logos::wikimedia::{WD_ENGLISH, WikimediaLogos};
 use crate::logos::*;
 

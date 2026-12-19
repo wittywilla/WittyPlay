@@ -1635,15 +1635,15 @@ impl VkOut {
             }
             if self.device != 0 && self.f.destroy_fence != 0 {
                 let mut st = self.lock_state();
-                for i in 0..VK_SYNC_SLOTS {
-                    let mut s = st.slots[i];
+                for slot in st.slots.iter_mut() {
+                    let mut s = *slot;
                     self.free_buffer(&mut s);
                     self.free_blit(&mut s);
                     if s.fence != 0 {
                         call(self.f.destroy_fence, &[self.device, s.fence as usize, 0]);
                         s.fence = 0;
                     }
-                    st.slots[i] = s;
+                    *slot = s;
                 }
                 drop(st);
                 if self.pool != 0 {

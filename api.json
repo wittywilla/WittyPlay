@@ -5350,15 +5350,16 @@
             "required": false,
             "description": "How to order the page: title (the default), released, rating, added, played or favourites.",
             "schema": {
-              "type": "string",
-              "enum": [
-                "title",
-                "released",
-                "rating",
-                "added",
-                "played",
-                "favourites"
-              ]
+              "type": "string"
+            }
+          },
+          {
+            "name": "desc",
+            "in": "query",
+            "required": false,
+            "description": "For sort=released only: 0 turns the order round, earliest release first. Anything else is latest first.",
+            "schema": {
+              "type": "string"
             }
           },
           {

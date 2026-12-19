@@ -212,9 +212,9 @@ impl Session {
         v.any_seat.store(false, Ordering::Relaxed);
         let mut released = Vec::new();
         let mut refused = Vec::new();
-        for p in 0..MAX_PLAYERS {
-            if st.seat_of[p].as_ref().is_some_and(|h| Arc::ptr_eq(h, v)) && !ports.contains(&(p as i32)) {
-                st.seat_of[p] = None;
+        for (p, seat) in st.seat_of.iter_mut().enumerate() {
+            if seat.as_ref().is_some_and(|h| Arc::ptr_eq(h, v)) && !ports.contains(&(p as i32)) {
+                *seat = None;
                 released.push(p as i32);
             }
         }
@@ -239,9 +239,9 @@ impl Session {
     /// Lets go of everything `v` holds, and says which players nobody holds now.
     pub(crate) fn release_seats_locked(&self, st: &mut ViewState, v: &Arc<Viewer>) -> Vec<i32> {
         let mut released = Vec::new();
-        for p in 0..MAX_PLAYERS {
-            if st.seat_of[p].as_ref().is_some_and(|h| Arc::ptr_eq(h, v)) {
-                st.seat_of[p] = None;
+        for (p, seat) in st.seat_of.iter_mut().enumerate() {
+            if seat.as_ref().is_some_and(|h| Arc::ptr_eq(h, v)) {
+                *seat = None;
                 released.push(p as i32);
             }
         }

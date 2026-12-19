@@ -277,7 +277,8 @@ pub fn parse_gamepad(s: &str) -> Option<PadBinding> {
             return None;
         }
         b.axis = Some(n);
-    } else if let Some(r) = s.strip_prefix("hat:") {
+    } else {
+        let r = s.strip_prefix("hat:")?;
         let (n, rest) = digits12(r)?;
         let dir = rest.strip_prefix(':')?;
         b.dir = match dir {
@@ -291,8 +292,6 @@ pub fn parse_gamepad(s: &str) -> Option<PadBinding> {
             return None;
         }
         b.hat = Some(n);
-    } else {
-        return None;
     }
     Some(b)
 }

@@ -387,19 +387,19 @@ pub fn to_rgba(hdr: ipc::VideoHeader, data: &[u8]) -> Vec<u8> {
     match hdr.format {
         engine::FORMAT_NV12 => nv12_to_rgba(&mut p, data, w, h),
         engine::FORMAT_XRGB8888 => {
-            for (px, src) in p.chunks_exact_mut(4).zip(data.chunks_exact(4)) {
+            for (px, src) in p.as_chunks_mut::<4>().0.iter_mut().zip(data.as_chunks::<4>().0) {
                 px.copy_from_slice(&[src[2], src[1], src[0], 0xff]);
             }
         }
         engine::FORMAT_RGB565 => {
-            for (px, src) in p.chunks_exact_mut(4).zip(data.chunks_exact(2)) {
+            for (px, src) in p.as_chunks_mut::<4>().0.iter_mut().zip(data.as_chunks::<2>().0) {
                 let v = u16::from(src[0]) | u16::from(src[1]) << 8;
                 let (r, g, b) = ((v >> 11) as u8, ((v >> 5) as u8) & 0x3f, (v as u8) & 0x1f);
                 px.copy_from_slice(&[r << 3 | r >> 2, g << 2 | g >> 4, b << 3 | b >> 2, 0xff]);
             }
         }
         _ => {
-            for (px, src) in p.chunks_exact_mut(4).zip(data.chunks_exact(2)) {
+            for (px, src) in p.as_chunks_mut::<4>().0.iter_mut().zip(data.as_chunks::<2>().0) {
                 let v = u16::from(src[0]) | u16::from(src[1]) << 8;
                 let (r, g, b) = (((v >> 10) as u8) & 0x1f, ((v >> 5) as u8) & 0x1f, (v as u8) & 0x1f);
                 px.copy_from_slice(&[r << 3 | r >> 2, g << 3 | g >> 2, b << 3 | b >> 2, 0xff]);
