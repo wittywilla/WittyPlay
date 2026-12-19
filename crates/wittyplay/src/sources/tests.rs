@@ -695,10 +695,10 @@ fn every_command_a_page_uses_is_declared() {
         match v {
             Value::Object(m) => {
                 for (k, x) in m {
-                    if k == "op" {
-                        if let Some(s) = x.as_str() {
-                            out.push(s.to_string());
-                        }
+                    if k == "op"
+                        && let Some(s) = x.as_str()
+                    {
+                        out.push(s.to_string());
                     }
                     walk(x, out);
                 }
