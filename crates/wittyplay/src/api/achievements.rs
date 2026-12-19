@@ -257,9 +257,9 @@ async fn find(
             "Achievements can't be looked up for this console's games yet.",
         )));
     }
-    let Some(worker) = app.worker() else { return Err(no_key()) };
+    let Some(worker) = app.worker() else { return Err(Box::new(no_key())) };
     let w = worker.clone();
-    let Ok(keys) = tokio::task::spawn_blocking(move || w.current_keys()).await else { return Err(no_key()) };
+    let Ok(keys) = tokio::task::spawn_blocking(move || w.current_keys()).await else { return Err(Box::new(no_key())) };
     let ra = worker.achievements(keys.get(KEY).map_or("", String::as_str));
     let on = saved_source_order(app).iter().any(|o| o.id == ra.about().id && o.on);
     if !on || !source_usable(&ra.about(), &keys) {
