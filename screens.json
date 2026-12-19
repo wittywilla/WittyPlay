@@ -73,7 +73,7 @@
                     "title": "Recently played"
                   },
                   "source": {
-                    "limit": 16,
+                    "limit": 20,
                     "type": "wittyplay.recent"
                   },
                   "when": {
@@ -99,7 +99,7 @@
                     "title": "Recently played"
                   },
                   "source": {
-                    "limit": 16,
+                    "limit": 20,
                     "type": "wittyplay.recent"
                   },
                   "when": {
@@ -338,7 +338,7 @@
                     "title": "What this server plays"
                   },
                   "source": {
-                    "limit": 16,
+                    "limit": 40,
                     "only": "ready",
                     "type": "wittyplay.consoles"
                   }
@@ -2148,7 +2148,7 @@
           "title": "What this server plays"
         },
         "source": {
-          "limit": 16,
+          "limit": 40,
           "only": "ready",
           "type": "wittyplay.consoles"
         }
@@ -2186,7 +2186,7 @@
           "title": "What this server plays"
         },
         "source": {
-          "limit": 16,
+          "limit": 40,
           "only": "ready",
           "type": "wittyplay.consoles"
         }
