@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { HelpLink } from '@wms/app/components/HelpLink'
-import { api, type Item } from '@wms/app/api'
+import { HelpLink } from '../host/components/HelpLink'
+import { api, type Item } from '../host/api'
 import type { GameConsole, GameDetailsInfo, GameImport, GameReview, GameReviewItem, GameVersions } from '../gameTypes'
-import { Button, Dialog, EmptyState, Notice, Progress, Spinner, Tabs, toast } from '@wms/app/ui/index'
-import { isBackKey } from '@wms/app/ui/spatial'
-import SpecPage from '@wms/app/spec/SpecPage'
-import { fixGameSpec, versionLinksSpec } from '../spec/specs/fixgame'
-import { reviewSpec } from '../spec/specs/gameReview'
+import { Button, Dialog, EmptyState, Notice, Progress, Spinner, Tabs, toast } from '../host/ui/index'
+import { isBackKey } from '../host/ui/spatial'
+import SpecPage from '../host/spec/SpecPage'
+import { fixGameSpec, versionLinksSpec } from './games/specs/fixgame'
+import { reviewSpec } from './games/specs/gameReview'
 import './gamereview.css'
 
 // Putting a games library right. A scan lists what it can prove and asks about the rest:

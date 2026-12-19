@@ -3,8 +3,9 @@
 // Standalone emulators: every request the pages make. WittyPlay's own routes are passed on by
 // the server as they are, under /api/v1/modules/wittyplay; the two a game's page uses are the
 // server's own. What comes back is described in emulatorsLogic.ts.
-import { api, ApiError, serverBase } from '@wms/app/api'
-import type { Connected, EmulatorHost, EmulatorSession, Hello } from '../../../index'
+import { api, ApiError } from '../../host/api'
+import type { Connected, EmulatorHost, EmulatorSession } from '../../../emulator'
+import type { Hello } from '../../../transport'
 import { apiPath, type BackendSettings, type ManualView, type OwnProgram, type CatalogueEntry, type Diagnostics, type DockerStatus, type EmulatorSettingsView, type GameEmulator, type InstallJob, type RunningSession, type SettingsScope, type Values } from './emulatorsLogic'
 
 const M = '/v1/modules/wittyplay/docker'
@@ -54,12 +55,12 @@ export const emulatorsApi = {
 }
 
 // The server's code for a refusal ("in-use", "license", "no-session"), where it gave one.
-export const codeOf = (e: unknown): string => (e instanceof ApiError && typeof e.data?.code === 'string' ? e.data.code : '')
+export const codeOf = (e: unknown): string => (e instanceof ApiError ? e.code : '')
 
 // A refusal as the player wants it: with the status and the code beside the sentence, which is
 // how it tells a game that has ended from a connection that failed.
 function forPlayer(e: unknown): never {
-  if (e instanceof ApiError) throw Object.assign(new Error(e.message), { status: e.status, code: codeOf(e) })
+  if (e instanceof ApiError) throw Object.assign(new Error(e.message), { status: e.status, code: e.code })
   throw e
 }
 
@@ -77,8 +78,7 @@ export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'contro
     stop: async () => { try { await api.del(at(s.stop, 'stop')) } catch (e) { forPlayer(e) } },
     pause: async () => { try { await api.post(at(s.pause, 'pause')) } catch (e) { forPlayer(e) } },
     resume: async () => { try { await api.post(at(s.resume, 'resume')) } catch (e) { forPlayer(e) } },
-    // The desktop's address carries its own ticket, so the sign-in is kept out of it. An app
-    // that keeps its pages apart from the server (WMS_SERVER) needs the server put in front.
-    mediaUrl: (path) => serverBase() + path,
+    // No mediaUrl: a view has no address of the server to put in a frame, so an emulator's own desktop
+    // (kasmSocket) isn't shown here (docs/port/web-player.md, gaps).
   }
 }

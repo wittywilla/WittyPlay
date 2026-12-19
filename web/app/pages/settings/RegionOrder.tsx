@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useRef, useState } from 'react'
-import { IconDown, IconUp } from '@wms/app/icons'
-import { Section } from '@wms/app/pages/settings/ui'
+import { IconDown, IconUp } from '../../host/icons'
+import { Section } from '../../host/pages/settings/ui'
 import './regionorder.css'
 
 // Which version of a game comes first. A list with buttons rather than dragging, so a

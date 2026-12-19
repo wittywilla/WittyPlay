@@ -5,17 +5,19 @@
 // the core it plays on and whether it is ready (a BIOS file missing, an emulator to install), with Browse games and Settings. On a
 // phone the panel is a sheet from the bottom, opened by choosing a console. A console's Settings page hosts the app's own parts for
 // it: its core and BIOS files (Consoles and cores), its game settings, its controls, and the libraries. The data is the app's own
-// /api/modules/wittyplay/games/consoles (pages/games/consoles.tsx getConsoles).
+// /api/v2/modules/wittyplay/games/consoles (pages/games/consoles.tsx getConsoles).
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, mediaUrl } from '@wms/app/api'
+import { api } from '../host/api'
+import { useModulePicture } from '../shell/ItemPicture'
+import { WebLink } from '../host/components/WebLink'
 import type { GameConsole } from '../gameTypes'
 import { ConsoleMark } from './games/ConsoleMark'
-import { IconCheck, IconGamepad, IconInfo, IconSettings } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Spinner } from '@wms/app/ui/Surface'
-import { isBackKey } from '@wms/app/ui/spatial'
-import { useMedia } from '@wms/app/shell/useNav'
+import { IconCheck, IconGamepad, IconInfo, IconSettings } from '../host/icons'
+import { useApp } from '../host/state'
+import { Spinner } from '../host/ui/Surface'
+import { isBackKey } from '../host/ui/spatial'
+import { useMedia } from '../host/shell/useNav'
 import { LayoutSwitch, usePlayTabs } from '../shell/playPads'
 import { arrangeTabs } from '../sdui/playModel'
 import { libraryFor, PLAY_CONSOLES, PLAY_LIBRARY, PLAY_TABS, tabRoute, yearsWords } from '../shell/playPaths'
@@ -32,7 +34,7 @@ import { useChooseThenOpen } from '../useChooseThenOpen'
 const ControllersScreen = lazy(() => import('./Games').then((m) => ({ default: m.ControllersScreen })))
 
 // A console's picture of its hardware, from Wikimedia Commons by way of the server, which fetches and keeps it (GET
-// /api/modules/wittyplay/console-photos/{id}); none until an administrator opts in to console photos (Settings, Console photos), when Wikidata lookups are off, or when Commons has no free one.
+// /api/v2/modules/wittyplay/console-photos/{id}); none until an administrator opts in to console photos (Settings, Console photos), when Wikidata lookups are off, or when Commons has no free one.
 // A console sold in another shape elsewhere (an NES and a Famicom) has versions; variant is the one shown. changed says what
 // WittyPlay did to the photo (its plain background taken away), for the credit.
 type PhotoVariant = { id: string; label: string; name?: string; short?: string }
@@ -65,7 +67,8 @@ function useConsolePhoto(id: string): ConsolePhoto | null {
 function ConsoleArt({ c, size }: { c: GameConsole; size: 'md' | 'lg' }) {
   const photo = useConsolePhoto(c.id)
   const [broken, setBroken] = useState(false)
-  if (photo && !broken) return <img className="wplay-console-photo" src={mediaUrl(photo.imageUrl)} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
+  const src = useModulePicture(photo?.imageUrl)
+  if (photo && src && !broken) return <img className="wplay-console-photo" src={src} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
   return <ConsoleMark console={c} size={size} on="dark" />
 }
 
@@ -74,7 +77,7 @@ function PhotoCredit({ id }: { id: string }) {
   const photo = useConsolePhoto(id)
   if (!photo) return null
   return (
-    <p className="wplay-photo-credit">Photo: {photo.credit || 'unknown author'}{photo.license ? <>, {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a> : photo.license}</> : null}, {photo.pageUrl ? <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> : 'Wikimedia Commons'}{photo.changed ? `, ${photo.changed}` : ''}</p>
+    <p className="wplay-photo-credit">Photo: {photo.credit || 'unknown author'}{photo.license ? <>, {photo.licenseUrl ? <WebLink href={photo.licenseUrl}>{photo.license}</WebLink> : photo.license}</> : null}, {photo.pageUrl ? <WebLink href={photo.pageUrl}>Wikimedia Commons</WebLink> : 'Wikimedia Commons'}{photo.changed ? `, ${photo.changed}` : ''}</p>
   )
 }
 

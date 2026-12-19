@@ -1,0 +1,70 @@
+# str0m-rust-crypto 0.7.0 from crates.io (MIT OR Apache-2.0), with one change: the DTLS
+# certificate is made with pure-Rust x509-cert and p256 instead of dimpl's `rcgen` feature,
+# which forces aws-lc-rs (a heavy C build) into a build that asked for pure-Rust crypto.
+# See README.md. Drop this copy when upstream no longer needs `rcgen`.
+
+[package]
+edition = "2024"
+rust-version = "1.89.0"
+name = "str0m-rust-crypto"
+version = "0.7.0"
+authors = ["Martin Algesten <martin@algesten.se>"]
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Pure Rust crypto backend for str0m WebRTC"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/algesten/str0m"
+
+[lib]
+name = "str0m_rust_crypto"
+path = "src/lib.rs"
+
+[dependencies.aes]
+version = "0.9"
+
+[dependencies.aes-gcm]
+version = "0.11"
+
+[dependencies.ctr]
+version = "0.10"
+
+[dependencies.dimpl]
+version = "0.9.0"
+features = [
+    "rust-crypto",
+]
+default-features = false
+
+[dependencies.hmac]
+version = "0.13"
+
+[dependencies.p256]
+version = "0.14"
+features = ["ecdh", "ecdsa", "pkcs8", "getrandom"]
+
+[dependencies.getrandom]
+version = "0.3"
+
+[dependencies.x509-cert]
+version = "0.3"
+default-features = false
+features = ["builder", "std"]
+
+[dependencies.sha1]
+version = "0.11"
+
+[dependencies.sha2]
+version = "0.11"
+
+[dependencies.str0m-proto]
+version = "0.8.0"
+features = ["dtls"]
+default-features = false
+
+[dependencies.time]
+version = "0.3.47"

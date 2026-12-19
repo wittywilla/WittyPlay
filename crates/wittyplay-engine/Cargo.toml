@@ -1,0 +1,15 @@
+[package]
+name = "wittyplay-engine"
+description = "What WittyPlay's host needs from something that runs a game"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true

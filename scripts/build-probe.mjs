@@ -13,8 +13,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(pathToFileURL(join(root, 'x.js')))
 const esbuild = require(process.env.ESBUILD || 'esbuild')
 await esbuild.build({
-  entryPoints: [join(root, 'cmd/wittyplay-probe/page/probe.ts')],
-  outfile: join(root, 'cmd/wittyplay-probe/page/probe.js'),
+  entryPoints: [join(root, 'crates/wittyplay-probe/page/probe.ts')],
+  outfile: join(root, 'crates/wittyplay-probe/page/probe.js'),
   bundle: true,
   format: 'iife',
   target: 'es2022',

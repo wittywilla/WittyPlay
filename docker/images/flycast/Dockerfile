@@ -2,7 +2,7 @@
 #
 # An example emulator image: Flycast (Dreamcast, NAOMI), GPL-2.0-only, upstream
 # https://github.com/flyinghead/flycast. Built FROM WittyPlay's base image, with Flycast's own
-# AppImage baked in at /opt/flycast, checked against the same SHA-256 as emulators/manifest.json.
+# AppImage baked in at /opt/flycast, checked against the same SHA-256 as crates/wittyplay-emulators/data/manifest.json.
 #
 # Flycast runs Dreamcast games without a BIOS of the person's own (it has an HLE BIOS); a
 # person who wants the real one puts it in their BIOS folder, which is mounted read-only at /bios.
@@ -11,7 +11,7 @@
 # Build (after the base image):
 #   docker build -f docker/images/flycast/Dockerfile -t ghcr.io/wittywilla/wittyplay-emu-flycast:2.4 docker/images/flycast
 #
-# Then pin it: put the pushed image's digest in emulators/manifest.json, or in the
+# Then pin it: put the pushed image's digest in crates/wittyplay-emulators/data/manifest.json, or in the
 # docker.images setting for an image of your own.
 
 # TODO: pin by digest (ghcr.io/wittywilla/wittyplay-emu-base:<version>@sha256:...).
@@ -29,7 +29,7 @@ ADD --checksum=sha256:${FLYCAST_SHA256} --chmod=0755 \
 USER 1000:1000
 
 # Flycast reads its settings from $XDG_CONFIG_HOME/flycast, which is under /saves. Map its
-# keyboard controls to the input agent's keys (sandbox/docker/inputagent, Keys) there.
+# keyboard controls to the input agent's keys (crates/wittyplay-inputagent, Keys) there.
 # TODO: ship an emu.cfg with that mapping.
 ENV APPIMAGE_EXTRACT_AND_RUN=1 \
     TMPDIR=/run/app

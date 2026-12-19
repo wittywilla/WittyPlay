@@ -5,7 +5,7 @@ Container images for WittyPlay's optional standalone emulators. To set it up, se
 | Image | What it is |
 | --- | --- |
 | [`base/`](base/Dockerfile) | Debian slim with Xvfb, KasmVNC, PulseAudio, FFmpeg, xdotool, the input agent and user `1000`. It has no emulator in it. |
-| [`flycast/`](flycast/Dockerfile) | An example: Flycast 2.4, built `FROM` the base image, with its AppImage checked against the SHA-256 in `emulators/manifest.json`. |
+| [`flycast/`](flycast/Dockerfile) | An example: Flycast 2.4, built `FROM` the base image, with its AppImage checked against the SHA-256 in `crates/wittyplay-emulators/data/manifest.json`. |
 
 These images never contain a BIOS, firmware, keys or games, and nothing in them downloads any.
 
@@ -36,7 +36,7 @@ docker buildx imagetools inspect ghcr.io/wittywilla/wittyplay-emu-flycast:2.4 --
 
 Put the digest in one of two places:
 
-- `emulators/manifest.json`, in `image.digest`, for an image this project publishes.
+- `crates/wittyplay-emulators/data/manifest.json`, in `image.digest`, for an image this project publishes.
 - The `docker.images` setting, for an image you built yourself, e.g. `{"flycast": "registry.example/flycast:2.4@sha256:..."}`.
 
 - Or, for an image you built on this machine and never pushed, its own id: `docker image inspect --format '{{.Id}}' ghcr.io/wittywilla/wittyplay-emu-base:dev` gives `sha256:...`, which goes in `docker.images` as it is. An id names the image's contents, so it's as fixed as a digest, and is never pulled.

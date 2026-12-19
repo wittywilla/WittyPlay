@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // The profile's choice of game names (/me/ui gameTitles), as a hook. See titles.ts.
-import { useUserPref } from '@wms/app/ui/userPrefs'
+import { useUserPref } from '../../host/ui/userPrefs'
 import { asGameTitlePref, GAME_TITLES_KEY, type GameTitlePref } from './titles'
 
 export function useGameTitlePref(): [GameTitlePref, (p: GameTitlePref) => void] {

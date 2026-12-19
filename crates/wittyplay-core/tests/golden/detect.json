@@ -1,0 +1,99 @@
+{
+ "byExtension": {
+  ".app": "",
+  ".bin": "",
+  ".cue": "",
+  ".iso": "",
+  ".nes": "nes",
+  ".nup": "switch2",
+  ".xyz": "",
+  ".zip": ""
+ },
+ "detect": {
+  ".nes": "nes",
+  "/x/GameCube/game.iso": "gc",
+  "Atari 2600/game.tar.gz": "a2600",
+  "NES/game.zip": "nes",
+  "Nintendo Switch 2/game.xci": "switch2",
+  "PlayStation/Some Game/game.cue": "ps1",
+  "SNES/game.sfc": "snes",
+  "Sega - Mega Drive/game.bin": "md",
+  "Super Nintendo (SNES)/game.7z": "snes",
+  "Wii U/Some Game/code/game.rpx": "wiiu",
+  "a//b/c.nes": "nes",
+  "game.": "",
+  "game.7z": "",
+  "game.bin": "",
+  "game.nup": "switch2",
+  "game.rvz": "",
+  "game.sfc": "snes",
+  "game.wittytest": "wittytest"
+ },
+ "known": {
+  ".app": true,
+  ".bin": true,
+  ".cue": true,
+  ".iso": true,
+  ".nes": true,
+  ".nup": true,
+  ".xyz": false,
+  ".zip": false
+ },
+ "license": {
+  "dolphin": [
+   {
+    "id": "dolphin",
+    "name": "Dolphin",
+    "license": "GPL-2.0-or-later"
+   },
+   true,
+   false
+  ],
+  "fbneo": [
+   {
+    "id": "fbneo",
+    "name": "fbneo",
+    "license": "Non-commercial"
+   },
+   true,
+   true
+  ],
+  "fceumm": [
+   {
+    "id": "fceumm",
+    "name": "FCEUmm",
+    "license": "GPL-2.0"
+   },
+   true,
+   false
+  ],
+  "nope": [
+   {
+    "id": "",
+    "name": "",
+    "license": ""
+   },
+   false,
+   false
+  ],
+  "snes9x": [
+   {
+    "id": "snes9x",
+    "name": "snes9x",
+    "license": "Non-commercial"
+   },
+   true,
+   true
+  ]
+ },
+ "nonCommercialName": {
+  "": false,
+  "FinalBurn Neo": true,
+  "Genesis Plus GX": true,
+  "MAME 2003-Plus": true,
+  "Snes9x": true,
+  "fbalpha": true,
+  "mGBA": false,
+  "snes9x 2010": true
+ }
+}

@@ -6,13 +6,13 @@
 // Built for a controller first: every row is a line a d-pad walks, entered at its first game.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, posterUrl, type Item, type Library } from '@wms/app/api'
+import { api, type Item, type Library } from '../host/api'
 import type { GameConsole } from '../gameTypes'
-import { IconLeft, IconRefresh, IconSearch } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Spinner } from '@wms/app/ui/Surface'
-import { GameArtContext, GlyphContext, RowLayoutContext } from '@wms/app/sdui/render/glyphs'
-import { useUserPref } from '@wms/app/ui/userPrefs'
+import { IconLeft, IconRefresh, IconSearch } from '../host/icons'
+import { useApp } from '../host/state'
+import { Spinner } from '../host/ui/Surface'
+import { GameArtContext, GlyphContext, RowLayoutContext } from '../host/sdui/render/glyphs'
+import { useUserPref } from '../host/ui/userPrefs'
 import { useChooseThenOpen } from '../useChooseThenOpen'
 import { playGamePath } from '../shell/playPaths'
 import { GameReviewBanner } from './GameReview'
@@ -20,7 +20,8 @@ import { PlayTabsRow } from './PlayConsoles'
 import { RefreshLibraryDetails } from './games/RefreshDetails'
 import { TileSizeSwitch } from '../shell/GamePictureArt'
 import { LayoutSwitch } from '../shell/playPads'
-import { useMedia } from '@wms/app/shell/useNav'
+import { useMedia } from '../host/shell/useNav'
+import { useCover } from '../shell/ItemPicture'
 
 const ROW = 24
 const PAGE = 60
@@ -52,9 +53,10 @@ export function PanelSwitch() {
 function GamePanel({ shown }: { shown: Shown | null }) {
   const art = useContext(GameArtContext)
   const glyph = useContext(GlyphContext)
+  const image = useCover(shown?.it, 'hero')
   if (!shown) return <aside className="sdui-detail wpl-panel" aria-live="polite"><p className="wpl-panel-empty">Click a game, or move to one, to see it here.</p></aside>
   const { it, short } = shown
-  const args = { itemId: String(it.id), console: short || it.console || '', image: it.poster ? posterUrl(it) : '', title: it.title }
+  const args = { itemId: String(it.id), console: short || it.console || '', image, title: it.title }
   const title = (
     <>
       <b className="sdui-detail-title">{it.title}</b>
@@ -82,7 +84,7 @@ function GameTile({ it, short }: { it: Item; short: string }) {
   const art = useContext(GameArtContext)
   const panel = useContext(PickContext)
   const press = useChooseThenOpen()
-  const image = it.poster ? posterUrl(it) : ''
+  const image = useCover(it, 'card')
   const drawn = art?.art({ itemId: String(it.id), console: short || it.console || '', image, title: it.title })
   const show = panel ? () => panel.pick({ it, short }) : undefined
   return (
@@ -103,7 +105,7 @@ function ConsoleRow({ lib, c }: { lib: Library; c: GameConsole }) {
   const [, setParams] = useSearchParams()
   useEffect(() => {
     let on = true
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&console=${encodeURIComponent(c.id)}&sort=rating&desc=1&limit=${ROW}`)
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&console=${encodeURIComponent(c.id)}&sort=rating&limit=${ROW}`)
       .then((r) => { if (on) setItems(r.items || []) }).catch(() => { if (on) setItems([]) })
     return () => { on = false }
   }, [lib.id, c.id])
@@ -130,7 +132,7 @@ function GameGrid({ lib, consoleId, query, short }: { lib: Library; consoleId: s
   const [total, setTotal] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
-  const base = `/items?library=${lib.id}&kind=game&sort=title&desc=0${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&search=${encodeURIComponent(query)}` : ''}`
+  const base = `/games?library=${lib.id}&sort=title${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`
   const more = useCallback((from: number) => {
     setBusy(true)
     api.get<{ items: Item[]; total: number }>(`${base}&limit=${PAGE}&offset=${from}`)

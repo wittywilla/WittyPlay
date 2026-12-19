@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "match": { "type": "wittyplay.room" },
+      "items": [
+        { "id": "room-1", "kind": "view", "title": "Your room", "subtitle": "Join code ABCD", "link": "/games?join=ABCD" },
+        { "id": "person-1", "kind": "person", "title": "Ada Field", "subtitle": "Player 1" }
+      ]
+    }
+  ]
+}

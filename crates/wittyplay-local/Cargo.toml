@@ -1,0 +1,25 @@
+[package]
+name = "wittyplay-local"
+description = "Runs a standalone emulator without Docker: in a bubblewrap sandbox held to its limits by a systemd scope, or with limits only on FreeBSD"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+tokio = { workspace = true }
+tracing.workspace = true
+wittyplay-docker = { path = "../wittyplay-docker" }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["process", "std"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "time"] }
+
+[lints]
+workspace = true

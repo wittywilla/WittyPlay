@@ -12,8 +12,8 @@
 
 # Both base images are pinned by digest (the multi-platform index, read from Docker Hub on
 # 2026-11-11), so a build can't be handed something else under the same tag. To move to newer
-# ones: docker buildx imagetools inspect golang:1.26-bookworm, and the same for debian.
-ARG GO_IMAGE=golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0
+# ones: docker buildx imagetools inspect rust:1.96-bookworm, and the same for debian.
+ARG RUST_IMAGE=rust:1.96-bookworm@sha256:a339861ae23e9abb272cea45dfafde21760d2ce6577a70f8a926153677902663
 ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 # KasmVNC's own .deb for bookworm, checked against GitHub's digest for each asset. A build for
 # a platform with no hash here stops: nothing unchecked is ever installed.
@@ -22,12 +22,11 @@ ARG KASMVNC_SHA256_AMD64=5f4bfda43e89178782eac37ae463b1d95d16ac5e45da8b7989ec754
 ARG KASMVNC_SHA256_ARM64=b847429cbcf95736fdd5c3be682eea38cae4d689f012eec9c2d5f221b175d1c2
 
 # ---------------------------------------------------------------- the input agent
-FROM ${GO_IMAGE} AS agent
+FROM ${RUST_IMAGE} AS agent
 WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/wittyplay-input-agent ./cmd/wittyplay-input-agent
+RUN cargo build --release --locked -p wittyplay-inputagent --bin wittyplay-input-agent \
+ && install -D target/release/wittyplay-input-agent /out/wittyplay-input-agent
 
 # ---------------------------------------------------------------- the image
 FROM ${DEBIAN_IMAGE}

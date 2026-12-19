@@ -2,8 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // Choosing how games are named (/me/ui gameTitles, see titles.ts): Settings' section. GameName.tsx has the sample
 // each place offering the choice shows, so the choice can be seen before it's made.
-import { Segmented } from '@wms/app/ui/index'
-import { Section } from '@wms/app/pages/settings/ui'
+import { Segmented } from '../../host/ui/index'
+import { Section } from '../../host/pages/settings/ui'
 import { GameTitleSample } from './GameName'
 import { GAME_TITLE_CHOICES, type GameTitlePref } from './titles'
 import { useGameTitlePref } from './useGameTitles'

@@ -4,8 +4,8 @@
 // (in its case or cartridge, or its box art), and choosing one opens its page in WittyPlay, Play first, where every save and setting is.
 // WittyPlay is how games are played here, so a game is never a dead end in the app.
 import { useMemo, type ReactNode } from 'react'
-import { CardRouteContext } from '@wms/app/sdui/render/cardRoute'
-import { GameArtContext } from '@wms/app/sdui/render/glyphs'
+import { CardRouteContext } from '../host/sdui/render/cardRoute'
+import { GameArtContext } from '../host/sdui/render/glyphs'
 import { useGameArtApi, useMainArt } from './GamePictureArt'
 import { mainGameRoute } from './playPaths'
 

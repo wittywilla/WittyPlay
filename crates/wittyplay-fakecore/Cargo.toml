@@ -1,0 +1,19 @@
+[package]
+name = "wittyplay-fakecore"
+description = "A tiny libretro core for tests: a square you move on a coloured field. Not part of any release."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[example]]
+name = "notacore"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true

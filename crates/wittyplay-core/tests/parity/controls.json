@@ -1,0 +1,824 @@
+[
+ {
+  "row": "PLAY-110",
+  "id": "nes",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-111",
+  "id": "snes",
+  "art": "four",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-112",
+  "id": "gb",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-113",
+  "id": "gba",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-114",
+  "id": "md",
+  "art": "six",
+  "face": [
+   "A",
+   "B",
+   "C"
+  ],
+  "shoulder": [
+   "X",
+   "Y",
+   "Z"
+  ],
+  "meta": [
+   "Mode",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-115",
+  "id": "sms",
+  "art": "two",
+  "face": [
+   "1",
+   "2"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Pause"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-116",
+  "id": "gg",
+  "art": "two",
+  "face": [
+   "1",
+   "2"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-117",
+  "id": "ps1",
+  "art": "dual",
+  "face": [
+   "□",
+   "△",
+   "✕",
+   "○"
+  ],
+  "shoulder": [
+   "L1",
+   "R1",
+   "L2",
+   "R2"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": [
+   "dualshock",
+   "analog"
+  ]
+ },
+ {
+  "row": "PLAY-118",
+  "id": "pce",
+  "art": "two",
+  "face": [
+   "II",
+   "I"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Select",
+   "Run"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-119",
+  "id": "a2600",
+  "art": "one",
+  "face": [
+   "Fire"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Select",
+   "Reset"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-120",
+  "id": "a7800",
+  "art": "two",
+  "face": [
+   "A",
+   "B"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Select",
+   "Pause"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-121",
+  "id": "lynx",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "Opt 1",
+   "Opt 2"
+  ],
+  "meta": [
+   "Pause"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-122",
+  "id": "ws",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-123",
+  "id": "ngp",
+  "art": "two",
+  "face": [
+   "A",
+   "B"
+  ],
+  "shoulder": [],
+  "meta": [
+   "Option"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-124",
+  "id": "vb",
+  "art": "two",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-125",
+  "id": "n64",
+  "art": "handle",
+  "face": [
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "Z"
+  ],
+  "meta": [
+   "Start"
+  ],
+  "extra": [],
+  "right": [
+   "C left",
+   "C right",
+   "C up",
+   "C down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": true,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-126",
+  "id": "nds",
+  "art": "four",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-127",
+  "id": "3ds",
+  "art": "dual",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "ZL",
+   "ZR"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": true,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-128",
+  "id": "ps2",
+  "art": "dual",
+  "face": [
+   "□",
+   "△",
+   "✕",
+   "○"
+  ],
+  "shoulder": [
+   "L1",
+   "R1",
+   "L2",
+   "R2"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-129",
+  "id": "psp",
+  "art": "dual",
+  "face": [
+   "□",
+   "△",
+   "✕",
+   "○"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-130",
+  "id": "dc",
+  "art": "dual",
+  "face": [
+   "X",
+   "Y",
+   "A",
+   "B"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-131",
+  "id": "gc",
+  "art": "dual",
+  "face": [
+   "B",
+   "Y",
+   "A",
+   "X"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "Z"
+  ],
+  "meta": [
+   "Start"
+  ],
+  "extra": [],
+  "right": [
+   "C left",
+   "C right",
+   "C up",
+   "C down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-132",
+  "id": "wii",
+  "art": "dual",
+  "face": [
+   "Z",
+   "C",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "−",
+   "+",
+   "Shake Nunchuk",
+   "Shake"
+  ],
+  "meta": [
+   "2",
+   "1"
+  ],
+  "extra": [
+   "Home"
+  ],
+  "right": [],
+  "sticks": true,
+  "pointer": true,
+  "aim": true,
+  "stickFirst": false,
+  "prefer": [
+   "wiimote + nunchuk"
+  ],
+  "note": "the row text omits the Wii Remote buttons 1 and 2 that the table lists as its meta buttons"
+ },
+ {
+  "row": "PLAY-133",
+  "id": "wiiu",
+  "art": "dual",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "ZL",
+   "ZR"
+  ],
+  "meta": [
+   "−",
+   "+"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-134",
+  "id": "ps3",
+  "art": "dual",
+  "face": [
+   "□",
+   "△",
+   "✕",
+   "○"
+  ],
+  "shoulder": [
+   "L1",
+   "R1",
+   "L2",
+   "R2"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-135",
+  "id": "xbox",
+  "art": "dual",
+  "face": [
+   "X",
+   "Y",
+   "A",
+   "B"
+  ],
+  "shoulder": [
+   "White",
+   "Black",
+   "LT",
+   "RT"
+  ],
+  "meta": [
+   "Back",
+   "Start"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-136",
+  "id": "switch",
+  "art": "dual",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "ZL",
+   "ZR"
+  ],
+  "meta": [
+   "−",
+   "+"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-137",
+  "id": "switch2",
+  "art": "dual",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "ZL",
+   "ZR"
+  ],
+  "meta": [
+   "−",
+   "+"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-138",
+  "id": "wittytest",
+  "art": "four",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [],
+  "right": [],
+  "sticks": false,
+  "pointer": true,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ },
+ {
+  "row": "PLAY-139",
+  "id": "nonexistent-console",
+  "art": "dual",
+  "face": [
+   "Y",
+   "X",
+   "B",
+   "A"
+  ],
+  "shoulder": [
+   "L",
+   "R",
+   "L2",
+   "R2"
+  ],
+  "meta": [
+   "Select",
+   "Start"
+  ],
+  "extra": [
+   "L3",
+   "R3"
+  ],
+  "right": [
+   "Right stick left",
+   "Right stick right",
+   "Right stick up",
+   "Right stick down"
+  ],
+  "sticks": true,
+  "pointer": false,
+  "aim": false,
+  "stickFirst": false,
+  "prefer": []
+ }
+]

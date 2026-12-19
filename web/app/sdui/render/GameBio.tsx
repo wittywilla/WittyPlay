@@ -4,10 +4,12 @@
 // from the game and its RetroAchievements (greyed: what can be earned, not what has been). Loaded for the focused card only, a moment
 // after focus settles, so running along a row doesn't ask the server about every game it passes.
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, mediaUrl, type Item } from '@wms/app/api'
+import { api, type Item } from '../../host/api'
 import type { GameDetailsInfo } from '../../gameTypes'
-import { IconLeft, IconRight } from '@wms/app/icons'
-import { Dialog } from '@wms/app/ui/Overlay'
+import { IconLeft, IconRight } from '../../host/icons'
+import { Dialog } from '../../host/ui/Overlay'
+import { WebLink } from '../../host/components/WebLink'
+import { ModulePicture } from '../../shell/ItemPicture'
 
 type Cheevo = { id: number; title: string; description: string; points: number; badge?: string }
 type Cheevos = {
@@ -27,9 +29,9 @@ function useBio(itemId: string): Bio {
     const ctl = new AbortController()
     const t = window.setTimeout(() => {
       const keep = (part: Partial<Bio>) => !ctl.signal.aborted && setBio((b) => ({ ...b, ...part }))
-      api.get<Item>(`/items/${itemId}`, ctl.signal).then((item) => keep({ item }), () => {})
-      api.get<GameDetailsInfo>(`/modules/wittyplay/games/${itemId}/metadata`, ctl.signal).then((meta) => keep({ meta }), () => {})
-      api.get<Cheevos>(`/modules/wittyplay/items/${itemId}/achievements`, ctl.signal).then((cheevos) => keep({ cheevos }), () => keep({ cheevos: null }))
+      api.get<Item>(`/games/${itemId}`).then((item) => keep({ item }), () => {})
+      api.get<GameDetailsInfo>(`/modules/wittyplay/games/${itemId}/metadata`).then((meta) => keep({ meta }), () => {})
+      api.get<Cheevos>(`/modules/wittyplay/items/${itemId}/achievements`).then((cheevos) => keep({ cheevos }), () => keep({ cheevos: null }))
     }, SETTLE_MS)
     return () => { window.clearTimeout(t); ctl.abort() }
   }, [itemId])
@@ -51,7 +53,7 @@ function ratingWords(item?: Item, meta?: GameDetailsInfo): string[] {
 function Logo({ url, title }: { url: string; title: string }) {
   const [ok, setOk] = useState(true)
   if (!ok) return null
-  return <img className="wplay-bio-logo" src={mediaUrl(url)} alt={title} onError={() => setOk(false)} />
+  return <ModulePicture className="wplay-bio-logo" url={url} alt={title} onError={() => setOk(false)} />
 }
 
 export const SHOT_WORDS: Record<string, string> = { screenshot: 'In the game', title: 'Title screen', artwork: 'Artwork' }
@@ -62,7 +64,7 @@ function Shot({ url, label, onOpen }: { url: string; label: string; onOpen: () =
   if (!ok) return null
   return (
     <button type="button" className="wplay-bio-shot" onClick={onOpen} aria-label={`${label}: show larger`}>
-      <img src={mediaUrl(url)} alt="" loading="lazy" onError={() => setOk(false)} />
+      <ModulePicture url={url} loading="lazy" onError={() => setOk(false)} />
     </button>
   )
 }
@@ -80,7 +82,7 @@ export function ShotViewer({ title, shots, at, onMove, onClose }: { title: strin
       }}>
         {n > 1 && <button type="button" className="wplay-shot-arrow" onClick={() => go(-1)} aria-label="Previous picture"><IconLeft /></button>}
         <figure>
-          <img src={mediaUrl(s.url)} alt={`${title}: ${SHOT_WORDS[s.kind] || 'picture'}`} />
+          <ModulePicture url={s.url} alt={`${title}: ${SHOT_WORDS[s.kind] || 'picture'}`} />
           <figcaption>{SHOT_WORDS[s.kind] || 'Picture'}{n > 1 ? ` · ${at + 1} of ${n}` : ''}</figcaption>
         </figure>
         {n > 1 && <button type="button" className="wplay-shot-arrow" onClick={() => go(1)} aria-label="Next picture" autoFocus><IconRight /></button>}
@@ -96,7 +98,7 @@ export function useCheevos(itemId: string | number): Cheevos | null | undefined 
     setC(undefined)
     if (!itemId) return
     const ctl = new AbortController()
-    api.get<Cheevos>(`/modules/wittyplay/items/${itemId}/achievements`, ctl.signal).then((x) => !ctl.signal.aborted && setC(x), () => !ctl.signal.aborted && setC(null))
+    api.get<Cheevos>(`/modules/wittyplay/items/${itemId}/achievements`).then((x) => !ctl.signal.aborted && setC(x), () => !ctl.signal.aborted && setC(null))
     return () => ctl.abort()
   }, [itemId])
   return c
@@ -123,12 +125,12 @@ export function Achievements({ cheevos }: { cheevos: Cheevos | null | undefined 
         {list.length > 0 && <span className="wplay-cheevos-count">{list.length} · {points} points</span>}
       </h3>
       {words && <p className="wplay-cheevos-note">{words}</p>}
-      {list.length > 0 && <p className="wplay-cheevos-credit">Achievements from <a href={cheevos?.game?.url || 'https://retroachievements.org'} target="_blank" rel="noopener noreferrer">RetroAchievements.org</a></p>}
+      {list.length > 0 && <p className="wplay-cheevos-credit">Achievements from <WebLink href={cheevos?.game?.url || 'https://retroachievements.org'}>RetroAchievements.org</WebLink></p>}
       {list.length > 0 && (
         <ul className="wplay-cheevos-list" tabIndex={0} aria-label={`${list.length} achievements, none earned`}>
           {list.map((a) => (
             <li key={a.id} title={a.description}>
-              {a.badge ? <img src={mediaUrl(a.badge)} alt="" loading="lazy" /> : <i aria-hidden="true" />}
+              {a.badge ? <ModulePicture url={a.badge} loading="lazy" /> : <i aria-hidden="true" />}
               <span><b>{a.title}</b><span>{a.description}</span></span>
               <em>{a.points}</em>
             </li>

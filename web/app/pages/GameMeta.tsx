@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { api, artPreviewUrl, mediaUrl, type Item } from '@wms/app/api'
+import { api } from '../api'
+import { useBinaryUrl } from '../pictures'
+import { OpenLink } from './settings/OpenLink'
+import type { Item } from '../host/api'
 import type { GameCandidate, GameDetailsInfo, GameMetaStatus, GameSource } from '../gameTypes'
-import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { ask } from '@wms/app/ui/index'
-import { Row, Section, Switch } from '@wms/app/pages/settings/ui'
-import LegalNote from '@wms/app/components/LegalNote'
+import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '../host/icons'
+import { toast } from '../host/state'
+import { ask } from '../host/ui/index'
+import { Row, Section, Switch } from '../host/pages/settings/ui'
+import LegalNote from '../host/components/LegalNote'
 import { RefreshGameDetails } from './games/RefreshDetails'
-import { WebLink } from '@wms/app/components/WebLink'
+import { WebLink } from '../host/components/WebLink'
 
 // What's known about a game, and where it comes from: its ratings and pictures, fixing
 // a wrong match, and choosing sources and keys. Shared by the game's page, the library
@@ -20,6 +22,15 @@ import { WebLink } from '@wms/app/components/WebLink'
 const SOURCE_NAMES: Record<string, string> = { libretro: 'libretro database', libretroart: 'libretro thumbnails', wikidata: 'Wikidata', igdb: 'IGDB', rawg: 'RAWG', tgdb: 'TheGamesDB', screenscraper: 'ScreenScraper', retroachievements: 'RetroAchievements' }
 export const sourceName = (id: string) => SOURCE_NAMES[id] || id
 const KIND_LABEL: Record<string, string> = { screenshot: 'Screenshot', title: 'Title screen', artwork: 'Artwork' }
+
+// A picture of a game source's art, asked of the module (a view can't build a server address): nothing is drawn until
+// it has come, and a picture that fails is dropped.
+function ArtImg({ path, alt, onBroken }: { path: string; alt: string; onBroken?: () => void }) {
+  const src = useBinaryUrl(path)
+  const [bad, setBad] = useState(false)
+  if (!src || bad) return null
+  return <img src={src} alt={alt} loading="lazy" onError={() => { setBad(true); onBroken?.() }} />
+}
 
 // A rating out of 100, shown with who gave it. Colour never carries the meaning.
 export function GameRatings({ d }: { d: GameDetailsInfo }) {
@@ -61,7 +72,7 @@ export function GameShots({ d, title }: { d: GameDetailsInfo; title: string }) {
         {shots.map((a) => (
           <li key={a.i}>
             <button type="button" onClick={() => setOpen(a.i)} aria-label={`${KIND_LABEL[a.kind] || 'Picture'} from ${title}: open larger`}>
-              <img src={mediaUrl(a.url)} alt="" loading="lazy" onError={() => setBroken((b) => ({ ...b, [a.i]: true }))} />
+              <ArtImg path={a.url} alt="" onBroken={() => setBroken((b) => ({ ...b, [a.i]: true }))} />
             </button>
           </li>
         ))}
@@ -70,7 +81,7 @@ export function GameShots({ d, title }: { d: GameDetailsInfo; title: string }) {
         <div className="modal-backdrop" onClick={() => setOpen(null)}>
           <div className="modal gm-shot-modal" onClick={(e) => e.stopPropagation()}>
             <h2>{KIND_LABEL[shown.kind] || 'Picture'}</h2>
-            <img src={mediaUrl(shown.url)} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
+            <ArtImg path={shown.url} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
             <div className="actions"><button className="btn primary" onClick={() => setOpen(null)} autoFocus>Close</button></div>
           </div>
         </div>
@@ -166,7 +177,7 @@ function GameMatchDialog({ it, onClose, onDone }: { it: Item; onClose: () => voi
               {results.map((c) => (
                 <li key={c.source + c.id}>
                   <button type="button" disabled={busy} onClick={() => pick(c)}>
-                    <span className="gm-result-art">{c.poster && <img src={artPreviewUrl(c.poster)} alt="" loading="lazy" onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')} />}</span>
+                    <span className="gm-result-art">{c.poster && <ArtImg path={c.poster} alt="" />}</span>
                     <span className="gm-result-text"><b>{c.title}</b><small className="muted">{[c.year, sourceName(c.source), `${c.score}% alike`].filter(Boolean).join(' · ')}</small></span>
                   </button>
                 </li>
@@ -228,7 +239,7 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
       {!st.keysSet && !hidden && !busy && (
         <div className="warn-box gm-hint" role="status">
           <span><strong>Add a key for better matches.</strong> {missing > 0 ? `${missing.toLocaleString()} of your games have no match yet. ` : ''}A free key adds scores, age ratings and art for more games.{' '}
-            <Link to="/settings/game-metadata">Choose a source</Link></span>
+            <OpenLink to={{ view: 'metadata' }}>Choose a source</OpenLink></span>
           <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { try { localStorage.setItem(dismissKey, '1') } catch { /* it just comes back */ } setHidden(true) }}><IconClose /></button>
         </div>
       )}

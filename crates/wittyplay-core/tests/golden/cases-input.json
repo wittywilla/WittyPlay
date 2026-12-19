@@ -1,0 +1,194 @@
+{
+ "custom": [
+  "{\n  \"wittyplay\": 1,\n  \"name\": \"My NES\",\n  \"settings\": {\"display.scanlines\": 0.4, \"display.rotate\": 90, \"osd.on\": true},\n  \"coreOptions\": {\"fceumm_sndquality\": \"High\", \"fceumm_nospritelimit\": true},\n  \"controls\": [\n    {\"label\": \"Sound\", \"type\": \"choice\", \"option\": \"fceumm_sndquality\", \"choices\": [\"Low\", {\"value\": \"High\", \"label\": \"Hi-fi\"}]},\n    {\"label\": \"Sprites\", \"type\": \"toggle\", \"option\": \"fceumm_nospritelimit\"},\n    {\"label\": \"Volume\", \"type\": \"slider\", \"option\": \"fceumm_sndquality\", \"min\": 0, \"max\": 10, \"step\": 2}\n  ],\n  \"presets\": [{\"name\": \"Crisp\", \"settings\": {\"display.scaling\": \"pixel\"}, \"coreOptions\": {\"fceumm_sndquality\": \"Low\"}}]\n}",
+  "{\"wittyplay\":1,\"settings\":{\"display.curve\":0.25},\"coreOptions\":{\"a\":\"b\"},\"controls\":[{\"label\":\"X\",\"type\":\"toggle\",\"option\":\"a\",\"on\":\"b\",\"off\":\"c\"}],\"presets\":[{\"name\":\"P\",\"settings\":{\"osd.on\":true}}]}",
+  "{\n  \"settings\": {\n    \"display.scanlines\": 5\n  }\n}",
+  "{\n  \"settings\": {\n    \"osd.on\": \"yes\"\n  }\n}",
+  "{\n\n\n  \"settings\": {\"display.scaling\": \"wobbly\"}\n}",
+  "{\"coreOptions\": {\n \"../../etc/passwd\": \"x\"\n}}",
+  "{\"controls\": [\n  {\"label\": \"X\", \"option\": \"a\"}\n]}",
+  "{\"controls\": [\n {\"label\":\"X\",\"option\":\"a\",\n \"type\":\"script\"}\n]}",
+  "{\n  \"settings\": {},\n  \"settings\": {}\n}",
+  "{\n \"wittyplay\": 2\n}",
+  "{\n  \"settings\": {\n    \"osd.on\": tru\n  }\n}",
+  "{\n  \"a\": 1\n  \"b\": 2\n}",
+  "{\n  \"settings\": {},\n}",
+  "{\n  \"settings\": {\n}",
+  "{\n  \"settings\": {\n",
+  "{}\n{}",
+  "[1]",
+  "   ",
+  "",
+  "{\"settings\":{\"display.curve\":1e99999}}",
+  "{\"a\":\"\u0000\"}",
+  "{\"name\":\"a\u0007b\"}",
+  "{\"wittyplay\":1,",
+  "{\"settings\":{\"osd.on\":true,\"__proto__\":1,\"constructor\":{\"prototype\":{}}},\"coreOptions\":{\"ok\":\"1\"},\"script\":\"alert(1)\",\"file\":\"/etc/passwd\",\"url\":\"http://x\"}",
+  "{\n  \"settings\": {\n    \"display.nope\": 1\n  },\n  \"exec\": \"rm -rf /\",\n  \"coreOptions\": {\n    \"made_up\": \"1\",\n    \"fceumm_sndquality\": \"Ultra\"\n  },\n  \"controls\": [\n    {\"label\":\"X\",\"type\":\"toggle\",\"option\":\"no_such\",\"run\":\"x\"}\n  ]\n}",
+  "{\"presets\":[{\"name\":\"A\"},{\"name\":\"A\"}]}",
+  "{\"presets\":[{\"settings\":{}}]}",
+  "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":1e15,\"step\":0.001}]}",
+  "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":10,\"step\":0}]}",
+  "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":10,\"max\":0}]}",
+  "{\"controls\":[{\"label\":\"x\",\"type\":\"toggle\",\"option\":\"C:\\\\Windows\\\\system32\"}]}",
+  "{\"controls\":[{\"label\":\"a\\u0007b\",\"type\":\"toggle\",\"option\":\"a\"}]}",
+  "{\"coreOptions\":{\"a\":\"b\\nc\"}}",
+  "{\"controls\":[{\"label\":\"v\",\"type\":\"slider\",\"option\":\"a\",\"values\":[1,2,{\"value\":3,\"label\":\"three\"}]}]}",
+  "{\"controls\":[{\"label\":\"v\",\"type\":\"choice\",\"option\":\"a\"}]}",
+  "{\"controls\":[{\"label\":\"v\",\"type\":\"choice\",\"option\":\"a\",\"choices\":[]}]}",
+  "{\"controls\":[{\"label\":\"v\",\"type\":\"toggle\",\"option\":\"a\",\"on\":[1]}]}",
+  "{\"name\": 5, \"description\": true}",
+  "{\"a\": [1,2,{\"b\":null}]}",
+  "{\"x\": -}",
+  "{\"x\": 1.}",
+  "{\"x\": 1e}",
+  "{\"x\": \"a\\q\"}",
+  "{\"x\": \"a\nb\"}",
+  "{\"x\": 01}",
+  "{\"x\":1,,}",
+  "{\"x\":}",
+  "{\"x\" 1}",
+  "{1:2}",
+  "{\"a\":[1 2]}",
+  "{\"a\":[1,]}",
+  "{\"settings\":{\"display.aspectCustom\":1.5,\"display.bezelImage\":3,\"display.bezelColor\":\"#aabbcc\",\"hotkeys.key.pause\":\"KeyZ\",\"hotkeys.pad.menu\":\"none\"}}",
+  "﻿{\"wittyplay\":1}",
+  "{\"wittyplay\":1}  x",
+  "{\"coreOptions\":{\"n\":1.50,\"b\":false,\"z\":null}}",
+  "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":1,\"step\":0.25}]}",
+  "{\"settings\":{\"display.rotate\":90.5, \"display.scaling\": 3}}"
+ ],
+ "console": [
+  "{\"name\":\"Fantasy Box\",\"short\":\"FBox\",\"extensions\":[\"fbx\",\".FBX2\",\".sfc\"],\"aliases\":[\"Fantasy-Box 3000\"],\"bios\":[{\"file\":\"boot/fbx.rom\",\"for\":\"start-up\",\"required\":true}],\"padLike\":\"snes\"}",
+  "{",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"core\":\"x\"}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}{\"name\":\"B\"}",
+  "{\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"A\\u0007B\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"A\\u202eB\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"<img>\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"!!!\",\"short\":\"???\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"Super Nintendo\",\"short\":\"X\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\"../../etc\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\". a\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".zip\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"aliases\":[\"SNES\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"aliases\":[\"---\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"../../secret\",\"for\":\"x\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"C:\\\\Windows\\\\x\",\"for\":\"x\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"/etc/passwd\",\"for\":\"x\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"a/..\",\"for\":\"x\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"dc/boot.bin\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"a/b.\",\"for\":\"x\"}]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"padLike\":\"nope\"}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"padLike\":\"wittytest\"}",
+  "{\"id\":\"snes\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"id\":\"custom-../x\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"id\":\"custom-mine\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"cores\":[\"../evil\"]}",
+  "{\"name\":\"  Zed  \",\"short\":\"Z  Z\",\"extensions\":[\"A\",\"a\",\".b\"],\"aliases\":[\"Zed Zone\",\"zedzone\"],\"cores\":[\"fceumm\"]}",
+  "{\"name\":\"Ünï Box\",\"short\":\"Ünï\",\"extensions\":[\".u\"]}",
+  "null",
+  "[]",
+  "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":null}"
+ ],
+ "clean": [
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"8\":{\"b\":5},\"4\":{\"a\":1,\"d\":-1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "keyboard",
+   "data": "{\"8\":\"KeyK\"}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"dpad\":{\"x\":0.5,\"y\":0.5,\"size\":0.3,\"opacity\":0.5},\"b8\":{\"x\":1,\"y\":0,\"size\":0.1,\"opacity\":1,\"hidden\":true}}"
+  },
+  {
+   "console": "snes",
+   "kind": "wheel",
+   "data": "{}"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"99\":{\"b\":1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"8\":{\"b\":1,\"a\":1,\"d\":1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"8\":{}}"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"8\":{\"a\":1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "gamepad",
+   "data": "{\"8\":{\"b\":100000}}"
+  },
+  {
+   "console": "snes",
+   "kind": "keyboard",
+   "data": "{\"8\":\"a\\u0007\"}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"b99\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"dpad\":{\"x\":2,\"y\":0,\"size\":0.1,\"opacity\":1}}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"dpad\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":0}}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"dpad\":{\"x\":0.5,\"y\":0.5,\"size\":0.3,\"opacity\":0.5,\"evil\":\"<script>\"}}"
+  },
+  {
+   "console": "ps1",
+   "kind": "gamepad",
+   "data": "{\"3\":{\"h\":2,\"d\":3},\"12\":{\"a\":1,\"d\":1,\"r\":-1},\"0\":{\"b\":0},\"20\":{\"a\":2,\"d\":-1}}"
+  },
+  {
+   "console": "ps1",
+   "kind": "keyboard",
+   "data": "{\"10\":\"KeyA\",\"2\":\"Enter\"}"
+  },
+  {
+   "console": "snes",
+   "kind": "touch",
+   "data": "{\"lstick\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":1}}"
+  },
+  {
+   "console": "ps1",
+   "kind": "touch",
+   "data": "{\"lstick\":{\"x\":0.123456789,\"y\":0.5,\"size\":0.1,\"opacity\":1}}"
+  }
+ ]
+}

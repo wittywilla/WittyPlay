@@ -8,3 +8,5 @@ go.work.sum
 .claude/
 .dev-modules
 .DS_Store
+/target
+/.witty
