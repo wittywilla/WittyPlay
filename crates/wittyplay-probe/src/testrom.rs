@@ -316,7 +316,7 @@ mod tests {
         let e = sh4_elf();
         let size = le32(&e, 52 + 16) as usize;
         let text = &e[84..84 + size];
-        let words: Vec<u16> = text.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        let words: Vec<u16> = text.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
         let bf = words.iter().position(|&w| w & 0xFF00 == 0x8B00).unwrap();
         let target = bf as i64 + 2 + i64::from(words[bf] as u8 as i8);
         assert_eq!(words[target as usize], 0x2131, "bf goes to the store");

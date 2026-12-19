@@ -761,12 +761,7 @@ fn command(item: Option<&str>, params: Value) -> witty::module::CommandRequest {
 #[tokio::test]
 async fn commands_answer_an_answer() {
     let w = world().await;
-    async fn run(
-        w: &World,
-        who: Who,
-        name: &str,
-        r: witty::module::CommandRequest,
-    ) -> Result<witty::module::CommandAnswer, crate::web::Fail> {
+    async fn run(w: &World, who: Who, name: &str, r: witty::module::CommandRequest) -> Result<witty::Answer, crate::web::Fail> {
         commands::run(&w.app, &w.host, &who, name, &r).await
     }
     let refresh = json!({"refresh": true});
@@ -786,7 +781,7 @@ async fn commands_answer_an_answer() {
     // A code that is no game's is the code field's error; the form stays open.
     let a = run(&w, alex(), "room.join", command(None, json!({"code": "nope"}))).await.unwrap();
     assert!(json!(a)["errors"]["code"].as_str().is_some_and(|m| !m.is_empty()), "{a:?}");
-    assert_eq!(a.len(), 1);
+    assert_eq!(json!(a).as_object().map(|o| o.len()), Some(1));
 
     // What a command is about is its item; without it, a Problem.
     assert_eq!(run(&w, alex(), "memory.delete", command(None, json!({"name": "1.png"}))).await.unwrap_err().status, 400);

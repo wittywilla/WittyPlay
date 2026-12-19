@@ -17,8 +17,8 @@ use crate::web::{Done, Fail, Who, path_int};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use witty::host::HostClient;
-use witty::module::{CommandAnswer, CommandRequest};
-use witty::{Cx, Module, Problem};
+use witty::module::CommandRequest;
+use witty::{Answer, Cx, Module, Problem};
 
 /// The commands, by the names `screens.json` gives them without the `wittyplay:` prefix.
 pub const NAMES: &[&str] = &[
@@ -67,13 +67,13 @@ pub fn register(m: Module, app: &Arc<App>) -> Module {
     m
 }
 
-async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) -> Result<CommandAnswer, Problem> {
+async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) -> Result<Answer, Problem> {
     let who = caller(&app, &cx)?;
     Ok(run(&app, cx.host(), &who, name, &req).await?)
 }
 
 /// Runs one command for a person (the part the tests call with their own host).
-pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<CommandAnswer, Fail> {
+pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
     match name {
         "core.install" => refreshed(cores::do_install(app, host, who, item(r)?).await),
         "core.remove" => refreshed(cores::do_remove(app, host, who, item(r)?).await),
@@ -198,41 +198,38 @@ fn bytes(v: &Value) -> Vec<u8> {
     serde_json::to_vec(v).unwrap_or_default()
 }
 
-fn answer_of(fields: impl IntoIterator<Item = (&'static str, Value)>) -> CommandAnswer {
-    fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
-}
-
 /// Nothing more to say: the app asks for the page again.
-fn refreshed(d: Done) -> Result<CommandAnswer, Fail> {
-    d.map(|_| answer_of([("refresh", json!(true))]))
+fn refreshed(d: Done) -> Result<Answer, Fail> {
+    d.map(|_| Answer::refresh())
 }
 
 /// What someone typed that can't be kept: said under its control, with the form left open.
-fn wrong(control: &str, f: Fail) -> CommandAnswer {
-    answer_of([("errors", json!({ control: f.message }))])
+fn wrong(control: &str, f: Fail) -> Answer {
+    Answer::errors([(control, f.message)])
 }
 
 /// A command from a layer: the page is asked for again and the layer closes, with a note.
-fn closed(d: Done, note: &str) -> Result<CommandAnswer, Fail> {
-    d.map(|_| answer_of([("refresh", json!(true)), ("close", json!(true)), ("message", json!(note)), ("tone", json!("success"))]))
+fn closed(d: Done, note: &str) -> Result<Answer, Fail> {
+    d.map(|_| Answer::refresh().with_close().with_message(note, "success"))
 }
 
 /// A room or an invite: the join code is the note.
-fn coded(d: Done) -> Result<CommandAnswer, Fail> {
+fn coded(d: Done) -> Result<Answer, Fail> {
     let (_, v) = d?;
-    let mut a = answer_of([("refresh", json!(true))]);
-    if let Some(code) = v["code"].as_str().filter(|c| !c.is_empty()) {
-        a.insert("message".into(), json!(format!("Join code {code}")));
-        a.insert("tone".into(), json!("info"));
-    }
-    Ok(a)
+    let a = Answer::refresh();
+    Ok(match v["code"].as_str().filter(|c| !c.is_empty()) {
+        Some(code) => a.with_message(format!("Join code {code}"), "info"),
+        None => a,
+    })
 }
 
 /// A seat taken: the app goes where that game is played.
-fn joined(d: Done) -> Result<CommandAnswer, Fail> {
+fn joined(d: Done) -> Result<Answer, Fail> {
     let (_, v) = d?;
     let (Some(item), Some(sid)) = (v["itemId"].as_i64(), v["sid"].as_str()) else {
-        return Ok(answer_of([("refresh", json!(true))]));
+        return Ok(Answer::refresh());
     };
-    Ok(answer_of([("go", json!({"type": "navigate", "to": join_route(item, sid)}))]))
+    // `witty` doesn't hand out its Action, so the follow-up is read from its wire form
+    let go = json!({"go": {"type": "navigate", "to": join_route(item, sid)}});
+    serde_json::from_value(go).map_err(|e| Fail::bad(e.to_string()))
 }

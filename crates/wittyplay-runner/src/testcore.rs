@@ -218,7 +218,7 @@ impl TestCore {
         for y in 0..HEIGHT {
             let band = ((y + self.tick as usize) / 8) as u8;
             let row = &mut self.frame[y * WIDTH * 4..(y + 1) * WIDTH * 4];
-            for (x, p) in row.chunks_exact_mut(4).enumerate() {
+            for (x, p) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 p[0] = (b0 / 2).wrapping_add(band);
                 p[1] = (g0 / 2).wrapping_add((x / 8) as u8);
                 p[2] = r0 / 2;
@@ -265,7 +265,7 @@ impl TestCore {
     /// A square wave while any button is held, silence otherwise.
     fn tone(&mut self, pad: PadState) {
         let period = (RATE / 440) as u32;
-        for pair in self.audio.chunks_exact_mut(2) {
+        for pair in self.audio.as_chunks_mut::<2>().0 {
             let mut s = 0i16;
             if pad.buttons != 0 {
                 s = if self.phase % period < period / 2 { -6000 } else { 6000 };

@@ -329,7 +329,7 @@ mod tests {
     #[test]
     fn the_program_is_the_instructions_then_the_constants_they_load() {
         let t = test_program();
-        let words: Vec<u32> = t.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+        let words: Vec<u32> = t.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
         assert_eq!(words[0], 0xE3A0_7000, "mov r7,#0");
         assert_eq!(words[1], 0xE287_7001, "add r7,r7,#1");
         assert_eq!(words[2], 0xE207_A0FF, "and r10,r7,#0xFF");
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn every_load_finds_its_constant_and_every_branch_its_label() {
-        let words: Vec<u32> = test_program().chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+        let words: Vec<u32> = test_program().as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
         for (i, &w) in words.iter().enumerate() {
             if w & 0xFFFF_0000 == 0xE59F_0000 {
                 let at = i + 2 + (w & 0xFFF) as usize / 4;

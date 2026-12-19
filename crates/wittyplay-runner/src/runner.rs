@@ -140,7 +140,7 @@ impl Runner {
     /// a run, and carries the rest over to the next call.
     pub fn thin_audio(&self, s: &[i16], mut sink: impl FnMut(i16)) {
         let mut t = self.thin.borrow_mut();
-        for pair in s.chunks_exact(2) {
+        for pair in s.as_chunks::<2>().0 {
             t.sum_l += pair[0] as i64;
             t.sum_r += pair[1] as i64;
             t.held += 1;

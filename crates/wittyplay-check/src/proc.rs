@@ -84,13 +84,13 @@ pub(crate) fn crash_text(s: &str) -> String {
 /// A fast hash of a picture, to tell whether it changed. It is not for anything else.
 fn hash_bytes(data: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ data.len() as u64;
-    let mut chunks = data.chunks_exact(8);
-    for c in &mut chunks {
-        let v = u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]);
+    let (chunks, rest) = data.as_chunks::<8>();
+    for c in chunks {
+        let v = u64::from_le_bytes(*c);
         h = (h ^ v).wrapping_mul(0x9e37_79b9_7f4a_7c15);
         h ^= h >> 32;
     }
-    for &b in chunks.remainder() {
+    for &b in rest {
         h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
     }
     h
@@ -505,7 +505,7 @@ impl Shared {
     fn audio(&self, b: &[u8]) {
         let mut g = self.lock();
         g.audio_bytes += b.len();
-        for s in b.chunks_exact(2) {
+        for s in b.as_chunks::<2>().0 {
             let v = i16::from_le_bytes([s[0], s[1]]);
             g.audio_min = g.audio_min.min(v);
             g.audio_max = g.audio_max.max(v);

@@ -773,16 +773,16 @@ async fn own_programs() {
     )
     .unwrap();
     assert_eq!(o.id, "own-rpcs3-from-packages");
-    let own = |name: &str| Own { name: "x".into(), systems: vec!["ps3".into()], program: prog.clone(), ..Default::default() }.tap(name);
+    let own = || Own { name: "x".into(), systems: vec!["ps3".into()], program: prog.clone(), ..Default::default() };
     for (name, bad) in [
         ("relative path", Own { name: "x".into(), systems: vec!["ps3".into()], program: "rpcs3".into(), ..Default::default() }),
         ("missing", Own { name: "x".into(), systems: vec!["ps3".into()], program: dir.path().join("nope"), ..Default::default() }),
         ("a folder", Own { name: "x".into(), systems: vec!["ps3".into()], program: dir.path().to_path_buf(), ..Default::default() }),
         ("no console", Own { name: "x".into(), program: prog.clone(), ..Default::default() }),
         ("wrong console", Own { name: "x".into(), systems: vec!["nes64".into()], program: prog.clone(), ..Default::default() }),
-        ("line break", Own { args: vec!["a\nb".into()], ..own("") }),
-        ("settings out", Own { config_dir: "../../etc".into(), ..own("") }),
-        ("unknown like", Own { like: "nothing".into(), ..own("") }),
+        ("line break", Own { args: vec!["a\nb".into()], ..own() }),
+        ("settings out", Own { config_dir: "../../etc".into(), ..own() }),
+        ("unknown like", Own { like: "nothing".into(), ..own() }),
     ] {
         assert!(wittyplay_emulators::check_own(bad, Some(&ok)).is_err(), "{name} was accepted");
     }
