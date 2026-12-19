@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
+#[cfg(unix)]
 use std::path::Path;
 use std::time::Duration;
 
+#[cfg(unix)]
 use wittyplay_docker::{CONTAINER_BIOS, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES, LOCAL_NETWORK, Request, Spec, build};
 
 use super::encoder::encoder_args;
 use super::game::{ended_at_once, fall_back_to_processor};
-use super::plan::{Plan, plan_for, within};
+use super::plan::Plan;
+#[cfg(unix)]
+use super::plan::{plan_for, within};
 use super::runtime::tail_file;
 
 /// A macOS host's plan: the paths of this machine are Unix's.
