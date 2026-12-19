@@ -608,11 +608,7 @@ async fn a_person_fetches_their_own_background_picture() {
     let dir = tempfile::tempdir().unwrap();
     let app = App::new(Some(dir.path().to_path_buf()));
     let (alex, sam) = (plain(), Who { id: 3, profile: "adult".into(), ..Default::default() });
-    let none = do_image(&app, &alex).unwrap();
-    assert_eq!(none.status(), 200, "nothing sent yet: plain black");
-    assert_eq!(none.headers()["content-type"], "image/jpeg");
-    let black = image::load_from_memory(&axum::body::to_bytes(none.into_body(), usize::MAX).await.unwrap()).unwrap();
-    assert!(black.to_rgb8().pixels().all(|p| p.0.iter().all(|c| *c < 4)), "black");
+    assert_eq!(do_image(&app, &alex).unwrap_err().status, 404, "nothing sent yet");
     ok(do_upload(&app, &alex, &a_png(64, 48)));
 
     let res = do_image(&app, &alex).unwrap();
@@ -623,14 +619,12 @@ async fn a_person_fetches_their_own_background_picture() {
     assert_eq!(image::guess_format(&body).unwrap(), image::ImageFormat::Jpeg);
     let pic = image::load_from_memory(&body).unwrap();
     assert_eq!((pic.width(), pic.height()), (64, 48), "the picture sent");
-    let theirs = axum::body::to_bytes(do_image(&app, &sam).unwrap().into_body(), usize::MAX).await.unwrap();
-    assert_eq!(image::load_from_memory(&theirs).unwrap().width(), 16, "alex's picture is alex's alone");
+    assert_eq!(do_image(&app, &sam).unwrap_err().status, 404, "alex's picture is alex's alone");
 
     // Sending another one replaces it.
     ok(do_upload(&app, &alex, &a_png(32, 32)));
     let body = axum::body::to_bytes(do_image(&app, &alex).unwrap().into_body(), usize::MAX).await.unwrap();
     assert_eq!(image::load_from_memory(&body).unwrap().width(), 32, "the new picture");
     ok(background_delete(&app, &alex));
-    let gone = axum::body::to_bytes(do_image(&app, &alex).unwrap().into_body(), usize::MAX).await.unwrap();
-    assert_eq!(image::load_from_memory(&gone).unwrap().width(), 16, "deleted");
+    assert_eq!(do_image(&app, &alex).unwrap_err().status, 404, "deleted");
 }

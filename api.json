@@ -587,7 +587,7 @@
       "get": {
         "operationId": "getGameBackgroundImage",
         "summary": "The picture of the player background.",
-        "description": "May take up to 2m.",
+        "description": "May take up to 2m. Answers 404 when the person has no picture of their own (its version in GET /game-background is 0 then).",
         "x-witty-auth": "user",
         "x-witty-time-limit": "2m",
         "responses": {
@@ -601,6 +601,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
