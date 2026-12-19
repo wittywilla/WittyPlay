@@ -137,7 +137,7 @@ pub async fn people(app: &App, host: &HostClient) -> Result<Vec<Person>, Fail> {
     let users = host
         .list_users()
         .await
-        .map_err(|e| Fail::new(502, "PLAY502", format!("the server's profiles can't be read right now ({})", e.status)))?;
+        .map_err(|e| Fail::host(&e, 502, "PLAY502", format!("the server's profiles can't be read right now ({})", e.status)))?;
     Ok(users
         .users
         .into_iter()

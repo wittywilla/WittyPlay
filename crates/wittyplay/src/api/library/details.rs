@@ -357,7 +357,7 @@ pub async fn do_facets(app: &App, host: &HostClient, library: Option<&str>, cons
                 if matches!(p.status, 403 | 404) {
                     Fail::not_found("library not found")
                 } else {
-                    Fail::new(502, "PLAY502", "the server couldn't list the games")
+                    Fail::host(&p, 502, "PLAY502", "the server couldn't list the games")
                 }
             })?;
         items.extend(page.items);

@@ -909,8 +909,8 @@ pub async fn do_console_delete(app: &App, host: &HostClient, who: &Who, id: &str
     if !is_custom_console(id) || by_id(id).is_none() {
         return Err(Fail::not_found("not found"));
     }
-    if host.list_libraries().await.is_err() {
-        return Err(Fail::new(503, "PLAY503", "The server couldn't say which libraries are set to this console. Try again."));
+    if let Err(p) = host.list_libraries().await {
+        return Err(Fail::host(&p, 503, "PLAY503", "The server couldn't say which libraries are set to this console. Try again."));
     }
     let libs = console_counts(host).await.1.get(id).copied().unwrap_or(0);
     if libs > 0 {

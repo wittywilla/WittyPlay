@@ -98,8 +98,32 @@ impl Fail {
         match p.status {
             404 => Self::not_found("not found"),
             403 => Self::new(403, "PLAY403", "not allowed"),
+            501 => Self::not_offered(p),
             _ => Self::failed("the server couldn't do that just now", p),
         }
+    }
+
+    /// 501: the server doesn't answer the call this route depends on yet. The host's own code is logged.
+    pub fn not_offered(p: &Problem) -> Self {
+        tracing::warn!(cat = "games", code = %p.code, "the server doesn't offer a call yet");
+        Self::new(501, "PLAY501", "the server doesn't offer this yet")
+    }
+
+    /// What the host said about a call a route depends on: 501 stays 501 (the server doesn't offer it yet), not found
+    /// and not allowed pass as in `from_host`, and anything else is this route's own `status`, `code` and `words`.
+    pub fn host(p: &Problem, status: u16, code: &'static str, words: impl Into<String>) -> Self {
+        match p.status {
+            404 | 403 | 501 => Self::from_host(p),
+            _ => {
+                tracing::warn!(cat = "games", code = %p.code, "a call failed");
+                Self::new(status, code, words)
+            }
+        }
+    }
+
+    /// A failure from a helper that already answered for the host: a 501 stays, anything else becomes this route's own.
+    pub fn or_else_host(self, status: u16, code: &'static str, words: impl Into<String>) -> Self {
+        if self.status == 501 { self } else { Self::new(status, code, words) }
     }
 }
 
@@ -171,5 +195,32 @@ pub fn path_int(s: &str, what: &str) -> Result<i64, Fail> {
     match s.parse::<i64>() {
         Ok(n) if n > 0 => Ok(n),
         _ => Err(Fail::bad(format!("bad {what}"))),
+    }
+}
+
+#[cfg(test)]
+mod fail_tests {
+    use super::Fail;
+    use witty::Problem;
+
+    fn problem(status: u16) -> Problem {
+        Problem::new(status, "X", "x", "")
+    }
+
+    /// A host's 501 stays 501 with WittyPlay's own code; 404 and 403 pass; anything else is the route's own answer.
+    #[test]
+    fn a_host_refusal_is_answered_by_its_kind() {
+        let f = Fail::host(&problem(501), 502, "PLAY502", "words");
+        assert_eq!((f.status, f.code), (501, "PLAY501"));
+        assert_eq!(Fail::host(&problem(404), 502, "PLAY502", "words").status, 404);
+        assert_eq!(Fail::host(&problem(403), 502, "PLAY502", "words").status, 403);
+        for s in [400, 500, 502, 503] {
+            let f = Fail::host(&problem(s), 502, "PLAY502", "words");
+            assert_eq!((f.status, f.code, f.message.as_str()), (502, "PLAY502", "words"), "{s}");
+        }
+        assert_eq!(Fail::from_host(&problem(501)).status, 501);
+        assert_eq!(Fail::from_host(&problem(500)).status, 500);
+        assert_eq!(Fail::new(501, "PLAY501", "a").or_else_host(502, "PLAY502", "b").status, 501);
+        assert_eq!(Fail::new(404, "PLAY404", "a").or_else_host(502, "PLAY502", "b").status, 502);
     }
 }

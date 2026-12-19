@@ -22,6 +22,13 @@ pub async fn serve<A: HostApi<Ctx = ()>>(api: A) -> (tempfile::TempDir, HostClie
     (dir, client)
 }
 
+/// A host that offers nothing yet: every call answers 501, as a server without the callbacks does.
+pub struct Bare;
+
+impl HostApi for Bare {
+    type Ctx = ();
+}
+
 #[cfg(test)]
 mod tests {
     use super::serve;

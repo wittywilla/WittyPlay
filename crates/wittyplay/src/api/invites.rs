@@ -66,7 +66,7 @@ pub async fn do_invite_send(app: &App, host: &HostClient, who: &Who, user: &str)
     let t = hosted_table(app, who.id).ok_or_else(|| Fail::new(409, "PLAY409", "Start a game first, then invite a friend to it."))?;
     let friends = play_friends(app, host, who.id, &who.profile)
         .await
-        .map_err(|_| Fail::new(502, "PLAY502", "the server's profiles can't be read right now"))?;
+        .map_err(|f| f.or_else_host(502, "PLAY502", "the server's profiles can't be read right now"))?;
     let Some(friend) = friends.iter().find(|f| f.id == to) else {
         return Err(Fail::not_found("That profile isn’t one of your friends."));
     };

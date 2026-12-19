@@ -254,7 +254,8 @@ fn read_wittyplay(raw: &[u8]) -> Result<Doc, Fail> {
 pub async fn do_pictures(app: &App, host: &HostClient) -> Done {
     let all = game_pictures(app)?;
     let ids: Vec<i64> = all.keys().copied().collect();
-    let seen = visible_ids(host, &ids).await.map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games you can see"))?;
+    let seen =
+        visible_ids(host, &ids).await.map_err(|f| f.or_else_host(502, "PLAY502", "the server couldn't say which games you can see"))?;
     let games: BTreeMap<String, &Look> = all.iter().filter(|(id, _)| seen.contains(id)).map(|(id, l)| (id.to_string(), l)).collect();
     Ok((200, json!({"server": server_pictures(app).to_value(), "games": games, "caseStyles": CASE_STYLES})))
 }
@@ -270,7 +271,7 @@ pub async fn do_pictures_put(app: &App, module: &HostClient, who: &Who, raw: &[u
     for g in &d.games {
         let ids = game_match(module, &g.match_, 50, &mut CallBudget::none())
             .await
-            .map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games these are"))?;
+            .map_err(|f| f.or_else_host(502, "PLAY502", "the server couldn't say which games these are"))?;
         if ids.is_empty() {
             unmatched += 1;
         }
@@ -334,9 +335,9 @@ pub async fn do_pictures_check(host: &HostClient, module: &HostClient, raw: &[u8
         }
         let ids = game_match(module, &g.match_, 50, &mut budget)
             .await
-            .map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games these are"))?;
+            .map_err(|f| f.or_else_host(502, "PLAY502", "the server couldn't say which games these are"))?;
         let seen =
-            visible_ids(host, &ids).await.map_err(|_| Fail::new(502, "PLAY502", "the server couldn't say which games you can see"))?;
+            visible_ids(host, &ids).await.map_err(|f| f.or_else_host(502, "PLAY502", "the server couldn't say which games you can see"))?;
         matches.push(ids.into_iter().filter(|i| seen.contains(i)).collect());
     }
     // partial: the check stopped asking before the end, and the games left have no matches yet.

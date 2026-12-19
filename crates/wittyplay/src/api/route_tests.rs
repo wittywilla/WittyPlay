@@ -20,7 +20,7 @@ use crate::decide::preferred_cores;
 use crate::engine::coretest::{Games, game as plain_game, put_cores, set_card, test_app};
 use crate::play::game::ROUTE_BASE;
 use crate::play::testkit::{archive_worker, game, run_games, setup, wait_for, who};
-use crate::testhost::serve;
+use crate::testhost::{Bare, serve};
 use crate::web::{Done, Who};
 use serde_json::{Value, json};
 use sha2::Digest;
@@ -627,4 +627,24 @@ async fn a_person_fetches_their_own_background_picture() {
     assert_eq!(image::load_from_memory(&body).unwrap().width(), 32, "the new picture");
     ok(background_delete(&app, &alex));
     assert_eq!(do_image(&app, &alex).unwrap_err().status, 404, "deleted");
+}
+
+/// Routes that depend on a call the server doesn't offer yet answer 501 PLAY501, not a failure.
+#[tokio::test]
+async fn routes_answer_501_when_the_server_doesnt_offer_their_call() {
+    let (_dir, host) = serve(Bare).await;
+    let data = tempfile::tempdir().unwrap();
+    let app = App::new(Some(data.path().to_path_buf()));
+    let who = Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() };
+    let none: [(String, String); 0] = [];
+    let got = [
+        ("/games", super::listing::do_list(&app, &host, &host, &who, &none).await.unwrap_err()),
+        ("/libraries", super::listing::do_libraries(&app, &host, &host, &who).await.unwrap_err()),
+        ("/games/home", super::home::do_home(&app, &host, &host, &who, &none).await.unwrap_err()),
+        ("/gaming/settings", super::gaming_settings::do_get(&app, &host, &who).await.unwrap_err()),
+        ("/games/online/friends", super::online::friend_views(&app, &host, &who).await.unwrap_err()),
+    ];
+    for (route, f) in got {
+        assert_eq!((f.status, f.code), (501, "PLAY501"), "{route}: {f:?}");
+    }
 }

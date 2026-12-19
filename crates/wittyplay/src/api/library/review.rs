@@ -42,7 +42,7 @@ fn scan_fail(e: ScanError) -> Fail {
 
 /// The games library a route names, as the server has it: its id, or the refusal.
 async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
-    let libs = host.list_libraries().await.map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
+    let libs = host.list_libraries().await.map_err(|p| Fail::host(&p, 502, "PLAY502", "the server can't be reached right now"))?;
     libs.libraries
         .iter()
         .find(|l| l.id == id.to_string() && l.kind == "games")
@@ -139,7 +139,7 @@ pub async fn do_import(app: &App, host: &HostClient, who: &Who, library: i64) ->
                 ..Default::default()
             })
             .await
-            .map_err(|_| Fail::new(502, "PLAY502", "the server can't be reached right now"))?;
+            .map_err(|p| Fail::host(&p, 502, "PLAY502", "the server can't be reached right now"))?;
         for it in &page.items {
             let c = item_console(it);
             if !c.is_empty() {
