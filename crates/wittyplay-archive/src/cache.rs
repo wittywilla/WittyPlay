@@ -133,6 +133,7 @@ struct Inner {
     cancel: CancellationToken,
     builds: AtomicI64,
     abandon_in: Mutex<Duration>,
+    failure_memory: Mutex<Duration>,
     before_build: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     disk_free: Mutex<FreeFn>,
 }
@@ -212,6 +213,7 @@ impl Cache {
                 cancel: CancellationToken::new(),
                 builds: AtomicI64::new(0),
                 abandon_in: Mutex::new(ABANDON_AFTER),
+                failure_memory: Mutex::new(FAILURE_MEMORY),
                 before_build: Mutex::new(None),
                 disk_free: Mutex::new(Arc::new(free_bytes)),
             }),
@@ -245,7 +247,7 @@ impl Cache {
             return j.status();
         }
         if let Some(f) = st.failed.get(&key)
-            && f.at.elapsed() < FAILURE_MEMORY
+            && f.at.elapsed() < *lock(&self.inner.failure_memory)
         {
             return failed(&f.err.to_string());
         }
@@ -288,7 +290,7 @@ impl Cache {
                     Some(j) => j.clone(),
                     None => {
                         if let Some(f) = st.failed.get(&key)
-                            && f.at.elapsed() < FAILURE_MEMORY
+                            && f.at.elapsed() < *lock(&inner.failure_memory)
                         {
                             return Err(f.err.clone());
                         }
@@ -373,6 +375,13 @@ impl Cache {
     #[doc(hidden)]
     pub fn set_abandon_in(&self, d: Duration) {
         *lock(&self.inner.abandon_in) = d;
+    }
+
+    /// Replaces how long a failure is remembered. For tests: on a busy machine, the real wait can
+    /// pass between one call and the next.
+    #[doc(hidden)]
+    pub fn set_failure_memory(&self, d: Duration) {
+        *lock(&self.inner.failure_memory) = d;
     }
 
     /// Runs this as each job starts. For tests.
@@ -540,7 +549,8 @@ impl Inner {
             {
                 st.failed.insert(j.key.clone(), Failure { err: e.clone(), at: Instant::now() });
             }
-            st.failed.retain(|_, f| f.at.elapsed() <= FAILURE_MEMORY);
+            let memory = *lock(&self.failure_memory);
+            st.failed.retain(|_, f| f.at.elapsed() <= memory);
         }
         let outcome = match err {
             None => Ok(()),

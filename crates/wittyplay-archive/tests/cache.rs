@@ -333,6 +333,8 @@ async fn clear_answers_for_what_cant_be_played() {
     let zp = d.join("other.zip");
     write_zip(&zp, &[ZipFile::new("Game.gba", b"x")]);
     let c = new_cache(tmp.path(), 1 << 30);
+    // The failures are read back below. The real 30 seconds can pass first on a busy machine.
+    c.set_failure_memory(Duration::from_secs(24 * 3600));
     let e = c.acquire(&live(), &zp, &snes).await.err().expect("an error");
     assert!(e.to_string().contains("no game for Super Nintendo"), "wrong console: {e}");
     let e = c.acquire(&live(), &fixture("locked-names.7z"), &snes).await.err().expect("an error");
