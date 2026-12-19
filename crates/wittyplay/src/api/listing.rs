@@ -39,10 +39,8 @@ const PAGE_MOST: usize = 500;
 pub enum Sort {
     /// A to Z by sort title, whatever the case.
     Title,
-    /// Newest release first.
-    Newest,
-    /// Oldest release first.
-    Oldest,
+    /// Latest release first; `desc=0` turns it round, earliest first.
+    Released,
     /// Highest rated first.
     Rating,
     /// Recently added to the library first.
@@ -57,13 +55,12 @@ impl Sort {
     fn of(s: &str) -> Result<Sort, Fail> {
         Ok(match s {
             "" | "title" => Sort::Title,
-            "newest" => Sort::Newest,
-            "oldest" => Sort::Oldest,
+            "released" => Sort::Released,
             "rating" => Sort::Rating,
             "added" => Sort::Added,
             "played" => Sort::Played,
             "favourites" => Sort::Favourites,
-            _ => return Err(Fail::bad("sort is title, newest, oldest, rating, added, played or favourites")),
+            _ => return Err(Fail::bad("sort is title, released, rating, added, played or favourites")),
         })
     }
 }
@@ -93,6 +90,8 @@ pub struct Ask {
     pub unmatched: bool,
     /// The order.
     pub sort: Sort,
+    /// Turned round (`desc=0`): only `released` has a direction to turn, the others keep theirs.
+    pub earliest_first: bool,
     /// How many.
     pub limit: usize,
     /// How many to skip.
@@ -132,6 +131,7 @@ impl Ask {
             favourite: flag(q, "favourite"),
             unmatched: flag(q, "unmatched"),
             sort: Sort::of(first(q, "sort").unwrap_or(""))?,
+            earliest_first: first(q, "desc") == Some("0"),
             limit: if limit == 0 { PAGE } else { (limit as usize).min(PAGE_MOST) },
             offset: offset as usize,
         })
@@ -190,11 +190,11 @@ fn which(a: &Ask, user: i64, libs: &[i64]) -> (String, Vec<Sql>) {
 }
 
 /// How a sort orders the games: a game with nothing to order by comes last, and equal games are by title.
-fn order_by(sort: Sort) -> &'static str {
+fn order_by(sort: Sort, earliest_first: bool) -> &'static str {
     match sort {
         Sort::Title => "i.title_key, i.item_id",
-        Sort::Newest => "i.year IS NULL, i.year DESC, i.title_key, i.item_id",
-        Sort::Oldest => "i.year IS NULL, i.year ASC, i.title_key, i.item_id",
+        Sort::Released if earliest_first => "i.year IS NULL, i.year ASC, i.title_key, i.item_id",
+        Sort::Released => "i.year IS NULL, i.year DESC, i.title_key, i.item_id",
         Sort::Rating => "i.score IS NULL, i.score DESC, i.title_key, i.item_id",
         Sort::Added => "i.added IS NULL, i.added DESC, i.title_key, i.item_id",
         Sort::Played => "COALESCE(m.plays, 0) DESC, COALESCE(m.last_played, 0) DESC, i.title_key, i.item_id",
@@ -207,7 +207,7 @@ fn order_by(sort: Sort) -> &'static str {
 /// The games a call asks for, in order: all of them, or only a page.
 fn find(app: &App, a: &Ask, user: i64, libs: &[i64], page: Option<(usize, usize)>) -> Result<Vec<i64>, Fail> {
     let (from, mut args) = which(a, user, libs);
-    let mut sql = format!("SELECT i.item_id {from} ORDER BY {}", order_by(a.sort));
+    let mut sql = format!("SELECT i.item_id {from} ORDER BY {}", order_by(a.sort, a.earliest_first));
     if let Some((limit, offset)) = page {
         sql.push_str(" LIMIT ? OFFSET ?");
         args.extend([Sql::Integer(limit as i64), Sql::Integer(offset as i64)]);
@@ -520,12 +520,12 @@ mod tests {
         assert_eq!(w.ids(&alex(), "").await, [14, 12, 13, 7, 20]);
     }
 
-    /// Newest and oldest by release year; a game with no year is last in both.
+    /// Released, latest first and (desc=0) earliest first, by release year; a game with no year is last in both.
     #[tokio::test]
-    async fn sort_newest_and_oldest() {
+    async fn sort_released_either_way_round() {
         let w = world().await;
-        assert_eq!(w.ids(&alex(), "sort=newest").await, [20, 12, 7, 13, 14]);
-        assert_eq!(w.ids(&alex(), "sort=oldest").await, [13, 7, 12, 20, 14]);
+        assert_eq!(w.ids(&alex(), "sort=released").await, [20, 12, 7, 13, 14]);
+        assert_eq!(w.ids(&alex(), "sort=released&desc=0").await, [13, 7, 12, 20, 14]);
     }
 
     /// Highest rated first; an unrated game is last.
@@ -725,7 +725,7 @@ mod tests {
         assert_eq!(rows(&w, 2), 0, "and only that one");
         let first = lists(&w);
         assert!(first > 0);
-        for q in ["", "sort=rating", "q=moth", "genre=racing", "console=nes&sort=newest", "limit=1&offset=2", "favourite=1", "library=1"] {
+        for q in ["", "sort=rating", "q=moth", "genre=racing", "console=nes&sort=released", "limit=1&offset=2", "favourite=1", "library=1"] {
             w.ids(&alex(), q).await;
         }
         assert_eq!(rows(&w, 2), 1, "the other library was read when a listing of all needed it");

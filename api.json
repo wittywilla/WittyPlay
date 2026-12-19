@@ -5313,7 +5313,7 @@
       "get": {
         "operationId": "listGames",
         "summary": "A page of games, filtered and sorted.",
-        "description": "Answers {items, total, offset, limit}: a page of the games in the libraries this person may open (one library with library, else every games library), each as the pages draw a game (id, libraryId, title, sortTitle, console, year, genres, rating out of 10, poster, addedAt, titles) with this person's own favourite, plays and lastPlayed. The games the person's profile may not see are not there, and a library they may not open is 404. The sort has one direction: title is A to Z, newest and oldest go by release year (a game with no year is last), rating is highest first (unrated last), added is recently added first, played is the person's most played first, and favourites puts their favourites first, the one played last among them first; equal games are in the order of their titles. 400 for a sort that is none of these or a number that is not one. May take up to 30s.",
+        "description": "Answers {items, total, offset, limit}: a page of the games in the libraries this person may open (one library with library, else every games library), each as the pages draw a game (id, libraryId, title, sortTitle, console, year, genres, rating out of 10, poster, addedAt, titles) with this person's own favourite, plays and lastPlayed. The games the person's profile may not see are not there, and a library they may not open is 404. The sort has one direction: title is A to Z, released goes by release year, latest first, or earliest first with desc=0 (a game with no year is last), rating is highest first (unrated last), added is recently added first, played is the person's most played first, and favourites puts their favourites first, the one played last among them first; equal games are in the order of their titles. 400 for a sort that is none of these or a number that is not one. May take up to 30s.",
         "x-witty-auth": "user",
         "x-witty-time-limit": "30s",
         "parameters": [
@@ -5348,13 +5348,12 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "How to order the page: title (the default), newest, oldest, rating, added, played or favourites.",
+            "description": "How to order the page: title (the default), released, rating, added, played or favourites.",
             "schema": {
               "type": "string",
               "enum": [
                 "title",
-                "newest",
-                "oldest",
+                "released",
                 "rating",
                 "added",
                 "played",

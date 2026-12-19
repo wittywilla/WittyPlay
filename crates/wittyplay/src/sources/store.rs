@@ -76,14 +76,14 @@ fn filter_of(c: &Ctx<'_>) -> BTreeMap<String, String> {
 }
 
 /// How a page's FilterBar narrows and sorts a library: a genre, a score at least, and title, added
-/// (newest first), rating (best first) or oldest release.
+/// (newest first), rating (best first) or released (latest first; desc=0 earliest first).
 #[derive(Debug, PartialEq)]
 pub struct Filtered {
     /// The genre ("" for any), at most 100 bytes.
     pub genre: String,
     /// A score at least (0: any).
     pub min_rating: f64,
-    /// `title`, `added`, `rating` or `oldest`.
+    /// `title`, `added`, `rating` or `released`.
     pub sort: &'static str,
     /// Greatest or last first.
     pub desc: bool,
@@ -101,7 +101,7 @@ impl Filtered {
         let (sort, desc) = match get("sort") {
             "added" => ("added", get("desc") != "0"),
             "rating" => ("rating", get("desc") != "0"),
-            "oldest" => ("oldest", get("desc") == "1"),
+            "released" => ("released", get("desc") != "0"),
             _ => ("title", get("desc") == "1"),
         };
         Filtered { genre, min_rating, sort, desc }
@@ -164,7 +164,7 @@ async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter
     match f.sort {
         "added" => games.sort_by_key(|g| g.added.map_or(0, |t| t.as_second())),
         "rating" => games.sort_by(|a, b| score(a).total_cmp(&score(b))),
-        "oldest" => games.sort_by_key(|g| g.year.unwrap_or(i64::MAX)),
+        "released" => games.sort_by_key(|g| g.year.unwrap_or(i64::MIN)),
         _ => games.sort_by_key(|g| g.title.to_lowercase()),
     }
     // the sorts above run least first; newest and best rated come first unless the page says otherwise

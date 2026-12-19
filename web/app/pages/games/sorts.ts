@@ -6,8 +6,7 @@
 // chosen shows meanwhile.
 export const SORTS = [
   { id: 'rating', label: 'Highest rated' },
-  { id: 'newest', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
+  { id: 'released', label: 'Newest first' },
   { id: 'title', label: 'A to Z' },
 ] as const
 export const MORE_SORTS = [

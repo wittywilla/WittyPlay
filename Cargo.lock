@@ -2089,6 +2089,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+
+[[package]]
 name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3265,7 +3271,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "witty"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=3c0665c#3c0665c964ab24c7511c884d9f9500e75aa5cfb1"
+source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3279,12 +3285,13 @@ dependencies = [
  "tokio-tungstenite",
  "tower-http",
  "witty-api",
+ "witty-screens",
 ]
 
 [[package]]
 name = "witty-api"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=3c0665c#3c0665c964ab24c7511c884d9f9500e75aa5cfb1"
+source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3297,6 +3304,21 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "witty-screens"
+version = "0.10.0-alpha"
+source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+dependencies = [
+ "flate2",
+ "jiff",
+ "regex",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror",
 ]
 
 [[package]]

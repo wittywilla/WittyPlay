@@ -602,7 +602,8 @@ fn the_filter_bar_narrows_and_sorts() {
     assert_eq!(f(&[]), want("title", false, "", 0.0));
     assert_eq!(f(&[("sort", "added")]), want("added", true, "", 0.0));
     assert_eq!(f(&[("sort", "rating"), ("genre", "Platform"), ("minRating", "7")]), want("rating", true, "Platform", 7.0));
-    assert_eq!(f(&[("sort", "oldest"), ("minRating", "11")]), want("oldest", false, "", 0.0));
+    assert_eq!(f(&[("sort", "released"), ("minRating", "11")]), want("released", true, "", 0.0));
+    assert_eq!(f(&[("sort", "released"), ("desc", "0")]), want("released", false, "", 0.0));
     assert_eq!(f(&[("sort", "newest")]), want("title", false, "", 0.0));
 }
 

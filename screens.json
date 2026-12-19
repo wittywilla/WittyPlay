@@ -983,7 +983,7 @@
                           "title",
                           "added",
                           "rating",
-                          "oldest"
+                          "released"
                         ],
                         "target": "all-games"
                       }

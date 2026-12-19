@@ -39,7 +39,7 @@ crc32fast = "1"
 base64 = "0.22"
 bytes = "1"
 libc = "0.2"
-witty = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
+witty = { git = "https://github.com/wittywilla/WittyModule", rev = "4570e9f" }
 
 # Built for speed: games run and stream in real time. Size is measured, never a limit.
 [profile.release]
