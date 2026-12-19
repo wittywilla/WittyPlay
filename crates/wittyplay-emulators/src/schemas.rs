@@ -181,23 +181,22 @@ fn discovered(format: &str, data: &[u8], file: &str, e: &Entry, taken: &mut Hash
     fn target(s: &mut Setting) -> &mut FileTarget {
         s.apply.as_mut().and_then(|a| a.file.as_mut()).expect("set above")
     }
-    let written: CfValue;
-    match &e.value {
+    let written: CfValue = match &e.value {
         CfValue::Bool(v) => {
             s.kind = KIND_TOGGLE.into();
             s.default = serde_json::Value::Bool(*v);
-            written = CfValue::Bool(*v);
+            CfValue::Bool(*v)
         }
         CfValue::Int(v) => {
             s.kind = KIND_NUMBER.into();
             s.default = serde_json::Value::from(*v as f64);
             s.step = 1.0;
-            written = CfValue::Int(*v);
+            CfValue::Int(*v)
         }
         CfValue::Float(v) => {
             s.kind = KIND_NUMBER.into();
             s.default = serde_json::Value::from(*v);
-            written = CfValue::Float(*v);
+            CfValue::Float(*v)
         }
         CfValue::Str(v) => {
             let mut w = CfValue::Str(v.clone());
@@ -232,10 +231,10 @@ fn discovered(format: &str, data: &[u8], file: &str, e: &Entry, taken: &mut Hash
                 s.default = serde_json::Value::String(v.clone());
                 w = CfValue::Str(v.clone());
             }
-            written = w;
+            w
         }
         _ => return None,
-    }
+    };
     if s.kind == KIND_TEXT && s.clean(&s.default).is_err() {
         return None;
     }

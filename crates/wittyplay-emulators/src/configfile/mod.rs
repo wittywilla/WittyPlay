@@ -175,7 +175,7 @@ fn decode(data: &[u8]) -> Result<(String, Wire)> {
             if rest.len() % 2 != 0 {
                 return Err(Error::new("the file isn't well-formed UTF-16 text"));
             }
-            let units = rest.chunks_exact(2).map(|p| if be { u16::from_be_bytes([p[0], p[1]]) } else { u16::from_le_bytes([p[0], p[1]]) });
+            let units = rest.as_chunks::<2>().0.iter().map(|&p| if be { u16::from_be_bytes(p) } else { u16::from_le_bytes(p) });
             let text: std::result::Result<String, _> = char::decode_utf16(units).collect();
             return text.map(|t| (t, Wire::Utf16 { be })).map_err(|_| Error::new("the file isn't well-formed UTF-16 text"));
         }
