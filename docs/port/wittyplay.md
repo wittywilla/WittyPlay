@@ -166,7 +166,7 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 - `decide.rs` holds only what this group needs from `decide.go`; `PlanGame`, `Configure`, `PlanOnly`, `CoreStartFailed` and `applyGameSettings` are `planner::ConsolePlanner`; `CheckGame` is `check::check_game`.
 - Item facets: a game's console is read from item field `wittyplay.console` (or `console`); confirm against the scan.
 - Not in the play group, left for the other groups: `rpc/gen.go` has no code that starts, streams or stops a game; `rpc/manual.go`, `rpc/diag_host_test.go` stay.
-- Routes live under `/api/modules/wittyplay` (`play::game::ROUTE_BASE`), where Go answered under `/api/v1/modules/...`.
+- Routes live under `/api/v2/modules/wittyplay` (`play::game::ROUTE_BASE`), where Go answered under `/api/v1/modules/...`.
 - Item ids are strings in API 7; the play code keeps Go's `i64` and refuses ids that are not numbers.
 - Profiles: API 7 does not say a person's kind, so `play::profiles` notes it from each call (a profile not yet seen counts as
   a Kids profile, which only narrows). A server profile with an age ceiling has no equivalent in `Who`.

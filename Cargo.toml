@@ -39,7 +39,7 @@ crc32fast = "1"
 base64 = "0.22"
 bytes = "1"
 libc = "0.2"
-witty = { git = "https://github.com/wittywilla/WittyModule", rev = "dcf5cd0" }
+witty = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
 
 # Small programs start faster and use less memory.
 [profile.release]

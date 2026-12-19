@@ -67,7 +67,7 @@ How to use it is in **Help** inside WittyMediaServer: see Games.
 
 An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, the **Browse** tab, then **Install** beside WittyPlay. This version carries module API 7, so it needs WittyMediaServer 0.10.0-alpha or later and works with nothing older. The range it fits is in `witty.json`: 0.10.0-alpha up to, not including, 0.11.0.
 
-Under module API 7 WittyPlay owns the games feature: its routes at `/api/modules/wittyplay/…` (`api.json`), its own database in the module's data folder, its settings (`settings.json`), its pages in the web app (`web/`), and the SDUI pages (`screens.json`) every other app draws.
+Under module API 7 WittyPlay owns the games feature: its routes at `/api/v2/modules/wittyplay/…` (`api.json`), its own database in the module's data folder, its settings (`settings.json`), its pages in the web app (`web/`), and the SDUI pages (`screens.json`) every other app draws.
 
 ## What it needs
 

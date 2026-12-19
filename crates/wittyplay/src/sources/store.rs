@@ -372,7 +372,7 @@ async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
             .sub("The core its games start on, unless a game has its own.")
             .icon("settings")
             .control(choose)
-            .action(cmd("wittyplay.console.core", &v.console.id))
+            .action(cmd("wittyplay:console.core", &v.console.id))
             .done(),
     );
     for k in &ch.choices {
@@ -462,7 +462,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
         "Not installed"
     };
     let mut out = vec![info.sub(format!("{}{extra}", sub.join(" "))).trailing(trailing).done()];
-    let install = cmd("wittyplay.core.install", &k.id);
+    let install = cmd("wittyplay:core.install", &k.id);
     if k.can_install {
         out.push(
             item(format!("install-{}", k.id), "view", format!("Accept {} and install {}", non_empty(&[&k.license, "its licence"]), k.name))
@@ -483,7 +483,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
             item(format!("remove-{}", k.id), "view", format!("Remove {}", k.name))
                 .icon("warning")
                 .sub("Saves stay: they belong to people and games, not cores. Install it again any time.")
-                .action(cmd("wittyplay.core.remove", &k.id))
+                .action(cmd("wittyplay:core.remove", &k.id))
                 .done(),
         );
     }
@@ -535,7 +535,7 @@ async fn performance_rows(c: &Ctx<'_>) -> Vec<Row> {
         if !trailing.is_empty() {
             it = it.trailing(trailing);
         }
-        out.push(it.action(cmd("wittyplay.performance.set", p.id)).done());
+        out.push(it.action(cmd("wittyplay:performance.set", p.id)).done());
     }
     let label = list.iter().find(|p| p.id == rec).map_or("", |p| p.label);
     out.push(item("profile-why", "view", format!("Why {label} is suggested")).icon("info").sub(why).done());
@@ -596,12 +596,12 @@ pub fn emulator_rows(c: &Ctx<'_>, entries: &[CatalogEntry]) -> Vec<Row> {
         }
         out.push(info.sub(sub.join(" ")).trailing(trailing).done());
 
-        let install = cmd_with("wittyplay.emulator.install", &e.id, json!({"license": e.license}));
+        let install = cmd_with("wittyplay:emulator.install", &e.id, json!({"license": e.license}));
         if running {
             out.push(
                 item(format!("cancel-{}", e.id), "view", format!("Stop installing {}", e.name))
                     .icon("warning")
-                    .action(cmd("wittyplay.emulator.cancel", &e.id))
+                    .action(cmd("wittyplay:emulator.cancel", &e.id))
                     .done(),
             );
             continue;
@@ -649,7 +649,7 @@ pub fn emulator_rows(c: &Ctx<'_>, entries: &[CatalogEntry]) -> Vec<Row> {
                 item(format!("remove-{}", e.id), "view", format!("Remove {}", e.name))
                     .icon("warning")
                     .sub("Saves stay. Install it again any time.")
-                    .action(cmd("wittyplay.emulator.remove", &e.id))
+                    .action(cmd("wittyplay:emulator.remove", &e.id))
                     .done(),
             );
         }
@@ -679,12 +679,12 @@ fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
         item("done", "view", "Done")
             .icon("check")
             .sub("Stop showing \"Finish setting up WittyPlay\" on Home.")
-            .action(json!({"type": "command", "op": "wittyplay.setup.done"}))
+            .action(json!({"type": "command", "op": "wittyplay:setup.done"}))
             .done(),
         item("later", "view", "Do this later")
             .icon("history")
             .sub("Everything here is also in WittyPlay's Settings.")
-            .action(json!({"type": "command", "op": "wittyplay.setup.later"}))
+            .action(json!({"type": "command", "op": "wittyplay:setup.later"}))
             .done(),
     ]
 }
@@ -706,7 +706,7 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                 .icon("history")
                 .trailing(words)
                 .sub("Its titles, art, logos and details, fetched again. Edits stay.")
-                .action(cmd("wittyplay.game.refresh", id.to_string()))
+                .action(cmd("wittyplay:game.refresh", id.to_string()))
                 .done(),
         ]);
     }
@@ -721,7 +721,7 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             .trailing(refresh_words(&st))
             .sub(format!("All {} games: titles, art, logos and details again. Edits stay.", thousands(games)))
             .action(cmd_confirm(
-                "wittyplay.library.refresh",
+                "wittyplay:library.refresh",
                 library.to_string(),
                 "Look up every game in this library again? It runs in the background, and a big library takes a while.",
             ))
@@ -735,7 +735,7 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// not be asked.
 async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
     let on = photos_on(c.app);
-    let (op, trailing) = if on { ("wittyplay.consolePhotos.off", "On") } else { ("wittyplay.consolePhotos.on", "Off") };
+    let (op, trailing) = if on { ("wittyplay:consolePhotos.off", "On") } else { ("wittyplay:consolePhotos.on", "Off") };
     let mut action = json!({"type": "command", "op": op});
     if on {
         action["confirm"] = json!("Turn off console photos? Every one downloaded is deleted.");

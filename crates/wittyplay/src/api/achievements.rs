@@ -505,7 +505,7 @@ mod tests {
             (200, json!("ok"), json!(777), Some(1)),
             "{a}"
         );
-        assert_eq!(a["achievements"][0]["badge"], "/api/modules/wittyplay/items/7/achievements/badge/4321");
+        assert_eq!(a["achievements"][0]["badge"], "/api/v2/modules/wittyplay/items/7/achievements/badge/4321");
         let body = a.to_string();
         assert!(!body.contains(KEY_VALUE) && !body.contains("/API"), "gives away a key or the service: {body}");
         get("7").await.unwrap();

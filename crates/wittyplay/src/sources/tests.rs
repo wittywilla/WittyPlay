@@ -196,7 +196,7 @@ async fn friends_rooms_the_room_and_controllers() {
         .map(|a| format!("{}/{}/{}", s(a, "id"), s(a, "glyph"), s(&a["action"], "op")))
         .collect();
     // Opened above, so the third button closes it.
-    assert_eq!(ids, ["play/a/", "invite/x/wittyplay.room.invite", "close/y/wittyplay.room.close"]);
+    assert_eq!(ids, ["play/a/", "invite/x/wittyplay:room.invite", "close/y/wittyplay:room.close"]);
     assert_eq!(room[0]["actions"][0]["action"], json!({"type": "play", "item": "99"}));
     assert_eq!(
         (s(&room[1], "kind"), s(&room[1], "title"), s(&room[1], "subtitle"), room[1]["badges"][0].as_str()),
@@ -219,7 +219,7 @@ async fn friends_rooms_the_room_and_controllers() {
     );
     assert_eq!(
         (s(&a[1]["action"], "op"), s(&a[1], "glyph"), s(&a[1]["action"]["params"], "user")),
-        ("wittyplay.room.leave".into(), "b".into(), "2".into())
+        ("wittyplay:room.leave".into(), "b".into(), "2".into())
     );
     let pads = w.rows(&alex(), "wittyplay.controllers", json!({})).await;
     assert_eq!((s(&pads[0], "subtitle"), s(&pads[1], "subtitle")), ("sam · Living room".into(), "alex".into()));
@@ -248,7 +248,7 @@ async fn invites_come_with_accept_and_decline() {
         (format!("invite-{}", sent.id), "sam invites you to play".into(), "Star Tide".into())
     );
     assert_eq!(rows[0]["action"], json!({"type": "navigate", "to": format!("/game/7?invite={}", sent.id)}));
-    assert_eq!(s(&rows[0]["actions"][1]["action"], "op"), "wittyplay.invite.decline");
+    assert_eq!(s(&rows[0]["actions"][1]["action"], "op"), "wittyplay:invite.decline");
     // An invite to a game that ended is no invite.
     w.app.play.seats.ended("s1");
     assert!(w.rows(&alex(), "wittyplay.invites", json!({})).await.is_empty());
@@ -266,7 +266,7 @@ async fn memories_list_only_games_the_profile_may_see() {
     let got = w.rows(&alex(), "wittyplay.memories", json!({})).await;
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!((s(&got[0], "kind"), s(&got[0], "title"), got[0]["badges"][0].as_str()), ("photo".into(), "Star Tide".into(), Some("Shot")));
-    assert_eq!(got[0]["images"]["backdrop"], "/api/modules/wittyplay/games/7/shots/1794460000000000000.png");
+    assert_eq!(got[0]["images"]["backdrop"], "/api/v2/modules/wittyplay/games/7/shots/1794460000000000000.png");
     assert_eq!(
         got[0]["action"],
         json!({"type": "navigate", "to": "/page/wittyplay-memory?item=7&name=1794460000000000000.png", "as": "layer"})
@@ -333,7 +333,7 @@ async fn a_game_played_is_in_the_recent_row() {
 
     let saves = w.rows(&alex(), "wittyplay.saveStates", json!({"item": "7"})).await;
     assert_eq!((saves.len(), s(&saves[0], "id"), s(&saves[0], "title")), (1, "slot-3".into(), "Save state 3".into()));
-    assert_eq!(saves[0]["images"]["backdrop"], "/api/modules/wittyplay/games/7/saves/3/thumb");
+    assert_eq!(saves[0]["images"]["backdrop"], "/api/v2/modules/wittyplay/games/7/saves/3/thumb");
     assert_eq!(w.rows(&alex(), "wittyplay.saveStates", json!({"item": 7})).await.len(), 1, "the item as a number");
     assert!(w.rows(&kit(), "wittyplay.saveStates", json!({"item": "12"})).await.is_empty(), "saves of a game kit may not see");
 
@@ -348,7 +348,7 @@ async fn a_game_played_is_in_the_recent_row() {
     let a = rooms[0]["actions"].as_array().unwrap();
     assert_eq!(
         (a.len(), s(&a[0], "glyph"), s(&a[0]["action"], "op"), s(&a[0]["action"], "item")),
-        (1, "a".into(), "wittyplay.room.join".into(), "room1".into())
+        (1, "a".into(), "wittyplay:room.join".into(), "room1".into())
     );
     assert!(w.rows(&alex(), "wittyplay.rooms", json!({})).await.is_empty(), "the host was offered its own room");
     assert!(w.rows(&kit(), "wittyplay.rooms", json!({})).await.is_empty(), "a Kids profile was offered a room");
@@ -368,7 +368,7 @@ async fn a_host_can_invite_a_friend_and_take_it_back() {
     let by = |name: &str| f.iter().find(|r| s(r, "title") == name).unwrap().clone();
     let sam_row = by("sam");
     assert_eq!(s(&sam_row["actions"][0], "label"), "Invite to Star Tide");
-    assert_eq!(sam_row["actions"][0]["action"], json!({"type": "command", "op": "wittyplay.friend.invite", "item": "3"}));
+    assert_eq!(sam_row["actions"][0]["action"], json!({"type": "command", "op": "wittyplay:friend.invite", "item": "3"}));
     let kit_row = by("kit");
     assert_eq!(s(&kit_row["actions"][0], "label"), "Cancel the invite");
     assert_eq!(s(&kit_row["actions"][0]["action"], "item"), out.id);
@@ -399,7 +399,7 @@ async fn privacy_and_kids_friends() {
         ("Approved".into(), json!(true), "Not approved".into())
     );
     let act = &by("sam")["action"];
-    assert_eq!((s(act, "op"), s(act, "item")), ("wittyplay.kids.friends".into(), "4".into()));
+    assert_eq!((s(act, "op"), s(act, "item")), ("wittyplay:kids.friends".into(), "4".into()));
     assert_eq!(act["params"]["friends"], json!([2, 3]));
     assert_eq!(by("alex")["action"]["params"]["friends"], json!([]));
     assert!(w.rows(&alex(), "wittyplay.kidsFriends", json!({"user": "4"})).await.is_empty(), "not an administrator");
@@ -499,7 +499,7 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
     let sel = &rows[1]["control"];
     assert_eq!(sel["type"], "select");
     assert!(s(&sel["options"][0], "label").starts_with("Automatically ("), "{sel}");
-    assert_eq!(rows[1]["action"], json!({"type": "command", "op": "wittyplay.console.core", "item": "nes"}));
+    assert_eq!(rows[1]["action"], json!({"type": "command", "op": "wittyplay:console.core", "item": "nes"}));
     let fceumm = rows.iter().find(|r| s(r, "id") == "core-fceumm").unwrap();
     assert_eq!(s(fceumm, "trailing"), "Installed");
     assert!(rows.iter().any(|r| s(r, "id").starts_with("bios-") == (s(r, "id") != "bios-how")), "BIOS rows are real");
@@ -558,7 +558,7 @@ async fn emulator_rows_offer_what_can_be_done() {
     assert_eq!(s(&r(0), "subtitle"), "Plays SNES, NES. Licence: GPL-3.0.");
     assert_eq!(
         r(1)["action"],
-        json!({"type": "command", "op": "wittyplay.emulator.install", "item": "a", "params": {"license": "GPL-3.0"}})
+        json!({"type": "command", "op": "wittyplay:emulator.install", "item": "a", "params": {"license": "GPL-3.0"}})
     );
     assert_eq!(s(&r(1), "subtitle"), "A 40 MB download. It is its authors' work, under its own licence, and runs as a separate program.");
     assert_eq!(
@@ -626,20 +626,20 @@ async fn setup_refresh_photos_and_performance_rows() {
     w.app.set_config("wikidata", Some(&false)).unwrap();
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
     assert_eq!((s(&setup[0], "id"), s(&setup[1], "id")), ("done".into(), "later".into()));
-    assert_eq!(setup[0]["action"], json!({"type": "command", "op": "wittyplay.setup.done"}));
+    assert_eq!(setup[0]["action"], json!({"type": "command", "op": "wittyplay:setup.done"}));
     w.app.set_config("setupDone", Some(&true)).unwrap();
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
     assert_eq!((setup.len(), s(&setup[0], "id"), setup[0]["action"].clone()), (1, "finished".into(), json!({"type": "back"})));
 
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
     assert_eq!(s(&lib[0], "subtitle"), "All 2 games: titles, art, logos and details again. Edits stay.");
-    assert_eq!((s(&lib[0], "trailing"), s(&lib[0]["action"], "op")), ("Looking up 0 of 2".into(), "wittyplay.library.refresh".into()));
+    assert_eq!((s(&lib[0], "trailing"), s(&lib[0]["action"], "op")), ("Looking up 0 of 2".into(), "wittyplay:library.refresh".into()));
     assert!(lib[0]["action"]["confirm"].is_string());
     assert!(w.rows(&owner(), "wittyplay.refresh", json!({"library": "2"})).await.is_empty());
     let one = w.rows(&owner(), "wittyplay.refresh", json!({"item": "7"})).await;
     assert_eq!(
         (s(&one[0], "trailing"), s(&one[0]["action"], "op"), s(&one[0]["action"], "item")),
-        ("Looking it up".into(), "wittyplay.game.refresh".into(), "7".into())
+        ("Looking it up".into(), "wittyplay:game.refresh".into(), "7".into())
     );
     assert!(w.rows(&owner(), "wittyplay.refresh", json!({"item": "8"})).await.is_empty(), "a game WittyPlay doesn't know");
 
@@ -647,7 +647,7 @@ async fn setup_refresh_photos_and_performance_rows() {
     assert_eq!(photos.len(), 2, "the switch, and why it does nothing");
     assert_eq!(
         (photos[0]["control"]["value"].clone(), s(&photos[0], "trailing"), s(&photos[0]["action"], "op")),
-        (json!(true), "On".into(), "wittyplay.consolePhotos.off".into())
+        (json!(true), "On".into(), "wittyplay:consolePhotos.off".into())
     );
     assert!(photos[0]["action"]["confirm"].is_string());
     assert_eq!(s(&photos[1], "id"), "wikidata-off");
@@ -655,7 +655,7 @@ async fn setup_refresh_photos_and_performance_rows() {
     let ids: Vec<String> = profiles.iter().map(|r| s(r, "id")).collect();
     assert_eq!((ids.first().map(String::as_str), ids.last().map(String::as_str)), (Some("profile-lightest"), Some("profile-why")));
     assert_eq!(profiles.iter().filter(|r| s(r, "trailing").starts_with("In use")).count(), 1, "one is in use");
-    assert_eq!(profiles[0]["action"], json!({"type": "command", "op": "wittyplay.performance.set", "item": "lightest"}));
+    assert_eq!(profiles[0]["action"], json!({"type": "command", "op": "wittyplay:performance.set", "item": "lightest"}));
 }
 
 // ---------------------------------------------------------------- the screens file (Go's ui_test)
@@ -673,17 +673,48 @@ fn screens_declare_every_source_and_command_that_is_answered() {
     let mut have = declared.clone();
     have.sort();
     assert_eq!(have, want, "screens.json and the sources registered differ");
-    let routes: serde_json::Value = serde_json::from_str(include_str!("../../../../api.json")).unwrap();
-    let ops: Vec<&str> = routes["paths"]
-        .as_object()
-        .unwrap()
-        .values()
-        .flat_map(|m| m.as_object().unwrap().values())
-        .filter_map(|o| o["operationId"].as_str())
-        .collect();
+    // Every command is run by the module's own uiCommand: none names a route or a body.
+    let mut commands: Vec<String> = Vec::new();
     for c in d["commands"].as_array().unwrap() {
-        let call = c["call"].as_str().unwrap();
-        assert!(ops.contains(&call), "{}: no route {call}", c["op"]);
+        let op = c["op"].as_str().unwrap();
+        for k in ["call", "method", "path", "body"] {
+            assert!(c.get(k).is_none(), "{op} has a {k}");
+        }
+        commands.push(op.strip_prefix("wittyplay:").unwrap_or_else(|| panic!("{op} is not wittyplay:<name>")).to_string());
+    }
+    commands.sort();
+    let mut registered: Vec<String> = crate::api::commands::NAMES.iter().map(|s| s.to_string()).collect();
+    registered.sort();
+    assert_eq!(commands, registered, "screens.json and the commands registered differ");
+}
+
+/// A page or an item runs only commands that are WittyPlay's own and declared.
+#[test]
+fn every_command_a_page_uses_is_declared() {
+    fn walk(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::Object(m) => {
+                for (k, x) in m {
+                    if k == "op" {
+                        if let Some(s) = x.as_str() {
+                            out.push(s.to_string());
+                        }
+                    }
+                    walk(x, out);
+                }
+            }
+            Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+            _ => {}
+        }
+    }
+    let d = screens();
+    let mut used = Vec::new();
+    for k in ["pages", "inserts", "presets", "navigation"] {
+        walk(&d[k], &mut used);
+    }
+    let declared: Vec<&str> = d["commands"].as_array().unwrap().iter().map(|c| c["op"].as_str().unwrap()).collect();
+    for op in used {
+        assert!(op == "refresh" || op == "selectTab" || declared.contains(&op.as_str()), "{op} is not declared");
     }
 }
 

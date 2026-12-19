@@ -23,4 +23,4 @@ pub fn caller(app: &crate::app::App, cx: &witty::Cx) -> Result<Who, Fail> {
 }
 
 /// Where a client reaches this module's routes under the server (module API 7).
-pub const ROUTE_BASE: &str = "/api/modules/wittyplay";
+pub const ROUTE_BASE: &str = "/api/v2/modules/wittyplay";

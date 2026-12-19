@@ -5,7 +5,7 @@
 // the core it plays on and whether it is ready (a BIOS file missing, an emulator to install), with Browse games and Settings. On a
 // phone the panel is a sheet from the bottom, opened by choosing a console. A console's Settings page hosts the app's own parts for
 // it: its core and BIOS files (Consoles and cores), its game settings, its controls, and the libraries. The data is the app's own
-// /api/modules/wittyplay/games/consoles (pages/games/consoles.tsx getConsoles).
+// /api/v2/modules/wittyplay/games/consoles (pages/games/consoles.tsx getConsoles).
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../host/api'
@@ -34,7 +34,7 @@ import { useChooseThenOpen } from '../useChooseThenOpen'
 const ControllersScreen = lazy(() => import('./Games').then((m) => ({ default: m.ControllersScreen })))
 
 // A console's picture of its hardware, from Wikimedia Commons by way of the server, which fetches and keeps it (GET
-// /api/modules/wittyplay/console-photos/{id}); none until an administrator opts in to console photos (Settings, Console photos), when Wikidata lookups are off, or when Commons has no free one.
+// /api/v2/modules/wittyplay/console-photos/{id}); none until an administrator opts in to console photos (Settings, Console photos), when Wikidata lookups are off, or when Commons has no free one.
 // A console sold in another shape elsewhere (an NES and a Famicom) has versions; variant is the one shown. changed says what
 // WittyPlay did to the photo (its plain background taken away), for the credit.
 type PhotoVariant = { id: string; label: string; name?: string; short?: string }

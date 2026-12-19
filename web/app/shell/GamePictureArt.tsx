@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// WittyPlay's game pictures in use: the choices (the person's own in /me/ui, the server's from GET /api/modules/wittyplay/games/pictures), what a game card
+// WittyPlay's game pictures in use: the choices (the person's own in /me/ui, the server's from GET /api/v2/modules/wittyplay/games/pictures), what a game card
 // draws for them (its box art fitted, or the game in its case: GameCase.tsx), and the one-game chooser, opened from a game's detail panel
 // and offered to any page that wants it (GamePictureButton). The rules are gamePictures.ts.
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'

@@ -230,6 +230,10 @@ Wave 1 started 2026-12-16.
   - That commit has sessions, audit, held libraries, raw bodies, x-witty-process and SDUI.
   - `sdk/sockets` (WebSockets, ports, native by hash, media, binary bodies, setup steps, settingsPages) merges next.
   - The six bridge items for the views come after that.
+- On 2026-12-18 the pin moved to 3c0665c (SDUI phase 1): routes are served under `/api/v2/modules/wittyplay`
+  (`ROUTE_BASE`), `web::Json` and `web::Query` are the SDK's own and refuse a request they can't read with a Problem,
+  the SDK installs no `tracing` subscriber (`stderr_log.rs` writes the JSON lines the host reads), and a page command is
+  `wittyplay:<name>`, answered by `Module::command` with an Answer (see [port/manifest.md](port/manifest.md), item 14).
 - Streaming merged on 2026-12-17. It passes on macOS and Windows (94 tests), with WebRTC on str0m and nothing left
   that needed webrtc-rs. Its gaps, given to the `streamfix` helper:
   - The runner's sandbox at start is missing. On Windows that's the job object, the low-integrity token and the

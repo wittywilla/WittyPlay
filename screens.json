@@ -1953,7 +1953,7 @@
                 "confirm": "Delete this memory?",
                 "icon": "warning",
                 "item": "$item",
-                "op": "wittyplay.memory.delete",
+                "op": "wittyplay:memory.delete",
                 "params": {
                   "name": "$name"
                 },
@@ -1991,7 +1991,7 @@
               "props": {
                 "icon": "check",
                 "item": "$item",
-                "op": "wittyplay.screenshot.keep",
+                "op": "wittyplay:screenshot.keep",
                 "subtitle": "Saved to Memories with the game and the time.",
                 "title": "Keep"
               }
@@ -2037,7 +2037,7 @@
           "id": "privacy",
           "component": "Form",
           "props": {
-            "op": "wittyplay.online.set",
+            "op": "wittyplay:online.set",
             "submitLabel": "Save",
             "title": "Privacy"
           },
@@ -2701,36 +2701,31 @@
   },
   "commands": [
     {
-      "op": "wittyplay.core.install",
+      "op": "wittyplay:core.install",
       "label": "Install the core",
-      "description": "Cores & emulators, administrators: downloads a console's core (item: its ID) from the libretro build server, or downloads it again to update it.",
-      "call": "installCore"
+      "description": "Cores & emulators, administrators: downloads a console's core (item: its ID) from the libretro build server, or downloads it again to update it."
     },
     {
-      "op": "wittyplay.core.remove",
+      "op": "wittyplay:core.remove",
       "label": "Remove the core",
-      "description": "Cores & emulators, administrators: removes a core this server installed (item: its ID).",
-      "call": "removeCore"
+      "description": "Cores & emulators, administrators: removes a core this server installed (item: its ID)."
     },
     {
-      "op": "wittyplay.console.core",
+      "op": "wittyplay:console.core",
       "label": "Choose the console's core",
       "description": "Cores & emulators, administrators: the core a console (item: its ID) plays on unless a game has its own; params.value is an installed core's ID, empty for automatic. A select row adds value.",
-      "body": "{\"core\":\"{value}\"}",
       "params": [
         {
           "name": "value",
           "type": "string",
           "label": "Core"
         }
-      ],
-      "call": "putConsoleCore"
+      ]
     },
     {
-      "op": "wittyplay.emulator.install",
+      "op": "wittyplay:emulator.install",
       "label": "Accept the licence and install",
       "description": "Cores & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the licence the row named, which must be the emulator's.",
-      "body": "{\"license\":\"{license}\"}",
       "params": [
         {
           "name": "license",
@@ -2738,90 +2733,269 @@
           "label": "Licence accepted",
           "required": true
         }
-      ],
-      "call": "installDockerEmulator"
+      ]
     },
     {
-      "op": "wittyplay.emulator.cancel",
+      "op": "wittyplay:emulator.cancel",
       "label": "Stop installing",
-      "description": "Cores & emulators, administrators: stops a standalone emulator's download (item: its ID).",
-      "call": "cancelDockerEmulatorInstall"
+      "description": "Cores & emulators, administrators: stops a standalone emulator's download (item: its ID)."
     },
     {
-      "op": "wittyplay.emulator.remove",
+      "op": "wittyplay:emulator.remove",
       "label": "Remove the emulator",
-      "description": "Cores & emulators, administrators: uninstalls a standalone emulator (item: its ID). Saves stay.",
-      "call": "uninstallDockerEmulator"
+      "description": "Cores & emulators, administrators: uninstalls a standalone emulator (item: its ID). Saves stay."
     },
     {
-      "op": "wittyplay.setup.done",
+      "op": "wittyplay:setup.done",
       "label": "Finish setting up",
-      "description": "Administrators: WittyPlay's first-run step is done, so the server stops showing \"Finish setting up WittyPlay\".",
-      "body": "{\"skip\":false}",
-      "call": "setupGames"
+      "description": "Administrators: WittyPlay's first-run step is done, so the server stops showing \"Finish setting up WittyPlay\"."
     },
     {
-      "op": "wittyplay.friend.invite",
+      "op": "wittyplay:friend.invite",
       "label": "Invite to the game",
-      "description": "WittyPlay Online: invites a friend (item: their profile's ID) to the game this profile is playing as its host. The invite lasts ten minutes, or until the game ends.",
-      "call": "inviteOnlineFriend"
+      "description": "WittyPlay Online: invites a friend (item: their profile's ID) to the game this profile is playing as its host. The invite lasts ten minutes, or until the game ends."
     },
     {
-      "op": "wittyplay.invite.accept",
+      "op": "wittyplay:invite.accept",
       "label": "Accept",
-      "description": "WittyPlay Online: accepts an invite (item: its ID), taking a seat in its game. Answers {sid, seat, itemId, route}; route is the game's page with ?join=, where the app's player plays that seat.",
-      "call": "acceptOnlineInvite"
+      "description": "WittyPlay Online: accepts an invite (item: its ID), taking a seat in its game. Answers {sid, seat, itemId, route}; route is the game's page with ?join=, where the app's player plays that seat."
     },
     {
-      "op": "wittyplay.invite.decline",
+      "op": "wittyplay:invite.decline",
       "label": "Decline",
-      "description": "WittyPlay Online: declines an invite (item: its ID).",
-      "call": "dropOnlineInvite"
+      "description": "WittyPlay Online: declines an invite (item: its ID)."
     },
     {
-      "op": "wittyplay.invite.cancel",
+      "op": "wittyplay:invite.cancel",
       "label": "Cancel the invite",
-      "description": "WittyPlay Online: takes back an invite this profile sent (item: its ID).",
-      "call": "dropOnlineInvite"
+      "description": "WittyPlay Online: takes back an invite this profile sent (item: its ID)."
     },
     {
-      "op": "wittyplay.setup.later",
+      "op": "wittyplay:setup.later",
       "label": "Do this later",
-      "description": "Administrators: WittyPlay's first-run step is put off; everything in it is in WittyPlay's Settings.",
-      "body": "{\"skip\":true}",
-      "call": "setupGames"
+      "description": "Administrators: WittyPlay's first-run step is put off; everything in it is in WittyPlay's Settings."
     },
     {
-      "op": "wittyplay.library.refresh",
+      "op": "wittyplay:library.refresh",
       "label": "Refresh game details",
-      "description": "Administrators: looks every game in a games library (item: its ID) up again from the start, in the background: titles in their own script and in English, box art, logos and details. What people typed or chose stays.",
-      "call": "refreshLibraryDetails"
+      "description": "Administrators: looks every game in a games library (item: its ID) up again from the start, in the background: titles in their own script and in English, box art, logos and details. What people typed or chose stays."
     },
     {
-      "op": "wittyplay.game.refresh",
+      "op": "wittyplay:game.refresh",
       "label": "Refresh game details",
-      "description": "Administrators: looks one game (item: its ID) up again from the start, as for a library.",
-      "call": "refreshGameMetadata"
+      "description": "Administrators: looks one game (item: its ID) up again from the start, as for a library."
     },
     {
-      "op": "wittyplay.consolePhotos.on",
+      "op": "wittyplay:consolePhotos.on",
       "label": "Turn on console photos",
-      "description": "Administrators: opts in to photos of each console's hardware from Wikimedia Commons, having been shown what is fetched, from where, and the licences.",
-      "body": "{\"enabled\":true}",
-      "call": "putConsolePhotos"
+      "description": "Administrators: opts in to photos of each console's hardware from Wikimedia Commons, having been shown what is fetched, from where, and the licences."
     },
     {
-      "op": "wittyplay.consolePhotos.off",
+      "op": "wittyplay:consolePhotos.off",
       "label": "Turn off console photos",
-      "description": "Administrators: stops console photos and deletes every one downloaded.",
-      "body": "{\"enabled\":false}",
-      "call": "putConsolePhotos"
+      "description": "Administrators: stops console photos and deletes every one downloaded."
     },
     {
-      "op": "wittyplay.performance.set",
+      "op": "wittyplay:performance.set",
       "label": "Use this profile",
-      "description": "Administrators: the performance profile every emulator starts from (item: lightest, light, balanced or high; auto for the default). Settings set by hand still win.",
-      "call": "putPerformanceProfile"
+      "description": "Administrators: the performance profile every emulator starts from (item: lightest, light, balanced or high; auto for the default). Settings set by hand still win."
+    },
+    {
+      "op": "wittyplay:room.create",
+      "label": "Open to friends",
+      "description": "WittyPlay Online: opens the game being played (item: its session) to the friends who may see it, so they join with no code. Answers the host's code as a note."
+    },
+    {
+      "op": "wittyplay:room.close",
+      "label": "Close the room",
+      "description": "WittyPlay Online: closes the game being played (item: its session) to friends. The host's own seat and anyone already in stay."
+    },
+    {
+      "op": "wittyplay:room.join",
+      "label": "Join",
+      "description": "WittyPlay Online: takes a seat in an open room (item: its session) or, with params.code and no item, in the game that code belongs to. Goes to where the game is played; a wrong code is the code field's error.",
+      "params": [
+        {
+          "name": "code",
+          "type": "string",
+          "label": "Code"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:room.invite",
+      "label": "Invite",
+      "description": "WittyPlay Online: a join code for the game being played (item: its session), good for a short while, which a phone's QR join link carries. Answers the code as a note."
+    },
+    {
+      "op": "wittyplay:room.leave",
+      "label": "Leave the game",
+      "description": "WittyPlay Online: frees seat params.user in the game being played (item: its session). The host may free anyone's seat; anyone may leave their own, which is the default.",
+      "params": [
+        {
+          "name": "user",
+          "type": "string",
+          "label": "Profile"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:controller.assign",
+      "label": "Move to a seat",
+      "description": "WittyPlay Online: the host puts the profile params.user in seat params.seat of the game being played (item: its session); a held seat is swapped, and seat -1 is watching.",
+      "params": [
+        {
+          "name": "user",
+          "type": "string",
+          "label": "Profile",
+          "required": true
+        },
+        {
+          "name": "seat",
+          "type": "int",
+          "label": "Seat",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:state.save",
+      "label": "Save the game",
+      "description": "WittyPlay: saves the game being played (item: its session) into params.slot, named params.name when it has one.",
+      "params": [
+        {
+          "name": "slot",
+          "type": "int",
+          "label": "Slot",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "label": "Name"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:state.load",
+      "label": "Load the save",
+      "description": "WittyPlay: loads params.slot into the game being played (item: its session).",
+      "params": [
+        {
+          "name": "slot",
+          "type": "int",
+          "label": "Slot",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:state.rename",
+      "label": "Rename the save",
+      "description": "WittyPlay: names the profile's save in params.slot of the game (item: the game's ID, not a session); an empty name takes the name away. A name that can't be kept is the name field's error.",
+      "params": [
+        {
+          "name": "slot",
+          "type": "int",
+          "label": "Slot",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "label": "Name",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:state.delete",
+      "label": "Delete the save",
+      "description": "WittyPlay: deletes the profile's save in params.slot of the game (item: the game's ID, not a session).",
+      "params": [
+        {
+          "name": "slot",
+          "type": "int",
+          "label": "Slot",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:online.set",
+      "label": "Save what friends know",
+      "description": "WittyPlay Online: what this profile lets friends know. params.sharePlaying (friends see the game) and params.appearOnline (appears online at all).",
+      "params": [
+        {
+          "name": "sharePlaying",
+          "type": "bool",
+          "label": "Friends see the game",
+          "required": true
+        },
+        {
+          "name": "appearOnline",
+          "type": "bool",
+          "label": "Appears online",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:online.share",
+      "label": "Share what I play",
+      "description": "WittyPlay Online: params.value, whether friends see the game this profile plays.",
+      "params": [
+        {
+          "name": "value",
+          "type": "bool",
+          "label": "Friends see the game",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:online.appear",
+      "label": "Appear online",
+      "description": "WittyPlay Online: params.value, whether this profile appears online to friends at all.",
+      "params": [
+        {
+          "name": "value",
+          "type": "bool",
+          "label": "Appears online",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:kids.friends",
+      "label": "Choose a Kids profile's friends",
+      "description": "WittyPlay Online, administrators: replaces the profiles a Kids profile (item: its ID) sees and is seen by with params.friends.",
+      "params": [
+        {
+          "name": "friends",
+          "type": "ints",
+          "label": "Friends",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:screenshot.keep",
+      "label": "Keep the screenshot",
+      "description": "WittyPlay: keeps a screenshot of the game being played (item: its session) in the profile's Memories, and closes the layer it was asked from."
+    },
+    {
+      "op": "wittyplay:memory.delete",
+      "label": "Delete the memory",
+      "description": "WittyPlay: deletes one of the profile's kept screenshots (item: the game's ID, params.name its name), and closes the layer it was asked from.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "label": "Name",
+          "required": true
+        }
+      ]
     }
   ]
 }

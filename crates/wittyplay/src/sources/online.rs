@@ -277,12 +277,12 @@ pub fn saved_words_at(unix: i64, now: i64) -> String {
 
 /// Where a save's picture is served: the module's own routes.
 pub fn save_thumb(item: i64, slot: i32) -> String {
-    format!("/api/modules/wittyplay/games/{item}/saves/{slot}/thumb")
+    format!("{}/games/{item}/saves/{slot}/thumb", crate::play::game::ROUTE_BASE)
 }
 
 /// Where a kept screenshot is served.
 pub fn shot_picture(item: i64, name: &str) -> String {
-    format!("/api/modules/wittyplay/games/{item}/shots/{name}")
+    format!("{}/games/{item}/shots/{name}", crate::play::game::ROUTE_BASE)
 }
 
 // ---------------------------------------------------------------- the sources
@@ -463,7 +463,7 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         let mut it = item(format!("profile-{}", f.id), "person", &f.name).sub(sub).badges([presence_words(state)]).icon("user");
         let mut actions = vec![];
         if let Some(t) = rooms.get(&f.id) {
-            actions.push(button("join", "Join", "a", cmd("wittyplay.room.join", &t.session)));
+            actions.push(button("join", "Join", "a", cmd("wittyplay:room.join", &t.session)));
         }
         if let Some(m) = mine
             && f.id != m.host
@@ -471,13 +471,13 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         {
             if let Some(inv) = sent.get(&f.id) {
                 it = it.badge("Invited");
-                actions.push(button("uninvite", "Cancel the invite", "y", cmd("wittyplay.invite.cancel", &inv.id)));
+                actions.push(button("uninvite", "Cancel the invite", "y", cmd("wittyplay:invite.cancel", &inv.id)));
             } else {
                 actions.push(button(
                     "invite",
                     format!("Invite to {}", m.game.title),
                     "x",
-                    cmd("wittyplay.friend.invite", f.id.to_string()),
+                    cmd("wittyplay:friend.invite", f.id.to_string()),
                 ));
             }
         }
@@ -504,7 +504,7 @@ async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                 .action(accept.clone())
                 .actions(vec![
                     button("accept", "Accept", "a", accept),
-                    button("decline", "Decline", "b", cmd("wittyplay.invite.decline", &inv.id)),
+                    button("decline", "Decline", "b", cmd("wittyplay:invite.decline", &inv.id)),
                 ])
                 .done(),
         );
@@ -522,7 +522,7 @@ async fn rooms(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let mut out = vec![];
     for t in joinable_rooms(c, &friends).await {
         let (taken, total) = (seats_taken(&t), t.game.players.max(1));
-        let join = cmd("wittyplay.room.join", &t.session);
+        let join = cmd("wittyplay:room.join", &t.session);
         out.push(
             item(&t.session, "view", format!("{} · {taken} of {total}", t.game.title))
                 .sub(room_words(&t.host_name))
@@ -575,7 +575,7 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
                 "leave",
                 "Leave",
                 "b",
-                json!({"type": "command", "op": "wittyplay.room.leave", "item": t.session, "params": {"user": c.who.id.to_string()}, "confirm": "Leave this game?"}),
+                json!({"type": "command", "op": "wittyplay:room.leave", "item": t.session, "params": {"user": c.who.id.to_string()}, "confirm": "Leave this game?"}),
             ),
         ]);
     }
@@ -602,13 +602,13 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
 fn room_actions(c: &Ctx<'_>, t: &TableView) -> Vec<Value> {
     let mut out = vec![
         button("play", "Play", "a", json!({"type": "play", "item": t.game.item.to_string()})),
-        button("invite", "Invite", "x", cmd("wittyplay.room.invite", &t.session)),
+        button("invite", "Invite", "x", cmd("wittyplay:room.invite", &t.session)),
     ];
     if c.who.kind == "kids" || c.who.kind == "guest" {
     } else if t.open {
-        out.push(button("close", "Close the room", "y", cmd("wittyplay.room.close", &t.session)));
+        out.push(button("close", "Close the room", "y", cmd("wittyplay:room.close", &t.session)));
     } else {
-        out.push(button("open", "Open to friends", "y", cmd("wittyplay.room.create", &t.session)));
+        out.push(button("open", "Open to friends", "y", cmd("wittyplay:room.create", &t.session)));
     }
     out
 }
@@ -727,7 +727,7 @@ fn controllers(c: &Ctx<'_>) -> Vec<Row> {
 }
 
 /// privacy: the two choices a profile makes about what its friends know, as switches in a Form
-/// (wittyplay.online.set saves both). A guest has no friends, so both are off and say why.
+/// (wittyplay:online.set saves both). A guest has no friends, so both are off and say why.
 fn privacy(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let choice = presence_of(c.app, c.who.id, &c.who.kind)?;
     let (playing, online) = (choice.playing, choice.online);
@@ -755,7 +755,7 @@ fn privacy(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// kidsFriends: for an administrator, every profile that could be a Kids profile's friend, each a
-/// switch whose action saves the whole list with that one changed (wittyplay.kids.friends). Nothing
+/// switch whose action saves the whole list with that one changed (wittyplay:kids.friends). Nothing
 /// for anyone else, or when the profile isn't a Kids profile.
 async fn kids_friend_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if !c.who.admin {
@@ -784,7 +784,7 @@ async fn kids_friend_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             item(format!("profile-{}", o.id), "view", &o.name)
                 .icon("user")
                 .trailing(if on { "Approved" } else { "Not approved" })
-                .action(cmd_with("wittyplay.kids.friends", kid.to_string(), json!({"friends": next})))
+                .action(cmd_with("wittyplay:kids.friends", kid.to_string(), json!({"friends": next})))
                 .control(switch("", on))
                 .done(),
         );

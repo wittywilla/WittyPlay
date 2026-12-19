@@ -3,7 +3,7 @@
 // Brand logos in WittyPlay: real console logos on its cartridges and cases, and as a console's mark. Off until an administrator turns
 // them on in WittyPlay Settings › Game pictures and confirms the warning; then the server downloads them (Wikimedia Commons, through its
 // logo service), keeps them with their source and licence, and serves them itself, so a browser never contacts anyone else
-// (GET /api/modules/wittyplay/games/brand-logos). Off, or with no logo for a console, WittyPlay draws its own generic shapes and the console's name.
+// (GET /api/v2/modules/wittyplay/games/brand-logos). Off, or with no logo for a console, WittyPlay draws its own generic shapes and the console's name.
 import { useEffect, useState } from 'react'
 import { api } from '../host/api'
 

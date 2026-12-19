@@ -8,6 +8,7 @@ mod achievements;
 pub mod background;
 pub mod bezels;
 mod cheats;
+pub mod commands;
 mod consoles;
 mod controls;
 pub mod convert;

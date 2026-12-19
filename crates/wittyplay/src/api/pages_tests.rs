@@ -5,7 +5,7 @@
 //! cheats_test, patches_test, home_test, homespeed_test). A fake host answers as the person who is
 //! "on": games 7 and 12 (the Kids profiles may not see 12), a film, and the accounts.
 
-use super::{achievements, background, bezels, cheats, controls, home, options, patches, profiles, setup};
+use super::{achievements, background, bezels, cheats, commands, controls, home, options, patches, profiles, setup};
 use crate::app::App;
 use crate::testhost::serve;
 use crate::web::{Done, Who};
@@ -725,4 +725,58 @@ async fn achievements_say_why_there_are_none() {
     assert_eq!(achievements::do_badge(&w.app, &w.host, "7", "../x").await.unwrap_err().message, "bad badge name");
     assert_eq!(achievements::do_badge(&w.app, &w.host, "7", "12345").await.unwrap_err().message, "no such badge");
     assert_eq!(achievements::do_badge(&w.app, &w.host, "9", "12345").await.unwrap_err().status, 404, "not a game");
+}
+
+/// A command as an app posts it.
+fn command(item: Option<&str>, params: Value) -> witty::module::CommandRequest {
+    witty::module::CommandRequest {
+        screen: "wittyplay-test".into(),
+        item: item.map(str::to_string),
+        params: params.as_object().cloned().unwrap_or_default().into_iter().collect(),
+        ..Default::default()
+    }
+}
+
+/// Every command answers an Answer: `{refresh: true}` when it has nothing more to say, `errors` by control
+/// name for what someone typed, and a Problem for a failure.
+#[tokio::test]
+async fn commands_answer_an_answer() {
+    let w = world().await;
+    async fn run(
+        w: &World,
+        who: Who,
+        name: &str,
+        r: witty::module::CommandRequest,
+    ) -> Result<witty::module::CommandAnswer, crate::web::Fail> {
+        commands::run(&w.app, &w.host, &who, name, &r).await
+    }
+    let refresh = json!({"refresh": true});
+
+    let a = run(&w, owner(), "setup.later", command(None, json!({}))).await.unwrap();
+    assert_eq!(json!(a), refresh);
+    assert_eq!(run(&w, alex(), "setup.done", command(None, json!({}))).await.unwrap_err().status, 403, "an administrator's");
+
+    // The choices a person makes for friends, one at a time or both.
+    let a = run(&w, alex(), "online.share", command(None, json!({"value": false}))).await.unwrap();
+    assert_eq!(json!(a), refresh);
+    assert_eq!(ok(super::online::do_online_me(&w.app, &alex()))["sharePlaying"], false);
+    let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": true, "appearOnline": true}))).await.unwrap();
+    assert_eq!(json!(a), refresh);
+    assert_eq!(ok(super::online::do_online_me(&w.app, &alex()))["sharePlaying"], true);
+
+    // A code that is no game's is the code field's error; the form stays open.
+    let a = run(&w, alex(), "room.join", command(None, json!({"code": "nope"}))).await.unwrap();
+    assert!(json!(a)["errors"]["code"].as_str().is_some_and(|m| !m.is_empty()), "{a:?}");
+    assert_eq!(a.len(), 1);
+
+    // What a command is about is its item; without it, a Problem.
+    assert_eq!(run(&w, alex(), "memory.delete", command(None, json!({"name": "1.png"}))).await.unwrap_err().status, 400);
+    assert_eq!(
+        run(&w, alex(), "memory.delete", command(Some("7"), json!({"name": "1.png"}))).await.unwrap_err().status,
+        404,
+        "no such memory"
+    );
+    assert_eq!(run(&w, alex(), "state.delete", command(Some("7"), json!({"slot": 3}))).await.unwrap_err().status, 404, "no such save");
+    assert_eq!(run(&w, alex(), "state.save", command(Some("nobody"), json!({}))).await.unwrap_err().status, 400, "a slot is a number");
+    assert_eq!(run(&w, alex(), "nothing.at.all", command(None, json!({}))).await.unwrap_err().status, 404);
 }

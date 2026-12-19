@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! WittyPlay, the games module for WittyMediaServer (module API 7). The server passes its routes on
-//! at /api/modules/wittyplay/..., once someone is signed in; everything a person may see is asked of
+//! at /api/v2/modules/wittyplay/..., once someone is signed in; everything a person may see is asked of
 //! the server as that person.
 
 mod api;
@@ -34,6 +34,7 @@ mod settings;
 mod sidecar;
 mod sources;
 mod standalone;
+mod stderr_log;
 #[cfg(test)]
 mod testhost;
 mod web;
@@ -51,6 +52,7 @@ use witty::{Module, events};
 async fn main() -> std::process::ExitCode {
     // Started again with the archive worker's argument, this program is the worker and never gets further.
     wittyplay_archive::worker_main();
+    stderr_log::init();
     sidecar::init();
     let mut app = App::new(witty::data());
     app.options.fetch = Some(net::shared());
@@ -76,7 +78,7 @@ async fn main() -> std::process::ExitCode {
         }
     });
     // The SDK keeps one handler per hook and per event, so each does every group's part.
-    let code = sources::register(Module::new(), &app)
+    let code = api::commands::register(sources::register(Module::new(), &app), &app)
         .routes(api::router(app))
         .start(move |cx| {
             // Console names, and every games library's BIOS folders (Go's server.started). Custom
