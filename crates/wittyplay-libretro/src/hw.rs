@@ -308,13 +308,11 @@ pub struct GpuInfo {
 pub fn probe_gpu() -> Result<GpuInfo, Error> {
     let o = GlOut::new(GlRequest { major: 3, minor: 3, core: true, es: false, debug: false }, false, false, false)?;
     let f = &o.f;
-    let vulkan = match vk::vk_probe() {
-        Ok(name) => name,
-        Err(e) => format!("none: {e}"),
-    };
+    // OpenGL's own strings first: the Vulkan probe loads another driver stack, and after it NVIDIA's answers to
+    // glGetString came back empty (no vendor, no version, no video memory), so it is asked last.
     // SAFETY: the driver's own functions, called as OpenGL says.
     let (vendor, version) = unsafe { (gl::gl_string(call(f.get_string, &[GL_VENDOR])), gl::gl_string(call(f.get_string, &[GL_VERSION]))) };
-    let mut info = GpuInfo { vulkan, renderer: o.renderer.clone(), vendor, version, vram_mb: 0 };
+    let mut info = GpuInfo { vulkan: String::new(), renderer: o.renderer.clone(), vendor, version, vram_mb: 0 };
     // NVIDIA's and AMD's extensions, in KiB; any other driver refuses the name, which only sets an
     // error, cleared here.
     let mut kb = [0i32; 4];
@@ -331,6 +329,11 @@ pub fn probe_gpu() -> Result<GpuInfo, Error> {
             }
         }
     }
+    // Last, for the reason at the top: nothing of OpenGL's is asked after it.
+    info.vulkan = match vk::vk_probe() {
+        Ok(name) => name,
+        Err(e) => format!("none: {e}"),
+    };
     // Left as it is, on purpose: see above.
     std::mem::forget(o);
     Ok(info)

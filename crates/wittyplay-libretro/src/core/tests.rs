@@ -508,11 +508,18 @@ fn several_fingers_on_a_touch_screen() {
 fn probe_gpu_names_the_card() {
     let _lock = crate::tests_support::exclusive();
     match crate::hw::probe_gpu() {
-        Err(e) if e.is_no_gpu() => eprintln!("skipped: {e}"),
-        Err(e) => panic!("{e}"),
+        // A machine with no card of its own, or only a processor drawing OpenGL: the answer is a plain sentence
+        // saying so, and the error is the kind the server turns into "plays on the processor" and not a failure.
+        Err(e) => {
+            assert!(e.is_no_gpu(), "the probe failed, and not for want of a card: {e}");
+            let said = e.to_string();
+            assert!(said.split_whitespace().count() >= 3, "no clear answer without a card: {said:?}");
+        }
+        // A machine with one: the card is named, and so is its driver.
         Ok(info) => {
             assert!(!info.renderer.is_empty() && !crate::gl::software_renderer(&info.renderer), "probe named {:?}", info.renderer);
             assert!(!info.vendor.is_empty() && !info.version.is_empty(), "the driver should name itself and its version: {info:?}");
+            assert!(!info.vulkan.is_empty(), "Vulkan's answer, or why there is none: {info:?}");
         }
     }
 }
