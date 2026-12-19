@@ -177,7 +177,7 @@ export default function PlayPictures() {
 // One game with a choice of its own: its name (asked for), what was chosen, Change and Remove.
 function GameRow({ id, look, canRemove, onEdit, onRemove }: { id: string; look?: Look; canRemove: boolean; onEdit: (g: { id: string; title: string; console: string; image: string }) => void; onRemove: () => void }) {
   const [it, setIt] = useState<Item | null>(null)
-  useEffect(() => { api.get<Item>(`/items/${encodeURIComponent(id)}`).then(setIt).catch(() => {}) }, [id])
+  useEffect(() => { api.get<Item>(`/games/${encodeURIComponent(id)}`).then(setIt).catch(() => {}) }, [id])
   const title = it?.title || `Game ${id}`
   return (
     <li>
@@ -201,7 +201,7 @@ function Share({ scope, pref, setPref, onSaid, onErr }: { scope: Scope; pref: Pi
       if (scope === 'server') { await saveModuleText('/modules/wittyplay/games/pictures/file', 'server-game-pictures' + WITTYPLAY_EXT, WITTYPLAY_TYPE); onSaid('Saved this server’s choices as a .wittyplay file.'); return }
       // Each game's name and console go with it, so another server can find it.
       const games: Record<string, { title?: string; console?: string; file?: string }> = {}
-      await Promise.all(Object.keys(pref.games || {}).map((g) => api.get<Item>(`/items/${encodeURIComponent(g)}`).then((it) => { games[g] = { title: it.title, console: it.console || undefined, file: it.path ? it.path.split(/[/\\]/).pop() : undefined } }).catch(() => {})))
+      await Promise.all(Object.keys(pref.games || {}).map((g) => api.get<Item>(`/games/${encodeURIComponent(g)}`).then((it) => { games[g] = { title: it.title, console: it.console || undefined, file: it.path ? it.path.split(/[/\\]/).pop() : undefined } }).catch(() => {})))
       await save(prefToDoc(pref, { name: 'My game pictures', generator: 'WittyMediaServer', games }), 'my-game-pictures')
       onSaid('Saved your choices as a .wittyplay file.')
     } catch (e: any) { onErr(e.message) } finally { setBusy(false) }

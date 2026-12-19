@@ -3,6 +3,7 @@
 import SpecPage from '../../host/spec/SpecPage'
 import { handledIds, withIds } from '../../host/spec/model'
 import { gameFiltersSpec, letterSpec, splitFilterId } from './specs/gameLibrary'
+import { DEFAULT_SORT, MORE_SORTS, SORTS } from './sorts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PromptBar, type Prompt } from './prompts'
@@ -33,14 +34,6 @@ import './games-ui.css'
 // mouse, a finger, a keyboard, a remote or a controller, and the last two see which
 // buttons do what along the bottom.
 
-const SORTS = [
-  { id: 'rating', label: 'Highest rated' },
-  { id: 'newest', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
-  { id: 'title', label: 'A to Z' },
-] as const
-const MORE_SORTS = [{ id: 'added', label: 'Recently added' }] as const
-const DEFAULT_SORT = 'rating'
 
 const typingIn = (el: EventTarget | null) => !!(el as Element | null)?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable]')
 
@@ -202,8 +195,7 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
     setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
   }, [setParams])
 
-  const descending = sort === 'rating' || sort === 'added'
-  const query = `library=${lib.id}&kind=game&sort=${sort}&desc=${descending ? 1 : 0}&console=${encodeURIComponent(consoleId)}&search=${encodeURIComponent(q)}&genre=${encodeURIComponent(genre)}&series=${encodeURIComponent(series)}&decade=${decade}&players=${players}&minRating=${score}${unmatched ? '&unmatched=1' : ''}`
+  const query = `library=${lib.id}&sort=${sort}&console=${encodeURIComponent(consoleId)}&q=${encodeURIComponent(q)}&genre=${encodeURIComponent(genre)}&series=${encodeURIComponent(series)}&decade=${decade}&players=${players}&minRating=${score}${unmatched ? '&unmatched=1' : ''}`
 
   const loadConsoles = useCallback(() => api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib.id}`).then(setConsoles).catch(() => {}), [lib.id])
   const loadHome = useCallback(() => getHome(lib.id).then((h) => { setHome(h); setFavs(new Set(h.favouriteIds)); setHomeFailed(false) }).catch(() => setHomeFailed(true)), [lib.id])
@@ -231,7 +223,7 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
   const [consoleHero, setConsoleHero] = useState<Item[]>([])
   useEffect(() => {
     if (!consoleId) { setConsoleHero([]); return }
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&console=${encodeURIComponent(consoleId)}&sort=rating&desc=1&limit=40`).then((r) => setConsoleHero(r.items.filter((it) => it.poster).slice(0, 15))).catch(() => setConsoleHero([]))
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&console=${encodeURIComponent(consoleId)}&sort=rating&limit=40`).then((r) => setConsoleHero(r.items.filter((it) => it.poster).slice(0, 15))).catch(() => setConsoleHero([]))
   }, [lib.id, consoleId])
 
   const byId = useMemo(() => consoleMap(consoles), [consoles])
@@ -242,9 +234,9 @@ export default function GamesLibrary({ lib }: { lib: Library }) {
     if (!shelfConsoles) return
     let on = true
     const ids = shelfConsoles.split(',')
-    Promise.all(ids.map((id) => api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&console=${encodeURIComponent(id)}&sort=rating&desc=1&limit=24`).then((r) => [id, r.items || []] as const).catch(() => [id, []] as const)))
+    Promise.all(ids.map((id) => api.get<{ items: Item[] }>(`/games?library=${lib.id}&console=${encodeURIComponent(id)}&sort=rating&limit=24`).then((r) => [id, r.items || []] as const).catch(() => [id, []] as const)))
       .then((all) => { if (on) setByConsole(Object.fromEntries(all)) })
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&players=2&sort=rating&desc=1&limit=24`).then((r) => { if (on) setForTwo(r.items || []) }).catch(() => {})
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&players=2&sort=rating&limit=24`).then((r) => { if (on) setForTwo(r.items || []) }).catch(() => {})
     return () => { on = false }
   }, [lib.id, shelfConsoles, version])
   const progress = useMemo(() => new Map((home?.continue || []).map((e) => [e.item.id, e])), [home])

@@ -108,7 +108,7 @@ export default function PlayGameFile() {
 
   const load = useCallback(async () => {
     try {
-      setIt(await api.get<Item>(`/items/${id}`))
+      setIt(await api.get<Item>(`/games/${id}`))
       const v = await api.get<View>(`/modules/wittyplay/games/${id}/wittyplay`)
       setView(v); setDoc(v.doc); setAdds({}); setShots([]); setProblems([]); setFailed('')
     } catch (e: any) {

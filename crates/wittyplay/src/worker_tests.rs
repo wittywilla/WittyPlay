@@ -172,6 +172,7 @@ async fn rig() -> Rig {
     let builder: Builder = Arc::new(move |_| -> Built { (vec![s.clone() as Arc<dyn Source>], None) });
     let net = Arc::new(MockHttp::new(|_| Response { status: 200, headers: vec![], body: png() }));
     let worker = Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), net.clone(), Some(builder));
+    worker.hold(); // asking for work kicks the worker; the tests run it themselves, by `work`
     app.worker_slot().set(worker.clone()).ok();
     Rig { _dir: dir, _data: data, app, worker, host, told, keys, source, net }
 }

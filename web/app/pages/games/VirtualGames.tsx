@@ -104,7 +104,7 @@ export function VirtualGames({ query, card, onTotal, label, empty, failed, versi
   const fetchPage = useCallback((page: number, gen: number) => {
     const s = store
     s.pages.add(page)
-    return api.get<{ items: Item[]; total: number }>(`/items?${query}&limit=${PAGE}&offset=${page * PAGE}`).then((r) => {
+    return api.get<{ items: Item[]; total: number }>(`/games?${query}&limit=${PAGE}&offset=${page * PAGE}`).then((r) => {
       r.items.forEach((it, i) => s.items.set(page * PAGE + i, it))
       if (s.total !== r.total) { s.total = r.total; onTotal?.(r.total) }
       setError(false)

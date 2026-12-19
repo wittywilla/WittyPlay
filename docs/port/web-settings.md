@@ -64,7 +64,7 @@ Console photos) are router links inside the view.
    the problem `code` or add `alternative` to the install answer.
 6. `host().navigate({ page: 'libraries' })`, `{ view: 'preferences' }`, `{ view: 'metadata' }`: the targets are assumed; check
    the ids the host knows. Same for `close({ done: true })` as the setup step's "continue".
-7. `GET /libraries` and `GET /users` are PENDING in `api.ts` (listGameLibraries, listGameUsers).
+7. `GET /users` is PENDING in `api.ts` (listGameUsers).
 8. Entries of the old PlaySettings hub that nothing owns yet are listed above under `PlaySettings.tsx`.
 9. `localStorage` (the "get a key" hint dismissal in `GameMeta.tsx`) is not available in a sandboxed frame; the call is in a
    try, so the hint just shows each time.

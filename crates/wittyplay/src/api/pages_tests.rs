@@ -19,7 +19,7 @@ use witty::host::{
 };
 
 fn person(id: i64, name: &str, admin: bool, profile: &str) -> Who {
-    Who { id, name: name.into(), admin, profile: profile.into(), limits: vec![], limited: false }
+    Who { id, name: name.into(), admin, profile: profile.into(), limits: vec![], limited: profile == "kids" }
 }
 fn owner() -> Who {
     person(1, "owner", true, "adult")
@@ -58,6 +58,8 @@ struct Fake {
     values: Arc<Mutex<BTreeMap<String, Value>>>,
     list_calls: Arc<AtomicUsize>,
     games: Arc<Vec<Item>>,
+    /// Answers as the module itself, which sees every game.
+    module: bool,
 }
 
 impl Fake {
@@ -66,6 +68,7 @@ impl Fake {
             who: Arc::new(AtomicI64::new(2)),
             values: Default::default(),
             list_calls: Default::default(),
+            module: false,
             games: Arc::new(vec![
                 game(7, "A game", "snes", 1, "1"),
                 game(12, "Grown-up game", "snes", 2, "1"),
@@ -75,7 +78,7 @@ impl Fake {
     }
     fn sees(&self, it: &Item) -> bool {
         let who = self.who.load(Ordering::SeqCst);
-        !(it.id == "12" && (who == 4 || who == 5))
+        self.module || !(it.id == "12" && (who == 4 || who == 5))
     }
 }
 
@@ -642,8 +645,9 @@ async fn games_home() {
     let dir = tempfile::tempdir().unwrap();
     let fake = home_world();
     let (_sock, host) = serve(fake.clone()).await;
+    let (_sock2, module) = serve(Fake { module: true, ..fake.clone() }).await;
     let app = App::new(Some(dir.path().to_path_buf()));
-    assert_eq!(status(home::do_home(&app, &host, &kit(), &[]).await), 400, "no library");
+    assert_eq!(status(home::do_home(&app, &host, &module, &kit(), &[]).await), 400, "no library");
     // User 4 plays 10 (with an automatic save) and favours 11; and 20, in another library, and 12,
     // which they may not see.
     fake.who.store(4, Ordering::SeqCst);
@@ -654,26 +658,37 @@ async fn games_home() {
     let saves = app.save_dir(4, 10).unwrap();
     std::fs::create_dir_all(&saves).unwrap();
     std::fs::write(saves.join("auto.state"), b"x").unwrap();
-    let mine = ok(home::do_home(&app, &host, &kit(), &q(&[("library", "1")])).await);
+    let mine = ok(home::do_home(&app, &host, &module, &kit(), &q(&[("library", "1")])).await);
     for key in ["hero", "continue", "recent", "favourites", "favouriteIds", "mostPlayed", "shelves"] {
         assert!(mine.get(key).is_some(), "the answer has no {key}: {mine}");
     }
     assert_eq!(mine["shelves"], json!([]));
-    let ids = |k: &str| mine[k].as_array().unwrap().iter().map(|i| i["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(ids("recent"), ["11", "10"], "recent, newest first, only what they see");
+    let ids = |k: &str| mine[k].as_array().unwrap().iter().map(|i| i["id"].as_i64().unwrap()).collect::<Vec<_>>();
+    assert_eq!(ids("recent"), [11, 10], "recent, newest first, only what they see");
     let cont = mine["continue"].as_array().unwrap();
     assert_eq!(cont.len(), 1, "{cont:?}");
     assert_eq!(
-        (cont[0]["item"]["id"].as_str(), cont[0]["plays"].as_i64(), cont[0]["save"]["hasThumb"].as_bool()),
-        (Some("10"), Some(1), Some(false))
+        (cont[0]["item"]["id"].as_i64(), cont[0]["plays"].as_i64(), cont[0]["save"]["hasThumb"].as_bool()),
+        (Some(10), Some(1), Some(false))
     );
-    assert_eq!(ids("favourites"), ["11"]);
+    // every game is in the shape the listing answers, with this person's own marks
+    let fav = &mine["favourites"][0];
+    assert_eq!(
+        (fav["id"].clone(), fav["libraryId"].clone(), fav["favourite"].clone(), fav["plays"].clone()),
+        (json!(11), json!(1), json!(true), json!(0))
+    );
+    assert_eq!(
+        (cont[0]["item"]["plays"].clone(), cont[0]["item"]["lastPlayed"].clone(), cont[0]["item"]["favourite"].clone()),
+        (json!(1), json!(100), json!(false))
+    );
+    assert_eq!(mine["mostPlayed"][0]["plays"], 1);
+    assert_eq!(ids("favourites"), [11]);
     assert_eq!(mine["favouriteIds"], json!([11]));
-    assert_eq!(ids("mostPlayed"), ["10"]);
-    assert_eq!(ids("hero"), ["10", "11"], "what they play, then what they love");
+    assert_eq!(ids("mostPlayed"), [10]);
+    assert_eq!(ids("hero"), [10, 11], "what they play, then what they love");
     // Someone else sees none of user 4's own lists, and 12 is theirs to see.
     fake.who.store(3, Ordering::SeqCst);
-    let theirs = ok(home::do_home(&app, &host, &sam(), &q(&[("library", "1")])).await);
+    let theirs = ok(home::do_home(&app, &host, &module, &sam(), &q(&[("library", "1")])).await);
     assert!(theirs["favourites"].as_array().unwrap().is_empty() && theirs["continue"].as_array().unwrap().is_empty());
     assert_eq!(theirs["recent"].as_array().unwrap().len(), 3);
 }
@@ -696,13 +711,17 @@ async fn games_home_asks_the_host_a_few_times() {
     }
     fake.games = Arc::new(games);
     let (_sock, host) = serve(fake.clone()).await;
+    let (_sock2, module) = serve(Fake { module: true, ..fake.clone() }).await;
     let app = App::new(Some(dir.path().to_path_buf()));
-    let v = ok(home::do_home(&app, &host, &sam(), &q(&[("library", "1")])).await);
+    let v = ok(home::do_home(&app, &host, &module, &sam(), &q(&[("library", "1")])).await);
     let shelves = v["shelves"].as_array().unwrap();
     assert_eq!(shelves.len(), 6, "six genres of ten games each");
     assert!(v.to_string().contains("Genre 5"));
     let calls = fake.list_calls.load(Ordering::SeqCst);
-    assert!(calls <= 4, "{calls} questions to the host");
+    assert!(calls <= 2, "{calls} questions to the host");
+    // the library is in the index now: the next home asks the host for no games
+    ok(home::do_home(&app, &host, &module, &sam(), &q(&[("library", "1")])).await);
+    assert_eq!(fake.list_calls.load(Ordering::SeqCst), calls);
 }
 
 #[tokio::test]

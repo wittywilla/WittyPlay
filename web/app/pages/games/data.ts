@@ -10,11 +10,13 @@ import type { CoreAlternative, PlatformSupport } from './platforms'
 // What the game pages share: the one request for the home screen, what a game needs in
 // order to play, and where links go, which depends on whether couch mode is on.
 
+// A game as GET /games and the home answer it: the host's item, with this person's own marks.
+export type Game = Item & { favourite: boolean; plays: number; lastPlayed: number }
 export type GameSaveRef = { slot: number; updatedAt: number; hasThumb: boolean }
-export type GameContinue = { item: Item; plays: number; lastPlayed: number; save?: GameSaveRef }
-export type GameShelf = { kind: 'genre' | 'series'; name: string; count: number; items: Item[] }
+export type GameContinue = { item: Game; plays: number; lastPlayed: number; save?: GameSaveRef }
+export type GameShelf = { kind: 'genre' | 'series'; name: string; count: number; items: Game[] }
 export type GameHome = {
-  hero: Item[]; continue: GameContinue[]; recent: Item[]; favourites: Item[]; favouriteIds: number[]; mostPlayed: Item[]; shelves: GameShelf[]
+  hero: Game[]; continue: GameContinue[]; recent: Game[]; favourites: Game[]; favouriteIds: number[]; mostPlayed: Game[]; shelves: GameShelf[]
 }
 export type GameCheck = {
   ready: boolean; reason?: 'core' | 'bios' | 'gpu' | 'encrypted' | 'unavailable' | 'emulator' | 'unknown'; message?: string; encrypted?: boolean; file?: string; console?: string; consoleName?: string

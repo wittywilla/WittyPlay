@@ -74,7 +74,7 @@ export function GamePage({ start }: { start: PlayStart }) {
   const { user } = useApp()
   const settingsHost = useSettingsHost(!!user?.isAdmin)
   const cover = useItemImage(it?.id, 'primary', 480)
-  useEffect(() => { Promise.all([api.get<Item>(`/items/${id}`), getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short) }).catch(() => {})]).then(([i]) => setIt(i)).catch((e) => setErr(e.message)) }, [id])
+  useEffect(() => { Promise.all([api.get<Item>(`/games/${id}`), getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short) }).catch(() => {})]).then(([i]) => setIt(i)).catch((e) => setErr(e.message)) }, [id])
   // A seat in someone else's game (join, or invite accepted first: shell/invites.ts): the player streams
   // their session, and leaving gives up the seat rather than stopping their game.
   const joined = useMemo(() => joinedGame(startQuery(opts)), [opts])

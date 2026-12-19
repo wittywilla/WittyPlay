@@ -18,6 +18,8 @@ mod details;
 mod encoders;
 mod engine;
 mod files;
+mod gameindex;
+mod gameindex_shape;
 mod gameitem;
 mod lifecycle;
 #[cfg(test)]
@@ -63,6 +65,8 @@ async fn main() -> std::process::ExitCode {
     let on_scan = app.clone();
     let on_library = app.clone();
     let on_item = app.clone();
+    let added = app.clone();
+    let changed = app.clone();
     let describing = app.clone();
     let stopped = app.clone();
     let deleted = app.clone();
@@ -115,7 +119,8 @@ async fn main() -> std::process::ExitCode {
             }
             async { Ok(()) }
         })
-        .event(events::LIBRARY_SCAN_FINISHED, move |_, _| {
+        .event(events::LIBRARY_SCAN_FINISHED, move |_, e| {
+            gameindex::on_scan_finished(&on_scan, &e.data); // the games index is read whole again when next needed
             // Every games library's BIOS folders are looked through again (Go's scan.finished).
             on_scan.sweep_bios(true);
             if let Some(w) = on_scan.worker() {
@@ -124,13 +129,29 @@ async fn main() -> std::process::ExitCode {
             }
             async { Ok(()) }
         })
-        .event(events::LIBRARY_REMOVED, move |_, _| {
+        .event(events::LIBRARY_REMOVED, move |_, e| {
+            gameindex::on_library_removed(&on_library, &e.data);
             if let Some(w) = on_library.worker() {
                 w.prune_soon();
             }
             async { Ok(()) }
         })
-        .event(events::LIBRARY_ITEM_REMOVED, move |_, _| {
+        .event(events::LIBRARY_ITEM_ADDED, move |cx, e| {
+            let (app, host) = (added.clone(), cx.host_as_module().clone());
+            async move {
+                gameindex::on_item_changed(&app, &host, &e.data).await;
+                Ok(())
+            }
+        })
+        .event(events::LIBRARY_ITEM_CHANGED, move |cx, e| {
+            let (app, host) = (changed.clone(), cx.host_as_module().clone());
+            async move {
+                gameindex::on_item_changed(&app, &host, &e.data).await;
+                Ok(())
+            }
+        })
+        .event(events::LIBRARY_ITEM_REMOVED, move |_, e| {
+            gameindex::on_item_removed(&on_item, &e.data);
             if let Some(w) = on_item.worker() {
                 w.prune_soon();
             }

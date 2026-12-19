@@ -25,6 +25,8 @@ pub struct App {
     pub play: crate::play::Play,
     /// The conversion of a library to and from `.wittyplay` files that is running or ran last.
     pub convert: crate::api::convert::Converter,
+    /// What is known of the games in each games library, for listings (see `gameindex`).
+    pub index: crate::gameindex::GameIndex,
     db: Mutex<Option<Arc<Db>>>,
     logos: std::sync::OnceLock<Arc<wittyplay_meta::logos::Logos>>,
     photos: Mutex<Option<Arc<dyn crate::api::library::photos::PhotoSource>>>,
@@ -41,6 +43,7 @@ impl App {
             engine: Mutex::new(None),
             play: Default::default(),
             convert: Default::default(),
+            index: Default::default(),
             db: Mutex::new(None),
             logos: Default::default(),
             photos: Mutex::new(None),
