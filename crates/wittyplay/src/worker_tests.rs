@@ -169,6 +169,7 @@ async fn rig() -> Rig {
     let builder: Builder = Arc::new(move |_| -> Built { (vec![s.clone() as Arc<dyn Source>], None) });
     let net = Arc::new(MockHttp::new(|_| Response { status: 200, headers: vec![], body: png() }));
     let worker = Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), net.clone(), Some(builder));
+    worker.hold(); // asking for work kicks the worker; the tests run it themselves, by `work`
     app.worker_slot().set(worker.clone()).ok();
     Rig { _dir: dir, _data: data, app, worker, host, told, keys, source, net }
 }
@@ -321,9 +322,6 @@ async fn sources_keys_and_tests() {
     assert_eq!((t["ok"].clone(), t["message"].clone()), (json!(true), json!("Fake DB answered")));
     assert_eq!(do_source_test(&r.app, &admin(), "nope", b"{}").await.unwrap_err().status, 404);
     assert_eq!(do_source_test(&r.app, &plain, "igdb", b"{}").await.unwrap_err().status, 403);
-    // saving the sources started the worker; stop it, or it looks the game up behind this test's back
-    let w = r.worker.clone();
-    tokio::task::spawn_blocking(move || w.halt()).await.unwrap();
     // a game looked up is asked again when a key changes
     queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
     r.app.exec("UPDATE wittyplay_game_details SET status = 'done' WHERE item_id = 5", &[]).unwrap();

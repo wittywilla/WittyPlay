@@ -62,8 +62,6 @@ struct State {
     prune_at: Option<Instant>,
     /// The achievements source, for the key it was made with.
     achievements: Option<(String, Arc<RetroAchievements>)>,
-    /// The thread, for a test that needs it gone.
-    thread: Option<std::thread::JoinHandle<()>>,
 }
 
 /// Runs the background work for one `App`.
@@ -242,21 +240,17 @@ impl Worker {
             s.started = true;
         }
         let me = self.clone();
-        match std::thread::Builder::new().name("wittyplay-game-details".into()).spawn(move || me.run()) {
-            Ok(t) => lock(&self.state).thread = Some(t),
-            Err(e) => tracing::warn!(cat = "games", err = %e, "wittyplay: the game details worker could not start"),
+        let spawned = std::thread::Builder::new().name("wittyplay-game-details".into()).spawn(move || me.run());
+        if let Err(e) = spawned {
+            tracing::warn!(cat = "games", err = %e, "wittyplay: the game details worker could not start");
         }
     }
 
-    /// Stops the thread and waits until it is gone, so nothing works on the games behind a test's
-    /// back (asking for the sources to be saved starts it). Call it off the runtime's thread.
+    /// Makes `start` do nothing, so a test that saves sources, unmatches a game or asks for a
+    /// refresh (all of which kick the worker) is not raced by the thread; it calls `work` itself.
     #[cfg(test)]
-    pub fn halt(&self) {
-        self.stop();
-        let t = lock(&self.state).thread.take();
-        if let Some(t) = t {
-            let _ = t.join();
-        }
+    pub fn hold(&self) {
+        lock(&self.state).started = true;
     }
 
     /// Says there may be new work.
