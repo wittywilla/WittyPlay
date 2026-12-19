@@ -492,9 +492,10 @@ impl Manager {
         if !valid_id(id) {
             return err("bad core name");
         }
-        fs::remove_file(self.dir.join(file_name(id)))?;
+        let file = fs::remove_file(self.dir.join(file_name(id)));
+        // The record of the install goes with the core, even when the host has already taken the file away.
         let _ = fs::remove_file(self.data_dir().join(format!("{id}.core.json")));
-        Ok(())
+        Ok(file?)
     }
 }
 

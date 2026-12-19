@@ -95,4 +95,6 @@ pub const PENDING: &[(&str, &str, &str)] = &[];
 #[cfg(test)]
 mod pages_tests;
 #[cfg(test)]
+mod route_tests;
+#[cfg(test)]
 mod tests;

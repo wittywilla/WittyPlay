@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use wittyplay_engine::{
-    self as engine, AvInfo, Cheats, Devices, Engine, EngineError, EngineOption, Handlers, MAX_PORTS, Options, Output, PadState,
+    self as engine, AvInfo, Cheats, Devices, Discs, Engine, EngineError, EngineOption, Handlers, MAX_PORTS, Options, Output, PadState,
     PortDevices, SystemInfo,
 };
 
@@ -23,6 +23,9 @@ pub const HEIGHT: usize = 224;
 pub const RATE: usize = 44100;
 /// Frames a second.
 pub const FPS: usize = 60;
+
+/// How many discs the test game pretends to come on.
+pub const DISCS: i32 = 2;
 
 /// The test game.
 pub struct TestCore {
@@ -46,6 +49,8 @@ pub struct TestCore {
 
     /// Which kind of controller is plugged in.
     device: u32,
+    /// The disc in the drive: the game pretends to come on [`DISCS`].
+    disc: i32,
     // The settings and cheats it takes, so that a test can see them arrive.
     inverted: bool,
     option_list: Vec<EngineOption>,
@@ -74,6 +79,7 @@ impl TestCore {
             last_pad6: 0,
             motion_asked: false,
             device: 0,
+            disc: 0,
             inverted: false,
             option_list: vec![
                 EngineOption {
@@ -350,6 +356,10 @@ impl Engine for TestCore {
         Some(self)
     }
 
+    fn discs(&mut self) -> Option<&mut dyn Discs> {
+        Some(self)
+    }
+
     fn options(&mut self) -> Option<&mut dyn Options> {
         Some(self)
     }
@@ -381,6 +391,21 @@ impl Devices for TestCore {
 
     fn set_device(&mut self, _port: i32, id: u32) {
         self.device = id;
+    }
+}
+
+impl Discs for TestCore {
+    fn disc(&self) -> (i32, i32) {
+        (self.disc, DISCS)
+    }
+
+    /// Takes a disc the game has and nothing else.
+    fn change_disc(&mut self, index: i32) -> bool {
+        if !(0..DISCS).contains(&index) {
+            return false;
+        }
+        self.disc = index;
+        true
     }
 }
 
