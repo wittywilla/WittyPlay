@@ -83,3 +83,36 @@ test('no view asks for the server’s old item routes of a game any more', () =>
     })
   }
 })
+
+test('the library page offers every sort of the route, Most played and Favourites among them', async () => {
+  const { SORTS, MORE_SORTS, DEFAULT_SORT } = await import('../app/pages/games/sorts')
+  const { gameFiltersSpec } = await import('../app/pages/games/specs/gameLibrary')
+  const all = [...SORTS, ...MORE_SORTS]
+  assert.equal(all.find((s) => s.id === 'played')?.label, 'Most played')
+  assert.equal(all.find((s) => s.id === 'favourites')?.label, 'Favourites')
+  // Every sort the route has is offered, and the one that is chosen by default is one of them.
+  assert.deepEqual([...all.map((s) => s.id)].sort(), [...sorts].sort())
+  assert.ok(sorts.includes(DEFAULT_SORT))
+  // The sheet lists them all, and the chosen one is on.
+  const sheet = JSON.stringify(gameFiltersSpec('favourites', [...all], [], {}))
+  for (const s of all) assert.ok(sheet.includes(`"sort:${s.id}"`) && sheet.includes(s.label), `${s.id} is not in the sheet`)
+  // The page uses them and doesn't keep a list of its own.
+  const page = read('pages/games/Library.tsx')
+  assert.ok(/from '\.\/sorts'/.test(page) && !/const SORTS = \[/.test(page))
+  assert.ok(/MORE_SORTS\.some\(/.test(page), 'a sort chosen in the sheet is shown on the page')
+})
+
+test('the home answer draws every game as listGames does: a number for its id, and this person’s marks', async () => {
+  const game = { id: 7, libraryId: 1, kind: 'game', title: 'A', favourite: true, plays: 3, lastPlayed: 100 }
+  const home = { hero: [game], continue: [{ item: game, plays: 3, lastPlayed: 100 }], recent: [game], favourites: [game], favouriteIds: [7], mostPlayed: [game], shelves: [{ kind: 'genre', name: 'G', count: 1, items: [game] }] }
+  useHost({ call: async (op: string) => (op === 'getGamesHome' ? home : { items: [game], total: 1 }) })
+  const h = await api.get<typeof home>('/games/home?library=1')
+  assert.equal(typeof h.recent[0].id, 'number')
+  assert.deepEqual(h.favouriteIds, h.favourites.map((g) => g.id))
+  assert.deepEqual([h.mostPlayed[0].favourite, h.mostPlayed[0].plays, h.continue[0].item.lastPlayed], [true, 3, 100])
+  assert.equal(h.shelves[0].items[0].id, 7)
+  // The views read the marks from the shape the type names.
+  const data = read('pages/games/data.ts')
+  assert.ok(/export type Game = Item & \{ favourite: boolean; plays: number; lastPlayed: number \}/.test(data))
+  assert.ok(/hero: Game\[\]/.test(data) && /mostPlayed: Game\[\]/.test(data) && /item: Game;/.test(data))
+})

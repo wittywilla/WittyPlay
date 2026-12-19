@@ -3,6 +3,7 @@
 import SpecPage from '../../host/spec/SpecPage'
 import { handledIds, withIds } from '../../host/spec/model'
 import { gameFiltersSpec, letterSpec, splitFilterId } from './specs/gameLibrary'
+import { DEFAULT_SORT, MORE_SORTS, SORTS } from './sorts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PromptBar, type Prompt } from './prompts'
@@ -33,14 +34,6 @@ import './games-ui.css'
 // mouse, a finger, a keyboard, a remote or a controller, and the last two see which
 // buttons do what along the bottom.
 
-const SORTS = [
-  { id: 'rating', label: 'Highest rated' },
-  { id: 'newest', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
-  { id: 'title', label: 'A to Z' },
-] as const
-const MORE_SORTS = [{ id: 'added', label: 'Recently added' }] as const
-const DEFAULT_SORT = 'rating'
 
 const typingIn = (el: EventTarget | null) => !!(el as Element | null)?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable]')
 

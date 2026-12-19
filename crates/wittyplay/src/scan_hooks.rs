@@ -71,7 +71,7 @@ pub fn identify(i: &Identify) -> Identified {
 
 /// What a game is, going by its name, and queued to be found out about.
 pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Described, Problem> {
-    let it = host.get_item(&d.item, &Default::default()).await?;
+    let it = host.get_item(&d.item, &witty::host::GetItemParams { detail: Some(true), ..Default::default() }).await?;
     let mut out = Described::default();
     let Some(file) = it.files.first() else { return Ok(out) };
     let console = console_by_name(&file.path);
@@ -111,6 +111,14 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
             w.kick();
         }
     }
+    // The games index takes the game as it is now described, so a listing doesn't wait for the host to say it changed.
+    let mut now = it;
+    if let Some(t) = &out.title {
+        now.title = t.clone();
+    }
+    now.year = out.year.or(now.year);
+    now.fields.extend(out.fields.clone());
+    crate::gameindex::note_item(app, &now);
     Ok(out)
 }
 

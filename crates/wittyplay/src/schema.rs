@@ -161,6 +161,19 @@ DELETE FROM wittyplay_settings WHERE console IN ('custom-gamecube', 'custom-ngc'
 /// Go's api/schema.go, version 9: a gamepad's buttons saved by its model's name, which nothing reads.
 const GAMEPADS: Migration = Migration { version: 9, sql: "DELETE FROM wittyplay_controls WHERE kind = 'gamepad';" };
 
+/// Version 10: the games index, what a listing sorts, filters and searches by (see `gameindex`). It is rebuilt from the
+/// host, so a table from before is no loss.
+const GAME_INDEX: Migration = Migration {
+    version: 10,
+    sql: r#"
+CREATE TABLE IF NOT EXISTS wittyplay_game_index (
+  item_id INTEGER PRIMARY KEY, library_id INTEGER NOT NULL, console TEXT NOT NULL DEFAULT '',
+  title_key TEXT NOT NULL DEFAULT '', names TEXT NOT NULL DEFAULT '', genre_key TEXT NOT NULL DEFAULT '',
+  genres TEXT NOT NULL DEFAULT '', collections TEXT NOT NULL DEFAULT '',
+  year INTEGER, score REAL, added INTEGER, poster INTEGER NOT NULL DEFAULT 0, shape TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS wittyplay_game_index_title ON wittyplay_game_index(library_id, title_key, item_id);"#,
+};
+
 /// The tables with a person's own rows, which go when the account goes (Go's `perUser`).
 pub const PER_USER: &[&str] = &[
     "wittyplay_controls",
@@ -179,6 +192,6 @@ pub fn register_all() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         wittyplay_scan::store::register();
-        register([CONTROLS, CORES, PERSONAL, CONFIG, GAME_DETAILS, SIDECARS, GAMECUBE, GAMEPADS]);
+        register([CONTROLS, CORES, PERSONAL, CONFIG, GAME_DETAILS, SIDECARS, GAMECUBE, GAMEPADS, GAME_INDEX]);
     });
 }

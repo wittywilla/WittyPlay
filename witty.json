@@ -405,6 +405,12 @@
         "wake": true
       },
       {
+        "type": "library.item.added"
+      },
+      {
+        "type": "library.item.changed"
+      },
+      {
         "type": "library.item.removed"
       }
     ]
