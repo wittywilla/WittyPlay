@@ -1,5 +1,5 @@
 # BIOS files recognised by checksum: md5, size, console, where it goes in the system folder
-# (%20 is a space), and its region or -. Made by scripts/biosdat from libretro's System.dat
+# (%20 is a space), and its region or -. Made by scripts/biosdat.py from libretro's System.dat
 # (github.com/libretro/libretro-database). Nothing here is firmware, only how to know it.
 00da1b177096cfd2532c8fa22b43e667 4194304 ps2 pcsx2/bios/ps2-bios-japan-0190j-20030822.bin japan
 0763f1ffb006ddbe32e52d497ee848ae 4096 a7800 7800%20BIOS%20(U).rom usa

@@ -41,9 +41,9 @@ bytes = "1"
 libc = "0.2"
 witty = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
 
-# Small programs start faster and use less memory.
+# Built for speed: games run and stream in real time. Size is measured, never a limit.
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
 codegen-units = 1
 strip = true

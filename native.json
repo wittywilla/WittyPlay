@@ -1,1 +1,2106 @@
-[]
+[
+  {
+    "name": "blastem_libretro.so",
+    "sha256": "3962a034dd221305177266d2ab5100bd3812fa64eaafbc3184671977cdbd0212",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 25566496
+  },
+  {
+    "name": "bsnes2014_performance_libretro.so",
+    "sha256": "86493a1b2045b1ab655fbab318e347b48799343665c663b52f8957a799c4ecdd",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1706896
+  },
+  {
+    "name": "bsnes_libretro.so",
+    "sha256": "331b177602a705e0def48c6d81ec2cbcbaea56019bc4c8c68af5fe0bebef89ad",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 5865888
+  },
+  {
+    "name": "clownmdemu_libretro.so",
+    "sha256": "6d1acd4d490505c98b7cbf277025a54a628b8323e72cd10c4d7e2fde49d702f8",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 924288
+  },
+  {
+    "name": "desmume_libretro.so",
+    "sha256": "6e7644bbee4d6f3ef59c8c4159a7b26e0c11aaed178ee09df61254c5a40aafef",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3367728
+  },
+  {
+    "name": "dolphin_libretro.so",
+    "sha256": "e600ac1927eeb4a5407c08369b9c3586d91be4fb601ffacebfa031e96ae0c4e6",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 17299208
+  },
+  {
+    "name": "fceumm_libretro.so",
+    "sha256": "5d7d59ff4b63e6d4b9e55cc02f345d865aff745303f6aa413a1b32ffde0bd51b",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4480920
+  },
+  {
+    "name": "flycast_libretro.so",
+    "sha256": "6966c0afb45d710e1dd0f5855a71cb249ecf44de3fed14c67c7f52e3194c889f",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 37495320
+  },
+  {
+    "name": "gambatte_libretro.so",
+    "sha256": "d4589be1aac66bca7df63ff232d5ea89724c0c0277acccc29c681042a0764fa4",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4896040
+  },
+  {
+    "name": "gearboy_libretro.so",
+    "sha256": "372bf4c52daa282935382590f629ee2dc2e6d25797aeae22788fded10d1a548c",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 491008
+  },
+  {
+    "name": "gearsystem_libretro.so",
+    "sha256": "9b128d0790bb24368536768dbd71ad7bbaef518c6b17ea2c9dba902ab3152ed6",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 525144
+  },
+  {
+    "name": "gpsp_libretro.so",
+    "sha256": "83d688c6a36e92f0082bb3729390f7677e44c1588fb528d6f873673853f98f63",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 575032
+  },
+  {
+    "name": "handy_libretro.so",
+    "sha256": "e669c794c03a76ef4def3417822af82eb06e53f98773b64fbb90b66c47d5aaad",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 887136
+  },
+  {
+    "name": "mednafen_lynx_libretro.so",
+    "sha256": "23ad39b1b39226b1d2ccdcc9092a3fbf2d010ed2e9a06050f8a12df5d2bd0fec",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 207856
+  },
+  {
+    "name": "mednafen_ngp_libretro.so",
+    "sha256": "154403d90aa99b2cefcb7ae3fd2dd20b8e806f1a9ea6ae11c86c7f50e76660c3",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 420952
+  },
+  {
+    "name": "mednafen_pce_fast_libretro.so",
+    "sha256": "8d627d8ccbb629cd346489c185e10a6e82834885ec26a24c27a9623bb5a81c27",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4510536
+  },
+  {
+    "name": "mednafen_pce_libretro.so",
+    "sha256": "0d59a3d38968a82de1021fe887d3c419a5f0a316bed003573173601e0979ebbc",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 5386960
+  },
+  {
+    "name": "mednafen_psx_hw_libretro.so",
+    "sha256": "10b3cce60024a9e8798488f54f2f34ddacc3977a1ed1dc8b13ff79f06a9f37d3",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 8857056
+  },
+  {
+    "name": "mednafen_psx_libretro.so",
+    "sha256": "0a8273d4afa77e2e376115994e3ffe6c74a0e0131475a3068127a2a2a4f8051c",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6453120
+  },
+  {
+    "name": "mednafen_supafaust_libretro.so",
+    "sha256": "af1bac3c678a1fcbb7e164c5ec8511b76b90eed65c2ac339d9a7d5e925a24340",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1183608
+  },
+  {
+    "name": "mednafen_supergrafx_libretro.so",
+    "sha256": "fd5cbea553bfafe6c5d6491364feeccfae1bdfbde954dc48d9940f98af0690d0",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3801312
+  },
+  {
+    "name": "mednafen_vb_libretro.so",
+    "sha256": "76f7611ed3e3200e3a8910c0a779d0da6f8a938d97016d97e34a98a329b74a74",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 302432
+  },
+  {
+    "name": "mednafen_wswan_libretro.so",
+    "sha256": "cde58ae1bc6f6b5773995ae2a750f31d84946e7e4a4f4b803fd4f2291b484bb6",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1189448
+  },
+  {
+    "name": "melonds_libretro.so",
+    "sha256": "0bcda2c75a5dec4c825410a5c755192eaa682a41438c1738eb0eab65efeaf089",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 2477904
+  },
+  {
+    "name": "mesen-s_libretro.so",
+    "sha256": "b55d4a500e63684fafd5c6582f108edf520aaf70f92f917a48eb44a0d87ce22e",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 2433808
+  },
+  {
+    "name": "mesen_libretro.so",
+    "sha256": "b55619f84807e8ee6734620318b56350fcb6be770bdf8a19d9d2d83a0773a6af",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3143136
+  },
+  {
+    "name": "mgba_libretro.so",
+    "sha256": "62d3e8cce25975680fc8f819c98d40c15a9fb1d5b1617b65b7c22e18b992d6a3",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3305016
+  },
+  {
+    "name": "mupen64plus_next_libretro.so",
+    "sha256": "d715cce38ce3dff8b3bd3569106a419272fda305dc9955782eed25b6eade7827",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6945360
+  },
+  {
+    "name": "nestopia_libretro.so",
+    "sha256": "fd4ee4c9805063cee8b0436ddc92975434fc91f2c5478adf510db74f079ca883",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6359360
+  },
+  {
+    "name": "parallel_n64_libretro.so",
+    "sha256": "1c95f5fa4f3f1804abf8d295ff3f96380dae873192e3a88948f73a084ddab199",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 9243648
+  },
+  {
+    "name": "pcsx2_libretro.so",
+    "sha256": "5e93bf9ec642f1e5cb23933b2277e19910c953d80e2194edb05c88aa6ac0b2f5",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 11039976
+  },
+  {
+    "name": "pcsx_rearmed_libretro.so",
+    "sha256": "460ae04050920aa4e992b1ee26375ed36059d1eac3ad3140c6e77c15f4ad784d",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1726752
+  },
+  {
+    "name": "play_libretro.so",
+    "sha256": "4cfcdc22e38455e3a696360dead2e6bbcaca1e75bcd9eb1b44642b24ffbda899",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 7060352
+  },
+  {
+    "name": "ppsspp_libretro.so",
+    "sha256": "92eef33485679a837f6434b98a6d3f6242c4ee3d990a0c1acd1b51d83ae3a744",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 20773688
+  },
+  {
+    "name": "prosystem_libretro.so",
+    "sha256": "9c95737dfa6151e10af6cc26604df7fc763cadbdcad8b76f9e416297402f75b0",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 221704
+  },
+  {
+    "name": "quicknes_libretro.so",
+    "sha256": "e8e2683080bdce66ae050541286f1887e1817ab365bd120801528022a78daf85",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1567264
+  },
+  {
+    "name": "race_libretro.so",
+    "sha256": "563024d5d3710e576518231976b252fbe536153722471292d7f49611ee155040",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 443608
+  },
+  {
+    "name": "smsplus_libretro.so",
+    "sha256": "222bb12464c6b2a8bae59c5666896ab9b9b8945eec67a473298bbff3fbbb34f9",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 216520
+  },
+  {
+    "name": "stella2014_libretro.so",
+    "sha256": "52da7f315310c6309aef603705e37a1be3ec72b4d56e1ac16500dec562959cd9",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3120384
+  },
+  {
+    "name": "stella_libretro.so",
+    "sha256": "a803ee9d38c208843ac8e7e030c8654af9127b16ea0c3272d8f9c97defbceb1b",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 7668616
+  },
+  {
+    "name": "swanstation_libretro.so",
+    "sha256": "e7ea3f234e3fe35ec46fdb1d2f6dafb2f792c6ba2ef070dd482f56e99f0d432d",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4644744
+  },
+  {
+    "name": "vba_next_libretro.so",
+    "sha256": "9cb45da9cd57bfb668fd834f429cac0b2d643e5fb699ff628bd45373977417d3",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 876336
+  },
+  {
+    "name": "vbam_libretro.so",
+    "sha256": "18b81b6710e378e07ad5e5e5b3af405b9faba30c5f543410f41bf1db6728f736",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1334632
+  },
+  {
+    "name": "PPSSPP-v1.20.4-anylinux-aarch64.AppImage",
+    "sha256": "18c1d515fd99b0b10ca5fa8cbab192f6d4c9d8a10381e16f5de8fb8f9d39bbe1",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 48581283
+  },
+  {
+    "name": "melonDS-aarch64.AppImage",
+    "sha256": "750a87f96a0540a7990d481a43cdd8fdb89a99439cf285c7f6b73e998a9c21e1",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 33978888
+  },
+  {
+    "name": "rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage",
+    "sha256": "bbeb1b82c6c8bbb557161c69ea91730fc303c2f65f7f4f97223a20fa4306f97b",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 79067340
+  },
+  {
+    "name": "xemu-0.8.139-aarch64.AppImage",
+    "sha256": "5f132b3a97c365bf22e8dc286954586ee0cf2202d63958dfcebc8fe9d742ecd4",
+    "os": "linux",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 16706056
+  },
+  {
+    "name": "azahar_libretro.so",
+    "sha256": "c8f503a9285fe4e1f7363057353f8e7ce0792f4ee975ef41105af1adaf94c026",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 47695368
+  },
+  {
+    "name": "blastem_libretro.so",
+    "sha256": "2edb2e6c5ff8b67be198107f6c09af236f6262ba1cda4df91c95615b727bb9f9",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 11130488
+  },
+  {
+    "name": "bsnes2014_performance_libretro.so",
+    "sha256": "4c8f85100007a6ef5757e901ab322265fb1ef83f61d704e6953a3ab9f154ef1b",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1657736
+  },
+  {
+    "name": "bsnes_libretro.so",
+    "sha256": "65ce563f6f16a6e72f0c6b8ddf58b7e0be1e65656a392b956f55aa8072bde345",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5919024
+  },
+  {
+    "name": "clownmdemu_libretro.so",
+    "sha256": "e7ec8ffc6cc4bb8e30d43e6bc69b1c8d9adc89e95268da58634537db3580fbc4",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1059568
+  },
+  {
+    "name": "desmume_libretro.so",
+    "sha256": "9d6fce21af1835f5fe9f577ef8904bb491577deb21aa2f9243086b4d335084bd",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5037344
+  },
+  {
+    "name": "dolphin_libretro.so",
+    "sha256": "8680f860a7f9afbe1a788a89e760d82688e07c49139a43dca63b0b5f5b1fcc3d",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 15617352
+  },
+  {
+    "name": "fceumm_libretro.so",
+    "sha256": "e70c02642f77ad62063da90dbe5767027ee0948a0d9a59e6348c6ec46cc51168",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4482968
+  },
+  {
+    "name": "flycast_libretro.so",
+    "sha256": "98e2c354ce31af14f745d851785bdcd17c8d1950080e0e08f18e0ff8c90cd92d",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 37786624
+  },
+  {
+    "name": "gambatte_libretro.so",
+    "sha256": "821d52b2509d4eb66e076eb5e549a1e0c73431fb8b3462c8e04e23b6d7b3928b",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4823416
+  },
+  {
+    "name": "gearboy_libretro.so",
+    "sha256": "699bbbe95a2d83e15f5bd3d04e9dda0b820f9745862aa29ef7546409fd081639",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 515576
+  },
+  {
+    "name": "gearsystem_libretro.so",
+    "sha256": "b62b9d01f9c9db86c594e32da43224475e1441321f538b55be8467e4a572bc51",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 488344
+  },
+  {
+    "name": "gpsp_libretro.so",
+    "sha256": "d8805b304d2f32acfbcb53bd7186624e898c34f443e70552d772772c35a272eb",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 873144
+  },
+  {
+    "name": "handy_libretro.so",
+    "sha256": "8732475e7398129afd77a55f70a33a98808f6967caeb7363e495d9a4923e43cf",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 892352
+  },
+  {
+    "name": "mednafen_lynx_libretro.so",
+    "sha256": "775835eb81b6d1f4568ea529a131a69b59821c72a3831ce1af3b7409a24cb6a7",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 195696
+  },
+  {
+    "name": "mednafen_ngp_libretro.so",
+    "sha256": "76c214571948388493807f25966056058fda65450db666f10d58d2d084bab124",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 338624
+  },
+  {
+    "name": "mednafen_pce_fast_libretro.so",
+    "sha256": "5d9527e189471e1ef5b489cca4f1ac81d5e32bef3eb21512d27c52463b1c69c1",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4560520
+  },
+  {
+    "name": "mednafen_pce_libretro.so",
+    "sha256": "b679d2a46241556cf160ac027134a85a162cb62dcf893781d5ccea138f6cc84c",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5519912
+  },
+  {
+    "name": "mednafen_psx_hw_libretro.so",
+    "sha256": "ea8998f5911eec4aa8924eab062586722bd0fba42688bbc0f73e37f627cfe344",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 10065256
+  },
+  {
+    "name": "mednafen_psx_libretro.so",
+    "sha256": "28cdea7ce05c11a2576b985e2dfc65508f6bce233b60b2746e1b18a17d3da968",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7517928
+  },
+  {
+    "name": "mednafen_supafaust_libretro.so",
+    "sha256": "2c1c2c8b1af08802952847719ff8d765384f17a7dbbae2c80eb6478c0c532f7a",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1113672
+  },
+  {
+    "name": "mednafen_supergrafx_libretro.so",
+    "sha256": "17ba883cc4376271cfce3d2db421a56e5dcf65017085feb7ff6521fe01554dab",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3858864
+  },
+  {
+    "name": "mednafen_vb_libretro.so",
+    "sha256": "558f7287bd1e786b90b745b227d2f4d93f9d2c1958294278bc6a1d7b5cade174",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 298112
+  },
+  {
+    "name": "mednafen_wswan_libretro.so",
+    "sha256": "e181289190fee462ad6d8f2cf6b0df2ab7f094710257995c50f95d2bf2baa174",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1165224
+  },
+  {
+    "name": "melonds_libretro.so",
+    "sha256": "02a2102eb0e59b1f8f3f097c018501f921b8cbe01b6765b9ab3c94f794ed3d99",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2781776
+  },
+  {
+    "name": "mesen-s_libretro.so",
+    "sha256": "d43d7875316dc3f505ec160d5d34cc541fa899225c9227fed839697a7936cb5a",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2707696
+  },
+  {
+    "name": "mesen_libretro.so",
+    "sha256": "7581ff17b3f4c8d57c5495733128c9709f9e65e3d1af3b81e7519be9376c3e18",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3347968
+  },
+  {
+    "name": "mgba_libretro.so",
+    "sha256": "05bae7caf34760145239c315947a9c982780ea90e824a1017a965f9b1efc080a",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3314664
+  },
+  {
+    "name": "mupen64plus_next_libretro.so",
+    "sha256": "f8cd37ebb40a614bb0a787dd9ab6e402ebe6966b44b45c936b71bbabbbdc7f41",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7554344
+  },
+  {
+    "name": "nestopia_libretro.so",
+    "sha256": "de44290e681417dc2bac5b3c966439c1f04ce7dc5c3d3344c4c26200ae2076d3",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6294584
+  },
+  {
+    "name": "panda3ds_libretro.so",
+    "sha256": "508af1b86e9e5cf7a871046dec26bb1719e38fb5155b72e9fe91fa92ebd55064",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 17271216
+  },
+  {
+    "name": "parallel_n64_libretro.so",
+    "sha256": "6a414a0b8edf9c4d99aaa5ecb63b5a082f1c1dc78efcc36caf64b5d705ab69a7",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 9791520
+  },
+  {
+    "name": "pcsx2_libretro.so",
+    "sha256": "a19085d4350f5be0670ed096f85949465406ed10f4527f09ea87c262f7f94980",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 15656696
+  },
+  {
+    "name": "pcsx_rearmed_libretro.so",
+    "sha256": "f508d222e162c00ad45646d81ec36283df245e7b65b47a9b83be1f88671c53c4",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2256360
+  },
+  {
+    "name": "play_libretro.so",
+    "sha256": "a147924b9946cb8307d282be9a248a60d8aa342e97980b620dd719d67e7162d2",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7592664
+  },
+  {
+    "name": "ppsspp_libretro.so",
+    "sha256": "0e04d8df0a8d581c1a3dd548b5c7e8dab29b3a9fe27584ac0663a259ca9ca24a",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 22729400
+  },
+  {
+    "name": "prosystem_libretro.so",
+    "sha256": "5e11828417eaeafef64e842d6a1e2ddb8cd0b210b3daf7cba82d7a74b8efbe23",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 189072
+  },
+  {
+    "name": "quicknes_libretro.so",
+    "sha256": "d9116bbfc4cc9fadc4807f79690b7ed374ad98965ca27889907d79a213e5c841",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1531440
+  },
+  {
+    "name": "race_libretro.so",
+    "sha256": "a70b3ec4df1bf8d65dc922c42acce93874cfd8a85404940dfaba0dd88d0ce7ef",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 386296
+  },
+  {
+    "name": "sameboy_libretro.so",
+    "sha256": "a82f691a5164aa459283ec02bb4050526f6ebd79b20d2c55f7d23804f9efe4a6",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 346744
+  },
+  {
+    "name": "smsplus_libretro.so",
+    "sha256": "ffbb249c7943d33b4070d21309c562009a46fb4b69022a4136afe0a9f3112407",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 224952
+  },
+  {
+    "name": "stella2014_libretro.so",
+    "sha256": "d4ac4e8100e7be8363fc7293c28649f6ed4f4389ccfa20e352be9c244e7c9a47",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3054944
+  },
+  {
+    "name": "stella_libretro.so",
+    "sha256": "7d4f6d73468a7c4e95f042debf6ac1fccf6844adeb21f32ea33fa5d9bb58cd30",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7849248
+  },
+  {
+    "name": "swanstation_libretro.so",
+    "sha256": "cb822d68835a161f81ce9fd84e80e401bc28d2ed01f68ba563c93de8ab3403da",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4902352
+  },
+  {
+    "name": "vba_next_libretro.so",
+    "sha256": "b961808295f6e2756bcc71b5964ffc042fcb51a77eb6eb6932a48102358383ed",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 835504
+  },
+  {
+    "name": "vbam_libretro.so",
+    "sha256": "156dee1827dee4c36b8f88ab9ef6a9918b1e4e89a62195a4228fe0b1b982e31c",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1404896
+  },
+  {
+    "name": "Cemu-2.6-x86_64.AppImage",
+    "sha256": "0c20c4aeb800bb13d9bab9474ef45a6f8fcde6402cad9b32ac2a1bbd03186313",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 61423960
+  },
+  {
+    "name": "PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
+    "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 50689748
+  },
+  {
+    "name": "flycast-x86_64-2.7.AppImage",
+    "sha256": "5b9f8a636a6acb8446bc78fe96650d8cb8233ac9f8ce69665dab3f39a1cbaae1",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 20396536
+  },
+  {
+    "name": "melonDS-x86_64.AppImage",
+    "sha256": "4a4537da65d4251309b4a2b92bff05994b2d54bbdf6104841875a518beb3449b",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 34871800
+  },
+  {
+    "name": "pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage",
+    "sha256": "0c46bb6a88aa2782b10853a7b07cf3387ba99cbef2b966372cd2315b8571abea",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 60119544
+  },
+  {
+    "name": "rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage",
+    "sha256": "855ecc1f56375190858ece0031dfd7fc17fad927b0c188f8e1ace3ecb2472c8e",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 83110833
+  },
+  {
+    "name": "xemu-0.8.139-x86_64.AppImage",
+    "sha256": "220282aacf09b30b35c55ba900a774fb6940c70deca1408bc70a4c9cc67c322f",
+    "os": "linux",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 17971704
+  },
+  {
+    "name": "azahar_libretro.dylib",
+    "sha256": "1b651deeaf72db86faff3809476d6c1a4540e175f54c1d8d7553921e09be55de",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 32105128
+  },
+  {
+    "name": "blastem_libretro.dylib",
+    "sha256": "008febe3dd9d733ccc8d956ce06c22c24b2eebe1adbd5e1a67f0aca455f9ddad",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 28228176
+  },
+  {
+    "name": "bsnes2014_performance_libretro.dylib",
+    "sha256": "48ea3358a3ca6918d8c8648048d806849dc56675e12973f8149d594d40c8b43a",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1704888
+  },
+  {
+    "name": "bsnes_libretro.dylib",
+    "sha256": "524975a409f016aa0ea6a6f038975c805538d071b87b0de5051f31b1199b2221",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6140456
+  },
+  {
+    "name": "clownmdemu_libretro.dylib",
+    "sha256": "eef4d3e345ffbdb1c758f7042692ed8c432c99138b32aa984ffac5e776d7d3fd",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 857768
+  },
+  {
+    "name": "desmume_libretro.dylib",
+    "sha256": "33845ef6ffc0ca2fc5203e58a1f1dc608ba90e8e9b140de109d52b14ccec3c17",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3647160
+  },
+  {
+    "name": "dolphin_libretro.dylib",
+    "sha256": "3978f63d1dbc1f2228230fdeab49f5ebcb0e39c2d7bc0b109df19689fdf1b188",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 15646008
+  },
+  {
+    "name": "fceumm_libretro.dylib",
+    "sha256": "f6a5441013fe5a807e8ad97273e3d980660f44aa632bd6af2079dfd392521fe8",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4247944
+  },
+  {
+    "name": "flycast_libretro.dylib",
+    "sha256": "ae7715fe62e21f90a43033e8ea5e7e134217b5c24076ab4ddf2836354d03ac34",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 18534248
+  },
+  {
+    "name": "gambatte_libretro.dylib",
+    "sha256": "fd398a8f88e35a5bc6a0e1067c4650e69dfbeeb0baf7a7b08ae0de07bb14cdb1",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3945288
+  },
+  {
+    "name": "gearboy_libretro.dylib",
+    "sha256": "11dfc0fcbd6d20eed45ccc95271607e5d4279dc42f89cdc09a1ccc6a9a5a912a",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 831496
+  },
+  {
+    "name": "gearsystem_libretro.dylib",
+    "sha256": "7ad20a31b7e7c6a8f7a3f07f1c02c4e930ee87bb1bba2a71ae814037ed9c4d98",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 785944
+  },
+  {
+    "name": "gpsp_libretro.dylib",
+    "sha256": "4898e3144a39c26c634fca2efb0933f81848f4d3998dc2f758b03cee95f0bd42",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 547008
+  },
+  {
+    "name": "handy_libretro.dylib",
+    "sha256": "d5a25d317094e6a724c50c4899c367470067df9e3fbca502d86145feb61fd3d0",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 766936
+  },
+  {
+    "name": "mednafen_lynx_libretro.dylib",
+    "sha256": "bcec96d1efe6c21e3904db37f818376831f22943eecd7e4327244258f7aee500",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 179472
+  },
+  {
+    "name": "mednafen_ngp_libretro.dylib",
+    "sha256": "86a7ebeb0f53e9372ec78a2fc7902d6e900f38b13fb4914e00fd15aa32ce3d57",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 272200
+  },
+  {
+    "name": "mednafen_pce_fast_libretro.dylib",
+    "sha256": "77dc184f8af27e7c852e376ba1bf1915e670677eb0aeb92d2dc2e5dd6381035f",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3853456
+  },
+  {
+    "name": "mednafen_pce_libretro.dylib",
+    "sha256": "0ff7008b96dc346ffac17de5c86979e0ac636e3fed395ef5b16ea800c1b63785",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4916424
+  },
+  {
+    "name": "mednafen_psx_hw_libretro.dylib",
+    "sha256": "2dd4817208638ebb49d3c3132f38cbbd0c67f3e2169bec8aaf8c421806f2fbfa",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 8086432
+  },
+  {
+    "name": "mednafen_psx_libretro.dylib",
+    "sha256": "faac92db78a0b26fe07415dba5a4f95c0a0f9aaf231a80be6c0bbc854f02f80c",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 5825448
+  },
+  {
+    "name": "mednafen_supergrafx_libretro.dylib",
+    "sha256": "dbab32241e7d55b7c123cbabe969b03628f2cffbc029305f9f109a85cdc4eaf5",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3262240
+  },
+  {
+    "name": "mednafen_vb_libretro.dylib",
+    "sha256": "59c9c9bd91bb055aef6b390165e84102e3a228d326d424bca7a3fe5fe016f9d5",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 302904
+  },
+  {
+    "name": "mednafen_wswan_libretro.dylib",
+    "sha256": "258f7380e39c5d7f6845be986561430691c9365f6331919e878f253b812bf304",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1065792
+  },
+  {
+    "name": "melonds_libretro.dylib",
+    "sha256": "82a9fe9443331835197362fe27cf1702740fb07c30395282f5dace7d6fe8b511",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6281720
+  },
+  {
+    "name": "mesen-s_libretro.dylib",
+    "sha256": "d4948ef7154eb0577888bf5203de8f6afca4bb1984721747df58c5f1a92965d0",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 2977720
+  },
+  {
+    "name": "mesen_libretro.dylib",
+    "sha256": "94bc2461fcb55e9f23ea02ace41417f234c50bab5687d1f915117ce451178e4c",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3366744
+  },
+  {
+    "name": "mgba_libretro.dylib",
+    "sha256": "66cceab1b4b0f818e2a9076afb8a60143ba6cfa3a279e8369f03f225c281d254",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 2829600
+  },
+  {
+    "name": "mupen64plus_next_libretro.dylib",
+    "sha256": "b41e2a3c61ad587c9a56930b39c36c07c860186538ea01be44718cacaa7538ef",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 7077616
+  },
+  {
+    "name": "nestopia_libretro.dylib",
+    "sha256": "337260e23ec6b19485e3a0ba9d1f4d502a37b76ce29b0b3f7ca79a18707a9342",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 6073464
+  },
+  {
+    "name": "panda3ds_libretro.dylib",
+    "sha256": "8e69f31a62d008f431cbc1b845c176555156e5052e135353c5c799f8d4d3269d",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 15954344
+  },
+  {
+    "name": "parallel_n64_libretro.dylib",
+    "sha256": "8c74253d1b61ef941d873d5db064a841a3f5c8e6efb48dda3a44af64b2975234",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 5242488
+  },
+  {
+    "name": "pcsx2_libretro.dylib",
+    "sha256": "c9d42ae65f58334c7a23ddb438c9458736334b6d1ba8d6e27256b38fab4dead3",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 10359992
+  },
+  {
+    "name": "pcsx_rearmed_libretro.dylib",
+    "sha256": "45cf5dcfcddd2b0cb3da05be709ccb4fd20e24fe733176efa8d957024081ca78",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1402552
+  },
+  {
+    "name": "play_libretro.dylib",
+    "sha256": "4139345b034b518c70714e6ddde78e01d97d4b4715cac3941bfb2b9290ea5364",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4292000
+  },
+  {
+    "name": "ppsspp_libretro.dylib",
+    "sha256": "de1e8f4a1c71784bf27c4370cd4398fadb42416b0f64b33383de5362fd41183c",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 18146824
+  },
+  {
+    "name": "prosystem_libretro.dylib",
+    "sha256": "607e42e27c4b69bee4478473c498360ad31bb43edd33a96cd5f226881457e082",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 227912
+  },
+  {
+    "name": "quicknes_libretro.dylib",
+    "sha256": "7171d1a090cd2b063ff6516a289da6f9824409d493241ed5d3c9a256b0429cd6",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1470568
+  },
+  {
+    "name": "race_libretro.dylib",
+    "sha256": "0dff27a3ff533723f200feab493200da97cd0c7b511787c23a981b71b2aae520",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 350752
+  },
+  {
+    "name": "sameboy_libretro.dylib",
+    "sha256": "bd66272935c44fc234430f763f2abc97f3d03f235521f31e2757f53374101e40",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 324296
+  },
+  {
+    "name": "smsplus_libretro.dylib",
+    "sha256": "c69114b3209deb7ef0ec2f5dc107a549c26b2a5868348e2365007c59ca47cbed",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 223032
+  },
+  {
+    "name": "stella2014_libretro.dylib",
+    "sha256": "a04ba1c88b5325e0c7fe57a338108a2684d5d1c1da44e2c1ba9fc147eeb62a07",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1478856
+  },
+  {
+    "name": "stella_libretro.dylib",
+    "sha256": "8ba747d971903b297e8071d891746a6ec8886005d7d5817de440ddc420c80923",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 3200872
+  },
+  {
+    "name": "swanstation_libretro.dylib",
+    "sha256": "942afc34d0cc775e06032fd42073c759510b386258c43cc75f87695bf200a39d",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 4899016
+  },
+  {
+    "name": "vba_next_libretro.dylib",
+    "sha256": "09b30c89bf8fc6f81d1de16853f956763f54811cc62f1561d0c74b1a624ca4a0",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 730040
+  },
+  {
+    "name": "vbam_libretro.dylib",
+    "sha256": "880d40f6338a7c60544b9c4662f8a950ea457bcd337dbc17240a03078328087f",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "library",
+    "size": 1221136
+  },
+  {
+    "name": "Dolphin",
+    "sha256": "a06846482064e354eec8cd94fbaaef435feaa9cc65ac2f6aff6ca62c3a97da72",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 47608176
+  },
+  {
+    "name": "Flycast",
+    "sha256": "256ead984bfaa4790256b0cc752ec13db4121afd149a20683d341d39956fef0c",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 32132576
+  },
+  {
+    "name": "PPSSPPSDL",
+    "sha256": "fe7db073d8646c24c6f5035409d5c3ef91234b026232c9ac7dc79c07f75e3ef8",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 54020016
+  },
+  {
+    "name": "melonDS",
+    "sha256": "b76167f554bb6b50a712cbf025c6872159318afb12d840fadc885785f6bc35c4",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 61752464
+  },
+  {
+    "name": "rpcs3",
+    "sha256": "42f798447490d8c69c436a67d68f138498cad7b5c087ea81daa23f8b4e888ba8",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 61508944
+  },
+  {
+    "name": "xemu",
+    "sha256": "b8514ad8c01ba8799963d6a1ad3bcd1126a181e2fe47d79c405a3668c6b33365",
+    "os": "macos",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 35633520
+  },
+  {
+    "name": "azahar_libretro.dylib",
+    "sha256": "a6de41da9ce30eb8e8db479a4e502fdb939e85435779b8250316ac47dd1e3bcf",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 37173848
+  },
+  {
+    "name": "blastem_libretro.dylib",
+    "sha256": "d111af4ec9894a6e26863bcff96dba63a5d43df4f143771e43a1f77001864102",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 11013320
+  },
+  {
+    "name": "bsnes2014_performance_libretro.dylib",
+    "sha256": "5149c8ba5e0d4d7047a09f71ee8a87da37bee3bf33b09bd04c60bb14784e5c2e",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1890416
+  },
+  {
+    "name": "bsnes_libretro.dylib",
+    "sha256": "0e3f18bb9db742c95408fd64bc53b45b36807f3a44590b974a94648b9e07abf4",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6815864
+  },
+  {
+    "name": "clownmdemu_libretro.dylib",
+    "sha256": "69ade799343b2b17243250c6e60bb5b90a9ad0a4e2d59715b6ee95f383be48b3",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 982288
+  },
+  {
+    "name": "desmume_libretro.dylib",
+    "sha256": "2d6f990ee6f2f34f26b966120b24176b6de61ab55ee07140cd182ec550747801",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4221568
+  },
+  {
+    "name": "dolphin_libretro.dylib",
+    "sha256": "da475dbbce520b8c3f560d747ddb0a5436a5346f2422bff397996ccb22a2fbaa",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 22314352
+  },
+  {
+    "name": "fceumm_libretro.dylib",
+    "sha256": "eb94a1ad2bb296587742258b430391d542227a3f7b1a117fc3501fb9246904b6",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4527592
+  },
+  {
+    "name": "flycast_libretro.dylib",
+    "sha256": "3c8ec74c111bdc79e77a86515b3f683985666c58667c96338d115cc81ff9b3d3",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 18526376
+  },
+  {
+    "name": "gambatte_libretro.dylib",
+    "sha256": "eed6916aaeaa002157b6be7d55474c6d49805446c1e30898af67735ae40f4439",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3947496
+  },
+  {
+    "name": "gearboy_libretro.dylib",
+    "sha256": "9b1ad5d3765fbf200db95ded6b1ca3213151e67b97b3e5416f620db89748e3c2",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 859568
+  },
+  {
+    "name": "gearsystem_libretro.dylib",
+    "sha256": "c04d44da5a122567b7d7bf92f630f3b8916a3cc785865a45f7253d8dbb7780d0",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 831224
+  },
+  {
+    "name": "gpsp_libretro.dylib",
+    "sha256": "9b3fd76b4cd6256c676559161653bef8f36f7f739fcc870360a20deba278c0db",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 610024
+  },
+  {
+    "name": "handy_libretro.dylib",
+    "sha256": "13c4457b4cf72c76a70df5156db7f034b588c9bb4f98031110e46ee11bdf9c68",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 744840
+  },
+  {
+    "name": "mednafen_lynx_libretro.dylib",
+    "sha256": "1b8dd32123602d1655544b86a3002fdfbf51a84a76ad6e6eed454294997b27a9",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 177808
+  },
+  {
+    "name": "mednafen_ngp_libretro.dylib",
+    "sha256": "c6d2eed730f5eaef4373e363e12f41dcbfae110e6cdc2a212b16c171104a0793",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 269888
+  },
+  {
+    "name": "mednafen_pce_fast_libretro.dylib",
+    "sha256": "aa7aedbb283dafc63b776bc46b48e32b64ddb5f86771267dab580cbf34ce4bfa",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3972656
+  },
+  {
+    "name": "mednafen_pce_libretro.dylib",
+    "sha256": "1a5d28b9aa5307966894486dace641fff9b16f79edca52b6a8e58cb44fc7a094",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5090880
+  },
+  {
+    "name": "mednafen_psx_hw_libretro.dylib",
+    "sha256": "cd2df15a73c68765781ccf3035cb9c1a4cb8e73239cbfb88912636b4eb43c1b5",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 9205792
+  },
+  {
+    "name": "mednafen_psx_libretro.dylib",
+    "sha256": "0518b2020d47a6e2d1901e56d58ca396ad095ffeb17928461f21528eab8109ff",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6795144
+  },
+  {
+    "name": "mednafen_supergrafx_libretro.dylib",
+    "sha256": "d312b376e6297985e3f6a6bea89e649ef701c7bb92dac65f567855804d2e7f6f",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3349832
+  },
+  {
+    "name": "mednafen_vb_libretro.dylib",
+    "sha256": "a2c4d93c7c8bb048c9d6e041adee15af05aaae8dc65ecd379bd409b054087fcf",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 283760
+  },
+  {
+    "name": "mednafen_wswan_libretro.dylib",
+    "sha256": "8ae0cfe61f42b4ecfc02cea223c29e30c621b89320db2acc5af34638b319e6c3",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1056904
+  },
+  {
+    "name": "melonds_libretro.dylib",
+    "sha256": "db27b9297e1ef9707332a5ef7fcd095c2a6a766ef85788121f202b9b4b2a74b7",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7582112
+  },
+  {
+    "name": "mesen-s_libretro.dylib",
+    "sha256": "4b8d77bc3612e07f000d91480b9ee7784b2fc5a6d143a70bab8355701e51afe2",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3005952
+  },
+  {
+    "name": "mesen_libretro.dylib",
+    "sha256": "46a929243dd574ce808c39e1d422af51d490274a0a28dc2452ebe4930fd3c78d",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3621928
+  },
+  {
+    "name": "mgba_libretro.dylib",
+    "sha256": "14c7d94340263b4ba4ce4af89aeb8b2e369f1d3b7bd5bc4917d7fe815a34a5a9",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3072512
+  },
+  {
+    "name": "mupen64plus_next_libretro.dylib",
+    "sha256": "bd85d993441174992bf5f8d317af14be4ecde0d79e27b9db35fb085226a711c8",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7466176
+  },
+  {
+    "name": "nestopia_libretro.dylib",
+    "sha256": "eff6cbc04df792398060b71ecf498ab907ba424159ceda023e997bf3d6caf61f",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6013848
+  },
+  {
+    "name": "panda3ds_libretro.dylib",
+    "sha256": "aaca27e3b8c1718736318b220d081b81d52a431d211ee514b48acc189b29d06a",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 20642392
+  },
+  {
+    "name": "parallel_n64_libretro.dylib",
+    "sha256": "2d226fb2a48a56b0882617879a0e271f4b676d05f7c93b3e285db86c19f4402f",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6786432
+  },
+  {
+    "name": "pcsx2_libretro.dylib",
+    "sha256": "dd42be4615f69e1dba03c6afa6764409c3aed10a6a2431d015e80671a1cb59a7",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 14340912
+  },
+  {
+    "name": "pcsx_rearmed_libretro.dylib",
+    "sha256": "bff3a11c7f05de490a0ba10ee331031ea6506b523ced339ca0f05161f6c3a8bc",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1715856
+  },
+  {
+    "name": "play_libretro.dylib",
+    "sha256": "3a0d2bc92f4716adfe9cea729e6a38cd8aa2847df97bbdf2f739f700a21a2a9b",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5187136
+  },
+  {
+    "name": "ppsspp_libretro.dylib",
+    "sha256": "180a069751fecfc57d1d78c0d52ffe2d2756d561c091fca072ab37a29d97178f",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 20573568
+  },
+  {
+    "name": "prosystem_libretro.dylib",
+    "sha256": "526a524d5c49c4d7fb590acbaacdc8d67d45757482b603b7818e0fedcc2147b5",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 225216
+  },
+  {
+    "name": "quicknes_libretro.dylib",
+    "sha256": "a85c5f1c45bc4b126d6f6369a017eb80e2083267cfef286b8d973bea483e2a64",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1481736
+  },
+  {
+    "name": "race_libretro.dylib",
+    "sha256": "e65685a034f76b50582948c453ea8093ac0447112c85bbaa1ff6f9f2dce6fa7a",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 381032
+  },
+  {
+    "name": "sameboy_libretro.dylib",
+    "sha256": "8c146aa384f53e4ba604dd54cf3686e8598b6b72441b9eb6f838f77767ef39e4",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 370168
+  },
+  {
+    "name": "smsplus_libretro.dylib",
+    "sha256": "ee44ea7c0b151f505122ba5302c8fd5e45c8c4fa87342d56093b3fe16c34e64e",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 211408
+  },
+  {
+    "name": "stella2014_libretro.dylib",
+    "sha256": "cb985f0f6f78fc89e7cdef728dd75a9dd276d6f2711a4fe6447141fe762c2447",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1542040
+  },
+  {
+    "name": "stella_libretro.dylib",
+    "sha256": "8492acfe2807deb7f36d6a485fa596f45362facf9b70850647cb89663789a202",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3271528
+  },
+  {
+    "name": "swanstation_libretro.dylib",
+    "sha256": "8fe1a3428a6368c102dbaf6724b582c26b45dad5dfb964897a196239010b4e5e",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5316296
+  },
+  {
+    "name": "vba_next_libretro.dylib",
+    "sha256": "b513de8fcae7e9721df64fe82dab3c40bba18ba8d7c8ec081cd4cd40ec31cc16",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 723712
+  },
+  {
+    "name": "vbam_libretro.dylib",
+    "sha256": "9f5547e0949c7593d1a2ec936d9b3280b12dd84cd375e86f7aef6e1c788a2c77",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1244336
+  },
+  {
+    "name": "Cemu",
+    "sha256": "53503cd8ef402e0a4c9adcfdd11b5f1fe153872d8c77b14aa89ef2b1de81ed2e",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 32951584
+  },
+  {
+    "name": "Dolphin",
+    "sha256": "a06846482064e354eec8cd94fbaaef435feaa9cc65ac2f6aff6ca62c3a97da72",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 47608176
+  },
+  {
+    "name": "Flycast",
+    "sha256": "256ead984bfaa4790256b0cc752ec13db4121afd149a20683d341d39956fef0c",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 32132576
+  },
+  {
+    "name": "PCSX2",
+    "sha256": "10e7cc1b3180b5a9f48923f3dfc3900019cc8c0df7e280a0ea61190b86961390",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 17739488
+  },
+  {
+    "name": "PPSSPPSDL",
+    "sha256": "fe7db073d8646c24c6f5035409d5c3ef91234b026232c9ac7dc79c07f75e3ef8",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 54020016
+  },
+  {
+    "name": "melonDS",
+    "sha256": "b76167f554bb6b50a712cbf025c6872159318afb12d840fadc885785f6bc35c4",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 61752464
+  },
+  {
+    "name": "rpcs3",
+    "sha256": "43b27407cdfadaac0dee4171bfe90a3a96e28219d061b888a3a6ed9bf1945300",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 66692048
+  },
+  {
+    "name": "xemu",
+    "sha256": "b8514ad8c01ba8799963d6a1ad3bcd1126a181e2fe47d79c405a3668c6b33365",
+    "os": "macos",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 35633520
+  },
+  {
+    "name": "Dolphin.exe",
+    "sha256": "f1390cbfd21292cb7cd4d50b75df9af85ffa71e42ab702096731637ad1a7b908",
+    "os": "windows",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 21650944
+  },
+  {
+    "name": "PPSSPPWindowsARM64.exe",
+    "sha256": "3e2834a0152aac5f242013cbf141e7d8fb51c9b618f75c9d4d66d8768e4c9303",
+    "os": "windows",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 18158080
+  },
+  {
+    "name": "melonDS.exe",
+    "sha256": "f4617088495fafd52aaa204e5d51c2b68215df351ffbfcfcf06531f63126f9fc",
+    "os": "windows",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 27290624
+  },
+  {
+    "name": "rpcs3.exe",
+    "sha256": "e170942cac259b7e192185b27ca55a3bfe8929b519813b6c06d0caeae4a389fc",
+    "os": "windows",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 102427136
+  },
+  {
+    "name": "xemu.exe",
+    "sha256": "4daabfcbd44aaab5bf8a2ff93eb9ec826bfca71c066108f8ddea10376aa02422",
+    "os": "windows",
+    "arch": "aarch64",
+    "kind": "program",
+    "size": 25438300
+  },
+  {
+    "name": "azahar_libretro.dll",
+    "sha256": "dfd2f3ed08019f59c6637238f6b0508f771667f344a5cbb4fe83108b5c05824c",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 34626405
+  },
+  {
+    "name": "blastem_libretro.dll",
+    "sha256": "7d9934287b95dc31d12561aefd17c7d3c74bd246894f2a9c433c4fa74b383473",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 9775012
+  },
+  {
+    "name": "bsnes2014_performance_libretro.dll",
+    "sha256": "2ea8e2705cdbb597c563b77e4bc8498674eb854f5a47d591a9bee9474ee9db10",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2693470
+  },
+  {
+    "name": "bsnes_libretro.dll",
+    "sha256": "49622321a86a228ab7bd238697cf1fc4d4406cb1d091ee1339f08313950bd879",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5811216
+  },
+  {
+    "name": "clownmdemu_libretro.dll",
+    "sha256": "5ef39821a9e04ff94ff3a099442f6aeb8a0297c98ca846cc2938e977cecea8ce",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1030639
+  },
+  {
+    "name": "desmume_libretro.dll",
+    "sha256": "ec3a756cfaa3b48cd9bc694150a433c10ccb60a60b496ec546e66d21142ba758",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5588480
+  },
+  {
+    "name": "dolphin_libretro.dll",
+    "sha256": "bd7fe723004441390f1aa93ba8996803a7d2289cd718df04ad41e88a41c26e2e",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 18747836
+  },
+  {
+    "name": "fceumm_libretro.dll",
+    "sha256": "ec3b74bd6842f2ddc186336a4954c9f4605983478a6e843cda41af7dd32306bf",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4179456
+  },
+  {
+    "name": "flycast_libretro.dll",
+    "sha256": "ae6813707f2283ae7616317e4661759ce571524e56745005d2e42779e16d99e2",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 22792704
+  },
+  {
+    "name": "gambatte_libretro.dll",
+    "sha256": "cf12cf92c0774e2449bd38720c97e909a58aa0348a5a74915b02b4ab68612540",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4162601
+  },
+  {
+    "name": "gearboy_libretro.dll",
+    "sha256": "91a41e81029a2643085feefc7756ddd27a99fa05fd4db63e941fd0cb6c08931b",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1516544
+  },
+  {
+    "name": "gearsystem_libretro.dll",
+    "sha256": "91d8ea2be8335737872d0ef3f2632603157fe3352b573ce609552e789cfd08fe",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1496064
+  },
+  {
+    "name": "gpsp_libretro.dll",
+    "sha256": "37752c6836bf111e1507c16ce720a88f80938001c1d1c6d77ad573e39d1c3129",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 863744
+  },
+  {
+    "name": "handy_libretro.dll",
+    "sha256": "ff4615dcb67d3968f8631fa9ca122ffff9e1caa0eb295f2962e928413f500136",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1011420
+  },
+  {
+    "name": "mednafen_lynx_libretro.dll",
+    "sha256": "02add292f65f6cc24e79e274c250e6c83aea87bd8c91417d693ee31088e69b06",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 426345
+  },
+  {
+    "name": "mednafen_ngp_libretro.dll",
+    "sha256": "54d48f5cfdee1b1a1f95978301b6eac296c49065af9c71f49d1514864fce79d9",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 502638
+  },
+  {
+    "name": "mednafen_pce_fast_libretro.dll",
+    "sha256": "0f2cdc651265fb3a3626a838986f8b8356297282af456268738efcd8c7d20bd3",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 4161752
+  },
+  {
+    "name": "mednafen_pce_libretro.dll",
+    "sha256": "24ad4bdd766a4fd4fd8d34d25c27cc724564555675864a16d15e606e646bd406",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 5293667
+  },
+  {
+    "name": "mednafen_psx_hw_libretro.dll",
+    "sha256": "48949a72806925e8a1f778c3de8d5d00180d30b84b8b925f4984571bae97c24e",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 10232864
+  },
+  {
+    "name": "mednafen_psx_libretro.dll",
+    "sha256": "d454b883b61c026ff6a8a08373778d36c4be86c31d905e183610cfaae06964a5",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7687716
+  },
+  {
+    "name": "mednafen_supafaust_libretro.dll",
+    "sha256": "03b6eff855ea355cc6b00fd42d23fb5f1515a4b2eaee66174d54a76b78f65786",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1380269
+  },
+  {
+    "name": "mednafen_supergrafx_libretro.dll",
+    "sha256": "5e02786e02ca5e19b8edf20b2de47bd4f03c0ac1da2fd3ec21c1b7a4b4cc5987",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3757055
+  },
+  {
+    "name": "mednafen_vb_libretro.dll",
+    "sha256": "08c1de827f9a9f13e39fde092cccd2b482ac68d0877b1107e60b285ea025c4c1",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 440338
+  },
+  {
+    "name": "mednafen_wswan_libretro.dll",
+    "sha256": "82aaf505747c42b76fd3f06ae067dff0ba2d5b15c73c52f09781b3bcf8cd0172",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1073507
+  },
+  {
+    "name": "melonds_libretro.dll",
+    "sha256": "a59c8906671ab43e2dff3386faf780fd71e8c1309937bce797f1cd1c62561392",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3726336
+  },
+  {
+    "name": "mesen-s_libretro.dll",
+    "sha256": "e28ca3a60809a4dfba174072a0a37258e976c3bd255beef34033636756d24379",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3896832
+  },
+  {
+    "name": "mesen_libretro.dll",
+    "sha256": "5baf09eabd00f8ca745f345a78549da28a18693188c00240e838b010eee44ef9",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3769344
+  },
+  {
+    "name": "mgba_libretro.dll",
+    "sha256": "caf1a2641b294f759bad3791be8fdd86cb0303cdfa37e2251f1bae7de6474021",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 3046485
+  },
+  {
+    "name": "mupen64plus_next_libretro.dll",
+    "sha256": "58d1600a0efe27f5b2dfaaab587f0e723d786cc2c5de5f4d2701720814967f3f",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 8383093
+  },
+  {
+    "name": "nestopia_libretro.dll",
+    "sha256": "5c6ed0aaed25776f9c5a09926650b98c1e722af975c97ecc9be60fb48738e285",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6758968
+  },
+  {
+    "name": "panda3ds_libretro.dll",
+    "sha256": "08891b97f30488329a602e650f760f271cc758fdc146a7704e872f51e76060a0",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 15485826
+  },
+  {
+    "name": "parallel_n64_libretro.dll",
+    "sha256": "cbd9cde3f2a1424c22984e086569f7ce67bc24e538daa16d70c028d7ffeecddb",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 10197061
+  },
+  {
+    "name": "pcsx2_libretro.dll",
+    "sha256": "d057dd15c5f9b944a11e91cd88e060c3e70618201f60aa0ea17ad8f6603d965e",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 13655552
+  },
+  {
+    "name": "pcsx_rearmed_libretro.dll",
+    "sha256": "4b018e2b917a58c13629540bf32a48005bf98f67d1d1930fc719ce10f3109bb5",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 7055872
+  },
+  {
+    "name": "play_libretro.dll",
+    "sha256": "468dfefab1bfab2537aea6cc45aede310405416b074789e1172b6a56077c2c83",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2896896
+  },
+  {
+    "name": "ppsspp_libretro.dll",
+    "sha256": "a9ac1599fd691234d2e1a8b339b00d6fa920182ad73e138888b793122e172bf4",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 16026624
+  },
+  {
+    "name": "prosystem_libretro.dll",
+    "sha256": "1a7ba3f3fe0cd6500bce09eb27d1ec3b4e3cc60ef0c49e67392b4464b4f54fee",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 264694
+  },
+  {
+    "name": "quicknes_libretro.dll",
+    "sha256": "8c51d252f3d39f68094edd5f984a7bb650bb1d6f70c590666e0c610a8d4d1aac",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1544174
+  },
+  {
+    "name": "race_libretro.dll",
+    "sha256": "5a35ab2448e538876aac0a06de764e9da6f1f9b4687ece5d44c4d82afcf84e1a",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 332329
+  },
+  {
+    "name": "sameboy_libretro.dll",
+    "sha256": "d79692534fcbb69184c623adb7b0ff43d476aa6d8c0c985c135173c6bac3917b",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 357888
+  },
+  {
+    "name": "smsplus_libretro.dll",
+    "sha256": "9d530f7667b06123e01eb4b8f61dc50f318fcd0fdedef0c4d36d60403d1f6b2d",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 244153
+  },
+  {
+    "name": "stella2014_libretro.dll",
+    "sha256": "8303f447cab9c66478e35d5882c8bb9baff059f4b05b0d9177f94e8461de6da4",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 2565698
+  },
+  {
+    "name": "stella_libretro.dll",
+    "sha256": "aef3b185fdbc5ccc5922eecfd8ebf2dcfe15d57282b111a762df68a8ed25ae0e",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 6127104
+  },
+  {
+    "name": "swanstation_libretro.dll",
+    "sha256": "2ac4e8e9879a263e7a26cf3057c00aca5398f869f94ff865a55732efa173aab7",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 18744320
+  },
+  {
+    "name": "vba_next_libretro.dll",
+    "sha256": "78848232f3cf34f9fd23bca3f30240dabe3ea11722138695c4ef41cbda1f88d4",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 796289
+  },
+  {
+    "name": "vbam_libretro.dll",
+    "sha256": "570f580d4b596795ece75037de89a2a75f948cfde5566230d88b69494733ea96",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "library",
+    "size": 1325871
+  },
+  {
+    "name": "Cemu.exe",
+    "sha256": "d35da74021799ebffa762b6c29ba0de5d9c1914c9539610b994bfd6499cf3c0d",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 24490496
+  },
+  {
+    "name": "Dolphin.exe",
+    "sha256": "7d686bbe88539a0373ec2f0c29d6a810263ecd23a06ace89df9ed02101f3a2a2",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 22708224
+  },
+  {
+    "name": "PPSSPPWindows64.exe",
+    "sha256": "775a0ded7d0c0602f46c3aeed659228d629e98ed77d9e2bd3818c44eb30de85a",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 19818496
+  },
+  {
+    "name": "flycast.exe",
+    "sha256": "f41c1a4243274caf9a183114bd610407835521a011a48b18326e5e957e6f4e6b",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 21008896
+  },
+  {
+    "name": "melonDS.exe",
+    "sha256": "04738277ba1d7ea0b7408608755d746193a68a9bfa628e2759140a9f2d5ab109",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 43520000
+  },
+  {
+    "name": "pcsx2-qt.exe",
+    "sha256": "982c7c62600a999cf15a25c18349426166c785e7867b2fcc5018d733245b71a3",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 15257088
+  },
+  {
+    "name": "rpcs3.exe",
+    "sha256": "a6dcd71a914c8d1ae3693d70060b4f4d57532939146b5b25f1e3c5c37a8daca4",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 69611008
+  },
+  {
+    "name": "xemu.exe",
+    "sha256": "2965080a70f9d1a96791f8acbb062f104af92a117c6a8ce9549539a293ce86c6",
+    "os": "windows",
+    "arch": "x86_64",
+    "kind": "program",
+    "size": 28598364
+  }
+]
