@@ -519,7 +519,7 @@ async fn controller_profiles_are_listed_exported_imported_changed_copied_and_del
     // Changing one: the whole profile is sent again; what is wrong with it is refused; another person's is not there.
     let change = |who: &Who, id: &str, v: Value| {
         let (app, host, who, id) = (&app, &host, who.clone(), id.to_string());
-        async move { do_put(app, &host, &host, &who, &id, &bytes(&v)).await }
+        async move { do_put(app, host, host, &who, &id, &bytes(&v)).await }
     };
     let mut edited = pad("Pad A, tuned", "snes");
     edited["active"] = json!(true);
