@@ -193,8 +193,12 @@ impl Docker {
                     tracing::warn!(cat = "emulators", file = %inst.manual_file().display(), err = %e, "docker: an emulator named in manual.json wasn't added");
                 }
             }
+            // The list of own programs is the process's, not this backend's (`find` and `for_system` are free
+            // functions): a file with none in it, or no file, says nothing, and must not wipe what another
+            // backend in this process, or the administrator's last save, has already put there.
             match wittyplay_emulators::load_own(&d.join("docker").join("own.json")) {
-                Ok(own) => wittyplay_emulators::set_own(&own),
+                Ok(own) if !own.is_empty() => wittyplay_emulators::set_own(&own),
+                Ok(_) => {}
                 Err(e) => tracing::warn!(cat = "emulators", err = %e, "docker: your own emulator programs couldn't be read"),
             }
         }
