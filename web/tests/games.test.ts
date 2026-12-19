@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+// The games the pages list and open: listGames (GET /games), getGame (GET /games/{id}) and listGameLibraries (GET /libraries) are
+// operations of api.json now, and the views ask for them with the parameters api.json documents, not the server's old /items.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { api, PENDING, resolve } from '../app/api'
+import { useHost } from '../app/bridge'
+
+const here = new URL('../app/', import.meta.url)
+const read = (rel: string) => readFileSync(new URL(rel, here), 'utf8')
+const apiJson = JSON.parse(readFileSync(new URL('../../api.json', import.meta.url), 'utf8'))
+const walk = (dir: URL): string[] => readdirSync(dir).flatMap((n) => {
+  const u = new URL(n + (statSync(new URL(n, dir)).isDirectory() ? '/' : ''), dir)
+  return u.pathname.endsWith('/') ? walk(u) : [u.pathname]
+})
+const sources = walk(here).filter((p) => /\.tsx?$/.test(p) && !p.endsWith('/operations.ts'))
+
+const listParams: { name: string; schema: { enum?: string[] } }[] = apiJson.paths['/games'].get.parameters
+const documented = new Set(listParams.map((p) => p.name))
+const sorts: string[] = listParams.find((p) => p.name === 'sort')!.schema.enum!
+
+test('the games list, a game and the libraries are routes of api.json, no longer pending', () => {
+  assert.equal(resolve('GET', '/games?library=1&sort=title')?.op, 'listGames')
+  assert.equal(resolve('GET', '/modules/wittyplay/games/12')?.op, 'getGame')
+  assert.deepEqual(resolve('GET', '/games/12')?.path, { id: '12' })
+  assert.equal(resolve('GET', '/libraries')?.op, 'listGameLibraries')
+  // A literal route still beats the game's id.
+  assert.equal(resolve('GET', '/games/home?library=1')?.op, 'getGamesHome')
+  assert.equal(resolve('GET', '/games/facets?library=1')?.op, 'listGameFacets')
+  const pending = PENDING.map((p) => p[2])
+  for (const op of ['listGames', 'getGame', 'listGameLibraries']) assert.ok(!pending.includes(op), `${op} is still PENDING`)
+  assert.equal(apiJson.paths['/games'].get.operationId, 'listGames')
+  assert.equal(apiJson.paths['/games/{id}'].get.operationId, 'getGame')
+  assert.equal(apiJson.paths['/libraries'].get.operationId, 'listGameLibraries')
+})
+
+test('the calls go to the host as the operations with their path and query', async () => {
+  const calls: { op: string; o: unknown }[] = []
+  useHost({ call: async (op: string, o: unknown) => { calls.push({ op, o }); return { items: [], total: 0 } } })
+  await api.get('/games?library=3&console=snes&sort=rating&limit=24&offset=48&q=star%20tide')
+  await api.get('/games/12')
+  await api.get('/libraries')
+  assert.deepEqual(calls[0], { op: 'listGames', o: { path: {}, query: { library: '3', console: 'snes', sort: 'rating', limit: '24', offset: '48', q: 'star tide' } } })
+  assert.deepEqual(calls[1], { op: 'getGame', o: { path: { id: '12' } } })
+  assert.deepEqual(calls[2], { op: 'listGameLibraries', o: { path: {} } })
+})
+
+test('the views list games with the parameters and sorts api.json documents', () => {
+  // Every query the views build that has a library in it: the name of each parameter and a sort written out.
+  let seen = 0
+  for (const p of sources) {
+    const text = readFileSync(p, 'utf8')
+    for (const m of text.matchAll(/`(?:\/games\?)?(library=\$\{[^`]*)`/g)) {
+      seen++
+      for (const part of m[1].split('&')) {
+        const name = part.split('=')[0]
+        assert.ok(documented.has(name), `${p}: ${name} is no parameter of listGames (${m[1]})`)
+        const sort = /^sort=([a-z]+)$/.exec(part)
+        if (sort) assert.ok(sorts.includes(sort[1]), `${p}: sort ${sort[1]} is none of ${sorts}`)
+      }
+    }
+  }
+  assert.ok(seen >= 8, `only ${seen} game queries found: the scan lost its way`)
+  // The sorts the library page offers are all sorts of the route.
+  const page = read('pages/games/Library.tsx')
+  const offered = [...page.matchAll(/\{ id: '([a-z]+)', label:/g)].map((m) => m[1])
+  assert.ok(offered.length >= 5, 'the sorts the page offers')
+  for (const s of offered) assert.ok(sorts.includes(s), `the page offers sort ${s}`)
+})
+
+test('no view asks for the server’s old item routes of a game any more', () => {
+  for (const p of sources) {
+    if (p.endsWith('/api.ts')) continue
+    const lines = readFileSync(p, 'utf8').split('\n')
+    lines.forEach((l, i) => {
+      if (l.trim().startsWith('//')) return
+      // A game's edit and artwork are still PENDING routes (PUT /items/{id}); reading one or listing them is not.
+      const reads = /api\.get(?:<[^(]*>)?\(\s*`\/items[/?]/.test(l) && !/artwork/.test(l)
+      assert.ok(!reads, `${p}:${i + 1} reads /items: ${l.trim()}`)
+      assert.ok(!/(?:kind=game|[&?]desc=[01]|[&?]search=)/.test(l), `${p}:${i + 1} sends a parameter listGames does not have: ${l.trim()}`)
+    })
+  }
+})

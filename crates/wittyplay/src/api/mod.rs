@@ -21,6 +21,7 @@ mod gaming_settings;
 mod home;
 mod invites;
 pub mod library;
+mod listing;
 pub mod online;
 pub mod options;
 pub mod patches;
@@ -74,6 +75,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(patches::routes())
         .merge(setup::routes())
         .merge(library::routes())
+        .merge(listing::routes())
         .merge(convert::routes())
         .merge(sidecar::routes())
         .fallback(no_route)

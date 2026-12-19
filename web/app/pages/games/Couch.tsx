@@ -64,7 +64,7 @@ function CouchGame() {
   const { id } = useParams()
   const [it, setIt] = useState<Item | null>(null)
   const [failed, setFailed] = useState(false)
-  const load = useCallback(() => api.get<Item>(`/items/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
+  const load = useCallback(() => api.get<Item>(`/games/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
   useEffect(() => { void load() }, [load])
   if (failed) return <LoadError what="This game" onRetry={() => { void load() }} />
   if (!it || String(it.id) !== id) return <Spinner />
@@ -115,7 +115,7 @@ function CouchSearch() {
   useEffect(() => { const t = setTimeout(() => setQ(typed.trim()), 250); return () => clearTimeout(t) }, [typed])
   useEffect(() => { if (lib) api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib}`).then(setConsoles).catch(() => {}) }, [lib])
   const byId = useMemo(() => consoleMap(consoles), [consoles])
-  const query = `library=${lib}&kind=game&sort=title&desc=0&search=${encodeURIComponent(q)}`
+  const query = `library=${lib}&sort=title&q=${encodeURIComponent(q)}`
   return (
     <div className="gm-page">
       <div className="toolbar"><h1>Search</h1></div>

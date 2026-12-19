@@ -4,8 +4,8 @@
 // path (api.get('/modules/wittyplay/games/12/saves')); this finds the operationId in the table made from api.json
 // (operations.ts) and asks the host to make that call over the view bridge (witty.call). A page holds no token.
 //
-// Routes the module doesn't own yet (the games list, a game's item, the libraries) are PENDING: they go out as
-// the operationIds named here, and docs/port/web.md lists the api.json entries they need.
+// Routes the module doesn't own yet (a library's scan, a game's edit and artwork, the people, the secrets) are PENDING: they
+// go out as the operationIds named here, and docs/port/web.md lists the api.json entries they need.
 import { call, type Query } from './bridge'
 import { OPERATIONS } from './operations'
 
@@ -23,11 +23,8 @@ export class ApiError extends Error {
 
 /** Routes the pages call that api.json doesn't document yet: [method, the old path, the operationId they need]. */
 export const PENDING: readonly (readonly [string, string, string])[] = [
-  ['GET', '/libraries', 'listGameLibraries'],
   ['GET', '/libraries/{id}/scan', 'getGamesLibraryScan'],
   ['POST', '/libraries/{id}/scan', 'startGamesLibraryScan'],
-  ['GET', '/items', 'listGames'],
-  ['GET', '/items/{id}', 'getGame'],
   ['PUT', '/items/{id}', 'putGame'],
   ['GET', '/items/{id}/artwork', 'listGameArtwork'],
   ['GET', '/users', 'listGameUsers'],

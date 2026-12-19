@@ -29,7 +29,7 @@ function useBio(itemId: string): Bio {
     const ctl = new AbortController()
     const t = window.setTimeout(() => {
       const keep = (part: Partial<Bio>) => !ctl.signal.aborted && setBio((b) => ({ ...b, ...part }))
-      api.get<Item>(`/items/${itemId}`).then((item) => keep({ item }), () => {})
+      api.get<Item>(`/games/${itemId}`).then((item) => keep({ item }), () => {})
       api.get<GameDetailsInfo>(`/modules/wittyplay/games/${itemId}/metadata`).then((meta) => keep({ meta }), () => {})
       api.get<Cheevos>(`/modules/wittyplay/items/${itemId}/achievements`).then((cheevos) => keep({ cheevos }), () => keep({ cheevos: null }))
     }, SETTLE_MS)

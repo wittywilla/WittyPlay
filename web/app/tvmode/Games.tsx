@@ -39,7 +39,7 @@ function Shelf({ lib }: { lib: Library }) {
   const [ended, setEnded] = useState(0)
   const finding = useGamesScan(useCallback(() => setEnded((n) => n + 1), [])).find((f) => f.library === lib.id)
   useEffect(() => {
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&sort=rating&desc=1&limit=20`).then((r) => setGames(r.items || [])).catch(() => setGames([]))
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&sort=rating&limit=20`).then((r) => setGames(r.items || [])).catch(() => setGames([]))
     api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib.id}`).then((c) => setConsoles(consoleMap(c))).catch(() => {})
   }, [lib.id, ended])
   return (
@@ -94,7 +94,7 @@ export function GameScreen() {
   const { id } = useParams()
   const [it, setIt] = useState<Item | null>(null)
   const [failed, setFailed] = useState(false)
-  const load = useCallback(() => api.get<Item>(`/items/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
+  const load = useCallback(() => api.get<Item>(`/games/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
   useEffect(() => { void load() }, [load])
   if (failed) return <LoadError what="This game" onRetry={() => { void load() }} />
   if (!it || String(it.id) !== id) return <Spinner />

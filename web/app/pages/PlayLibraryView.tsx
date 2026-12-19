@@ -105,7 +105,7 @@ function ConsoleRow({ lib, c }: { lib: Library; c: GameConsole }) {
   const [, setParams] = useSearchParams()
   useEffect(() => {
     let on = true
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&console=${encodeURIComponent(c.id)}&sort=rating&desc=1&limit=${ROW}`)
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&console=${encodeURIComponent(c.id)}&sort=rating&limit=${ROW}`)
       .then((r) => { if (on) setItems(r.items || []) }).catch(() => { if (on) setItems([]) })
     return () => { on = false }
   }, [lib.id, c.id])
@@ -132,7 +132,7 @@ function GameGrid({ lib, consoleId, query, short }: { lib: Library; consoleId: s
   const [total, setTotal] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
-  const base = `/items?library=${lib.id}&kind=game&sort=title&desc=0${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&search=${encodeURIComponent(query)}` : ''}`
+  const base = `/games?library=${lib.id}&sort=title${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`
   const more = useCallback((from: number) => {
     setBusy(true)
     api.get<{ items: Item[]; total: number }>(`${base}&limit=${PAGE}&offset=${from}`)

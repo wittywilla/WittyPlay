@@ -5309,6 +5309,216 @@
         }
       }
     },
+    "/games": {
+      "get": {
+        "operationId": "listGames",
+        "summary": "A page of games, filtered and sorted.",
+        "description": "Answers {items, total, offset, limit}: a page of the games in the libraries this person may open (one library with library, else every games library), each as the pages draw a game (id, libraryId, title, sortTitle, console, year, genres, rating out of 10, poster, addedAt, titles) with this person's own favourite, plays and lastPlayed. The games the person's profile may not see are not there, and a library they may not open is 404. The sort has one direction: title is A to Z, newest and oldest go by release year (a game with no year is last), rating is highest first (unrated last), added is recently added first, played is the person's most played first, and favourites puts their favourites first, the one played last among them first; equal games are in the order of their titles. 400 for a sort that is none of these or a number that is not one. May take up to 30s.",
+        "x-witty-auth": "user",
+        "x-witty-time-limit": "30s",
+        "parameters": [
+          {
+            "name": "library",
+            "in": "query",
+            "required": false,
+            "description": "One library's games; left out, every games library the person may open.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "console",
+            "in": "query",
+            "required": false,
+            "description": "One console's games, by its id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Words that must all be in a game's title or another name of it, whatever the case.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "How to order the page: title (the default), newest, oldest, rating, added, played or favourites.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "newest",
+                "oldest",
+                "rating",
+                "added",
+                "played",
+                "favourites"
+              ]
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "description": "A genre, whatever the case.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "description": "A series (the franchise a lookup found), whatever the case.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "decade",
+            "in": "query",
+            "required": false,
+            "description": "A decade by its first year, such as 1990.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "players",
+            "in": "query",
+            "required": false,
+            "description": "Games for at least this many players.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "required": false,
+            "description": "A rating of at least this, out of 10.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "favourite",
+            "in": "query",
+            "required": false,
+            "description": "true: only this person's favourites.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "unmatched",
+            "in": "query",
+            "required": false,
+            "description": "true: only games a lookup finished for without finding a match.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many games, at most 500 (50 when left out).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "How many games to skip, for the next page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/games/{id}": {
+      "get": {
+        "operationId": "getGame",
+        "summary": "One game, as the pages draw it.",
+        "description": "The game with this person's own favourite, plays and lastPlayed; 404 when it is not a game or the person may not see it.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The game's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/libraries": {
+      "get": {
+        "operationId": "listGameLibraries",
+        "summary": "The games libraries this person may open.",
+        "description": "An array of {id, name, type: games, paths, createdAt, lastScanAt, scanning, itemCount}: itemCount is how many games the person may see in it. The module cannot see where a library's files are or when it was made, so paths is empty and createdAt 0, and scanning is false here.",
+        "x-witty-auth": "user",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/metadata": {
       "get": {
         "operationId": "getGameMetadata",
