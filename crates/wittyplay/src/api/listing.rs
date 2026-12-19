@@ -725,7 +725,8 @@ mod tests {
         assert_eq!(rows(&w, 2), 0, "and only that one");
         let first = lists(&w);
         assert!(first > 0);
-        for q in ["", "sort=rating", "q=moth", "genre=racing", "console=nes&sort=released", "limit=1&offset=2", "favourite=1", "library=1"] {
+        for q in ["", "sort=rating", "q=moth", "genre=racing", "console=nes&sort=released", "limit=1&offset=2", "favourite=1", "library=1"]
+        {
             w.ids(&alex(), q).await;
         }
         assert_eq!(rows(&w, 2), 1, "the other library was read when a listing of all needed it");
