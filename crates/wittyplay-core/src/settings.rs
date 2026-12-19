@@ -118,7 +118,7 @@ pub struct Setting {
 
 /// Pairs of (value, label) into choices; an odd last item is dropped.
 fn choice_list(pairs: &[&str]) -> Vec<Choice> {
-    pairs.chunks_exact(2).map(|p| Choice { value: p[0].into(), label: p[1].into() }).collect()
+    pairs.as_chunks::<2>().0.iter().map(|p| Choice { value: p[0].into(), label: p[1].into() }).collect()
 }
 
 static PAD_BUTTONS: &[&str] = &[

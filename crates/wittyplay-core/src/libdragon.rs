@@ -35,13 +35,13 @@ pub fn is_libdragon(path: impl AsRef<Path>) -> bool {
     match () {
         // two bytes swapped
         _ if head[0] == 0x37 && head[1] == 0x80 => {
-            for pair in head.chunks_exact_mut(2) {
+            for pair in head.as_chunks_mut::<2>().0 {
                 pair.swap(0, 1);
             }
         }
         // four bytes reversed
         _ if head[0] == 0x40 && head[1] == 0x12 => {
-            for quad in head.chunks_exact_mut(4) {
+            for quad in head.as_chunks_mut::<4>().0 {
                 quad.reverse();
             }
         }
