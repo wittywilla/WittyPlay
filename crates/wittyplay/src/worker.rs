@@ -1069,7 +1069,7 @@ impl Worker {
     fn put_picture(&self, item: i64, role: &str, file: &std::path::Path) -> Result<(), Fail> {
         let b = std::fs::read(file).map_err(|e| Fail::failed("the picture can't be read", e))?;
         let ct = crate::api::library::image_type(&b).unwrap_or("image/jpeg");
-        self.block(self.host.put_item_image(&item.to_string(), role, ct, b)).map_err(|p| Fail::from_host(&p))
+        self.block(self.host.put_item_picture(&item.to_string(), role, ct, b)).map_err(|p| Fail::from_host(&p))
     }
 
     fn item_pictures(&self, id: i64) {

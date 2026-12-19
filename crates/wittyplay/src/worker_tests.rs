@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use witty::Problem;
-use witty::host::{GetItemParams, HostApi, Item, ItemFile, ItemPage, ItemPatch, Secret};
+use witty::host::{GetItemParams, HostApi, Item, ItemFile, ItemPage, ItemPatch, PictureMade, Secret};
 use witty::web::HeaderMap;
 use wittyplay_meta::http::Response;
 use wittyplay_meta::http::mock::MockHttp;
@@ -62,9 +62,10 @@ impl HostApi for Server {
         self.told.lock().unwrap().patches.push((id.clone(), body));
         Ok(item(&id, "x", "x", "snes"))
     }
-    async fn put_item_image(&self, (): (), _: HeaderMap, id: String, kind: String, data: Vec<u8>) -> Result<(), Problem> {
+    async fn put_item_picture(&self, (): (), _: HeaderMap, id: String, kind: String, data: Vec<u8>) -> Result<PictureMade, Problem> {
+        let made = format!("{id}-{kind}");
         self.told.lock().unwrap().images.push((id, kind, data.len()));
-        Ok(())
+        Ok(PictureMade { id: made })
     }
     async fn get_secret(&self, (): (), name: String) -> Result<Secret, Problem> {
         match self.keys.lock().unwrap().get(&name) {

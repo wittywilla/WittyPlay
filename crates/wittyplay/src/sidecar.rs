@@ -268,7 +268,7 @@ pub async fn apply(app: &App, host: &HostClient, game: &Game, console: &str) -> 
     for (role, kind) in [("boxfront", "poster"), ("fanart", "backdrop")] {
         let name = about.artwork.first(role);
         if let Some(b) = d.files.get(name).filter(|_| !name.is_empty())
-            && host.put_item_image(&game.id.to_string(), kind, image_type(b).unwrap_or("image/jpeg"), b.clone()).await.is_ok()
+            && host.put_item_picture(&game.id.to_string(), kind, image_type(b).unwrap_or("image/jpeg"), b.clone()).await.is_ok()
         {
             out.local.push(kind.into());
         }
@@ -438,7 +438,7 @@ pub mod kit {
     use crate::testhost::serve;
     use std::sync::{Arc, Mutex};
     use witty::Problem;
-    use witty::host::{GetItemParams, HostApi, Item};
+    use witty::host::{GetItemParams, HostApi, Item, PictureMade};
     use witty::web::HeaderMap;
 
     /// A server that knows games 1 to 99 and keeps the pictures it is given.
@@ -458,9 +458,10 @@ pub mod kit {
                 _ => Err(Problem::new(404, "WM404", "no", "")),
             }
         }
-        async fn put_item_image(&self, (): (), _: HeaderMap, id: String, kind: String, data: Vec<u8>) -> Result<(), Problem> {
+        async fn put_item_picture(&self, (): (), _: HeaderMap, id: String, kind: String, data: Vec<u8>) -> Result<PictureMade, Problem> {
+            let made = format!("{id}-{kind}");
             self.images.lock().unwrap().push((id, kind, data.len()));
-            Ok(())
+            Ok(PictureMade { id: made })
         }
     }
 

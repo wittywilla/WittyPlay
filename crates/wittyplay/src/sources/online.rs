@@ -158,8 +158,8 @@ pub fn game_item(c: &Ctx<'_>, g: &Item) -> super::Item {
     if let Some(y) = g.year.or(d.and_then(|d| d.year)).filter(|y| *y > 0) {
         it = it.set("year", json!(y)).sub(y.to_string());
     }
-    if g.poster.as_deref().is_some_and(|p| !p.is_empty()) {
-        it = it.image("poster", format!("/api/items/{id}/poster"));
+    if let Some(poster) = g.pictures.as_ref().and_then(|p| p.poster.as_deref()).filter(|p| !p.is_empty()) {
+        it = it.image("poster", format!("/api/v2/pictures/{poster}"));
     }
     if let Some(b) = g.fields.get("wittyplay.backdrop").and_then(Value::as_str).filter(|b| !b.is_empty()) {
         let _ = b;

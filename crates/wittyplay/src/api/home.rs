@@ -127,7 +127,10 @@ pub fn pick_hero<'a>(cont: &[&'a Item], favs: &[&'a Item], rated: &[&'a Item], r
     let mut out: Vec<&Item> = vec![];
     let mut seen = HashSet::new();
     let mut add = |it: &'a Item, limit: usize, out: &mut Vec<&'a Item>| {
-        if it.poster.as_deref().is_some_and(|p| !p.is_empty()) && !seen.contains(&it.id) && out.len() < limit {
+        if it.pictures.as_ref().and_then(|p| p.poster.as_deref()).is_some_and(|p| !p.is_empty())
+            && !seen.contains(&it.id)
+            && out.len() < limit
+        {
             seen.insert(it.id.clone());
             out.push(it);
         }

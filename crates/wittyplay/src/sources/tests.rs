@@ -51,7 +51,7 @@ fn game(id: i64, title: &str, console: &str, year: i64) -> Item {
         kind: "game".into(),
         title: title.into(),
         year: Some(year),
-        poster: Some("p".into()),
+        pictures: Some(witty::host::ItemPictures { poster: Some("p".into()), ..Default::default() }),
         fields: [("wittyplay.console".to_string(), json!(console))].into(),
         detail: Some(ItemDetail { score: Some(7.5), genres: vec!["Platform".into()], ..Default::default() }),
         ..Default::default()
@@ -300,7 +300,7 @@ async fn a_game_played_is_in_the_recent_row() {
         ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into())
     );
     assert_eq!(r["runtimeSec"], 3.0 * 3600.0 + 12.0 * 60.0);
-    assert_eq!(r["images"]["poster"], "/api/items/7/poster");
+    assert_eq!(r["images"]["poster"], "/api/v2/pictures/p");
     assert_eq!(s(r, "subtitle"), "16-bit classics · 1 to 2 players · Played 3 hr 12 min · Save state 3 ready");
     let acts = r["actions"].as_array().unwrap();
     assert_eq!(
