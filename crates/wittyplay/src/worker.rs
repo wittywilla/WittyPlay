@@ -62,6 +62,8 @@ struct State {
     prune_at: Option<Instant>,
     /// The achievements source, for the key it was made with.
     achievements: Option<(String, Arc<RetroAchievements>)>,
+    /// The thread, for a test that needs it gone.
+    thread: Option<std::thread::JoinHandle<()>>,
 }
 
 /// Runs the background work for one `App`.
@@ -73,6 +75,9 @@ pub struct Worker {
     builder: Option<Builder>,
     state: Mutex<State>,
     cv: Condvar,
+    /// One reading of the keys at a time: the worker and a page asking at once would each compare
+    /// with a stale last reading and each ask games again.
+    reading: Mutex<()>,
 }
 
 /// Why a picture could not be kept.
@@ -220,7 +225,7 @@ impl Worker {
     /// A worker for `app`, asking the server as the module (`host`) through `rt`. `builder`
     /// replaces the sources, for tests.
     pub fn new(app: Arc<App>, host: HostClient, rt: tokio::runtime::Handle, http: Arc<dyn Http>, builder: Option<Builder>) -> Arc<Worker> {
-        Arc::new(Worker { app, host, rt, http, builder, state: Mutex::new(State::default()), cv: Condvar::new() })
+        Arc::new(Worker { app, host, rt, http, builder, state: Mutex::new(State::default()), cv: Condvar::new(), reading: Mutex::new(()) })
     }
 
     fn block<F: std::future::Future>(&self, f: F) -> F::Output {
@@ -237,9 +242,20 @@ impl Worker {
             s.started = true;
         }
         let me = self.clone();
-        let spawned = std::thread::Builder::new().name("wittyplay-game-details".into()).spawn(move || me.run());
-        if let Err(e) = spawned {
-            tracing::warn!(cat = "games", err = %e, "wittyplay: the game details worker could not start");
+        match std::thread::Builder::new().name("wittyplay-game-details".into()).spawn(move || me.run()) {
+            Ok(t) => lock(&self.state).thread = Some(t),
+            Err(e) => tracing::warn!(cat = "games", err = %e, "wittyplay: the game details worker could not start"),
+        }
+    }
+
+    /// Stops the thread and waits until it is gone, so nothing works on the games behind a test's
+    /// back (asking for the sources to be saved starts it). Call it off the runtime's thread.
+    #[cfg(test)]
+    pub fn halt(&self) {
+        self.stop();
+        let t = lock(&self.state).thread.take();
+        if let Some(t) = t {
+            let _ = t.join();
         }
     }
 
@@ -432,13 +448,16 @@ impl Worker {
     /// Asks the server for the sources' keys again: before each batch, and when an administrator
     /// looks at the sources. A key that changed sends games to be asked again.
     pub fn read_keys(&self) -> BTreeMap<String, String> {
+        let _one_at_a_time = lock(&self.reading);
         let last = lock(&self.state).keys.clone();
         let keys = self.block(read_keys(&self.host, last.as_ref()));
         lock(&self.state).keys = Some(keys.clone());
         if let Some(old) = last {
             let changed = GAME_SOURCE_KEYS.iter().any(|k| old.get(*k) != keys.get(*k) && !ACHIEVEMENT_KEYS.contains(k));
             if changed {
-                let _ = self.requeue_all();
+                if let Err(e) = self.requeue_all() {
+                    tracing::warn!(cat = "games", err = %e.message, "a key changed, but the games could not be asked again");
+                }
             }
         }
         keys

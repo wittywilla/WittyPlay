@@ -321,6 +321,9 @@ async fn sources_keys_and_tests() {
     assert_eq!((t["ok"].clone(), t["message"].clone()), (json!(true), json!("Fake DB answered")));
     assert_eq!(do_source_test(&r.app, &admin(), "nope", b"{}").await.unwrap_err().status, 404);
     assert_eq!(do_source_test(&r.app, &plain, "igdb", b"{}").await.unwrap_err().status, 403);
+    // saving the sources started the worker; stop it, or it looks the game up behind this test's back
+    let w = r.worker.clone();
+    tokio::task::spawn_blocking(move || w.halt()).await.unwrap();
     // a game looked up is asked again when a key changes
     queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
     r.app.exec("UPDATE wittyplay_game_details SET status = 'done' WHERE item_id = 5", &[]).unwrap();
