@@ -160,39 +160,29 @@ fn rewind_gives_up_when_it_cant() {
     }
 }
 
-/// A state that takes too long to save slows the capture down, not the game. This drives the capture
-/// directly, so that how busy the machine is doesn't change the answer.
+/// A state that takes too long to save slows the capture down, not the game. This hands the policy
+/// the costs directly, so that how busy the machine is can't change what it measures.
 #[test]
 fn rewind_backs_off_when_states_are_slow() {
-    let shared = Shared::new(Cfg::default(), "");
-    shared.live.lock().unwrap().slow_state = ms(30);
-    let mut core = Counter::new(Handlers::default(), shared.clone());
     let mut c = Control::new(sink_runner());
     c.frame_time = ms(100);
     c.rewind_every = 1;
     c.rewind = Some(RewindBuffer::new(1 << 20, 1000));
-    for _ in 0..60 {
-        core.n += 1;
-        c.capture_rewind(&mut core);
+    // A state that costs a third of a frame is a lot, but not more than it can afford.
+    for _ in 0..10 {
+        c.adjust_rewind(ms(30));
     }
     assert!(c.rewind.is_some(), "it gave up before it had tried taking states less often");
-    assert!(c.rewind_every >= 2, "still taking a state every {} frames", c.rewind_every);
+    assert_eq!(c.rewind_every, 16, "still taking a state every {} frames", c.rewind_every);
     // And once it's cheap again, it goes back to keeping more.
-    shared.live.lock().unwrap().slow_state = Duration::ZERO;
-    for _ in 0..400 {
-        core.n += 1;
-        c.capture_rewind(&mut core);
+    for _ in 0..10 {
+        c.adjust_rewind(Duration::ZERO);
     }
     assert_eq!(c.rewind_every, 1, "still taking a state every {} frames", c.rewind_every);
     // A state that takes longer than a frame, even that rarely, is more than it can afford.
-    shared.live.lock().unwrap().slow_state = ms(2);
     c.frame_time = ms(1);
-    for _ in 0..200 {
-        if c.rewind.is_none() {
-            break;
-        }
-        core.n += 1;
-        c.capture_rewind(&mut core);
+    for _ in 0..10 {
+        c.adjust_rewind(ms(2));
     }
     assert!(c.rewind.is_none(), "it should have given up");
 }

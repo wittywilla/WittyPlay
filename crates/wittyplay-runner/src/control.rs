@@ -345,7 +345,13 @@ impl Control {
             self.message("This game’s saved state is too large to rewind with the memory allowed.");
             return;
         }
-        let cost = start.elapsed();
+        self.adjust_rewind(start.elapsed());
+    }
+
+    /// Decides how often to keep a state from what the last one cost to take. Apart from the
+    /// capture so that a test can give it costs of its own, which don't move with how busy the
+    /// machine is.
+    pub fn adjust_rewind(&mut self, cost: Duration) {
         let ft = self.frame_time;
         if cost > ft && self.rewind_every >= 16 {
             self.rewind = None;
