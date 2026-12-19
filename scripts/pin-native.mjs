@@ -116,9 +116,26 @@ export function validate(list) {
   return bad;
 }
 
-/** Downloads a URL (at most 1 GB) to a file and returns its sha256 and size. */
-export async function download(url, to, fetchFn = fetch) {
-  const res = await fetchFn(url, { redirect: 'follow' });
+/** Downloads a URL (at most 1 GB) to a file, trying again after a dropped connection or a server error. */
+export async function download(url, to, fetchFn = fetch, { tries = 4, wait = 2000 } = {}) {
+  for (let n = 1; ; n++) {
+    try {
+      return await downloadOnce(url, to, fetchFn);
+    } catch (e) {
+      if (n >= tries || !e.retry) throw e;
+      await new Promise((r) => setTimeout(r, wait * n));
+    }
+  }
+}
+
+async function downloadOnce(url, to, fetchFn) {
+  let res;
+  try {
+    res = await fetchFn(url, { redirect: 'follow' });
+  } catch (e) {
+    throw Object.assign(new Error(`${url}: ${e.cause?.message ?? e.message}`), { retry: true });
+  }
+  if (!res.ok && res.status >= 500) throw Object.assign(new Error(`${url}: ${res.status} ${res.statusText}`), { retry: true });
   if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`);
   const h = createHash('sha256');
   let size = 0;
@@ -213,7 +230,7 @@ export function openable() {
  * Returns { entries, dropped, failed, notes, changed }; `entries` is the new list, in order. A build
  * that fails leaves its entries out and is in `failed`.
  */
-export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, open, archives, existing = [], log = () => {} }) {
+export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, wait = 2000, open, archives, existing = [], log = () => {} }) {
   const dropped = [];
   const failed = [];
   const notes = [];
@@ -252,7 +269,7 @@ export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetch
       const dir = await mkdtemp(join(tmpdir(), 'pin-'));
       try {
         const file = join(dir, 'download');
-        const got = await download(buildUrl(b, base), file, fetchFn);
+        const got = await download(buildUrl(b, base), file, fetchFn, { wait });
         if (b.kind === 'program' && (b.sha256 !== got.sha256 || b.size !== got.size)) {
           changed.push(`${label}: the download is not the one builds.json pins`);
           if (write) {

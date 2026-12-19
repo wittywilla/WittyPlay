@@ -198,3 +198,16 @@ writeFileSync(to, body.slice(8));
     assert.equal(await go('--check'), 0);
   } finally { srv.close(); }
 });
+
+test('a dropped connection is tried again', async () => {
+  const { srv, base } = await serve(files);
+  try {
+    let n = 0;
+    const flaky = (url, o) => (++n < 3 ? Promise.reject(new TypeError('fetch failed')) : fetch(url, o));
+    const r = await pin({ builds: [core('linux', 'x64')] }, { base, open: fakeOpen, fetchFn: flaky, wait: 1 });
+    assert.deepEqual(r.failed, []);
+    assert.equal(r.entries.length, 1);
+    const never = await pin({ builds: [core('linux', 'x64')] }, { base, open: fakeOpen, fetchFn: () => Promise.reject(new TypeError('fetch failed')), wait: 1 });
+    assert.equal(never.failed.length, 1);
+  } finally { srv.close(); }
+});
