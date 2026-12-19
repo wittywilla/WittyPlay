@@ -35,6 +35,12 @@ async fn refreshing_one_game_looks_it_up_again_from_the_start() {
     work(&r).await;
     assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done", "looked up again");
     assert_eq!(r.source.asked.lock().unwrap().len(), 2, "the source was asked again");
+    for _ in 0..50 {
+        if r.net.count() >= 2 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
     let art: (String, String, i64) = r
         .app
         .db()
