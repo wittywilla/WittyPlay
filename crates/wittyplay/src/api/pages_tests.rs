@@ -285,7 +285,7 @@ async fn a_background_is_checked_and_remade() {
     assert_eq!(v["fit"], "contain", "the choices stay when a picture is replaced");
     let got = std::fs::read(background::background_path(app, 2).unwrap()).unwrap();
     assert_eq!(image::guess_format(&got).unwrap(), image::ImageFormat::Jpeg);
-    assert_eq!(background::do_image(app, &sam()).unwrap_err().status, 404);
+    assert_eq!(background::do_image(app, &sam()).unwrap().headers()["cache-control"], "private, no-cache", "no picture of their own");
     ok(background::do_delete(app, &alex()));
     assert_eq!(ok(background::do_get(app, &alex()))["version"], 0);
 }
@@ -647,7 +647,8 @@ async fn games_home() {
     let (_sock, host) = serve(fake.clone()).await;
     let (_sock2, module) = serve(Fake { module: true, ..fake.clone() }).await;
     let app = App::new(Some(dir.path().to_path_buf()));
-    assert_eq!(status(home::do_home(&app, &host, &module, &kit(), &[]).await), 400, "no library");
+    assert_eq!(status(home::do_home(&app, &host, &module, &kit(), &q(&[("library", "99")])).await), 404, "no such library");
+    assert_eq!(status(home::do_home(&app, &host, &module, &kit(), &[]).await), 200, "no library named: all of them");
     // User 4 plays 10 (with an automatic save) and favours 11; and 20, in another library, and 12,
     // which they may not see.
     fake.who.store(4, Ordering::SeqCst);

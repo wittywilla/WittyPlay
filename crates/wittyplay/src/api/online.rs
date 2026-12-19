@@ -451,7 +451,7 @@ async fn put_me(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Respons
 
 async fn list_friends(witty::web::State(app): AppState, cx: Cx) -> Response {
     let who = signed_in!(app, cx);
-    match friend_views(&app, cx.host(), &who).await {
+    match friend_views(&app, cx.host_as_module(), &who).await {
         Ok(v) => crate::web::reply(200, &v),
         Err(f) => f.into_response(),
     }

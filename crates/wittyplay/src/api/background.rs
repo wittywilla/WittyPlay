@@ -187,11 +187,31 @@ pub fn forget_user(app: &App, user: i64) {
     }
 }
 
-/// GET /game-background/image: only ever the person asking's own.
+/// What a person with no picture of their own is shown: plain black, which is what the controller screen
+/// is without one, so the route always has a picture to answer and a client never meets a hole.
+fn plain_black() -> &'static [u8] {
+    static BLACK: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    BLACK.get_or_init(|| {
+        let mut buf = Vec::new();
+        let _ = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 85).write_image(
+            &[0u8; (MIN_BACKGROUND_SIDE * MIN_BACKGROUND_SIDE * 3) as usize],
+            MIN_BACKGROUND_SIDE,
+            MIN_BACKGROUND_SIDE,
+            image::ExtendedColorType::Rgb8,
+        );
+        buf
+    })
+}
+
+/// GET /game-background/image: only ever the person asking's own, or plain black when there is none (its
+/// `version` in GET /game-background is 0 then).
 pub fn do_image(app: &App, who: &Who) -> Result<Response, Fail> {
-    let b = std::fs::read(background_path(app, who.id)?).map_err(|_| Fail::not_found("no picture"))?;
-    let h =
-        [(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400"), (header::CONTENT_DISPOSITION, "inline")];
+    let (b, cache) = match std::fs::read(background_path(app, who.id)?) {
+        Ok(b) => (b, "private, max-age=86400"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (plain_black().to_vec(), "private, no-cache"),
+        Err(e) => return Err(Fail::new(500, "PLAY500", e.to_string())),
+    };
+    let h = [(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, cache), (header::CONTENT_DISPOSITION, "inline")];
     Ok((StatusCode::OK, h, b).into_response())
 }
 

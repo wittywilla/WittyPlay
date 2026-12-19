@@ -152,7 +152,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -203,10 +203,13 @@
           {
             "name": "console",
             "in": "query",
-            "required": false,
+            "required": true,
             "description": "console.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "examples": [
+                "nes"
+              ]
             }
           },
           {
@@ -540,7 +543,24 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGameBackgroundBody"
+              },
+              "example": {
+                "fit": "cover",
+                "x": 50,
+                "y": 50,
+                "dim": 50
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 1024
       },
       "delete": {
         "operationId": "deleteGameBackground",
@@ -1947,7 +1967,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -1972,7 +1992,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -2382,7 +2402,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -2773,7 +2793,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -3245,7 +3265,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -3690,7 +3710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -3857,7 +3877,19 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Object"
+              },
+              "example": {}
+            }
+          }
+        },
+        "x-witty-max-body": 1048576
       }
     },
     "/gaming/core-fixes": {
@@ -5285,10 +5317,13 @@
           {
             "name": "library",
             "in": "query",
-            "required": false,
+            "required": true,
             "description": "library.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "examples": [
+                "101"
+              ]
             }
           }
         ],
@@ -5508,7 +5543,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -5811,19 +5846,8 @@
         "operationId": "refetchGameMeta",
         "summary": "Asks every game's details again.",
         "x-witty-auth": "admin",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
-        "x-witty-max-body": 4096,
         "responses": {
-          "200": {
+          "202": {
             "description": "The answer.",
             "content": {
               "application/json": {
@@ -6180,17 +6204,6 @@
         "operationId": "stopConvert",
         "summary": "Stops the conversion.",
         "x-witty-auth": "admin",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
-        "x-witty-max-body": 4096,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -6592,17 +6605,6 @@
         "operationId": "deleteBrandLogos",
         "summary": "Deletes the downloaded brand logos.",
         "x-witty-auth": "admin",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
-        "x-witty-max-body": 4096,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -7464,6 +7466,36 @@
             "description": "The same words as `detail`."
           }
         }
+      },
+      "ObjectList": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "A JSON list of objects, which the route documents in its description. It is a short list the route keeps whole (profiles, consoles, libraries, emulators), so it has no paging."
+      },
+      "PutGameBackgroundBody": {
+        "type": "object",
+        "properties": {
+          "fit": {
+            "type": "string",
+            "description": "cover or contain."
+          },
+          "x": {
+            "type": "integer",
+            "description": "Horizontal place, 0 to 100."
+          },
+          "y": {
+            "type": "integer",
+            "description": "Vertical place, 0 to 100."
+          },
+          "dim": {
+            "type": "integer",
+            "description": "How much it is dimmed, 0 to 90."
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {

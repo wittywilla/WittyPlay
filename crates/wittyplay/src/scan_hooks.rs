@@ -24,6 +24,9 @@ use wittyplay_meta::names::clean_name;
 /// The library kind WittyPlay scans.
 const LIBRARY_KIND: &str = "games";
 
+/// The id of the scan's console facet in witty.json: the key `scanDescribe` fills in.
+const FACET_CONSOLE: &str = "console";
+
 /// The lower-case extension of a name, with its dot.
 fn ext_of(name: &str) -> String {
     match path_base(name).rfind('.') {
@@ -75,14 +78,15 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
     let mut out = Described::default();
     let Some(file) = it.files.first() else { return Ok(out) };
     let console = console_by_name(&file.path);
+    let console_now = console.clone();
     let (id, library) = (it.id.parse::<i64>().unwrap_or(0), it.library.parse::<i64>().unwrap_or(0));
     let title = clean_name(&game_base_name(path_base(&file.path))).0;
     if !title.is_empty() {
         out.title = Some(title.clone());
     }
-    if !console.is_empty() {
-        out.fields.insert(FIELD_CONSOLE.into(), json!(console));
-    }
+    // The facet's id is the key the host files it under (as `wittyplay.console` on the item); "" when the
+    // name doesn't say.
+    out.fields.insert(FACET_CONSOLE.into(), json!(console));
     // What the game's own `.wittyplay` gives the item, which the sources then leave alone.
     let mut local = vec![];
     if let Some(game) = crate::gameitem::Game::of(&it) {
@@ -117,7 +121,10 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
         now.title = t.clone();
     }
     now.year = out.year.or(now.year);
-    now.fields.extend(out.fields.clone());
+    now.fields.extend(out.fields.iter().filter(|(k, _)| *k != FACET_CONSOLE).map(|(k, v)| (k.clone(), v.clone())));
+    if !console_now.is_empty() {
+        now.fields.insert(FIELD_CONSOLE.into(), json!(console_now));
+    }
     crate::gameindex::note_item(app, &now);
     Ok(out)
 }

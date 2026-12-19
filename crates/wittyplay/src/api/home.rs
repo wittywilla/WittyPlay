@@ -98,19 +98,25 @@ pub fn pick_hero<'a>(cont: &[&'a Light], favs: &[&'a Light], rated: &[&'a Light]
     out
 }
 
-/// GET /games/home?library=
+/// GET /games/home[?library=]: one games library's home, or, with none named, every games library this
+/// person has, together. With no games library the home is empty (no hero, no shelves).
 pub async fn do_home(app: &App, host: &HostClient, module: &HostClient, who: &Who, q: &[(String, String)]) -> Done {
     let lib = first(q, "library").unwrap_or("").to_string();
-    if lib.is_empty() {
-        return Err(Fail::bad("which library?"));
+    let games: Vec<String> = host.list_libraries().await?.libraries.into_iter().filter(|l| l.kind == "games").map(|l| l.id).collect();
+    let chosen: Vec<String> = if lib.is_empty() {
+        games
+    } else {
+        let lib_id: i64 = lib.parse().unwrap_or(0);
+        if lib_id <= 0 || !games.contains(&lib) {
+            return Err(Fail::not_found("library not found"));
+        }
+        vec![lib]
+    };
+    let mut all = vec![];
+    for lib in &chosen {
+        gameindex::ensure(app, module, lib).await?;
+        all.extend(gameindex::lights(app, lib.parse().unwrap_or(0), HOME_READ)?);
     }
-    let may = host.list_libraries().await?.libraries.into_iter().any(|l| l.kind == "games" && l.id == lib);
-    let lib_id: i64 = lib.parse().unwrap_or(0);
-    if !may || lib_id <= 0 {
-        return Err(Fail::not_found("library not found"));
-    }
-    gameindex::ensure(app, module, &lib).await?;
-    let mut all = gameindex::lights(app, lib_id, HOME_READ)?;
     if who.limited {
         let ids: Vec<i64> = all.iter().map(|l| l.id).collect();
         let ok = gameindex::visible(host, &ids).await?;

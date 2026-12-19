@@ -241,7 +241,7 @@ pub fn do_play_screenshot(app: &App, who: &Who, sid: &str) -> Result<(Vec<u8>, S
 }
 
 /// GET /games/playing: what this account is playing now, and where: what a device needs to offer "Continue
-/// here". 204 (here: `None`) when nothing.
+/// here". An empty object (here: `None`) when nothing.
 pub fn do_games_playing(app: &App, who: &Who) -> Option<Value> {
     let s = app.play.manager.for_user(who.id)?;
     let info = s.info();
@@ -326,7 +326,7 @@ async fn games_playing(State(app): AppState, cx: Cx) -> Response {
     let who = signed_in!(app, cx);
     match do_games_playing(&app, &who) {
         Some(v) => crate::web::reply(200, &v),
-        None => StatusCode::NO_CONTENT.into_response(),
+        None => crate::web::reply(200, &json!({})),
     }
 }
 
