@@ -2814,7 +2814,7 @@
               "id": "play",
               "component": "List",
               "props": {
-                "title": "Play",
+                "title": "",
                 "focusable": true,
                 "empty": "message",
                 "emptyText": "This game isn’t here any more."

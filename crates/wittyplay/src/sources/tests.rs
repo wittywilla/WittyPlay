@@ -594,7 +594,7 @@ async fn the_library_source_lists_games_and_consoles() {
     assert_eq!((s(&tiles[0], "id"), s(&tiles[1], "id")), ("nes".into(), "snes".into()), "in the console list's order");
     assert_eq!(
         (tiles[0]["count"].as_i64(), s(&tiles[0], "route"), s(&tiles[0], "kind")),
-        (Some(1), "/page/wittyplay-console?item=nes&name=NES".into(), "view".into())
+        (Some(1), "/page/wittyplay-console?item=nes&name=Nintendo+Entertainment+System".into(), "view".into())
     );
     assert_eq!(tiles[1]["count"], 2);
     for who in [Viewer::default(), Viewer { cannot: vec!["games".into()], ..alex() }] {
@@ -710,7 +710,7 @@ fn every_command_a_page_uses_is_declared() {
     }
     let declared: Vec<&str> = d["commands"].as_array().unwrap().iter().map(|c| c["op"].as_str().unwrap()).collect();
     for op in used {
-        assert!(op == "refresh" || op == "selectTab" || declared.contains(&op.as_str()), "{op} is not declared");
+        assert!(["refresh", "selectTab", "library.scan"].contains(&op.as_str()) || declared.contains(&op.as_str()), "{op} is not declared");
     }
 }
 

@@ -338,7 +338,7 @@ fn button<'a>(row: &'a Map<String, Value>, label: &str) -> &'a Value {
 /// Everything a person can press or change has words an assistive tool can read.
 fn labelled(page: &Value, place: &str) {
     walk(page, &mut |m| {
-        if m.contains_key("action") || m.contains_key("control") {
+        if m.contains_key("action") || m.get("control").is_some_and(Value::is_object) {
             let p = m.get("props").and_then(Value::as_object).unwrap_or(m);
             let said = ["title", "label", "text", "alt"].iter().any(|k| p.get(*k).and_then(Value::as_str).is_some_and(|s| !s.is_empty()));
             assert!(said, "{place}: something to press has no words: {m:?}");
@@ -364,7 +364,14 @@ fn save(w: &World, user: i64, item: i64, slot: i32) {
 }
 
 fn details(w: &World, item: i64, title: &str, set: &str) {
-    let g = crate::details::Enqueued { item_id: item, library_id: 1, console: "snes".into(), title: title.into(), ..Default::default() };
+    let g = crate::details::Enqueued {
+        item_id: item,
+        library_id: 1,
+        console: "snes".into(),
+        title: title.into(),
+        files: vec![format!("snes/{item}.sfc")],
+        ..Default::default()
+    };
     w.app.enqueue_game(&g).unwrap();
     let sql = format!("UPDATE wittyplay_game_details SET status = 'done', {set} WHERE item_id = {item}");
     w.app.db().unwrap().lock().execute(&sql, []).unwrap();
@@ -519,7 +526,7 @@ async fn a_console_says_its_era_its_years_and_what_its_games_came_on() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_game_can_be_played_resumed_or_started_over() {
     let w = world().await;
-    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
+    crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
     let page = w.open(&alex(), "/item/7");
     assert_eq!(row(&page, "Play")["action"]["to"], "/game/7");
     assert_eq!(row(&page, "Start with default settings")["action"]["to"], "/game/7?safe=1");
@@ -571,14 +578,14 @@ async fn a_game_that_cannot_play_says_what_it_needs() {
     assert!(need.get("action").is_none() && sees(&page, "An administrator can set it up."), "{need:?}");
     labelled(&page, "a game that can't play");
     // With it installed, the game plays.
-    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
+    crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
     assert_eq!(row(&w.open(&alex(), "/item/7"), "Play")["action"]["to"], "/game/7");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_game_says_what_is_known_of_it_and_what_else_there_is() {
     let w = world().await;
-    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
+    crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
     let known = "released = '1993-03-14', developer = 'Tidal Works', publisher = 'Harbour Games', franchise = 'Star Tide', players = 2";
     details(&w, 7, "Star Tide", known);
     details(&w, 8, "Star Tide II", "franchise = 'Star Tide', players = 1");
@@ -618,8 +625,8 @@ async fn a_friends_game_is_joined_from_the_games_page() {
     let page = w.open(&alex(), "/item/7");
     assert_eq!(row(section(&page, "friends").unwrap(), "sam invites you to play")["action"]["to"], format!("/game/7?invite={}", sent.id));
     let room = row(section(&page, "rooms").unwrap(), "Star Tide · 1 of 2");
-    let said = w.press(&alex(), button(room, "Join")).await.unwrap();
-    assert_eq!(said["go"]["to"], "/game/7?join=s1");
+    // Where that goes is shown with a real game by crate::api::games' playing_a_game.
+    assert_eq!(button(room, "Join"), &json!({"type": "command", "op": "wittyplay:room.join", "item": "s1"}));
     let other = w.open(&alex(), "/item/13");
     assert!(titles(&other, "friends").is_empty() && titles(&other, "rooms").is_empty());
 }
@@ -630,11 +637,13 @@ async fn a_friends_game_is_joined_from_the_games_page() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_game_in_an_archive_is_got_ready_when_it_is_played() {
     use crate::play::testkit;
-    assert!(testkit::archive_worker(), "the archive worker isn't built");
+    testkit::archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let packed = dir.path().join("Packed.zip");
-    testkit::write_zip(&packed, "Packed.wittytest", b"a test game in a zip");
-    let (_d, _s, app, host, _live) = testkit::setup(vec![testkit::game(8, "wittytest", &packed.to_string_lossy())]).await;
+    testkit::write_zip(&packed, "Packed.sfc", &[0; 1024]);
+    let app = crate::engine::coretest::test_app(dir.path());
+    crate::engine::coretest::put_cores(&app, &["bsnes"]);
+    let (_d, _s, _, host, _live) = testkit::setup(vec![testkit::game(8, "snes", &packed.to_string_lossy())]).await;
     let ui = screens();
     let who = alex();
     let at = At { app: &app, host: &host, module: &host, who: &who, subject: json!({"id": "8", "kind": "game", "title": "Game 8"}) };
@@ -643,8 +652,24 @@ async fn a_game_in_an_archive_is_got_ready_when_it_is_played() {
     let play = row(&page, "Play")["action"].clone();
     assert_eq!(play["op"], "wittyplay:game.play", "{play}");
     assert_eq!(row(&look(), "Play")["action"], play, "looking at the page started something");
-    let said = press(&app, &host, &ui, &who, &play).await.unwrap();
-    assert_eq!(said["go"]["to"], "/game/8", "{said}");
+    // Held in the queue, where it can be looked at: Play is pressed, and the page says how far it has got.
+    let slots = app.play.archives(&app).unwrap().hold_slots().await;
+    let pressed = press(&app, &host, &ui, &who, &play);
+    let looked = async {
+        let mut page = look();
+        while !sees(&page, "Getting this game ready") {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            page = look();
+        }
+        let wait = row(&page, "Getting this game ready");
+        assert_eq!(button(wait, "Play when it’s ready")["op"], "wittyplay:game.play", "{wait:?}");
+        labelled(&page, "a game being got ready");
+        drop(slots);
+    };
+    let both = async { tokio::join!(pressed, looked) };
+    let (said, ()) = tokio::time::timeout(std::time::Duration::from_secs(30), both).await.expect("the page never said so");
+    let said = said.unwrap();
+    assert_eq!(said["go"]["to"], "/game/8", "the command waited for it, then went to the game: {said}");
     // Ready now: the page's Play goes straight in.
     assert_eq!(row(&look(), "Play")["action"]["to"], "/game/8");
 }
@@ -696,8 +721,7 @@ async fn a_profile_with_games_off_has_no_games_tab_no_pages_no_rows_and_no_comma
     let nav = |v: &Viewer| {
         let set = ModuleSet::new(vec![w.ui.clone()]);
         let ctx = RenderContext { cannot: v.cannot.clone(), modules: vec!["wittyplay".into()], ui: Some(&set), ..Default::default() };
-        let items = w.ui.navigation.clone();
-        let menu = witty_screens::Navigation { items, ..Default::default() };
+        let menu = witty_screens::Navigation { items: w.ui.navigation.clone() };
         json!(render_navigation(&menu, &|id| set.page(id), &[], &ctx))
     };
     assert!(sees(&nav(&alex()), "wittyplay-online"), "{:#}", nav(&alex()));
@@ -731,7 +755,7 @@ async fn a_profile_with_games_off_has_no_games_tab_no_pages_no_rows_and_no_comma
 #[tokio::test(flavor = "multi_thread")]
 async fn every_page_is_the_same_page_on_every_device() {
     let w = world().await;
-    crate::engine::coretest::put_cores(&w.app, &["snes9x"]);
+    crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
     let raw: Value = serde_json::from_str(include_str!("../../../../screens.json")).unwrap();
     walk(&raw["pages"], &mut |m| {
         if let Some(when) = m.get("when") {

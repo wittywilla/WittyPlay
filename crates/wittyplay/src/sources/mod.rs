@@ -138,7 +138,10 @@ impl Ask {
     pub fn str(&self, k: &str) -> String {
         match self.params.get(k) {
             Some(Value::String(s)) => s.clone(),
-            Some(Value::Number(n)) => n.as_i64().map_or_else(|| n.to_string(), |i| i.to_string()),
+            Some(Value::Number(n)) => {
+                let whole = n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64));
+                whole.map_or_else(|| n.to_string(), |i| i.to_string())
+            }
             Some(Value::Bool(b)) => b.to_string(),
             _ => String::new(),
         }
@@ -333,7 +336,7 @@ async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: SourceRequest) -
     let who = Viewer::of(&cx);
     let ask = Ask::of(&req);
     let module = cx.host_as_module();
-    let ctx = Ctx { app: &app, host: cx.host(), module: &module, who: &who, ask: &ask };
+    let ctx = Ctx { app: &app, host: cx.host(), module, who: &who, ask: &ask };
     Ok(match answer_for(&ctx, name).await {
         Ok(a) => a,
         Err(e) => {

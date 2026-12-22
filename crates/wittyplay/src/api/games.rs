@@ -508,7 +508,10 @@ mod tests {
         assert_eq!(do_leave_seat(&app, &kit, &sid, "9").unwrap_err().status, 404, "someone outside the game freed a seat");
         do_leave_seat(&app, &pat, &sid, "9").unwrap();
         assert_eq!(do_get_play(&app, &pat, &sid, "", "").unwrap_err().status, 404, "watching after leaving");
-        assert_eq!(do_play_join(&app, &host, &pat, &body(json!({"code": code}))).await.unwrap().0, 200, "joining again");
+        // Joining again, by the command a page runs: the app goes to the game.
+        let r = witty::module::CommandRequest { params: [("code".to_string(), json!(code))].into(), ..Default::default() };
+        let a = json!(crate::api::commands::run(&app, &host, &pat, "room.join", &r).await.unwrap());
+        assert_eq!(a["go"]["to"], format!("/game/7?join={sid}"), "{a}");
 
         // Rooms: a Kids profile's game can't be opened; the host's can.
         assert_eq!(

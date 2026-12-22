@@ -739,7 +739,7 @@ fn background(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     Ok(vec![
         item("now", "photo", "Your picture")
             .sub("Behind the controller screen on every device you play on.")
-            .image("backdrop", format!("/api/v2/modules/wittyplay/game-background/image?v={}", b.version))
+            .image("square", format!("/api/v2/modules/wittyplay/game-background/image?v={}", b.version))
             .badges(["In use"])
             .done(),
         item("fit", "view", "How it fits").icon("expand").control(fit).action(cmd("wittyplay:background.fit", "background")).done(),
