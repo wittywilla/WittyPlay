@@ -3,7 +3,8 @@
 
 //! The `wittyplay-game-runner` program: it runs one game for WittyMediaServer, loading a libretro
 //! core or the built-in test core, and speaks the protocol on stdin and stdout. It has no options a
-//! person needs. `docs/GAMING.md` explains why it is a process of its own.
+//! person needs. It is a process of its own so that a core that
+//! crashes, or is up to no good, takes nothing else with it.
 
 use std::io::Write;
 use std::path::PathBuf;

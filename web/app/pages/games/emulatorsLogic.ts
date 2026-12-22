@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// Standalone emulators (WittyPlay's Docker backend, the module's docs/DOCKER-BACKEND.md): what
+// Standalone emulators (in a container or a sandbox on the server): what
 // the server says about them, and the parts of the pages with no page in them, so they can be
 // tested on their own (emulatorsLogic.test.mjs). The requests themselves are in emulatorsApi.ts.
 

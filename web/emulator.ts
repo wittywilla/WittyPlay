@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // A standalone emulator's game: what the app hands the player, and the parts of the player with
 // no browser in them, so they can be tested on their own (tests/emulator.test.ts). The emulator
-// runs in a container or a sandbox on the server (docs/DOCKER-BACKEND.md) and is streamed here
+// runs in a container or a sandbox on the server and is streamed here
 // as a core's game is, or shown through its own desktop (desktop.ts).
 
 import type { ControlsData } from './consoles'

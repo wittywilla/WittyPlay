@@ -4,8 +4,8 @@
 //! The person's games folders, as the library WittyHost gives the module.
 //!
 //! This is the one place the app works around WittyHost, which keeps made-up libraries and has no
-//! library that is a folder on disk (see docs/port/wittyplay-app.md, "Asks of the SDK"). Until it has,
-//! the games of the chosen folders are read here and handed to the host as items whose files hold
+//! library that is a folder on disk. Until it has, the games of
+//! the chosen folders are read here and handed to the host as items whose files hold
 //! these bytes, which `readItemFile` then serves. The reading is held to a limit, so a folder of disc
 //! images can't fill the memory of a weak computer, and what is left out is told to the person.
 //! When WittyHost has a folder library, `scan` and `apply` are all that goes.

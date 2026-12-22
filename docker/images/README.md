@@ -1,11 +1,11 @@
 # WittyPlay's emulator images
 
-Container images for WittyPlay's optional standalone emulators. To set it up, see [docs/DOCKER-BACKEND.md](../../docs/DOCKER-BACKEND.md).
+Container images for WittyPlay's optional standalone emulators.
 
 | Image | What it is |
 | --- | --- |
 | [`base/`](base/Dockerfile) | Debian slim with Xvfb, KasmVNC, PulseAudio, FFmpeg, xdotool, the input agent and user `1000`. It has no emulator in it. |
-| [`flycast/`](flycast/Dockerfile) | An example: Flycast 2.4, built `FROM` the base image, with its AppImage checked against the SHA-256 in `crates/wittyplay-emulators/data/manifest.json`. |
+| [`flycast/`](flycast/Dockerfile) | An example with an emulator in it, built `FROM` the base image, its AppImage checked against the SHA-256 in `crates/wittyplay-emulators/data/manifest.json`. |
 
 These images never contain a BIOS, firmware, keys or games, and nothing in them downloads any.
 
@@ -41,9 +41,9 @@ Put the digest in one of two places:
 
 - Or, for an image you built on this machine and never pushed, its own id: `docker image inspect --format '{{.Id}}' ghcr.io/wittywilla/wittyplay-emu-base:dev` gives `sha256:...`, which goes in `docker.images` as it is. An id names the image's contents, so it's as fixed as a digest, and is never pulled.
 
-The base image alone is enough for every emulator WittyPlay installs: the installed emulator is mounted at `/opt/emulator` and run from there. An image with an emulator in it (the Flycast example) is for one WittyPlay has no download of.
+The base image alone is enough for every emulator WittyPlay installs: the installed emulator is mounted at `/opt/emulator` and run from there. An image with an emulator in it (the example) is for one WittyPlay has no download of.
 
-**Not published yet.** This project hasn't pushed these images, so every `image.digest` in the manifest says `TODO`, and an emulator runs only once you've pinned an image of your own. What the base Dockerfile builds from is pinned: both `FROM` images by digest, and KasmVNC's `.deb` by SHA-256 for amd64 and arm64. A build for any other platform stops rather than install something unchecked. The Dockerfile has not been built by the people who wrote it: see "What hasn't been run" in [docs/DOCKER-BACKEND.md](../../docs/DOCKER-BACKEND.md).
+**Not published yet.** This project hasn't pushed these images, so every `image.digest` in the manifest says `TODO`, and an emulator runs only once you've pinned an image of your own. What the base Dockerfile builds from is pinned: both `FROM` images by digest, and KasmVNC's `.deb` by SHA-256 for amd64 and arm64. A build for any other platform stops rather than install something unchecked. The Dockerfile has not been built by the people who wrote it.
 
 ## What the entrypoint does
 

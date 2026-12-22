@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // Which server platforms a core runs on, and how it draws there: the server's coreSupport, in
 // words. Every device plays every game, since the server runs it and streams it, so what
-// matters is the server's platform. See docs/GAMING-API.md, "Which platforms a core runs on".
+// matters is the server's platform.
 
 export type Draws = 'gpu' | 'cpu' | 'cpu-fallback' | 'none'
 export type PlatformSupport = { os: string; arch?: string; build: boolean; draws: Draws; api?: 'opengl' | 'vulkan' | 'metal'; note?: string }

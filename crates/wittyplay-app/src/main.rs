@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! `wittyplay-app`: WittyPlay on its own, in a window. See docs/port/wittyplay-app.md.
+//! `wittyplay-app`: WittyPlay on its own, in a window.
 
 use std::{process::ExitCode, sync::Arc};
 use wittyplay_app::{

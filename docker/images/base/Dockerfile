@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# WittyPlay's base image for standalone emulators (docs/DOCKER-BACKEND.md). It has an X server,
+# WittyPlay's base image for standalone emulators (docker/images/README.md). It has an X server,
 # PulseAudio, FFmpeg for the pipe stream, KasmVNC for the desktop fallback, xdotool and the input
 # agent. It has no emulator: an image built FROM this one adds one, or the module mounts an
 # installed one read-only at /opt/emulator.

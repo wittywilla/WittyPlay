@@ -31,11 +31,11 @@ export type GameConsole = {
   softwareWhy?: 'no-card' | 'card-fault'; playsOn?: string; biosMissing?: string
   // Where each core on offer runs, how it draws there, and here: see pages/games/platforms.tsx.
   coreSupport?: Record<string, CoreSupport>
-  // What each core on offer is good at beside the console's others (docs/GAMING-API.md, Choosing a core).
+  // What each core on offer is good at beside the console's others.
   coreAbout?: Record<string, { strength?: 'accuracy' | 'speed' | 'balanced'; about: string }>
   customCores?: GameCore[]; defaultCore?: string; shared?: string[]; padLike?: string; logoName?: string
   pad: { face: { id: number; label: string }[]; shoulder?: { id: number; label: string }[]; meta: { id: number; label: string }[]; sticks?: boolean; pointer?: boolean; art?: string }
-  // Its era and years, how its games come, and what it can do (docs/GAMING-API.md, Consoles).
+  // Its era and years, how its games come, and what it can do.
   era?: 'first' | '8-bit' | '16-bit' | 'early-3d' | 'disc' | 'pocket'; launched?: number; ended?: number; media?: 'cart' | 'pocket' | 'disc'
   capabilities?: GameCapabilities
   // How its games stand on a shelf: its case and its cartridge or disc, as shapes to draw around a cover.

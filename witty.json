@@ -69,7 +69,7 @@
     },
     {
       "capability": "secrets",
-      "why": "Reads the keys an administrator gives for game details sources (IGDB, RAWG, TheGamesDB, ScreenScraper, RetroAchievements)."
+      "why": "Reads the keys an administrator gives for the game details and achievements sources they turn on."
     },
     {
       "capability": "tasks",

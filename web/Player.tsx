@@ -49,7 +49,7 @@ export interface PlayHost extends SettingsHost {
   start(resume: boolean, safeMode: boolean): Promise<SessionInfo>
   relaunch(opts: { resume: boolean; safeMode: boolean }): void // start this game again
   stop(sessionId: string, save: boolean): Promise<void> // save false: Quit without saving, the resume state isn't written
-  // The stream (the server's docs/GAMING-STREAM.md): WebRTC's hello and offer in, the stream
+  // The stream (docs/CLIENTS.md): WebRTC's hello and offer in, the stream
   // and the answer out; and the WebSocket, opened by the host (the stream route's socket).
   stream(sessionId: string, hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
   openStream(sessionId: string): Promise<WebSocket>

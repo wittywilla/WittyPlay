@@ -3,10 +3,9 @@
 
 //! What the host does to itself before it loads a core.
 //!
-//! The server's part (job objects, namespaces, sandbox profiles) is in the stream crate, and
-//! `docs/GAMING.md` lists what each platform gets. This crate is the runner's own part: call
-//! [`confine`] first thing in `main`, then [`claim_stdout`], then [`apply`] on the thread that
-//! will run the core, and only then load the core.
+//! The server's part (job objects, namespaces, sandbox profiles) is in the stream crate. This crate is
+//! the runner's own part: call [`confine`] first thing in `main`, then [`claim_stdout`], then [`apply`]
+//! on the thread that will run the core, and only then load the core.
 //!
 //! This is a security boundary. No filter rule or limit here may be weakened to make something
 //! work.
@@ -54,14 +53,14 @@ pub struct Limits {
     pub save_dir: PathBuf,
     /// Memory it may use, in MiB; 0 for no limit.
     pub memory_mb: i64,
-    /// A graphics driver will load: `docs/GAMING.md` says what that opens.
+    /// A graphics driver will load, so the sandbox lets the core reach the card.
     pub gpu: bool,
     /// Above the background: a demanding game can't play at low priority, or even at normal on a
     /// busy machine.
     pub normal: bool,
     /// Lets it make files in `/dev/shm`, which a core that maps its recompiled code twice has no
     /// other way of doing. Only for a core known to, as they're shared with whatever else runs
-    /// under this account. `docs/GAMING.md` says what that opens.
+    /// under this account.
     pub shared_memory: bool,
     /// For a core that reserves far more address space than it ever uses. It's a reservation, with
     /// nothing behind it until it's touched, so the data limit still holds what it really uses to

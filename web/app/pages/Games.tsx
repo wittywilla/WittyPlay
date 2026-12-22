@@ -119,7 +119,7 @@ export function GamePage({ start }: { start: PlayStart }) {
         if (seat) await api.del(`${M}/play/${encodeURIComponent(sid)}/seats/me`).catch(() => {})
         else await api.del(stopPath(sid, save))
       },
-      // The stream, the same for every device: docs/GAMING-STREAM.md.
+      // The stream, the same for every device: docs/CLIENTS.md.
       stream: (sid, hello, sdp) => api.post(`${M}/play/${encodeURIComponent(sid)}/stream`, { hello, sdp }),
       // The WebSocket of the stream, opened by the host as the person (api.json openPlayStreamSocket).
       openStream: (sid) => socket('openPlayStreamSocket', { path: { sid } }),
@@ -129,7 +129,7 @@ export function GamePage({ start }: { start: PlayStart }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [it, settingsHost, user?.isAdmin, joined, opts.resume, opts.safe, opts.slot, cover])
-  // Another device can see that a game is on here, and stop it (docs/REMOTE-PROTOCOL.md).
+  // Another device can see that a game is on here, and stop it.
   useGameRemote(it?.id || 0, () => host?.close())
   if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => window.location.reload()} /><p className="muted">{err}</p></div>
   if (!host) return <Spinner />
