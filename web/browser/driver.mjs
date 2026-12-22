@@ -66,7 +66,9 @@ function browser() {
     assert(chrome, 'Chrome is missing. Set CHROME to its program.')
     const host = await serve()
     const profile = mkdtempSync(join(tmpdir(), 'witty-browser-'))
-    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-breakpad', '--disable-crash-reporter', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-breakpad', '--disable-crash-reporter', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900',
+      // A person at a desk, with a mouse: a machine with no screen has no pointer, and the views take that for a TV.
+      '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
     const address = await new Promise((ok, no) => {
       const late = setTimeout(() => no(new Error('Chrome said no DevTools address')), 60_000)
       createInterface({ input: proc.stderr }).on('line', (l) => {
