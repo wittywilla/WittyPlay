@@ -107,7 +107,10 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
       } catch (e: any) {
         // Not every core is built for every system (Beetle Supafaust has no build for a Mac with
         // Apple silicon): offer the console's next one, with its licence in view as always.
-        const next = e instanceof ApiError && e.status === 404 ? nextCore(c.id) : undefined
+        // The server answers 409 for a core with no build here and 502 when the download server doesn't have it (it says
+        // which in its words; the bridge carries no more than those), and 404 for one it doesn't offer.
+        const notThere = e instanceof ApiError && (e.status === 404 || /isn['’]t (published for|on the download server)/.test(e.message))
+        const next = notThere ? nextCore(c.id) : undefined
         if (next) {
           toast(`${c.name} isn’t built for this server. ${next.name} is the next choice.`)
           if (!instead.some((x) => x.id === next.id)) instead.push(next)
@@ -132,6 +135,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
     setBusy(id)
     try { await api.del(`/modules/wittyplay/gaming/cores/${id}`); toast(`${name} removed`); await refresh() } catch (e: any) { toast(e.message) } finally { setBusy('') }
   }
+  const leave = (key: string, value: string, shown = settings?.[key] || '') => { if (value !== shown) void put({ [key]: value }) }
   const put = async (patch: Record<string, string>) => {
     try { setSettings(await api.put<Record<string, string>>('/modules/wittyplay/gaming/settings', patch)); toast('Saved') } catch (e: any) { toast(e.message) }
   }
@@ -350,19 +354,19 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
                 </select>
               </label>
               <label>Space for unpacked games (GB)
-                <input className="input" type="number" min={1} max={100000} defaultValue={settings.gamingUnpackGB || '16'} onBlur={(e) => put({ gamingUnpackGB: e.target.value })} />
+                <input className="input" type="number" min={1} max={100000} defaultValue={settings.gamingUnpackGB || '16'} onBlur={(e) => leave('gamingUnpackGB', e.target.value, settings.gamingUnpackGB || '16')} />
                 <small className="muted">Games in archives are unpacked here when played, and kept for next time. The longest unplayed go first when it fills up.{st.unpackedBytes ? ` In use now: ${(st.unpackedBytes / 1073741824).toFixed(1)} GB.` : ''}</small>
                 {!!st.unpackedBytes && <button type="button" className="btn sm" disabled={busy === 'unpacked'} onClick={emptyUnpacked}>Empty it now</button>}
               </label>
               <label>UDP port for WebRTC
-                <input className="input" type="number" min={0} max={65535} defaultValue={settings.gamingUdpPort || ''} placeholder="Any free port" onBlur={(e) => put({ gamingUdpPort: e.target.value })} />
+                <input className="input" type="number" min={0} max={65535} defaultValue={settings.gamingUdpPort || ''} placeholder="Any free port" onBlur={(e) => leave('gamingUdpPort', e.target.value)} />
                 <small className="muted">Most homes need nothing here. Open a port when playing from outside your network, or from a container.</small>
               </label>
               <label>Public IP addresses
-                <input className="input" defaultValue={settings.gamingPublicIp || ''} placeholder="Only when behind port forwarding" onBlur={(e) => put({ gamingPublicIp: e.target.value })} />
+                <input className="input" defaultValue={settings.gamingPublicIp || ''} placeholder="Only when behind port forwarding" onBlur={(e) => leave('gamingPublicIp', e.target.value)} />
               </label>
               <label>STUN servers
-                <input className="input" defaultValue={settings.gamingStun || ''} placeholder="stun:stun.example.org:3478" onBlur={(e) => put({ gamingStun: e.target.value })} />
+                <input className="input" defaultValue={settings.gamingStun || ''} placeholder="stun:stun.example.org:3478" onBlur={(e) => leave('gamingStun', e.target.value)} />
               </label>
             </div>
             <dl className="gaming-facts">

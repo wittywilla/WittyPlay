@@ -85,7 +85,8 @@ async function browser() {
     const close = async () => {
       host.close()
       ws.close()
-      if (proc.exitCode === null) {
+      // Ended by a signal leaves exitCode null: its 'exit' has been and gone, and waiting for another never ends.
+      if (proc.exitCode === null && proc.signalCode === null) {
         const ended = new Promise((r) => proc.on('exit', r))
         proc.kill('SIGINT')
         await ended

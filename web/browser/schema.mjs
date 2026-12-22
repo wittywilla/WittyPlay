@@ -56,6 +56,8 @@ export function requestProblems(operation, body) {
 /** What is wrong with a fixture's answer to an operation. */
 export function answerProblems(operation, status, body) {
   if (status >= 400) return problems(api.components.schemas.Problem, body)
+  // "No content" has nothing to check: api.json gives only the 200 form, and several handlers answer 204.
+  if (status === 204) return body === undefined || body === null ? [] : ['$: a 204 has no body']
   const responses = operations.get(operation)?.responses
   const code = responses && Object.keys(responses).find((c) => c.startsWith('2'))
   return problems(json(responses?.[code]?.content), body)
