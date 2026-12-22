@@ -171,6 +171,13 @@ struct Rig {
 }
 
 async fn rig() -> Rig {
+    let r = running_rig().await;
+    r.worker.hold(); // asking for work kicks the worker; the tests run it themselves, by `work`
+    r
+}
+
+/// A rig whose worker has its own thread, as in the module: it starts when it is first kicked.
+async fn running_rig() -> Rig {
     let told = Arc::new(Mutex::new(Told::default()));
     let keys = Arc::new(Mutex::new(BTreeMap::new()));
     let tasks = crate::tasks::tests::Page::default();
@@ -182,7 +189,6 @@ async fn rig() -> Rig {
     let builder: Builder = Arc::new(move |_| -> Built { (vec![s.clone() as Arc<dyn Source>], None) });
     let net = Arc::new(MockHttp::new(|_| Response { status: 200, headers: vec![], body: png() }));
     let worker = Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), net.clone(), Some(builder));
-    worker.hold(); // asking for work kicks the worker; the tests run it themselves, by `work`
     app.worker_slot().set(worker.clone()).ok();
     Rig { _dir: dir, _data: data, app, worker, host, told, keys, source, net, tasks }
 }
