@@ -10,12 +10,17 @@
 //! item, and the params as the route's body. The routes keep answering their own JSON to the views.
 
 use super::invites::join_route;
-use super::{cores, docker, invites, library, online, performance, play, saves, seats, setup, shots};
+use super::{background, cores, docker, games, invites, library, online, performance, play, saves, seats, setup, shots};
 use crate::app::App;
+use crate::gameitem::{personal_game, route_game, visible_game};
+use crate::personal::set_game_meta_column;
 use crate::play::game::caller;
+use crate::sources::game::start_route;
+use crate::sources::games_off;
 use crate::web::{Done, Fail, Who, path_int};
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Duration;
 use witty::host::HostClient;
 use witty::module::CommandRequest;
 use witty::{Answer, Cx, Module, Problem};
@@ -55,7 +60,18 @@ pub const NAMES: &[&str] = &[
     "kids.friends",
     "screenshot.keep",
     "memory.delete",
+    "game.play",
+    "game.favourite",
+    "game.version",
+    "background.use",
+    "background.fit",
+    "background.dim",
+    "background.remove",
 ];
+
+/// How long `game.play` waits for a game to be unpacked before it says how far that has got: well inside the time the
+/// server gives a command.
+const PLAY_WAIT: Duration = Duration::from_secs(20);
 
 /// Registers every command on the module.
 pub fn register(m: Module, app: &Arc<App>) -> Module {
@@ -74,6 +90,9 @@ async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) 
 
 /// Runs one command for a person (the part the tests call with their own host).
 pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
+    if games_off(&who.limits) {
+        return Err(Fail::new(403, "PLAY403", "Games are turned off for this profile."));
+    }
     match name {
         "core.install" => refreshed(cores::do_install(app, host, who, item(r)?).await),
         "core.remove" => refreshed(cores::do_remove(app, host, who, item(r)?).await),
@@ -161,6 +180,38 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
         "memory.delete" => {
             closed(shots::do_delete_shot(app, host, who, item(r)?, &text(r, "name")).await.map(|()| (200, Value::Null)), "Deleted")
         }
+
+        "game.play" => play_game(app, host, who, item(r)?, on(r, "resume"), on(r, "safe")).await,
+        "game.favourite" => {
+            let game = visible_game(host, number(r)?).await?;
+            let on = on(r, "on");
+            set_game_meta_column(app, who.id, game.id, "favourite", &i64::from(on))?;
+            Ok(Answer::refresh().with_message(if on { "Added to your favourites" } else { "Taken out of your favourites" }, "success"))
+        }
+        "game.version" => {
+            let body = json!({"entry": text(r, "entry")});
+            refreshed(library::review::do_version_pick(app, host, who, number(r)?, &bytes(&body)).await)
+        }
+
+        "background.use" => {
+            let shot = shots::do_get_shot(app, host, who, item(r)?, &text(r, "name")).await?;
+            background::do_upload(app, who, &shot)?;
+            Ok(Answer::refresh().with_message("This is now behind your controller screen", "success"))
+        }
+        "background.fit" => {
+            let mut b = background::get_background(app, who.id)?;
+            b.fit = text(r, "value");
+            refreshed(background::do_put(app, who, &bytes(&json!(b))))
+        }
+        "background.dim" => {
+            let mut b = background::get_background(app, who.id)?;
+            b.dim = whole(r, "value")?;
+            refreshed(background::do_put(app, who, &bytes(&json!(b))))
+        }
+        "background.remove" => {
+            background::do_delete(app, who)?;
+            Ok(Answer::refresh().with_message("The controller screen is back to its usual look", "success"))
+        }
         other => Err(Fail::not_found(format!("WittyPlay has no command {other}"))),
     }
 }
@@ -168,6 +219,33 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
 /// The item the command is about, which every command that needs one is given.
 fn item(r: &CommandRequest) -> Result<&str, Fail> {
     r.item.as_deref().filter(|i| !i.is_empty()).ok_or_else(|| Fail::bad("this command needs the item it is about"))
+}
+
+/// The game or library the command is about, as a number.
+fn number(r: &CommandRequest) -> Result<i64, Fail> {
+    path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such game"))
+}
+
+/// Plays a game: goes to it when it can start at once. One in an archive is unpacked first; the command waits for that,
+/// and if it takes long answers with how far it has got, which the page then shows.
+async fn play_game(app: &App, host: &HostClient, who: &Who, id: &str, resume: bool, safe: bool) -> Result<Answer, Fail> {
+    let game = personal_game(host, route_game(id)?).await?;
+    let (status, v) = games::get_ready(app, host, who, &game, PLAY_WAIT).await?;
+    if status != 200 {
+        return Err(Fail::new(status, "PLAY409", v["error"].as_str().unwrap_or("This game can't be played here.")));
+    }
+    if v["state"] == "ready" {
+        return go(&start_route(game.id, resume, safe));
+    }
+    let (done, total) = (v["done"].as_i64().unwrap_or(0), v["total"].as_i64().unwrap_or(0));
+    let far = if total > 0 { format!(" {}% done.", (done * 100 / total).clamp(0, 99)) } else { String::new() };
+    Ok(Answer::refresh().with_message(format!("Still getting {} ready.{far}", game.title), "info"))
+}
+
+/// The app goes there.
+fn go(to: &str) -> Result<Answer, Fail> {
+    // `witty` doesn't hand out its Action, so the follow-up is read from its wire form
+    serde_json::from_value(json!({"go": {"type": "navigate", "to": to}})).map_err(|e| Fail::bad(e.to_string()))
 }
 
 /// A param as text, whether the page wrote it as a string or a number ("" when it has none).
@@ -185,9 +263,14 @@ fn whole(r: &CommandRequest, key: &str) -> Result<i64, Fail> {
     text(r, key).parse().map_err(|_| Fail::bad(format!("{key} is a number")))
 }
 
-/// A param that is on or off.
+/// The control's value, on or off.
 fn flag(r: &CommandRequest) -> bool {
-    match r.params.get("value") {
+    on(r, "value")
+}
+
+/// A param that is on or off.
+fn on(r: &CommandRequest, key: &str) -> bool {
+    match r.params.get(key) {
         Some(Value::Bool(b)) => *b,
         Some(Value::String(s)) => s == "true",
         _ => false,
@@ -198,9 +281,12 @@ fn bytes(v: &Value) -> Vec<u8> {
     serde_json::to_vec(v).unwrap_or_default()
 }
 
-/// Nothing more to say: the app asks for the page again.
+/// Nothing more to say: the app asks for the page again. A route that answers a failure of its own is one here too.
 fn refreshed(d: Done) -> Result<Answer, Fail> {
-    d.map(|_| Answer::refresh())
+    match d? {
+        (status, v) if status >= 400 => Err(Fail::new(status, "PLAY409", v["error"].as_str().unwrap_or("That didn't work. Try again."))),
+        _ => Ok(Answer::refresh()),
+    }
 }
 
 /// What someone typed that can't be kept: said under its control, with the form left open.
@@ -229,7 +315,5 @@ fn joined(d: Done) -> Result<Answer, Fail> {
     let (Some(item), Some(sid)) = (v["itemId"].as_i64(), v["sid"].as_str()) else {
         return Ok(Answer::refresh());
     };
-    // `witty` doesn't hand out its Action, so the follow-up is read from its wire form
-    let go = json!({"go": {"type": "navigate", "to": join_route(item, sid)}});
-    serde_json::from_value(go).map_err(|e| Fail::bad(e.to_string()))
+    go(&join_route(item, sid))
 }

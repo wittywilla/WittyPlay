@@ -43,6 +43,7 @@ witty = { git = "https://github.com/wittywilla/WittyModule", rev = "09db30a9925f
 witty-api = { git = "https://github.com/wittywilla/WittyModule", rev = "09db30a9925fd485e07eda06c7f81f9f655e3e28" }
 witty-host = { git = "https://github.com/wittywilla/WittyModule", rev = "09db30a9925fd485e07eda06c7f81f9f655e3e28" }
 witty-manifest = { git = "https://github.com/wittywilla/WittyModule", rev = "09db30a9925fd485e07eda06c7f81f9f655e3e28" }
+witty-screens = { git = "https://github.com/wittywilla/WittyModule", rev = "09db30a9925fd485e07eda06c7f81f9f655e3e28" }
 
 # Built for speed: games run and stream in real time. Size is measured, never a limit.
 [profile.release]

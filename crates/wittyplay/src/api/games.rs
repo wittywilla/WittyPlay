@@ -26,11 +26,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::path::Path as FsPath;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 use witty::Cx;
 use witty::host::HostClient;
 use witty::web::{HeaderMap, IntoResponse, Path, Response, Router, State, header, post};
 use wittyplay_archive::is_archive;
+use wittyplay_core::consoles::Console;
 use wittyplay_stream::{Error as StreamError, Options};
 
 /// The routes.
@@ -61,39 +63,58 @@ pub async fn archive_settings(app: &App, host: &HostClient) {
 /// without it: POST play simply takes as long as unpacking does.
 pub async fn do_prepare_game(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let game = personal_game(host, route_game(id)?).await?;
-    let plan = match app.play.planner().plan(app, host, who, &game).await {
+    get_ready(app, host, who, &game, Duration::ZERO).await
+}
+
+/// Gets a game ready, waiting up to `most` for it (woken when the unpack ends), and says how that is going: 200 with
+/// a [`wittyplay_archive::Status`], or the refusal playing it would be met with.
+pub async fn get_ready(app: &App, host: &HostClient, who: &Who, game: &Game, most: Duration) -> Done {
+    let until = Instant::now() + most;
+    let plan = match app.play.planner().plan(app, host, who, game).await {
         Ok(p) => p,
         Err(r) => return Ok(r.answer()),
     };
     let c = &plan.console;
-    let ready = json!({"state": "ready", "done": 0, "total": 0});
-    let discs = item_discs(&game);
-    let any_archive = is_archive(game.path()) || discs.iter().any(|d| is_archive(&d.path));
-    if !any_archive {
-        return Ok((200, ready));
+    let archives = archives_of(app, game, c);
+    if archives.is_empty() {
+        return Ok((200, json!({"state": "ready", "done": 0, "total": 0})));
     }
     archive_settings(app, host).await;
     let cache = app.play.archives(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
+    // Each disc in an archive has to be there. What's said is of the first that isn't.
     let mut st = wittyplay_archive::Status { state: "ready".into(), ..Default::default() };
-    if is_archive(game.path()) {
-        st = cache.prepare_entry(FsPath::new(game.path()), c, &item_entry(app, &game));
-    }
-    if discs.len() > 1 && c.accepts(".m3u") {
-        // Each disc in an archive has to be there. What's asked about is whichever is furthest behind.
-        for d in &discs {
-            if is_archive(&d.path) {
-                let one = cache.prepare(FsPath::new(&d.path), c);
-                if one.state != "ready" {
-                    st = one;
-                    break;
-                }
-            }
+    for (path, entry) in &archives {
+        st = cache.wait_entry(FsPath::new(path), c, entry, until.saturating_duration_since(Instant::now())).await;
+        if st.state != "ready" {
+            break;
         }
     }
     if !st.error.is_empty() {
         return Err(Fail::new(422, "PLAY422", st.error));
     }
     Ok((200, serde_json::to_value(st).unwrap_or(Value::Null)))
+}
+
+/// The archives a game is played from, each with the file chosen in it: one for each disc, or its own.
+fn archives_of(app: &App, game: &Game, console: &Console) -> Vec<(String, String)> {
+    let discs = item_discs(game);
+    if discs.len() > 1 && console.accepts(".m3u") {
+        return discs.into_iter().filter(|d| is_archive(&d.path)).map(|d| (d.path, String::new())).collect();
+    }
+    if is_archive(game.path()) { vec![(game.path().to_string(), item_entry(app, game))] } else { vec![] }
+}
+
+/// For a game in an archive that isn't unpacked, how getting it ready is going, with an empty state when nobody has
+/// asked for it yet. `None` for a game that can start at once. It starts nothing.
+pub fn unpacking(app: &App, game: &Game) -> Option<wittyplay_archive::Status> {
+    let console = wittyplay_core::consoles::by_id(&game.console)?;
+    let archives = archives_of(app, game, &console);
+    if archives.is_empty() {
+        return None;
+    }
+    let cache = app.play.archives(app).ok()?;
+    let of = |(path, entry): &(String, String)| cache.status_entry(FsPath::new(path), &console, entry).unwrap_or_default();
+    archives.iter().map(of).find(|s| s.state != "ready")
 }
 
 /// Says this person starting a game would go over the limit (`gamingMaxSessions`). Their own game doesn't count,

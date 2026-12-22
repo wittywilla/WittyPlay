@@ -22,13 +22,41 @@
           "props": {
             "title": "",
             "empty": "message",
-            "emptyText": "No console plays here yet. An administrator sets them up in Settings."
+            "emptyText": "No console plays here yet. An administrator sets them up in Settings.",
+            "cardStyle": "landscape"
           },
           "source": {
             "limit": 60,
             "only": "all",
             "type": "wittyplay.consoles"
           }
+        }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -75,37 +103,6 @@
                   "source": {
                     "limit": 20,
                     "type": "wittyplay.recent"
-                  },
-                  "when": {
-                    "not": {
-                      "formFactor": [
-                        "phone"
-                      ]
-                    }
-                  }
-                },
-                {
-                  "id": "recent-phone",
-                  "component": "Shelf",
-                  "props": {
-                    "cardSize": "l",
-                    "empty": "message",
-                    "emptyAction": {
-                      "label": "Open Classics",
-                      "to": "/page/wittyplay-online?tab=classics"
-                    },
-                    "emptyText": "Nothing played yet. Pick a game from Classics.",
-                    "seeAll": "never",
-                    "title": "Recently played"
-                  },
-                  "source": {
-                    "limit": 20,
-                    "type": "wittyplay.recent"
-                  },
-                  "when": {
-                    "formFactor": [
-                      "phone"
-                    ]
                   }
                 }
               ]
@@ -117,20 +114,12 @@
                 "icon": "game",
                 "label": "Consoles"
               },
-              "when": {
-                "not": {
-                  "platform": [
-                    "web",
-                    "desktop"
-                  ]
-                }
-              },
               "children": [
                 {
                   "id": "consoles-grid",
                   "component": "Grid",
                   "props": {
-                    "cardStyle": "tile",
+                    "cardStyle": "landscape",
                     "empty": "message",
                     "emptyAction": {
                       "label": "Add a games library",
@@ -156,14 +145,6 @@
               "props": {
                 "icon": "library",
                 "label": "All games"
-              },
-              "when": {
-                "not": {
-                  "platform": [
-                    "web",
-                    "desktop"
-                  ]
-                }
               },
               "children": [
                 {
@@ -400,7 +381,34 @@
             "route": "/page/wittyplay-settings"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wittyplay-controllers",
@@ -491,14 +499,158 @@
             "route": "/page/wittyplay-settings"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-background",
+      "kind": "custom",
+      "title": "Behind the controller screen",
+      "icon": "photo",
+      "scope": "wittyplay",
+      "description": "The picture behind this profile's controller screen: the usual look, or one of its own screenshots, with how it fits and how dark it is.",
+      "sections": [
+        {
+          "id": "now",
+          "component": "List",
+          "props": {
+            "title": "Now",
+            "focusable": true
+          },
+          "source": {
+            "type": "wittyplay.background"
+          }
+        },
+        {
+          "id": "choose",
+          "component": "Shelf",
+          "props": {
+            "title": "Your screenshots",
+            "cardStyle": "landscape",
+            "focusable": true,
+            "empty": "message",
+            "emptyText": "No screenshots yet",
+            "emptyHint": "Take one while you play. Then choose it here."
+          },
+          "source": {
+            "type": "wittyplay.memories",
+            "for": "background"
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wittyplay-library",
       "kind": "library",
       "title": "{library}",
       "icon": "game",
-      "description": "A games library on every app: what you were playing, a shelf for each console, and every game with filters. The web app shows its own (/wittyplay/library).",
+      "description": "A games library on every app: what you were playing, its consoles, what is new, your favourites, a shelf for each console, and every game with search, filters and orders. The web app shows its own (/wittyplay/library).",
       "match": {
         "libraryKind": "games"
       },
@@ -514,25 +666,129 @@
           },
           "children": [
             {
-              "id": "playing",
-              "component": "Shelf",
-              "props": {
-                "cardStyle": "game",
-                "title": "Continue playing"
-              },
-              "source": {
-                "library": "$library",
-                "type": "continuePlaying"
-              }
-            },
-            {
               "id": "views",
               "component": "Tabs",
               "props": {
-                "default": "consoles",
+                "default": "home",
                 "style": "segments"
               },
               "children": [
+                {
+                  "id": "home",
+                  "component": "Tab",
+                  "props": {
+                    "icon": "home",
+                    "label": "For you"
+                  },
+                  "children": [
+                    {
+                      "id": "playing",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "game",
+                        "maxItems": 12,
+                        "seeAll": "never",
+                        "title": "Continue playing",
+                        "cardSize": "l"
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "show": "continue",
+                        "limit": 24
+                      }
+                    },
+                    {
+                      "id": "consoles-row",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "landscape",
+                        "title": "Consoles",
+                        "seeAll": "never",
+                        "empty": "message",
+                        "emptyText": "No games here yet",
+                        "emptyHint": "Put games in this library’s folders. They show here after a scan.",
+                        "emptyAction": {
+                          "label": "Look for new games",
+                          "op": "library.scan",
+                          "item": "$library",
+                          "when": {
+                            "admin": true
+                          }
+                        }
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "limit": 60
+                      }
+                    },
+                    {
+                      "id": "added",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "game",
+                        "maxItems": 12,
+                        "seeAll": "never",
+                        "title": "Recently added"
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "show": "added",
+                        "limit": 24
+                      }
+                    },
+                    {
+                      "id": "favourites",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "game",
+                        "maxItems": 12,
+                        "seeAll": "never",
+                        "title": "Favourites"
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "show": "favourites",
+                        "limit": 24
+                      }
+                    },
+                    {
+                      "id": "most-played",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "game",
+                        "maxItems": 12,
+                        "seeAll": "never",
+                        "title": "Most played"
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "show": "played",
+                        "limit": 24
+                      }
+                    },
+                    {
+                      "id": "two",
+                      "component": "Shelf",
+                      "props": {
+                        "cardStyle": "game",
+                        "maxItems": 12,
+                        "seeAll": "never",
+                        "title": "Made for two"
+                      },
+                      "source": {
+                        "type": "wittyplay.library",
+                        "library": "$library",
+                        "show": "two",
+                        "limit": 24
+                      }
+                    }
+                  ]
+                },
                 {
                   "id": "consoles",
                   "component": "Tab",
@@ -547,14 +803,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Atari 2600"
                       },
                       "source": {
                         "console": "a2600",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Atari 2600"
                       }
                     },
                     {
@@ -563,14 +820,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Atari 7800"
                       },
                       "source": {
                         "console": "a7800",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Atari 7800"
                       }
                     },
                     {
@@ -579,14 +837,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "NES"
                       },
                       "source": {
                         "console": "nes",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "NES"
                       }
                     },
                     {
@@ -595,14 +854,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Master System"
                       },
                       "source": {
                         "console": "sms",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Master System"
                       }
                     },
                     {
@@ -611,14 +871,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Super Nintendo"
                       },
                       "source": {
                         "console": "snes",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Super Nintendo"
                       }
                     },
                     {
@@ -627,14 +888,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Mega Drive"
                       },
                       "source": {
                         "console": "md",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Mega Drive"
                       }
                     },
                     {
@@ -643,14 +905,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "PC Engine"
                       },
                       "source": {
                         "console": "pce",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "PC Engine"
                       }
                     },
                     {
@@ -659,14 +922,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Nintendo 64"
                       },
                       "source": {
                         "console": "n64",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Nintendo 64"
                       }
                     },
                     {
@@ -675,14 +939,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "PlayStation"
                       },
                       "source": {
                         "console": "ps1",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "PlayStation"
                       }
                     },
                     {
@@ -691,14 +956,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Dreamcast"
                       },
                       "source": {
                         "console": "dc",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Dreamcast"
                       }
                     },
                     {
@@ -707,14 +973,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "PlayStation 2"
                       },
                       "source": {
                         "console": "ps2",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "PlayStation 2"
                       }
                     },
                     {
@@ -723,14 +990,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "GameCube"
                       },
                       "source": {
                         "console": "gc",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "GameCube"
                       }
                     },
                     {
@@ -739,14 +1007,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Wii"
                       },
                       "source": {
                         "console": "wii",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Wii"
                       }
                     },
                     {
@@ -755,14 +1024,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Xbox"
                       },
                       "source": {
                         "console": "xbox",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Xbox"
                       }
                     },
                     {
@@ -771,14 +1041,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "PlayStation 3"
                       },
                       "source": {
                         "console": "ps3",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "PlayStation 3"
                       }
                     },
                     {
@@ -787,14 +1058,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Wii U"
                       },
                       "source": {
                         "console": "wiiu",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Wii U"
                       }
                     },
                     {
@@ -803,14 +1075,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Switch"
                       },
                       "source": {
                         "console": "switch",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Switch"
                       }
                     },
                     {
@@ -819,14 +1092,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Switch 2"
                       },
                       "source": {
                         "console": "switch2",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Switch 2"
                       }
                     },
                     {
@@ -835,14 +1109,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Game Boy"
                       },
                       "source": {
                         "console": "gb",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Game Boy"
                       }
                     },
                     {
@@ -851,14 +1126,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Game Gear"
                       },
                       "source": {
                         "console": "gg",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Game Gear"
                       }
                     },
                     {
@@ -867,14 +1143,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Lynx"
                       },
                       "source": {
                         "console": "lynx",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Lynx"
                       }
                     },
                     {
@@ -883,14 +1160,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Neo Geo Pocket"
                       },
                       "source": {
                         "console": "ngp",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Neo Geo Pocket"
                       }
                     },
                     {
@@ -899,14 +1177,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "WonderSwan"
                       },
                       "source": {
                         "console": "ws",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "WonderSwan"
                       }
                     },
                     {
@@ -915,14 +1194,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Virtual Boy"
                       },
                       "source": {
                         "console": "vb",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Virtual Boy"
                       }
                     },
                     {
@@ -931,14 +1211,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Game Boy Advance"
                       },
                       "source": {
                         "console": "gba",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Game Boy Advance"
                       }
                     },
                     {
@@ -947,14 +1228,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Nintendo DS"
                       },
                       "source": {
                         "console": "nds",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Nintendo DS"
                       }
                     },
                     {
@@ -963,14 +1245,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "PSP"
                       },
                       "source": {
                         "console": "psp",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "PSP"
                       }
                     },
                     {
@@ -979,14 +1262,15 @@
                       "props": {
                         "cardStyle": "game",
                         "maxItems": 12,
-                        "seeAll": "never",
+                        "seeAll": "auto",
                         "title": "Nintendo 3DS"
                       },
                       "source": {
                         "console": "3ds",
                         "library": "$library",
                         "limit": 60,
-                        "type": "wittyplay.library"
+                        "type": "wittyplay.library",
+                        "name": "Nintendo 3DS"
                       }
                     }
                   ]
@@ -1000,19 +1284,39 @@
                   },
                   "children": [
                     {
+                      "id": "find",
+                      "component": "SearchBox",
+                      "props": {
+                        "placeholder": "Search these games",
+                        "target": "all-games"
+                      }
+                    },
+                    {
                       "id": "filters",
                       "component": "FilterBar",
                       "props": {
                         "fields": [
                           "genre",
+                          "decade",
+                          "year",
                           "minRating"
                         ],
                         "sorts": [
                           "title",
                           "added",
-                          "rating",
-                          "released"
+                          "rating"
                         ],
+                        "ownSorts": [
+                          {
+                            "value": "newest",
+                            "label": "Newest first"
+                          },
+                          {
+                            "value": "oldest",
+                            "label": "Oldest first"
+                          }
+                        ],
+                        "showCount": true,
                         "target": "all-games"
                       }
                     },
@@ -1022,14 +1326,14 @@
                       "props": {
                         "cardStyle": "game",
                         "empty": "message",
-                        "emptyHint": "Change the filters, or add games to the library's folders; they appear after a scan.",
-                        "emptyText": "No games match."
+                        "emptyText": "No games match",
+                        "emptyHint": "Change the search or the filters. New games show here after a scan."
                       },
                       "source": {
-                        "every": true,
-                        "filterable": true,
+                        "type": "wittyplay.library",
                         "library": "$library",
-                        "type": "wittyplay.library"
+                        "show": "all",
+                        "filterable": true
                       }
                     }
                   ]
@@ -1079,7 +1383,9 @@
               "props": {
                 "controls": [
                   "sort",
-                  "filter"
+                  "filter",
+                  "view",
+                  "jump"
                 ],
                 "legend": true,
                 "target": "all-games"
@@ -1134,7 +1440,205 @@
           }
         ]
       },
-      "tv": "full"
+      "tv": "full",
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-console",
+      "kind": "custom",
+      "title": "{title}",
+      "icon": "game",
+      "scope": "wittyplay",
+      "description": "One console's games, with search, filters and orders. Opened with ?item=<console>&name=<its name>, and &of=<library> for one library's alone.",
+      "sections": [
+        {
+          "id": "console",
+          "component": "List",
+          "props": {
+            "title": ""
+          },
+          "source": {
+            "type": "wittyplay.consoles",
+            "console": "$item"
+          }
+        },
+        {
+          "id": "all",
+          "component": "Stack",
+          "props": {
+            "gap": "l"
+          },
+          "children": [
+            {
+              "id": "find",
+              "component": "SearchBox",
+              "props": {
+                "placeholder": "Search this console’s games",
+                "target": "games"
+              }
+            },
+            {
+              "id": "filters",
+              "component": "FilterBar",
+              "props": {
+                "fields": [
+                  "genre",
+                  "decade",
+                  "year",
+                  "minRating"
+                ],
+                "sorts": [
+                  "title",
+                  "added",
+                  "rating"
+                ],
+                "ownSorts": [
+                  {
+                    "value": "newest",
+                    "label": "Newest first"
+                  },
+                  {
+                    "value": "oldest",
+                    "label": "Oldest first"
+                  }
+                ],
+                "showCount": true,
+                "target": "games"
+              }
+            },
+            {
+              "id": "games",
+              "component": "Grid",
+              "props": {
+                "cardStyle": "game",
+                "empty": "message",
+                "emptyText": "No games match",
+                "emptyHint": "Change the search or the filters. New games show here after a scan."
+              },
+              "source": {
+                "type": "wittyplay.library",
+                "library": "$of",
+                "console": "$item",
+                "filterable": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "controls": [
+              "sort",
+              "filter",
+              "view",
+              "jump"
+            ],
+            "legend": true,
+            "target": "games"
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "tv": "full",
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wittyplay-settings",
@@ -1169,6 +1673,16 @@
                 "subtitle": "Who is on which player",
                 "title": "Controllers",
                 "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "background",
+              "component": "ListItem",
+              "props": {
+                "icon": "photo",
+                "title": "Behind the controller screen",
+                "subtitle": "One of your screenshots, or the usual look",
+                "to": "/page/wittyplay-background"
               }
             },
             {
@@ -1339,7 +1853,34 @@
             "route": "/page/wittyplay-settings"
           }
         ]
-      }
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wittyplay-store",
@@ -1909,6 +2450,33 @@
             "legend": true
           }
         }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1958,6 +2526,33 @@
             "legend": true
           }
         }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -1996,6 +2591,33 @@
           "props": {
             "legend": true
           }
+        }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -2051,6 +2673,33 @@
           "props": {
             "legend": true
           }
+        }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -2128,7 +2777,7 @@
       "title": "{title}",
       "icon": "game",
       "scope": "wittyplay",
-      "description": "A game's page: WittyPlay's game view (play, resume, saves, cheats, patches, details) where the app can draw web views; elsewhere its save states and, for an administrator, a row to look its details up again.",
+      "description": "A game's page: WittyPlay's game view where the app can draw web views; elsewhere the same things as the app's own rows: play, resume or start over, what it needs first, friends' games, save states, versions, facts, and more like it.",
       "match": {
         "mediaKind": "game"
       },
@@ -2143,6 +2792,63 @@
           },
           "children": [
             {
+              "id": "header",
+              "component": "DetailHeader",
+              "props": {
+                "actions": [
+                  "share"
+                ],
+                "facts": [
+                  "year",
+                  "contentRating",
+                  "rating",
+                  "genres",
+                  "studio"
+                ],
+                "layout": "backdrop",
+                "showOverview": true,
+                "showTagline": true
+              }
+            },
+            {
+              "id": "play",
+              "component": "List",
+              "props": {
+                "title": "Play",
+                "focusable": true,
+                "empty": "message",
+                "emptyText": "This game isn’t here any more."
+              },
+              "source": {
+                "type": "wittyplay.game",
+                "item": "$item"
+              }
+            },
+            {
+              "id": "friends",
+              "component": "List",
+              "props": {
+                "title": "Invites to this game",
+                "focusable": true
+              },
+              "source": {
+                "type": "wittyplay.invites",
+                "item": "$item"
+              }
+            },
+            {
+              "id": "rooms",
+              "component": "List",
+              "props": {
+                "title": "Friends playing it",
+                "focusable": true
+              },
+              "source": {
+                "type": "wittyplay.rooms",
+                "item": "$item"
+              }
+            },
+            {
               "id": "saves",
               "component": "Shelf",
               "props": {
@@ -2150,19 +2856,164 @@
                 "cardStyle": "landscape",
                 "empty": "message",
                 "seeAll": "never",
-                "emptyText": "No save states yet."
+                "emptyText": "No save states yet.",
+                "emptyHint": "Save while you play, and pick up from here on any device."
               },
               "source": {
                 "type": "wittyplay.saveStates",
                 "item": "$item",
                 "limit": 20
               }
+            },
+            {
+              "id": "versions",
+              "component": "List",
+              "props": {
+                "title": "Versions",
+                "focusable": true
+              },
+              "source": {
+                "type": "wittyplay.gameVersions",
+                "item": "$item"
+              }
+            },
+            {
+              "id": "about",
+              "component": "List",
+              "props": {
+                "title": "About this game",
+                "dense": true
+              },
+              "source": {
+                "type": "wittyplay.gameFacts",
+                "item": "$item"
+              }
+            },
+            {
+              "id": "series",
+              "component": "Shelf",
+              "props": {
+                "title": "More of this series",
+                "cardStyle": "game",
+                "seeAll": "never",
+                "maxItems": 12
+              },
+              "source": {
+                "type": "wittyplay.library",
+                "item": "$item",
+                "show": "series",
+                "limit": 24
+              }
+            },
+            {
+              "id": "alike",
+              "component": "Shelf",
+              "props": {
+                "title": "More like this",
+                "cardStyle": "game",
+                "seeAll": "never",
+                "maxItems": 12
+              },
+              "source": {
+                "type": "wittyplay.library",
+                "item": "$item",
+                "show": "alike",
+                "limit": 24
+              }
+            },
+            {
+              "id": "more",
+              "component": "List",
+              "props": {
+                "title": "More for this game"
+              },
+              "children": [
+                {
+                  "id": "controllers",
+                  "component": "ListItem",
+                  "props": {
+                    "icon": "devices",
+                    "title": "Controllers",
+                    "subtitle": "Who is on which player",
+                    "to": "/page/wittyplay-controllers"
+                  }
+                },
+                {
+                  "id": "behind",
+                  "component": "ListItem",
+                  "props": {
+                    "icon": "photo",
+                    "title": "Behind the controller screen",
+                    "subtitle": "The picture you see while you hold a phone as a controller",
+                    "to": "/page/wittyplay-background"
+                  }
+                },
+                {
+                  "id": "again",
+                  "component": "ListItem",
+                  "props": {
+                    "icon": "clock",
+                    "title": "Check again",
+                    "subtitle": "Reads again how getting this game ready has got.",
+                    "op": "refresh"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "details",
+              "component": "List",
+              "props": {
+                "title": "Game details",
+                "focusable": true
+              },
+              "source": {
+                "type": "wittyplay.refresh",
+                "item": "$item"
+              },
+              "when": {
+                "admin": true
+              }
+            },
+            {
+              "id": "dock",
+              "component": "Dock",
+              "props": {
+                "legend": true
+              }
             }
           ]
         }
       ],
       "frame": "fullscreen",
-      "tv": "full"
+      "tv": "full",
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "inserts": [
@@ -2179,6 +3030,9 @@
           "limit": 40,
           "only": "ready",
           "type": "wittyplay.consoles"
+        },
+        "when": {
+          "can": "games"
         }
       }
     },
@@ -2197,7 +3051,8 @@
           "type": "wittyplay.refresh"
         },
         "when": {
-          "admin": true
+          "admin": true,
+          "can": "games"
         }
       }
     }
@@ -2217,6 +3072,9 @@
           "limit": 40,
           "only": "ready",
           "type": "wittyplay.consoles"
+        },
+        "when": {
+          "can": "games"
         }
       }
     }
@@ -2225,10 +3083,17 @@
     {
       "type": "wittyplay.consoles",
       "label": "Consoles this server plays",
-      "description": "Every console, whether its games play on this server, and how: a core, or a standalone emulator.",
+      "description": "Every console, whether its games play on this server, and how: a core, or a standalone emulator; with its era, its years and what its games came on.",
       "icon": "game",
       "category": "",
       "params": [
+        {
+          "name": "console",
+          "type": "string",
+          "label": "One console",
+          "help": "A console's ID, such as snes: that one alone.",
+          "maxLength": 40
+        },
         {
           "name": "only",
           "type": "enum",
@@ -2257,7 +3122,7 @@
       "yields": [
         "view"
       ],
-      "cardStyle": "tile",
+      "cardStyle": "landscape",
       "paged": false,
       "seeAll": "/page/wittyplay",
       "title": "What this server plays"
@@ -2378,6 +3243,12 @@
       "category": "",
       "params": [
         {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "Only the rooms of this game: $item on a game's page."
+        },
+        {
           "name": "limit",
           "type": "int",
           "label": "At most",
@@ -2424,6 +3295,12 @@
       "icon": "users",
       "category": "",
       "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "Only the invites to this game: $item on a game's page."
+        },
         {
           "name": "limit",
           "type": "int",
@@ -2480,6 +3357,23 @@
       "icon": "photo",
       "category": "",
       "params": [
+        {
+          "name": "for",
+          "type": "enum",
+          "label": "What for",
+          "default": "",
+          "options": [
+            {
+              "value": "",
+              "label": "To look back at"
+            },
+            {
+              "value": "background",
+              "label": "To put behind the controller screen"
+            }
+          ],
+          "help": "To put behind the controller screen: the screenshots alone, each of which is chosen by pressing it."
+        },
         {
           "name": "limit",
           "type": "int",
@@ -2557,8 +3451,8 @@
     },
     {
       "type": "wittyplay.library",
-      "label": "Games by console",
-      "description": "With a console, that console's games by title, in one games library ($library) or every one; with every, all of its games, following the page's filters when filterable. Otherwise, the consoles that have games there, each with how many, opening the library that holds them. While a scan goes on, a console it has sorted games into shows before they are listed, with how many so far; with none yet, a card saying how far the scan has got.",
+      "label": "Games",
+      "description": "The games of one library ($library) or of every one: all of them, one console's, or a row (being played, new, favourite, most played, made for two, a game's series, games like one), following the page's search, filters and order when filterable. With no choice, the consoles that have games, each with how many, its era, its years and what its games came on, opening its page. While a scan goes on, consoles show with how many it has found so far.",
       "icon": "game",
       "category": "",
       "params": [
@@ -2572,20 +3466,70 @@
           "name": "console",
           "type": "string",
           "label": "Console",
-          "help": "A console's ID, such as snes. Empty: the consoles themselves.",
+          "help": "A console's ID, such as snes.",
           "maxLength": 40
         },
         {
-          "name": "every",
-          "type": "bool",
-          "label": "Every game",
-          "help": "Without a console: every game there rather than the consoles, by title."
+          "name": "name",
+          "type": "string",
+          "label": "The console's name",
+          "help": "With console: names the page See all opens.",
+          "maxLength": 80
+        },
+        {
+          "name": "show",
+          "type": "enum",
+          "label": "Which games",
+          "default": "",
+          "options": [
+            {
+              "value": "",
+              "label": "The consoles, or the console's games"
+            },
+            {
+              "value": "all",
+              "label": "Every game"
+            },
+            {
+              "value": "continue",
+              "label": "Being played"
+            },
+            {
+              "value": "added",
+              "label": "Recently added"
+            },
+            {
+              "value": "favourites",
+              "label": "Favourites"
+            },
+            {
+              "value": "played",
+              "label": "Most played"
+            },
+            {
+              "value": "two",
+              "label": "Made for two"
+            },
+            {
+              "value": "series",
+              "label": "The game's series"
+            },
+            {
+              "value": "alike",
+              "label": "Like the game"
+            }
+          ]
+        },
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a game's page, for its series and the games like it."
         },
         {
           "name": "filterable",
           "type": "bool",
-          "label": "Follows the page's filters",
-          "help": "With every: the page's FilterBar (genre, score at least, order) narrows and sorts it."
+          "label": "Follows the page's search, filters and order"
         },
         {
           "name": "limit",
@@ -2602,7 +3546,97 @@
       ],
       "cardStyle": "game",
       "paged": true,
-      "title": "Games"
+      "title": "Games",
+      "seeAll": "/page/wittyplay-console?item={console}&name={name}&of={library}"
+    },
+    {
+      "type": "wittyplay.game",
+      "label": "Play a game",
+      "description": "What this profile can do with a game now: play it, resume or start over, start it with default settings, make it a favourite; or what it needs first (a core, which an administrator installs here, a BIOS file, a graphics card), and how far getting it ready has got.",
+      "icon": "play",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a game's page.",
+          "required": true
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Play",
+      "pageKinds": [
+        "detail"
+      ]
+    },
+    {
+      "type": "wittyplay.gameFacts",
+      "label": "About a game",
+      "description": "What is known of a game, a row for each: when it came out, who made and published it, how many play, its series, its genres and its console.",
+      "icon": "info",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a game's page.",
+          "required": true
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "About this game",
+      "pageKinds": [
+        "detail"
+      ]
+    },
+    {
+      "type": "wittyplay.gameVersions",
+      "label": "A game's versions",
+      "description": "The other versions of a game in the library, each opening its own page, and the files inside its archive, of which an administrator chooses the one that is played. Nothing for a game with one.",
+      "icon": "disc",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a game's page.",
+          "required": true
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Versions",
+      "pageKinds": [
+        "detail"
+      ]
+    },
+    {
+      "type": "wittyplay.background",
+      "label": "Behind the controller screen",
+      "description": "The picture behind this profile's controller screen, how it fits, how dark it is, and a way back to the usual look.",
+      "icon": "photo",
+      "category": "",
+      "yields": [
+        "view",
+        "photo"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Behind the controller screen"
     },
     {
       "type": "wittyplay.storeConsoles",
@@ -2721,7 +3755,10 @@
       },
       "folds": [
         "games"
-      ]
+      ],
+      "when": {
+        "can": "games"
+      }
     }
   ],
   "cardStyles": {
@@ -3024,6 +4061,89 @@
           "required": true
         }
       ]
+    },
+    {
+      "op": "wittyplay:game.play",
+      "label": "Play",
+      "description": "Plays a game (item: its ID), from where the profile left off with params.resume, with default settings with params.safe. A game in an archive is unpacked first: the command waits for that a while, then goes to the game, or says how far it has got and asks for the page again.",
+      "params": [
+        {
+          "name": "resume",
+          "type": "bool",
+          "label": "Resume"
+        },
+        {
+          "name": "safe",
+          "type": "bool",
+          "label": "With default settings"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:game.favourite",
+      "label": "Favourite",
+      "description": "Makes a game (item: its ID) one of this profile's favourites, or with params.on false takes it out of them.",
+      "params": [
+        {
+          "name": "on",
+          "type": "bool",
+          "label": "A favourite"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:game.version",
+      "label": "Play this file",
+      "description": "Administrators: which file of a game's archive is played (item: the game's ID; params.entry: the file, empty to choose by the server's rules).",
+      "params": [
+        {
+          "name": "entry",
+          "type": "string",
+          "label": "File"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:background.use",
+      "label": "Put behind the controller screen",
+      "description": "Puts one of this profile's kept screenshots (item: the game's ID; params.name: the screenshot's file) behind its controller screen.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "label": "Screenshot",
+          "required": true
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:background.fit",
+      "label": "How the picture fits",
+      "description": "How the picture behind the controller screen fits: params.value is cover (fills the screen) or contain (the whole picture).",
+      "params": [
+        {
+          "name": "value",
+          "type": "string",
+          "label": "Fit"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:background.dim",
+      "label": "How dark the picture is",
+      "description": "How dark the picture behind the controller screen is: params.value, 0 to 90.",
+      "params": [
+        {
+          "name": "value",
+          "type": "int",
+          "label": "Darkness"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:background.remove",
+      "label": "Go back to the usual look",
+      "description": "Removes this profile's picture from behind its controller screen."
     }
   ]
 }

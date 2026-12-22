@@ -64,6 +64,8 @@ tokio-tungstenite = { version = "0.29", default-features = false, features = ["h
 witty-api.workspace = true
 witty-host.workspace = true
 witty-manifest.workspace = true
+# The server's own page renderer: the pages are tested as an app is sent them.
+witty-screens.workspace = true
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 zip = { version = "4", default-features = false, features = ["deflate"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }

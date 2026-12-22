@@ -14,6 +14,17 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **Choose which hardware encoders games use.** Games & emulators lists those the server found working.
 - **Firmware is found by any scan.** A BIOS folder anywhere in a games library is looked through as it's scanned.
 - **The server's check says whether standalone emulators can run here,** and what to do when they can't.
+- **A games library has a front page in every app.** Continue playing, its consoles, Recently added, Favourites, Most played and Made for two, then a shelf for each console and every game, with search, filters and five orders. Each console has a page of its own.
+- **A game's page in every app does what the web's does.** Play, resume or start over, start with default settings, load a save, make it a favourite, join a friend's game, see its other versions and what is known of it. When it can't play yet, the page says what it needs, and an administrator can install the core from there.
+- **A game in an archive is got ready when you press Play,** and the page says how far that has got if it takes long.
+- **Consoles say their era, the years they were sold and what their games came on.**
+- **Put one of your screenshots behind the controller screen** from any app, choose how it fits and how dark it is, or go back to the usual look.
+
+### What's fixed
+
+- **Kept screenshots show in Memories in every app.** They were kept, but the list looked for them in the wrong folder.
+- **A profile with games turned off has no Games tab,** and WittyPlay's pages, lists and commands refuse it.
+- **Installing a core from a page says why it didn't work** when it doesn't.
 
 ## 0.8.2
 
