@@ -1,5 +1,5 @@
 {
-  "_": "Which profile applies. The Go server and the web player each read this file, so the two can't drift apart.",
+  "_": "Which profile applies. The module and the web player each read this file, so the two can't drift apart.",
   "profiles": [
     { "id": 1, "name": "any pad anywhere", "kind": "gamepad", "controller": "", "active": true },
     { "id": 2, "name": "this pad anywhere", "kind": "gamepad", "controller": "054c:0ce6", "active": true },
