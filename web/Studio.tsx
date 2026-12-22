@@ -284,8 +284,13 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
   // that profile, rather than making another. The first change to the standard layout makes a
   // profile of it, so that a person gets what they asked for with nothing else to do first.
   const creating = useRef<Promise<Profile | null> | null>(null)
+  // The new profile is remembered until the page shows it: a press in between, or one heard by a listener that has not
+  // yet seen it, changes it too.
+  const shownProfile = useRef(profile)
+  shownProfile.current = profile
+  useEffect(() => { if (profile) creating.current = null }, [profile])
   const change = useCallback(async (edit: (p: Profile) => Profile) => {
-    let cur = profile
+    let cur = shownProfile.current
     if (!cur && creating.current) {
       cur = await creating.current
       if (!cur) return
@@ -295,8 +300,7 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
       const making = host.create(edit(fresh() as Profile)).catch((e: any) => { say(e?.message || 'That couldn’t be saved'); return null })
       creating.current = making
       const made = await making
-      creating.current = null
-      if (!made) return
+      if (!made) { creating.current = null; return }
       setProfiles((l) => [made, ...(l || [])])
       setSelected(made.id)
       if (typeof device === 'number') input.previewProfile(device, made)
@@ -309,7 +313,7 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
     pending.current = next
     clearTimeout(timer.current)
     timer.current = window.setTimeout(flushSave, 300)
-  }, [profile, fresh, host, device, input, refresh, say, flushSave])
+  }, [fresh, host, device, input, refresh, say, flushSave])
 
   const setBinding = useCallback((id: number, b: Binding | null) => change((p) => ({ ...p, map: { ...(p.map || {}), [id]: b } })), [change])
   const setKey = useCallback((id: number, code: string) => change((p) => {
