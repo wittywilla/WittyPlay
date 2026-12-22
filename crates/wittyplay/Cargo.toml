@@ -57,6 +57,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
 # Its shared library is the real core the custom core routes are tested with.
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

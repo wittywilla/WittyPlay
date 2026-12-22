@@ -48,9 +48,7 @@ fn discover_games_multi_file() {
 fn discover_games_zip() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     put_zip(root, "good.zip", &[("game.nes", game_bytes("game.nes"))]);
     put_zip(root, "other.zip", &[("photo.jpg", game_bytes("photo.jpg"))]);
     let got = discover_games(root, "nes");
@@ -76,9 +74,7 @@ fn parse_game_name_cases() {
 fn skipped_game_files_are_counted() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     for name in ["Playable.sfc", "Packed one.7z", "Packed two.7z", "notes.txt"] {
         put(root, &format!("Super Nintendo (SNES)/{name}"), b"x");
     }

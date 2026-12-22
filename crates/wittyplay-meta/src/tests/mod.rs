@@ -42,24 +42,7 @@ pub(crate) fn param(req: &Request, key: &str) -> String {
     String::new()
 }
 
-/// Points the archive crate at its worker program, which `cargo build -p wittyplay-archive --bins`
-/// puts beside the test program. False (with a note) when it hasn't been built.
-pub(crate) fn archive_worker() -> bool {
-    use std::sync::OnceLock;
-    static FOUND: OnceLock<bool> = OnceLock::new();
-    *FOUND.get_or_init(|| {
-        let exe = std::env::current_exe().unwrap();
-        let name = format!("wittyplay-archive-worker{}", std::env::consts::EXE_SUFFIX);
-        let p = exe.parent().and_then(|d| d.parent()).map(|d| d.join(&name));
-        match p {
-            Some(p) if p.exists() => {
-                wittyplay_archive::set_worker_program(p);
-                true
-            }
-            _ => {
-                eprintln!("skipped: build the archive worker first (cargo build -p wittyplay-archive --bins)");
-                false
-            }
-        }
-    })
+/// Points the archive crate at its worker program.
+pub(crate) fn archive_worker() {
+    wittyplay_archive::set_worker_program(wittyplay_testbins::program("wittyplay-archive", "wittyplay-archive-worker"));
 }

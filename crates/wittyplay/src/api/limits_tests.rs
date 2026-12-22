@@ -145,14 +145,12 @@ async fn unpacked_games_may_take_the_administrators_gigabytes_and_16_unless_said
     assert_eq!(limit().await, 3 << 30);
 }
 
-/// The server's region order says which of an archive's versions plays. (Under nextest each test has a
-/// process to itself, so the order set here is no other test's.)
+/// The server's region order says which of an archive's versions plays. The order is the whole process's, and other
+/// tests start games, which set it as their own server says: so it is set again until the choice was made under it.
 #[tokio::test]
 async fn the_region_order_chooses_which_version_of_a_game_plays() {
     let s = server().await;
-    if !crate::play::testkit::archive_worker() {
-        return;
-    }
+    crate::play::testkit::archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let zip = dir.path().join("Game.zip");
     crate::play::testkit::write_zip_of(&zip, &["Game (USA).sfc", "Game (Japan).sfc", "Game (Europe).sfc"]);
@@ -160,9 +158,15 @@ async fn the_region_order_chooses_which_version_of_a_game_plays() {
     let console = wittyplay_core::consoles::by_id("snes").unwrap();
     for (order, plays) in [("japan,europe,usa", "Game (Japan).sfc"), ("europe,usa", "Game (Europe).sfc"), ("usa", "Game (USA).sfc")] {
         assert_eq!(s.save("gamingRegionOrder", order).await, 200);
-        s.app.settings.forget();
-        archive_settings(&s.app, &s.host).await;
-        let plan = wittyplay_archive::choose(&list, &console, "Game.zip").unwrap();
-        assert_eq!(plan.entry, plays, "{order}");
+        let mut chosen = String::new();
+        for _ in 0..50 {
+            s.app.settings.forget();
+            archive_settings(&s.app, &s.host).await;
+            chosen = wittyplay_archive::choose(&list, &console, "Game.zip").unwrap().want[0].name.clone();
+            if chosen == plays {
+                break;
+            }
+        }
+        assert_eq!(chosen, plays, "{order}");
     }
 }

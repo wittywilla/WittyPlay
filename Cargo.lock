@@ -3913,6 +3913,7 @@ dependencies = [
  "wittyplay-scan",
  "wittyplay-store",
  "wittyplay-stream",
+ "wittyplay-testbins",
  "zip 4.6.1",
 ]
 
@@ -3974,6 +3975,7 @@ dependencies = [
  "wittyplay-hostsandbox",
  "wittyplay-ipc",
  "wittyplay-stream",
+ "wittyplay-testbins",
 ]
 
 [[package]]
@@ -4199,6 +4201,7 @@ dependencies = [
  "wittyplay-core",
  "wittyplay-gameid",
  "wittyplay-store",
+ "wittyplay-testbins",
 ]
 
 [[package]]
@@ -4267,6 +4270,7 @@ dependencies = [
  "wittyplay-gameid",
  "wittyplay-meta",
  "wittyplay-store",
+ "wittyplay-testbins",
  "zip 4.6.1",
 ]
 
@@ -4302,7 +4306,12 @@ dependencies = [
  "wittyplay-fakecore",
  "wittyplay-hostsandbox",
  "wittyplay-ipc",
+ "wittyplay-testbins",
 ]
+
+[[package]]
+name = "wittyplay-testbins"
+version = "0.10.0-alpha"
 
 [[package]]
 name = "wnaf"

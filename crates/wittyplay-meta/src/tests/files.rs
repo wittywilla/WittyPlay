@@ -278,9 +278,7 @@ fn identify_zip_reads_only_headers() {
     z.extend(cd_off.to_le_bytes());
     z.extend([0, 0]);
     let p = write(dir.path(), "game.zip", &z);
-    if !super::archive_worker() {
-        return;
-    }
+    super::archive_worker();
     let mut x = Identifier::new();
     let id = x.identify(&p, "snes", "");
     assert!(id.crcs == [crc32fast::hash(rom)] && id.size == rom.len() as i64, "{id:?}");
@@ -295,9 +293,7 @@ fn identify_seven_zip() {
         eprintln!("the archive tests' file isn't here");
         return;
     }
-    if !super::archive_worker() {
-        return;
-    }
+    super::archive_worker();
     let mut x = Identifier::new();
     let id = x.identify(&p.to_string_lossy(), "snes", "");
     assert!(!id.crcs.is_empty(), "no checksum from a .7z: {id:?}");

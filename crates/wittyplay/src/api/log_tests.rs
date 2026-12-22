@@ -17,16 +17,12 @@ use std::sync::Arc;
 #[tokio::test(flavor = "multi_thread")]
 async fn a_games_core_and_runner_are_logged_under_their_topics() {
     let seen = capture();
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let rom = tempfile::tempdir().unwrap();
     let path = rom.path().join("Game.wittytest");
     std::fs::write(&path, b"a test game").unwrap();
     let (_data, _sock, app, host, _live) = setup(vec![game(7, "wittytest", &path.to_string_lossy())]).await;
-    if !run_games(&app) {
-        return;
-    }
+    run_games(&app);
     let app = Arc::new(app);
     let sam = who(3, "sam", "adult");
     let (status, info) = do_play_game(&app, &host, &host, &sam, "7", b"{}", &Req::default()).await.unwrap();

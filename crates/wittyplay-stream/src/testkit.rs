@@ -16,42 +16,21 @@ use crate::session::{Manager, Session};
 use crate::wsv2::{WebSocket, WsKind, WsMessage, WsRead, WsWrite};
 use crate::{Config, Options};
 
-/// The runner, built once for the whole run, or why it couldn't be.
-pub(crate) fn runner() -> &'static Result<String, String> {
-    static R: OnceLock<Result<String, String>> = OnceLock::new();
-    R.get_or_init(|| {
-        if let Ok(p) = std::env::var("WITTYPLAY_TEST_RUNNER") {
-            return Ok(p);
-        }
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        // target/<profile>/deps/<test> -> target
-        let profile_dir = exe.parent().and_then(|p| p.parent()).ok_or("no target folder")?.to_path_buf();
-        let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
-        let name = if cfg!(windows) { "wittyplay-game-runner.exe" } else { "wittyplay-game-runner" };
-        let built = profile_dir.join(name);
-        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-            .args(["build", "-q", "-p", "wittyplay-runner"])
-            .env("CARGO_TARGET_DIR", &target)
-            .status()
-            .map_err(|e| e.to_string())?;
-        if !st.success() || !built.exists() {
-            return Err("the runner could not be built".into());
-        }
-        Ok(built.to_string_lossy().into_owned())
-    })
+/// The game runner, with its built-in test core.
+pub(crate) fn runner() -> String {
+    wittyplay_testbins::program("wittyplay-runner", "wittyplay-game-runner").to_string_lossy().into_owned()
 }
 
 /// The folder the test programs were built into (`target/debug`).
-fn profile_dir() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    exe.parent().and_then(|p| p.parent()).map(PathBuf::from).ok_or_else(|| "no target folder".to_string())
+fn profile_dir() -> PathBuf {
+    wittyplay_testbins::folder()
 }
 
 /// Builds the fake core (and its not-a-core example) once, and says where its library is.
 fn fakecore_lib() -> &'static Result<PathBuf, String> {
     static L: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     L.get_or_init(|| {
-        let dir = profile_dir()?;
+        let dir = profile_dir();
         let target = dir.parent().ok_or("no target folder")?.to_path_buf();
         let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
             .args(["build", "-q", "-p", "wittyplay-fakecore", "--lib", "--examples"])
@@ -105,35 +84,14 @@ pub(crate) fn fake_core(variant: &str) -> Option<(tempfile::TempDir, PathBuf)> {
     Some((out, to))
 }
 
-/// The fake runner (it fails as a test says), built once, or why it couldn't be.
-pub(crate) fn fake_runner() -> &'static Result<String, String> {
-    static R: OnceLock<Result<String, String>> = OnceLock::new();
-    R.get_or_init(|| {
-        let dir = profile_dir()?;
-        let target = dir.parent().ok_or("no target folder")?.to_path_buf();
-        let name = if cfg!(windows) { "wittyplay-fake-runner.exe" } else { "wittyplay-fake-runner" };
-        let built = dir.join(name);
-        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-            .args(["build", "-q", "-p", "wittyplay-stream", "--bin", "wittyplay-fake-runner"])
-            .env("CARGO_TARGET_DIR", &target)
-            .status()
-            .map_err(|e| e.to_string())?;
-        if !st.success() || !built.exists() {
-            return Err("the fake runner could not be built".into());
-        }
-        Ok(built.to_string_lossy().into_owned())
-    })
+/// The fake runner (it fails as a test says).
+pub(crate) fn fake_runner() -> String {
+    wittyplay_testbins::program("wittyplay-stream", "wittyplay-fake-runner").to_string_lossy().into_owned()
 }
 
-/// A manager whose runner is the fake one, set to behave as `mode` says; `None` when it can't be built.
-pub(crate) fn fake_manager(mode: &str) -> Option<Manager> {
-    let runner = match fake_runner() {
-        Ok(r) => r.clone(),
-        Err(e) => {
-            skip(&format!("no fake runner: {e}"));
-            return None;
-        }
-    };
+/// A manager whose runner is the fake one, set to behave as `mode` says.
+pub(crate) fn fake_manager(mode: &str) -> Manager {
+    let runner = fake_runner();
     let cfg = Config {
         runner,
         runner_args: vec![mode.into()],
@@ -142,7 +100,7 @@ pub(crate) fn fake_manager(mode: &str) -> Option<Manager> {
         loopback_only: true,
         ..Config::default()
     };
-    Some(Manager::new(cfg))
+    Manager::new(cfg)
 }
 
 /// Options for a game on the fake runner, in folders that stay for the run.
@@ -178,13 +136,7 @@ pub(crate) fn skip(why: &str) {
 
 /// A manager with the real runner; `None` when there's no runner to be had.
 pub(crate) fn manager(with_ffmpeg: bool) -> Option<Manager> {
-    let runner = match runner() {
-        Ok(r) => r.clone(),
-        Err(e) => {
-            skip(&format!("no runner: {e}"));
-            return None;
-        }
-    };
+    let runner = runner();
     let mut cfg = Config { runner, runner_args: vec!["-normal-priority".into()], loopback_only: true, ..Config::default() };
     if with_ffmpeg {
         let Some(ff) = ffmpeg() else {

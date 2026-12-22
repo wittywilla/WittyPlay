@@ -43,9 +43,7 @@ fn out_of_time_goes_by_name_until_the_next_scan() {
     let claims = hurried.folder(&late, "NES", &files).unwrap();
     assert!(claims.iter().all(|c| c.as_ref().is_some_and(|c| c.console == "nes")), "{claims:?}");
     hurried.finish(true).unwrap();
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     assert_eq!(names(&scan_library(&db, 1, "auto", root).0), strs(&["NES/Real (USA).nes=nes"]));
 }
 

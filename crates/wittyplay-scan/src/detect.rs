@@ -490,14 +490,10 @@ impl<'a> Judge<'a> {
         if let Some(d) = &self.copy {
             return Ok(d.path().join(&name));
         }
-        let stem = wittyplay_archive::base_name(&name);
         let volumes: Vec<&ScanFile> = self
             .batch
             .paths()
-            .filter(|q| {
-                let b = gopath::base(q);
-                *q == p || (wittyplay_archive::is_later_volume(&b) && wittyplay_archive::base_name(&b) == stem)
-            })
+            .filter(|q| *q == p || wittyplay_archive::is_volume_of(&gopath::base(q), &name))
             .filter_map(|q| self.batch.file(q))
             .collect();
         let all: i64 = volumes.iter().map(|f| f.size).sum();

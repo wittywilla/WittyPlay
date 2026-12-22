@@ -374,9 +374,7 @@ mod tests {
     /// so before unpacking anything (Go's TestPrepare).
     #[tokio::test]
     async fn prepare() {
-        if !archive_worker() {
-            return;
-        }
+        archive_worker();
         let dir = tempfile::tempdir().unwrap();
         let plain = dir.path().join("Game.wittytest");
         std::fs::write(&plain, b"a test game").unwrap();
@@ -419,9 +417,7 @@ mod tests {
     /// the game (Go's TestPlayingAGame).
     #[tokio::test(flavor = "multi_thread")]
     async fn playing_a_game() {
-        if !archive_worker() {
-            return;
-        }
+        archive_worker();
         let dir = tempfile::tempdir().unwrap();
         let rom = dir.path().join("Game.wittytest");
         std::fs::write(&rom, b"a test game").unwrap();
@@ -429,9 +425,7 @@ mod tests {
         write_zip(&packed, "Packed.wittytest", b"a test game in a zip");
         let p = |p: &std::path::Path| p.to_string_lossy().into_owned();
         let (_d, _s, app, host, live) = setup(vec![game(7, "wittytest", &p(&rom)), game(8, "wittytest", &p(&packed))]).await;
-        if !run_games(&app) {
-            return;
-        }
+        run_games(&app);
         let app = Arc::new(app);
         let req = Req::default();
         let (me, pat, kira, kit) = (who(3, "adult"), who(9, "adult"), who(5, "kids"), who(4, "adult"));
