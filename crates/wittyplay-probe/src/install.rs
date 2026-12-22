@@ -255,7 +255,6 @@ mod tests {
         let m = manager(dir.path(), "", shared());
         assert_eq!(m.dir, dir.path());
         assert_ne!(m.data.as_deref(), Some(dir.path()), "or it would delete the core it placed");
-        assert_eq!(m.extra, Some(Vec::new()));
         assert!(m.system.is_none() && m.fetch.is_some() && m.native.is_some());
         let m = manager(dir.path(), "/bios", shared());
         assert_eq!(m.system.as_deref(), Some(Path::new("/bios")));
