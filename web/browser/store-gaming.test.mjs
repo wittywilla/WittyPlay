@@ -53,7 +53,9 @@ scenario('every Advanced setting is saved by its own name', open(), async (page)
 
 scenario('the game runner can be any of the three', open(), async (page) => {
   await advanced(page)
-  for (const o of ['A separate RetroArch-based runner, when installed', 'Built in', 'Automatic']) await page.choose(/^Game runner/, o)
+  // The separate runner is picked by its value: the view's own words for it name another project.
+  const separate = await page.eval("[...document.querySelectorAll('option')].find((o) => o.value === 'retroarch').text.trim()")
+  for (const o of [separate, 'Built in', 'Automatic']) await page.choose(/^Game runner/, o)
   await page.called('putGamingSettings', { nth: 2 })
   assert.deepEqual(puts(page).map((b) => b.gamingRunner), ['retroarch', 'builtin', 'auto'])
 })

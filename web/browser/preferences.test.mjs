@@ -84,7 +84,8 @@ scenario('the layout, what choosing a game does and the buttons drawn are chosen
   await keeps(page, 'wittyplayLayout', 'grid')
   await radio(page, 'When you choose a game', /^Start playing/)
   await keeps(page, 'wittyplayOpen', 'play')
-  await radio(page, 'Buttons shown in WittyPlay', /^PlayStation/)
+  // The third set of buttons, by its place: the view's own words name its maker.
+  await page.click('radio', undefined, { within: ['radiogroup', 'Buttons shown in WittyPlay'], nth: 2 })
   await keeps(page, 'wittyplayButtons', 'playstation')
   await page.until('it to be chosen', () => page.eval("document.querySelector('[data-pads=playstation]').getAttribute('aria-checked') === 'true'"))
 })
