@@ -33,7 +33,7 @@ use wittyplay_scan::ScanFile;
 const BIOS_KNOWN_TEXT: &str = include_str!("../data/biosknown.txt");
 
 /// The most that is read of a file, and copied.
-const BIOS_MAX_BYTES: u64 = 32 << 20;
+pub const BIOS_MAX_BYTES: u64 = 32 << 20;
 /// The setting with the BIOS folder outside the libraries.
 const BIOS_FOLDER_SETTING: &str = "gamingBiosFolder";
 /// How far down that folder is looked, and at how many files: it is someone else's, and may be large.
@@ -110,6 +110,19 @@ struct HashedFile {
 
 /// A file of a library, as it was when it was read.
 type Seen = (i64, String, i64, i64);
+
+/// What became of a BIOS file an administrator brought in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Brought {
+    /// Put in place, under these names.
+    Put(Vec<String>),
+    /// The same file was there already.
+    There,
+    /// Another file has this name, and was left alone.
+    Other(String),
+    /// Not a BIOS file any core asks for.
+    Unknown,
+}
 
 /// Remembers what it has hashed, so a file looked at again costs nothing.
 #[derive(Default)]
@@ -210,6 +223,49 @@ impl App {
             let mut b = vec![];
             std::fs::File::open(&f.path)?.take(BIOS_MAX_BYTES).read_to_end(&mut b)?;
             Ok(b)
+        })
+    }
+
+    /// Takes in a BIOS file an administrator uploads, by the same rules as one found in a folder: known by its
+    /// checksum, or by its name where there is no checksum to know it by, and never written over another file.
+    pub fn bring_bios(&self, name: &str, bytes: Vec<u8>) -> Result<Brought, crate::web::Fail> {
+        self.bring_bios_known(&BIOS_KNOWN, name, bytes)
+    }
+
+    fn bring_bios_known(&self, table: &BiosTable, name: &str, bytes: Vec<u8>) -> Result<Brought, crate::web::Fail> {
+        let name = path_base(name);
+        let sys = self.engine()?.system.clone();
+        let (size, md5) = (bytes.len() as u64, md5_of(&bytes));
+        let wanted: Vec<KnownBios> = match table.by_md5.get(&md5) {
+            _ if size == 0 || size > BIOS_MAX_BYTES => vec![],
+            Some(k) => vec![k.clone()],
+            None => {
+                let sure: HashSet<&str> = table.by_md5.values().map(|k| k.dest.as_str()).collect();
+                // The name becomes a file's in the system folder, so it is a plain one or nothing.
+                let plain = !name.is_empty() && !name.starts_with('.') && !name.chars().any(|c| c.is_control() || r#"/\:<>"|?*"#.contains(c));
+                let named = if plain { wanted_bios(&[(name, size)]) } else { vec![] };
+                let named = named.into_iter().filter(|w| !sure.contains(w.dest.as_str()));
+                named.map(|w| KnownBios { md5: md5.clone(), size, console: w.console, dest: w.dest, region: String::new() }).collect()
+            }
+        };
+        if wanted.is_empty() {
+            return Ok(Brought::Unknown);
+        }
+        let (mut put, mut other) = (vec![], None);
+        for k in &wanted {
+            if self.install_bios(k, name, &mut || Ok(bytes.clone())) {
+                put.push(k.dest.clone());
+            } else if self.same_bios_in(sys.join(&k.dest).parent().unwrap_or(&sys), k).is_none() {
+                if !sys.join(&k.dest).exists() {
+                    return Err(crate::web::Fail::new(500, "PLAY500", "The file couldn’t be written on this server."));
+                }
+                other = Some(k.dest.clone());
+            }
+        }
+        Ok(match (put.is_empty(), other) {
+            (false, _) => Brought::Put(put),
+            (true, Some(file)) => Brought::Other(file),
+            (true, None) => Brought::There,
         })
     }
 
@@ -586,6 +642,32 @@ mod tests {
     fn write(path: &Path, b: &[u8]) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, b).unwrap();
+    }
+
+    /// A file an administrator brings in is known by what is in it, never written over another, and refused when
+    /// nothing asks for it.
+    #[test]
+    fn a_bios_brought_in_is_kept_only_when_it_is_known() {
+        let dir = tempfile::tempdir().unwrap();
+        let g = test_app(dir.path());
+        let sys = g.engine().unwrap().system.clone();
+        let mut table = BiosTable::default();
+        let real = fake_bios(&mut table, "the firmware", "ps1", "scph5501.bin", "usa");
+
+        assert_eq!(g.bring_bios_known(&table, "holiday.bin", b"a photo".to_vec()).unwrap(), Brought::Unknown);
+        assert_eq!(g.bring_bios_known(&table, "scph5501.bin", b"something else".to_vec()).unwrap(), Brought::Unknown, "the right name alone");
+        for name in ["../scph5501.bin", "a/../../x", "", ".."] {
+            assert_eq!(g.bring_bios_known(&table, name, b"x".to_vec()).unwrap(), Brought::Unknown, "{name}");
+        }
+        assert!(!sys.join("scph5501.bin").exists());
+
+        assert_eq!(g.bring_bios_known(&table, "whatever.rom", real.clone()).unwrap(), Brought::Put(vec!["scph5501.bin".into()]));
+        assert_eq!(std::fs::read(sys.join("scph5501.bin")).unwrap(), real);
+        assert_eq!(g.bring_bios_known(&table, "again.rom", real.clone()).unwrap(), Brought::There);
+
+        std::fs::write(sys.join("scph5501.bin"), b"someone's own").unwrap();
+        assert_eq!(g.bring_bios_known(&table, "whatever.rom", real).unwrap(), Brought::Other("scph5501.bin".into()));
+        assert_eq!(std::fs::read(sys.join("scph5501.bin")).unwrap(), b"someone's own", "never written over");
     }
 
     /// A BIOS kept beside the games under any name, in folders of its own, is found by what it is,
