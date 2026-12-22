@@ -811,7 +811,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -2279,7 +2279,10 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Object"
+                }
               }
             }
           }

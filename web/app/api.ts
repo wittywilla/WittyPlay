@@ -92,7 +92,7 @@ export const api = {
   post: <T = unknown>(path: string, body?: unknown) => send<T>('POST', path, body),
   put: <T = unknown>(path: string, body?: unknown) => send<T>('PUT', path, body),
   patch: <T = unknown>(path: string, body?: unknown) => send<T>('PATCH', path, body),
-  del: <T = unknown>(path: string) => send<T>('DELETE', path),
+  del: <T = unknown>(path: string, body?: unknown) => send<T>('DELETE', path, body),
 }
 
 /** What a route that answers bytes gives a view: the host has no bytes in JSON-RPC, so the module's route answers this. */
