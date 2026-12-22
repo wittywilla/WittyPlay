@@ -13,6 +13,7 @@ name = "wittyplay"
 path = "src/main.rs"
 
 [dependencies]
+axum = { version = "0.8", default-features = false }
 base64.workspace = true
 bytes.workspace = true
 crc32fast.workspace = true
@@ -57,6 +58,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }
 wittyplay-testbins = { path = "../wittyplay-testbins" }
 # Its shared library is the real core the custom core routes are tested with.
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
@@ -69,7 +71,6 @@ witty-manifest.workspace = true
 witty-screens.workspace = true
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 zip = { version = "4", default-features = false, features = ["deflate"] }
-axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }
 http = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true

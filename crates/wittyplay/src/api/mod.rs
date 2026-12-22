@@ -36,7 +36,10 @@ pub mod shots;
 mod sidecar;
 
 use crate::app::App;
+use crate::sources::games_off;
+use crate::web::Fail;
 use std::sync::Arc;
+use witty::Cx;
 use witty::web::{IntoResponse, Response, Router, StatusCode};
 
 /// What a route of this module is given.
@@ -45,6 +48,37 @@ pub type AppState = witty::web::State<Arc<App>>;
 /// Answers a path no route has. Tests tell it from a route's own 404 by its header.
 async fn no_route() -> Response {
     (StatusCode::NOT_FOUND, [("x-wittyplay-no-route", "1")], "no such route").into_response()
+}
+
+/// What someone whose profile has games turned off is told, or `None` when they may go on.
+pub fn refused(limits: &[String]) -> Option<Fail> {
+    games_off(limits).then(|| Fail::new(403, "PLAY403", "Games are turned off for this profile."))
+}
+
+/// Whether a route is for people who may play. The others are an administrator's (they set games up for everyone, whatever
+/// their own profile may do), the list of libraries, and stopping a game: one that was running when games were turned off
+/// can always be ended.
+fn for_players(method: &str, path: &str) -> bool {
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
+    match parts.as_slice() {
+        ["play", _] | ["docker", "sessions", _] => method != "DELETE",
+        ["docker", "sessions", ..] | ["docker", "emulators", _, "settings"] => true,
+        ["games" | "play" | "consoles" | "game-controllers" | "game-profiles" | "game-background" | "game-bezels" | "game-logos", ..]
+        | ["items", _, "achievements", ..] => true,
+        ["console-photos", _] | ["console-photos", _, "image"] => true,
+        _ => false,
+    }
+}
+
+/// Holds every route to the profile's own limits, whatever the server says of the game itself.
+async fn only_players(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let person = req.extensions().get::<Cx>().and_then(Cx::person);
+    if let Some(f) = person.and_then(|p| refused(&p.limits))
+        && for_players(req.method().as_str(), req.uri().path())
+    {
+        return f.into_response();
+    }
+    next.run(req).await
 }
 
 /// Every route, over the module's state.
@@ -80,6 +114,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(convert::routes())
         .merge(sidecar::routes())
         .fallback(no_route)
+        .layer(axum::middleware::from_fn(only_players))
         .with_state(app)
 }
 

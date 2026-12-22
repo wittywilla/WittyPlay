@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-use super::{PENDING, SOCKETS, router};
+use super::{PENDING, SOCKETS, for_players, refused, router};
 use crate::app::App;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -57,4 +57,32 @@ async fn every_operation_has_a_route() {
 fn concrete_fills_parameters() {
     assert_eq!(concrete("/games/{id}/prepare"), "/games/1/prepare");
     assert_eq!(concrete("/files/{sid}/{rest...}"), "/files/1/a/b");
+}
+
+/// With games turned off a person has no route of a game's left, but can still stop one. A route added to `api.json` for
+/// everyone who signs in is held to it too, unless it is named here.
+#[test]
+fn games_turned_off_closes_every_players_route() {
+    let open = [("delete", "/play/{sid}"), ("delete", "/docker/sessions/{sid}"), ("get", "/libraries")];
+    let api: serde_json::Value = serde_json::from_str(API).unwrap();
+    let mut seen = 0;
+    for (path, methods) in api["paths"].as_object().unwrap() {
+        for (method, op) in methods.as_object().unwrap().iter().filter(|(_, op)| op["x-witty-auth"] == "user") {
+            // Sockets ask `refused` themselves.
+            if op["x-witty-socket"] == true {
+                continue;
+            }
+            let held = for_players(&method.to_uppercase(), &concrete(path));
+            assert_eq!(held, !open.contains(&(method.as_str(), path.as_str())), "{method} {path}");
+            seen += 1;
+        }
+    }
+    assert!(seen > 60, "{seen}");
+    for path in ["/gaming", "/docker/settings", "/libraries/1/games/review", "/setup/games", "/gamemeta/status"] {
+        assert!(!for_players("GET", path), "{path} is an administrator's");
+    }
+    let limits = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(refused(&limits(&["wittyplay.games"])).map(|f| f.status), Some(403));
+    assert_eq!(refused(&limits(&["games", "music"])).map(|f| f.status), Some(403));
+    assert_eq!(refused(&limits(&["music"])), None);
 }
