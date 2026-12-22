@@ -187,18 +187,6 @@ export const performance = (chosen = '') => ({
 })
 export const consolePhotos = (enabled = false) => ({ enabled, cutout: false, notice: 'Photos come from a public library, each under its own licence.', wikidata: true })
 
-// ---- what a person has chosen, on this device ----
-
-/**
- * A script run before a view's own that gives it a localStorage holding the person's choices (the sandboxed frame of a view has
- * none, so the view otherwise keeps them only while it is open).
- */
-export const deviceChoices = (choices = {}) => `(() => {
-  // Someone who has choices has been here before: the first-time tip is not due.
-  const kept = new Map(Object.entries(${JSON.stringify({ wittyplayExitTipSeen: true, ...choices })}).map(([k, v]) => ['wittyplay.ui.' + k, JSON.stringify(v)]))
-  Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)) }, removeItem: (k) => { kept.delete(k) } } })
-})()`
-
 // ---- game pictures and brand logos (library/pictures.rs, library/logos.rs) ----
 
 export const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg=='

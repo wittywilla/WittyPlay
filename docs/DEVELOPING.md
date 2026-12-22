@@ -33,9 +33,13 @@ fixture's answer and a view's request body are checked against `api.json`; a con
 the test. Each file has its own browser, profile and port, so files run at the same time. Set `SHOTS` to a folder to get
 a picture of the page from each failing test.
 
-Two things a view's frame cannot do, so the pages do them another way: it cannot download a file (a screenshot is kept
-in the game's memories by the server), and its query holds one value a key (controller profiles are exported one request
-each, and put together).
+The made-up host keeps `witty.storage` for each person and sends pictures with no `Access-Control-Allow-Origin`, as
+real hosts do.
+
+A view's frame cannot keep anything, download a file or open a link, so the pages ask the host: what a person chooses
+is kept by `witty.storage` (`web/app/host/ui/userPrefs.ts`), files are saved by `witty.save`
+(`web/app/host/download.ts`) and links open with `witty.open`. A route's query holds one value a key, so controller
+profiles are exported one request each, and put together.
 
 ## The crates
 

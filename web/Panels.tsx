@@ -6,7 +6,9 @@ import { ago } from './words'
 import { ConfirmPanel } from './QuickMenu'
 import { cleanSaveName, defaultSaveName, MAX_SAVE_NAME, replaceQuestion, saveNameFits, saveTitle, slotName as slotNameOf, type SaveSlot } from './saves'
 import { useBinaryUrl } from './app/pictures'
-import { downloadBlob, downloadRoute, fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
+import { fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
+import { saveData, saveRoute } from './app/host/download'
+import { HelpLink } from './app/host/components/HelpLink'
 
 // The panels of the game menu and of the settings page. They're drawn from what the
 // server describes, and every control works with touch, a mouse, arrow keys, a TV remote
@@ -470,7 +472,7 @@ export function JsonEditor({ host, api, view, scope, level, levels, onLevel, con
     void check(t)
     say('Check it, then press Save')
   }
-  const exportFile = () => { void downloadBlob(new Blob([text], { type: 'application/json' }), `${fileName(title)}.wittyplay.json`) }
+  const exportFile = () => { void saveData(`${fileName(title)}.wittyplay.json`, 'application/json', text).catch((e) => say(e?.message || 'That didn’t work')) }
   const insert = (snippet: string) => {
     const el = box.current
     if (!el) return
@@ -590,7 +592,7 @@ export function CheatsPanel({ host, itemId, title, say }: { host: SettingsHost; 
       </div>
       <div className="wp-row wp-wrap">
         <button type="button" className="wp-btn" onClick={() => void importFile()}>Add from a file…</button>
-        <button type="button" className="wp-btn" disabled={!list.length} onClick={() => void downloadBlob(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }), `${fileName(title)} cheats.json`)}>Download</button>
+        <button type="button" className="wp-btn" disabled={!list.length} onClick={() => void saveData(`${fileName(title)} cheats.json`, 'application/json', JSON.stringify(list, null, 2))}>Download</button>
       </div>
     </>
   )
@@ -629,7 +631,7 @@ export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsH
   if (!list) return <p className="wp-muted" role="status">Loading…</p>
   return (
     <>
-      <p className="wp-muted wp-small">IPS and BPS patches of your own, such as translations and fixes. They’re applied to a copy each time the game starts: your game file is never changed, and they’re for you only. <a className="wp-link" href="/help/games#patches-and-uploads" target="_blank" rel="noreferrer">How patches work</a></p>
+      <p className="wp-muted wp-small">IPS and BPS patches of your own, such as translations and fixes. They’re applied to a copy each time the game starts: your game file is never changed, and they’re for you only. <HelpLink to="games#patches-and-uploads">How patches work</HelpLink></p>
       {list.length === 0 && <p className="wp-muted">No patches for this game yet.</p>}
       <ul className="wp-list">
         {list.map((p) => (
@@ -777,7 +779,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
               {manage && s && renaming !== n && (
                 <span className="wp-slot-tools">
                   {numbered && <button type="button" className="wp-mini" data-rename={n} onClick={() => { setNewName(s.name || ''); setRenaming(n) }} aria-label={`Rename ${title}`} title="Rename"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zm15.7-9.5a1 1 0 000-1.4l-2-2a1 1 0 00-1.4 0l-1.6 1.6 2.8 2.8z" /></svg></button>}
-                  <button type="button" className="wp-mini" onClick={() => void downloadRoute(`/modules/wittyplay/games/${itemId}/saves/${n}/file`, `${fileName(title)}.wpstate`).catch((e) => say(e?.message || 'That didn’t work'))} aria-label={`Download ${title}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></button>
+                  <button type="button" className="wp-mini" onClick={() => void saveRoute(`${fileName(title)}.wpstate`, 'application/octet-stream', `/modules/wittyplay/games/${itemId}/saves/${n}/file`).catch((e) => say(e?.message || 'That didn’t work'))} aria-label={`Download ${title}`} title="Download"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4L11 12.2zM5 18h14v2H5z" /></svg></button>
                   <button type="button" className="wp-mini danger" onClick={() => void remove(n)} aria-label={`Delete ${title}`} title="Delete"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.6v-8zm2.4 0v8H14v-8z" /></svg></button>
                 </span>
               )}

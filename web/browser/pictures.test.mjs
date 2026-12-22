@@ -4,7 +4,7 @@
 // the person's own choices or the server's; export and import of a .wittyplay file; and brand logos.
 import assert from 'node:assert/strict'
 import { problem, scenario } from './driver.mjs'
-import { deviceChoices, GAME, pictureStore, WARNING } from './fixtures/admin.mjs'
+import { GAME, pictureStore, WARNING } from './fixtures/admin.mjs'
 import { everyView } from './fixtures/views.mjs'
 
 function world({ admin = true, choices, more = {}, ...store } = {}) {
@@ -12,7 +12,7 @@ function world({ admin = true, choices, more = {}, ...store } = {}) {
     view: 'games',
     admin,
     params: { path: '/wittyplay/pictures' },
-    init: deviceChoices(choices),
+    choices,
     routes: { ...everyView('games').routes, ...pictureStore(store).routes, getGame: GAME, ...more },
   }
 }
@@ -129,10 +129,10 @@ scenario('a person’s own game is listed, and Remove forgets it here only', () 
 scenario('a person’s own choices are exported with each game’s name and console', () => world({ choices: { wittyplayPictures: { default: { picture: 'filled' }, consoles: { gb: { label: 'title' } }, games: { 301: { picture: 'fitted' } } } } }), async (page) => {
   await page.see('Test game 1')
   await page.click('button', 'Export…')
-  const file = await page.askedFor('save')
+  const file = await page.savedFile()
   assert.equal(file.name, 'My game pictures'.toLowerCase().replaceAll(' ', '-') + '.wittyplay')
   assert.equal(file.type, 'application/vnd.wittyplay+json')
-  const doc = JSON.parse(file.text ?? file.data)
+  const doc = JSON.parse(file.text)
   assert.deepEqual(doc, { wittyplay: 1, name: 'My game pictures', generator: 'WittyMediaServer', default: { picture: 'filled' }, consoles: { gb: { label: 'title' } }, games: [{ match: { item: 301, file: 'Test game 1.nes', title: 'Test game 1', console: 'nes' }, picture: 'fitted' }] })
   await page.see('Saved your choices as a .wittyplay file.')
 })
@@ -141,9 +141,9 @@ scenario('the server’s choices are exported from the module’s own file route
   await page.click('radio', EVERYONE)
   await page.click('button', 'Export…')
   await page.called('downloadGamePictures')
-  const file = await page.askedFor('save')
+  const file = await page.savedFile()
   assert.equal(file.name, 'server-game-pictures.wittyplay')
-  assert.deepEqual(JSON.parse(file.text ?? file.data), { wittyplay: 1, name: 'This server', default: { picture: 'filled' } })
+  assert.deepEqual(JSON.parse(file.text), { wittyplay: 1, name: 'This server', default: { picture: 'filled' } })
   await page.see('Saved this server’s choices as a .wittyplay file.')
 })
 

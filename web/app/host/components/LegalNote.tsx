@@ -20,7 +20,7 @@ export type LegalKind = keyof typeof NOTICES | (string & {})
 
 export default function LegalNote({ kind, className }: { kind: LegalKind; className?: string; newTab?: boolean }) {
   const text = NOTICES[kind] ?? NOTICES.general
-  const go = (e: { preventDefault: () => void }) => { e.preventDefault(); void host().navigate('/settings/legal').catch(() => {}) }
+  const go = (e: { preventDefault: () => void }) => { e.preventDefault(); void host().navigate({ page: 'settings', params: { section: 'legal' } }).catch(() => {}) }
   return (
     <p className={'legal-note' + (className ? ' ' + className : '')} role="note" aria-label={t('Legal notice')} data-legal={kind}>
       {text}{' '}

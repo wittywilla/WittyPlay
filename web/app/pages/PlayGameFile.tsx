@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useParams } from 'react-router-dom'
 import { api, upload, type Item } from '../host/api'
 import { ModulePicture } from '../shell/ItemPicture'
-import { saveModuleText } from '../shell/saveFile'
+import { saveRoute } from '../host/download'
 import { LoadError, Spinner } from '../host/components/common'
 import { IconDownload, IconInfo, IconTrash } from '../host/icons'
 import { toast, useApp } from '../host/state'
@@ -165,7 +165,7 @@ export default function PlayGameFile() {
     }
   }
   const share = async () => {
-    try { if (await saveModuleText(`/modules/wittyplay/games/${id}/wittyplay/download`, `${it?.title || 'game'}.wittyplay`)) toast('Saved.') } catch (e: any) { toast(e.message) }
+    try { if (await saveRoute(`${it?.title || 'game'}.wittyplay`, 'application/json', `/modules/wittyplay/games/${id}/wittyplay/download`)) toast('Saved.') } catch (e: any) { toast(e.message) }
   }
   const writeOut = async () => {
     try {
