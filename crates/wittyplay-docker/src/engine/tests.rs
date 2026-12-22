@@ -23,6 +23,8 @@ fn req(image: &str) -> Request {
         cmd: vec!["sleep".into(), "300".into()],
         stream: "kasmvnc".into(),
         kasm_token: new_secret(),
+        rtp_host: "127.0.0.1".into(),
+        rtp_audio: 40002,
         input_token: new_secret(),
         network: "wittyplay".into(),
         ..Request::default()
@@ -283,6 +285,8 @@ async fn engine_integration_hardened_container() {
         cmd: vec!["sleep".into(), "300".into()],
         stream: "kasmvnc".into(),
         kasm_token: new_secret(),
+        rtp_host: "127.0.0.1".into(),
+        rtp_audio: 40002,
         input_token: new_secret(),
         network: n.name.clone(),
         limits: crate::Limits { memory_mb: 128, cpus: 0.5, pids: 64, ..Default::default() },

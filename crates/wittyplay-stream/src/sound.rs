@@ -213,7 +213,10 @@ mod tests {
 
     async fn sound() -> (Sound, mpsc::UnboundedReceiver<SoundAs>, UdpSocket) {
         let (tx, asked) = mpsc::unbounded_channel();
-        let s = Sound::open(Ipv4Addr::LOCALHOST.into(), move |w| drop(tx.send(w))).await.unwrap();
+        let ask = move |want| {
+            let _ = tx.send(want);
+        };
+        let s = Sound::open(Ipv4Addr::LOCALHOST.into(), ask).await.unwrap();
         let container = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         container.connect(("127.0.0.1", s.port())).await.unwrap();
         (s, asked, container)
