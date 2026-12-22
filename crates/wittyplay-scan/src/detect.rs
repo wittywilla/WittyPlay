@@ -20,8 +20,8 @@ use wittyplay_core::Console;
 use wittyplay_gameid::{self as gameid, Finding, Folder, Kind, Quality};
 
 use crate::folder::{Batch, PIECE, ScanFile, sniff};
-use wittyplay_core::paths;
 use crate::names::{clean_name, name_key};
+use wittyplay_core::paths;
 
 /// Raised when these rules change, so that scans judge again.
 pub const GAME_JUDGE_VERSION: i64 = 3;

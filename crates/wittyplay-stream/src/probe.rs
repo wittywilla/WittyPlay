@@ -367,10 +367,10 @@ mod tests {
         fails_as("hang-open", &[PROBE_HUNG], Duration::from_secs(2), "stopped").await;
     }
 
-    /// A library with no libretro functions is refused, and says so.
+    /// A library that isn't one of the listed cores is refused before it is opened, and says so.
     #[tokio::test(flavor = "multi_thread")]
     async fn a_library_that_is_not_a_core_is_refused() {
-        fails_as("notacore", &[PROBE_REFUSED], Duration::from_secs(90), "libretro core").await;
+        fails_as("notacore", &[PROBE_REFUSED], Duration::from_secs(90), "isn't a core this version of WittyPlay lists").await;
     }
 
     /// A libretro version nobody speaks is refused, and says so.

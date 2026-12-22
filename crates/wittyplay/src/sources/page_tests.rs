@@ -671,7 +671,10 @@ async fn a_friends_game_is_joined_from_the_games_page() {
         ..Default::default()
     });
     let page = w.open(&alex(), "/item/7");
-    assert_eq!(row(section(&page, "friends").unwrap(), "sam invites you to play")["action"], json!({"type": "command", "op": "wittyplay:invite.accept", "item": sent.id}));
+    assert_eq!(
+        row(section(&page, "friends").unwrap(), "sam invites you to play")["action"],
+        json!({"type": "command", "op": "wittyplay:invite.accept", "item": sent.id})
+    );
     let room = row(section(&page, "rooms").unwrap(), "Star Tide · 1 of 2");
     // Where that goes is shown with a real game by crate::api::games' playing_a_game.
     assert_eq!(button(room, "Join"), &json!({"type": "command", "op": "wittyplay:room.join", "item": "s1"}));
@@ -832,6 +835,12 @@ async fn a_profile_with_games_off_has_no_games_tab_no_pages_no_rows_and_no_comma
     assert!(sees(&nav(&alex()), "wittyplay-online"), "{:#}", nav(&alex()));
     assert!(!sees(&nav(&off), "wittyplay-online"), "the Games tab: {:#}", nav(&off));
     for p in w.ui.pages.iter().filter(|p| p.slot.is_empty() && !p.id.contains("store") && p.id != "wittyplay-setup") {
+        // An administrator's own page tells anyone else so, and shows and offers nothing more.
+        if p.sections.iter().any(|s| s.id == "admins") {
+            let page = w.open(&off, &format!("/page/{}?item=7&name=x", p.id));
+            assert!(sees(&page, "administrator") && !sees(&page, "Star Tide") && !sees(&page, "wittyplay:"), "{}: {page:#}", p.id);
+            continue;
+        }
         let route = match p.id.as_str() {
             "wittyplay-game" => "/item/7".to_string(),
             "wittyplay-library" => "/library/1".to_string(),

@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-libloading = "0.8"
+libloading = "0.9"
 thiserror.workspace = true
 wittyplay-engine = { path = "../wittyplay-engine" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }
@@ -18,7 +18,7 @@ wittyplay-ipc = { path = "../wittyplay-ipc" }
 libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_OpenGL",

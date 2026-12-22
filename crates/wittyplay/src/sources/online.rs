@@ -227,8 +227,8 @@ pub fn saved_words(unix: i64) -> String {
 /// [`saved_words`], with the time now given.
 pub fn saved_words_at(unix: i64, now: i64) -> String {
     let zone = jiff::tz::TimeZone::system();
-    let at = jiff::Timestamp::from_second(unix).unwrap_or_default().to_zoned(zone.clone());
-    let nowz = jiff::Timestamp::from_second(now).unwrap_or_default().to_zoned(zone);
+    let at = jiff::Timestamp::from_second(unix).unwrap_or_default().to_zoned_datetime(zone.clone());
+    let nowz = jiff::Timestamp::from_second(now).unwrap_or_default().to_zoned_datetime(zone);
     let (d1, d2) = (nowz.date(), at.date());
     if d1 == d2 {
         return format!("Today {}", at.strftime("%H:%M"));

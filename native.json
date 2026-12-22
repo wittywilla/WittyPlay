@@ -344,12 +344,12 @@
     "size": 1334632
   },
   {
-    "name": "PPSSPP-v1.20.4-anylinux-aarch64.AppImage",
-    "sha256": "18c1d515fd99b0b10ca5fa8cbab192f6d4c9d8a10381e16f5de8fb8f9d39bbe1",
+    "name": "PPSSPP-v2.0.2-anylinux-aarch64.AppImage",
+    "sha256": "c16bf0c39663395a30b84847a1e0dd001c0ca4241f436afb96fcd2828ab47202",
     "os": "linux",
     "arch": "aarch64",
     "kind": "program",
-    "size": 48581283
+    "size": 61043070
   },
   {
     "name": "melonDS-aarch64.AppImage",
@@ -360,20 +360,20 @@
     "size": 33978888
   },
   {
-    "name": "rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage",
-    "sha256": "bbeb1b82c6c8bbb557161c69ea91730fc303c2f65f7f4f97223a20fa4306f97b",
+    "name": "rpcs3-v0.0.44-20782-71727479_linux_aarch64.AppImage",
+    "sha256": "1f68e237d3b05ef5a4ea6521416dcf4dcabf45fb96382aeb850061745bb58bd6",
     "os": "linux",
     "arch": "aarch64",
     "kind": "program",
-    "size": 79067340
+    "size": 79966049
   },
   {
-    "name": "xemu-0.8.139-aarch64.AppImage",
-    "sha256": "5f132b3a97c365bf22e8dc286954586ee0cf2202d63958dfcebc8fe9d742ecd4",
+    "name": "xemu-0.8.141-aarch64.AppImage",
+    "sha256": "fce28ca310bc465948a5dae904e85679b50290045c0a4fe0cd33709df2f0c614",
     "os": "linux",
     "arch": "aarch64",
     "kind": "program",
-    "size": 16706056
+    "size": 16726536
   },
   {
     "name": "azahar_libretro.so",
@@ -752,12 +752,12 @@
     "size": 61423960
   },
   {
-    "name": "PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
-    "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
+    "name": "PPSSPP-v2.0.2-anylinux-x86_64.AppImage",
+    "sha256": "39c8fbfa9f36794d92f674213e02c5c5ba3a3accab1cb72c6c7c1eb4f2887298",
     "os": "linux",
     "arch": "x86_64",
     "kind": "program",
-    "size": 50689748
+    "size": 61331557
   },
   {
     "name": "flycast-x86_64-2.7.AppImage",
@@ -784,20 +784,20 @@
     "size": 60119544
   },
   {
-    "name": "rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage",
-    "sha256": "855ecc1f56375190858ece0031dfd7fc17fad927b0c188f8e1ace3ecb2472c8e",
+    "name": "rpcs3-v0.0.44-20782-71727479_linux64.AppImage",
+    "sha256": "7e1c37a952f37bedefaf2e7e0a9f5ac18d01c880654c92c8ff8007b71b670690",
     "os": "linux",
     "arch": "x86_64",
     "kind": "program",
-    "size": 83110833
+    "size": 84065425
   },
   {
-    "name": "xemu-0.8.139-x86_64.AppImage",
-    "sha256": "220282aacf09b30b35c55ba900a774fb6940c70deca1408bc70a4c9cc67c322f",
+    "name": "xemu-0.8.141-x86_64.AppImage",
+    "sha256": "0e274471558e4a894e7d95e212a92fe33b22ae4bb283798a78b12139b10ba6e3",
     "os": "linux",
     "arch": "x86_64",
     "kind": "program",
-    "size": 17971704
+    "size": 18000376
   },
   {
     "name": "azahar_libretro.dylib",
@@ -1177,11 +1177,11 @@
   },
   {
     "name": "PPSSPPSDL",
-    "sha256": "fe7db073d8646c24c6f5035409d5c3ef91234b026232c9ac7dc79c07f75e3ef8",
+    "sha256": "9d022006a809a9fbe9488f179985a84bda3e92884251dc2f39e25089e87653eb",
     "os": "macos",
     "arch": "aarch64",
     "kind": "program",
-    "size": 54020016
+    "size": 28081408
   },
   {
     "name": "melonDS",
@@ -1193,19 +1193,19 @@
   },
   {
     "name": "rpcs3",
-    "sha256": "42f798447490d8c69c436a67d68f138498cad7b5c087ea81daa23f8b4e888ba8",
+    "sha256": "b527b1a4045488206cb9fb469a99d02606acb54e8e0ed808d2047022027c68df",
     "os": "macos",
     "arch": "aarch64",
     "kind": "program",
-    "size": 61508944
+    "size": 63092896
   },
   {
     "name": "xemu",
-    "sha256": "b8514ad8c01ba8799963d6a1ad3bcd1126a181e2fe47d79c405a3668c6b33365",
+    "sha256": "7023bc5f35a91ca18184b0a711fb6577990b2a4a1011f0ee7f29e7448363cbe5",
     "os": "macos",
     "arch": "aarch64",
     "kind": "program",
-    "size": 35633520
+    "size": 35724208
   },
   {
     "name": "azahar_libretro.dylib",
@@ -1601,11 +1601,11 @@
   },
   {
     "name": "PPSSPPSDL",
-    "sha256": "fe7db073d8646c24c6f5035409d5c3ef91234b026232c9ac7dc79c07f75e3ef8",
+    "sha256": "9d022006a809a9fbe9488f179985a84bda3e92884251dc2f39e25089e87653eb",
     "os": "macos",
     "arch": "x86_64",
     "kind": "program",
-    "size": 54020016
+    "size": 28081408
   },
   {
     "name": "melonDS",
@@ -1617,19 +1617,19 @@
   },
   {
     "name": "rpcs3",
-    "sha256": "43b27407cdfadaac0dee4171bfe90a3a96e28219d061b888a3a6ed9bf1945300",
+    "sha256": "77e23742745ba501669f77d94496955c082f1e79917cae238b6aa7b52db11b61",
     "os": "macos",
     "arch": "x86_64",
     "kind": "program",
-    "size": 66692048
+    "size": 68528384
   },
   {
     "name": "xemu",
-    "sha256": "b8514ad8c01ba8799963d6a1ad3bcd1126a181e2fe47d79c405a3668c6b33365",
+    "sha256": "7023bc5f35a91ca18184b0a711fb6577990b2a4a1011f0ee7f29e7448363cbe5",
     "os": "macos",
     "arch": "x86_64",
     "kind": "program",
-    "size": 35633520
+    "size": 35724208
   },
   {
     "name": "Dolphin.exe",
@@ -1641,11 +1641,11 @@
   },
   {
     "name": "PPSSPPWindowsARM64.exe",
-    "sha256": "3e2834a0152aac5f242013cbf141e7d8fb51c9b618f75c9d4d66d8768e4c9303",
+    "sha256": "a225134deeced7ddb8609be9c6f7c6077117da6068d15e8b1b53d16ff721b5af",
     "os": "windows",
     "arch": "aarch64",
     "kind": "program",
-    "size": 18158080
+    "size": 20609024
   },
   {
     "name": "melonDS.exe",
@@ -1657,19 +1657,19 @@
   },
   {
     "name": "rpcs3.exe",
-    "sha256": "e170942cac259b7e192185b27ca55a3bfe8929b519813b6c06d0caeae4a389fc",
+    "sha256": "8ff0fe1922aae71315d73cdfc1c8cb3fd815aef112532866ac92fa91d2ee0681",
     "os": "windows",
     "arch": "aarch64",
     "kind": "program",
-    "size": 102427136
+    "size": 103745536
   },
   {
     "name": "xemu.exe",
-    "sha256": "4daabfcbd44aaab5bf8a2ff93eb9ec826bfca71c066108f8ddea10376aa02422",
+    "sha256": "fdb68f5234fee3cb98bc38457334eb100013b4b953fef59ae69e1cf4987d323b",
     "os": "windows",
     "arch": "aarch64",
     "kind": "program",
-    "size": 25438300
+    "size": 25497180
   },
   {
     "name": "azahar_libretro.dll",
@@ -2057,11 +2057,11 @@
   },
   {
     "name": "PPSSPPWindows64.exe",
-    "sha256": "775a0ded7d0c0602f46c3aeed659228d629e98ed77d9e2bd3818c44eb30de85a",
+    "sha256": "27c94034add36cc99130dc5725aa83bc1b274574bd062266483c31a2edea9b32",
     "os": "windows",
     "arch": "x86_64",
     "kind": "program",
-    "size": 19818496
+    "size": 21812736
   },
   {
     "name": "flycast.exe",
@@ -2089,18 +2089,18 @@
   },
   {
     "name": "rpcs3.exe",
-    "sha256": "a6dcd71a914c8d1ae3693d70060b4f4d57532939146b5b25f1e3c5c37a8daca4",
+    "sha256": "0ae6159aef2358d8e40f7c85e4bfee34bb8d93a3cd7a0f3b53024c91532c4158",
     "os": "windows",
     "arch": "x86_64",
     "kind": "program",
-    "size": 69611008
+    "size": 71496192
   },
   {
     "name": "xemu.exe",
-    "sha256": "2965080a70f9d1a96791f8acbb062f104af92a117c6a8ce9549539a293ce86c6",
+    "sha256": "241f6b01ffd14abca90773d2b3a49b4a38474880e3b0d83b6ffad362ab9326f3",
     "os": "windows",
     "arch": "x86_64",
     "kind": "program",
-    "size": 28598364
+    "size": 28821596
   }
 ]

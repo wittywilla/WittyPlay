@@ -315,9 +315,8 @@ pub fn main(args: Vec<String>) -> i32 {
         large_address_space: f.large_address_space,
     };
     // This starts the program again, so it comes before anything that can't happen twice.
-    if let Err(e) = sandbox::confine(&limits) {
-        eprintln!("sandbox: {e}");
-    }
+    // A wall that can't be put up means no core is loaded; the person is told why.
+    let mut refused = sandbox::confine(&limits).err().map(|e| no_wall(&e));
     // Cores print to stdout, so the protocol goes elsewhere before one is loaded.
     let out = match sandbox::claim_stdout() {
         Ok(o) => o,
@@ -332,11 +331,19 @@ pub fn main(args: Vec<String>) -> i32 {
     let probe = f.probe_gpu;
     let started = wittyplay_libretro::on_core_thread(|| {
         if let Err(e) = sandbox::apply(&limits) {
-            // Each layer is best effort, because kernels and containers differ. The server's log
-            // shows which ones this machine lacks.
-            eprintln!("sandbox: {e}");
+            refused.get_or_insert_with(|| no_wall(&e));
         }
         let mut out = out;
+        if let Some(why) = refused {
+            eprintln!("sandbox: {why}");
+            if probe {
+                let _ = writeln!(out, "none: {why}");
+                std::process::exit(0);
+            }
+            let mut refuse = |_: ipc::Load, _: Handlers| Err(why.clone());
+            result = run(std::io::stdin(), out, &mut refuse).map_err(|e| e.to_string());
+            return;
+        }
         if probe {
             probe_gpu(&mut out);
         }
@@ -348,6 +355,11 @@ pub fn main(args: Vec<String>) -> i32 {
         return 1;
     }
     0
+}
+
+/// What a person reads when a game doesn't start for want of a wall.
+fn no_wall(e: &dyn std::fmt::Display) -> String {
+    format!("This game didn't start: this server can't wall off a game's program ({e}).")
 }
 
 /// Says which graphics card games would draw with, in the lines the server reads, and ends the

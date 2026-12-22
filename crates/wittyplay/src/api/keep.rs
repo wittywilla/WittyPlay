@@ -12,13 +12,13 @@ use crate::bios::Brought;
 use crate::gameitem::personal_game;
 use crate::web::{Fail, Who};
 use serde_json::{Value, json};
+use witty::Answer;
+use witty::host::HostClient;
+use witty::module::CommandRequest;
 use wittyplay_core::cheats::{Cheat, MAX_CHEAT_FILE};
 use wittyplay_core::consoles::Console;
 use wittyplay_core::profiles::{CONTROLLER_KEYBOARD, MAX_IMPORT_SIZE, PROFILE_GAMEPAD, PROFILE_KEYBOARD, Profile};
 use wittyplay_core::settings::{KIND_BEZEL, KIND_SLIDER, setting_for};
-use witty::Answer;
-use witty::host::HostClient;
-use witty::module::CommandRequest;
 
 /// The setting with the library that games brought in from a page go to.
 pub const UPLOAD_LIBRARY_SETTING: &str = "gamingUploadLibrary";
@@ -89,9 +89,7 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             patches::do_add(app, host, who, item(r)?, &[("name".into(), file.name)], &file.bytes).await?;
             Ok(Answer::refresh().with_message("Added. It is applied the next time the game starts.", "success"))
         }
-        "patch.set" => {
-            refreshed(patches::do_put(app, host, who, item(r)?, &text(r, "patch"), &bytes(&json!({"enabled": flag(r)}))).await)
-        }
+        "patch.set" => refreshed(patches::do_put(app, host, who, item(r)?, &text(r, "patch"), &bytes(&json!({"enabled": flag(r)}))).await),
         "patch.remove" => refreshed(patches::do_delete(app, host, who, item(r)?, &text(r, "patch")).await),
 
         "game.note" => {
@@ -156,7 +154,11 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
         "profile.option" | "profile.button" => {
             let (_, v) = profiles::do_get(app, module, who, item(r)?).await?;
             let mut p: Profile = serde_json::from_value(v).map_err(|e| Fail::failed("this profile can't be read", e))?;
-            if name == "profile.option" { profile_option(&mut p, r)? } else { profile_button(&mut p, r)? };
+            if name == "profile.option" {
+                profile_option(&mut p, r)?
+            } else {
+                profile_button(&mut p, r)?
+            };
             refreshed(profiles::do_put(app, host, module, who, item(r)?, &bytes(&json!(p))).await)
         }
 
@@ -164,7 +166,9 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             who.admin_only()?;
             let file = uploaded(module, &text(r, "upload"), crate::bios::BIOS_MAX_BYTES as usize).await?;
             match app.bring_bios(&file.name, file.bytes)? {
-                Brought::Put(files) => Ok(Answer::refresh().with_message(format!("Recognised, and put in place: {}", files.join(", ")), "success")),
+                Brought::Put(files) => {
+                    Ok(Answer::refresh().with_message(format!("Recognised, and put in place: {}", files.join(", ")), "success"))
+                }
                 Brought::There => Ok(Answer::refresh().with_message("This server has that file already", "info")),
                 Brought::Other(file) => Err(Fail::new(
                     409,
@@ -348,11 +352,17 @@ async fn game_upload(app: &App, host: &HostClient, module: &HostClient, who: &Wh
     let console = console.ok_or_else(|| Fail::not_found("no such console"))?;
     let library = app.settings.text(module, UPLOAD_LIBRARY_SETTING, "").await;
     if library.is_empty() {
-        return Err(Fail::new(409, "PLAY409", "Choose the library games go to first: Settings, Games & emulators, Library for uploaded games."));
+        return Err(Fail::new(
+            409,
+            "PLAY409",
+            "Choose the library games go to first: Settings, Games & emulators, Library for uploaded games.",
+        ));
     }
     let known = super::listing::games_libraries(host).await?;
     let library = known.iter().find(|l| l.id == library);
-    let library = library.ok_or_else(|| Fail::new(409, "PLAY409", "The library for uploaded games isn’t a games library any more. Choose another in Settings."))?;
+    let library = library.ok_or_else(|| {
+        Fail::new(409, "PLAY409", "The library for uploaded games isn’t a games library any more. Choose another in Settings.")
+    })?;
     let upload = text(r, "upload");
     if upload.is_empty() {
         return Err(Fail::bad("choose a file first"));
@@ -364,7 +374,8 @@ async fn game_upload(app: &App, host: &HostClient, module: &HostClient, who: &Wh
     if !console.accepts(&ext) && !archive {
         return Err(Fail::new(422, "PLAY422", format!("{} doesn’t play {ext} files.", console.name)));
     }
-    let path = game_path(&console, &name).ok_or_else(|| Fail::new(422, "PLAY422", "A scan couldn’t tell this file’s console, so it wasn’t added."))?;
+    let path = game_path(&console, &name)
+        .ok_or_else(|| Fail::new(422, "PLAY422", "A scan couldn’t tell this file’s console, so it wasn’t added."))?;
     let length = file.length.ok_or_else(|| Fail::new(411, "PLAY411", "The server didn’t say how large this file is. Send it again."))?;
     let written = witty::files::write_body(module, &library.id, &path, length, file.into_body()).await.map_err(|p| match p.status {
         409 => Fail::new(409, "PLAY409", format!("{name} is in {} already.", library.name)),

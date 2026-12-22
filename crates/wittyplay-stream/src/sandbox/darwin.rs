@@ -2,8 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! A Mac: `sandbox-exec`, Apple's own tool, with a profile of no network and writing only to the
-//! save folder. Apple has marked the tool deprecated, but it still ships, and if it is ever removed
-//! the runner keeps its resource limits.
+//! save folder. Apple has marked the tool deprecated, but it still ships; if it is ever removed,
+//! games don't start.
 
 use std::path::Path;
 
@@ -16,9 +16,9 @@ pub(super) fn runner_env() -> Vec<(String, String)> {
 }
 
 pub(super) fn wrap(program: &str, args: &[String], save_dir: &Path, _private_shm: bool) -> Wrapped {
+    // Always through the tool: where it is missing the runner fails to start, and no core runs.
     if !Path::new(TOOL).exists() {
-        tracing::warn!("sandbox: sandbox-exec is missing; the runner has only its resource limits");
-        return Wrapped { program: program.to_string(), args: args.to_vec(), env: Vec::new() };
+        tracing::error!("sandbox: sandbox-exec is missing, so games don't start on this Mac");
     }
     let prof = profile::runner_profile(&profile::real_path(program), &profile::real_path(&save_dir.to_string_lossy()));
     let mut all = vec!["-p".to_string(), prof, program.to_string()];
@@ -28,7 +28,7 @@ pub(super) fn wrap(program: &str, args: &[String], save_dir: &Path, _private_shm
 
 pub(super) fn sandbox_strength() -> (String, bool) {
     if !Path::new(TOOL).exists() {
-        return ("resource limits only, because sandbox-exec is missing".into(), false);
+        return ("nothing, because sandbox-exec is missing".into(), false);
     }
     ("a sandbox-exec profile: no network, no new programs, and writing only to its save folder".into(), true)
 }

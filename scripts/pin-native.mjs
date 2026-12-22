@@ -19,6 +19,9 @@
 //          --archives <list>  only these archive kinds are opened, comma separated (default: every
 //                             kind this computer can open: a disk image needs a Mac). Entries for
 //                             the builds left out are kept as native.json has them.
+//          --programs <list>  only these emulators are fetched, comma separated, and the support files;
+//                             every other entry is kept as native.json has it.
+//          --keep <folder>    keeps the support files' archives there.
 //          --unpacker <cmd>   the program that opens an archive, called as
 //                             <cmd> <archive kind> <archive> <folder> <entry>
 //                             (default: the Rust example `unpack-entry` of wittyplay-emulators, the
@@ -27,7 +30,7 @@
 // Node 24, no dependencies.
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { lstat, mkdtemp, readFile, realpath, rm, writeFile, mkdir } from 'node:fs/promises';
+import { copyFile, lstat, mkdtemp, readFile, realpath, rm, writeFile, mkdir } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -233,15 +236,38 @@ export function openable() {
   return ['zip', 'tar.gz', 'tar.xz', '7z', 'appimage', ...(process.platform === 'darwin' ? ['dmg'] : [])];
 }
 
+/** The support files some cores need: pinned too, or the module installs none. */
+export async function pinSupport(doc, { write = false, fetchFn = fetch, wait = 2000, keep = '' } = {}) {
+  const changed = [];
+  const failed = [];
+  for (const s of doc.support ?? []) {
+    const dir = await mkdtemp(join(tmpdir(), 'pin-'));
+    try {
+      const got = await download(`${SUPPORT}/${s.name}.zip`, join(dir, 'support.zip'), fetchFn, { wait });
+      if (got.sha256 !== s.sha256 || got.size !== s.size) {
+        changed.push(`${s.name} support files`);
+        if (write) Object.assign(s, got);
+      }
+      if (keep) await copyFile(join(dir, 'support.zip'), join(keep, `${s.name}.zip`));
+    } catch (e) {
+      failed.push(`${s.name} support files: ${e.message}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  return { changed, failed };
+}
+
 /**
  * Works out native.json from the catalogue.
  *   doc       builds.json, whose programs get the sha256 and size of their download when write is set
  *   open      (kind, archive, folder, entry) => unpacks the archive
  *   archives  the archive kinds to open; builds in others keep the entries of `existing`
+ *   programs  the emulators to fetch; every other build keeps the entries of `existing`
  * Returns { entries, dropped, failed, notes, changed }; `entries` is the new list, in order. A build
  * that fails leaves its entries out and is in `failed`.
  */
-export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, wait = 2000, open, archives, existing = [], log = () => {} }) {
+export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetchFn = fetch, wait = 2000, open, archives, programs, keep = '', existing = [], log = () => {} }) {
   const dropped = [];
   const failed = [];
   const notes = [];
@@ -262,12 +288,12 @@ export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetch
       dropped.push(`${label}: ${plan.dropped}`);
       continue;
     }
-    if (archives && !archives.includes(plan.archive)) {
+    if ((archives && !archives.includes(plan.archive)) || (programs && !(b.kind === 'program' && programs.includes(b.name)))) {
       // Not opened here: native.json keeps what it has.
       for (const t of plan.targets) {
         const had = left.get(keyOf(t));
         if (had) entries.push(had);
-        else notes.push(`${label}: not opened here (${plan.archive}), and native.json has no entry for ${t.name} ${t.os}/${t.arch}`);
+        else notes.push(`${label}: not fetched here (${plan.archive}), and native.json has no entry for ${t.name} ${t.os}/${t.arch}`);
       }
       continue;
     }
@@ -303,21 +329,9 @@ export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetch
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
-  // The support files some cores need: pinned too, or the module installs none.
-  for (const s of doc.support ?? []) {
-    const dir = await mkdtemp(join(tmpdir(), 'pin-'));
-    try {
-      const got = await download(`${SUPPORT}/${s.name}.zip`, join(dir, 'support.zip'), fetchFn, { wait });
-      if (got.sha256 !== s.sha256 || got.size !== s.size) {
-        changed.push(`${s.name} support files`);
-        if (write) Object.assign(s, got);
-      }
-    } catch (e) {
-      failed.push(`${s.name} support files: ${e.message}`);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  }
+  const support = await pinSupport(doc, { write, fetchFn, wait, keep });
+  changed.push(...support.changed);
+  failed.push(...support.failed);
   entries.sort(order);
   failed.push(...validate(entries));
   return { entries, dropped, failed, notes, changed };
@@ -332,21 +346,36 @@ async function main(argv) {
     const a = argv[i];
     if (a === '--write') opt.write = true;
     else if (a === '--check') opt.write = false;
+    else if (a === '--support-only') opt.supportOnly = true;
     else if (a === '--file') opt.file = resolve(argv[++i]);
     else if (a === '--out') opt.out = resolve(argv[++i]);
     else if (a === '--base') opt.base = argv[++i].replace(/\/+$/, '');
     else if (a === '--jobs') opt.jobs = Number(argv[++i]);
     else if (a === '--archives') opt.archives = argv[++i].split(',').filter(Boolean);
+    else if (a === '--programs') opt.programs = argv[++i].split(',').filter(Boolean);
+    else if (a === '--keep') opt.keep = resolve(argv[++i]);
     else if (a === '--unpacker') opt.unpacker = argv[++i];
     else throw new Error(`unknown option ${a}`);
   }
   const out = opt.out || join(dirname(opt.file), 'native.json');
   const doc = JSON.parse(await readFile(opt.file, 'utf8'));
   const before = JSON.stringify(doc);
+  // Only the three support downloads: no core build is fetched and native.json stays as it is.
+  if (opt.supportOnly) {
+    const { changed, failed } = await pinSupport(doc, { write: opt.write, keep: opt.keep });
+    for (const f of failed) console.error(`FAILED ${f}`);
+    if (!opt.write) {
+      for (const c of changed) console.error(`DIFFERS ${c}`);
+      return failed.length || changed.length ? 1 : 0;
+    }
+    if (failed.length) return 1;
+    if (JSON.stringify(doc) !== before) await writeFile(opt.file, JSON.stringify(doc, null, 2) + '\n');
+    return 0;
+  }
   const existing = JSON.parse(await readFile(out, 'utf8').catch(() => '[]'));
   const open = openArchive(opt.unpacker ? commandUnpacker(opt.unpacker) : rustUnpacker());
   const { entries, dropped, failed, notes, changed } = await pin(doc, {
-    write: opt.write, base: opt.base, jobs: opt.jobs, open, archives: opt.archives ?? openable(), existing, log: (m) => console.error(m),
+    write: opt.write, base: opt.base, jobs: opt.jobs, open, archives: opt.archives ?? openable(), programs: opt.programs, keep: opt.keep, existing, log: (m) => console.error(m),
   });
   for (const d of dropped) console.error(`DROPPED ${d}`);
   for (const n of notes) console.error(`NOTE ${n}`);

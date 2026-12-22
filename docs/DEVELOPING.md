@@ -5,7 +5,7 @@ how the code is laid out, how to build and test it, and why it is the way it is.
 
 ## Build and test
 
-You need Rust 1.96 or later, Node 22 or later and a C compiler (for zstd and the TLS library).
+You need Rust 1.100 or later, Node 26 or later and a C compiler (for zstd and the TLS library).
 
 ```text
 npm ci

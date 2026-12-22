@@ -29,6 +29,8 @@ mod game_refresh;
 struct Told {
     patches: Vec<(String, ItemPatch)>,
     images: Vec<(String, String, usize)>,
+    /// The status a rating is refused with, or 0.
+    refuses_rating: u16,
 }
 
 #[derive(Clone)]
@@ -67,7 +69,13 @@ impl HostApi for Server {
         Ok(())
     }
     async fn update_item(&self, (): (), id: String, body: ItemPatch) -> Result<Item, Problem> {
-        self.told.lock().unwrap().patches.push((id.clone(), body));
+        let mut told = self.told.lock().unwrap();
+        let refused = told.refuses_rating;
+        let rates = body.rating.is_some();
+        told.patches.push((id.clone(), body));
+        if rates && refused != 0 {
+            return Err(Problem::new(refused, "WM4069", "no", ""));
+        }
         Ok(item(&id, "x", "x", "snes"))
     }
     async fn put_item_picture(&self, (): (), _: HeaderMap, id: String, kind: String, data: Vec<u8>) -> Result<PictureMade, Problem> {
@@ -92,6 +100,8 @@ struct Fake {
 #[derive(Clone)]
 enum Mode {
     Knows,
+    /// Knows it, with two boards' ratings.
+    Rated,
     Down,
     Wait,
     Key,
@@ -110,14 +120,16 @@ impl Source for Fake {
     }
     fn lookup(&self, _: &Ctx, q: &wittyplay_meta::types::Query) -> wittyplay_meta::error::Result<Info> {
         self.asked.lock().unwrap().push(q.title.clone());
-        match self.mode.lock().unwrap().clone() {
+        let mode = self.mode.lock().unwrap().clone();
+        let boards: &[(&str, &str)] = if matches!(mode, Mode::Rated) { &[("ESRB", "T"), ("PEGI", "16")] } else { &[] };
+        match mode {
             Mode::Down => Err(MetaError::other("the service is down")),
             Mode::Wait => Err(MetaError::RateLimited(wittyplay_meta::error::RateLimited {
                 until: std::time::SystemTime::now() + std::time::Duration::from_secs(600),
                 why: "slow down".into(),
             })),
             Mode::Key => Err(MetaError::Key),
-            Mode::Knows if q.title.to_lowercase().contains("alpha") => Ok(Info {
+            Mode::Knows | Mode::Rated if q.title.to_lowercase().contains("alpha") => Ok(Info {
                 id: "42".into(),
                 title: "Alpha Quest".into(),
                 description: "A fine game.".into(),
@@ -129,9 +141,10 @@ impl Source for Fake {
                 method: "name".into(),
                 confidence: 95,
                 url: "https://example.org/g/42".into(),
+                ages: boards.iter().filter_map(|(board, value)| wittyplay_meta::ages::new_age(board, value)).collect(),
                 ..Default::default()
             }),
-            Mode::Knows => Err(MetaError::NotFound),
+            Mode::Knows | Mode::Rated => Err(MetaError::NotFound),
         }
     }
     fn search(&self, _: &Ctx, _: &str, title: &str) -> wittyplay_meta::error::Result<Vec<Candidate>> {
@@ -241,6 +254,37 @@ async fn finds_details_and_sets_the_item() {
     work(&r).await;
     assert_eq!(r.source.asked.lock().unwrap().len(), 1, "an answer is kept, not asked for again");
     assert_eq!(r.net.count(), 1);
+}
+
+/// A game's age goes to the server before anything else about it, by the strictest board, so the server can hold
+/// people's age limits to it. One the server doesn't take keeps nothing else back, and a server that fails is told again.
+#[tokio::test]
+async fn the_server_is_told_a_games_age_first() {
+    for (says, status) in [(0, "done"), (409, "done"), (403, "done"), (500, "pending")] {
+        let r = rig().await;
+        *r.source.mode.lock().unwrap() = Mode::Rated;
+        r.told.lock().unwrap().refuses_rating = says;
+        queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
+        work(&r).await;
+        let told = r.told.lock().unwrap();
+        let (id, first) = told.patches.first().expect("the item was updated");
+        let rating = first.rating.as_ref().expect("the age comes first");
+        assert_eq!((id.as_str(), rating.system.as_str(), rating.value.as_str()), ("5", "age", "16"), "{says}");
+        assert!(first.fields.is_empty() && first.title.is_none(), "on its own: {first:?}");
+        let rest = told.patches.iter().any(|(_, p)| p.fields.get("wittyplay.contentRating") == Some(&json!("PEGI 16")));
+        assert_eq!((rest, r.app.game_row(5).unwrap().unwrap().status.as_str()), (says != 500, status), "{says}");
+        if says != 500 {
+            continue;
+        }
+        // It waits before it tells the server again, and then nobody is asked again.
+        assert_eq!((told.patches.len(), r.app.game_row(5).unwrap().unwrap().tries), (1, 1));
+        drop(told);
+        r.told.lock().unwrap().refuses_rating = 0;
+        r.app.exec("UPDATE wittyplay_game_details SET next_try = 0 WHERE item_id = 5", &[]).unwrap();
+        work(&r).await;
+        assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done");
+        assert_eq!(r.source.asked.lock().unwrap().len(), 1);
+    }
 }
 
 /// A round of work is one row in the server's Tasks, with its parts and how far each has got. A

@@ -140,6 +140,19 @@ pub fn worker_main() {
     }
 }
 
+/// The first walls of a worker. It reads nothing hostile unless every one of them is up.
+fn confine(limits: &Limits) -> bool {
+    if wittyplay_hostsandbox::confine(limits).is_err() {
+        return false;
+    }
+    // Windows: a job with the memory limit and no child processes.
+    #[cfg(windows)]
+    if wittyplay_hostsandbox::confine_worker(limits).is_err() {
+        return false;
+    }
+    true
+}
+
 fn run_worker(args: &[OsString]) -> i32 {
     // A panic is reported as damage by the code that caught it; its message names the hostile file.
     std::panic::set_hook(Box::new(|_| {}));
@@ -148,12 +161,13 @@ fn run_worker(args: &[OsString]) -> i32 {
         MODE_LIST if args.len() == 1 => {
             // No folder: it writes nothing at all.
             let limits = Limits { memory_mb: WORKER_MEMORY_MB, ..Limits::default() };
-            let _ = wittyplay_hostsandbox::confine(&limits);
-            // Windows: a job with the memory limit and no child processes.
-            #[cfg(windows)]
-            let _ = wittyplay_hostsandbox::confine_worker(&limits);
+            if !confine(&limits) {
+                return 1;
+            }
             let Ok(out) = wittyplay_hostsandbox::claim_stdout() else { return 1 };
-            let _ = wittyplay_hostsandbox::apply(&limits);
+            if wittyplay_hostsandbox::apply(&limits).is_err() {
+                return 1;
+            }
             let mut out = out;
             if send(&mut out, &ListReply { ready: true, ..ListReply::default() }).is_err() {
                 return 1;
@@ -185,10 +199,9 @@ fn run_worker(args: &[OsString]) -> i32 {
         MODE_UNPACK if args.len() == 2 => {
             let dst = PathBuf::from(&args[1]);
             let limits = Limits { save_dir: dst.clone(), memory_mb: WORKER_MEMORY_MB, ..Limits::default() };
-            let _ = wittyplay_hostsandbox::confine(&limits);
-            // Windows: a job with the memory limit and no child processes.
-            #[cfg(windows)]
-            let _ = wittyplay_hostsandbox::confine_worker(&limits);
+            if !confine(&limits) {
+                return 1;
+            }
             let Ok(out) = wittyplay_hostsandbox::claim_stdout() else { return 1 };
             let mut stdin = BufReader::with_capacity(1 << 16, std::io::stdin());
             let mut line = String::new();
@@ -199,7 +212,9 @@ fn run_worker(args: &[OsString]) -> i32 {
             if Path::new(&req.dst) != dst {
                 return 1;
             }
-            let _ = wittyplay_hostsandbox::apply(&limits);
+            if wittyplay_hostsandbox::apply(&limits).is_err() {
+                return 1;
+            }
             // The server keeps this pipe open: its end means nobody is waiting any more, on the
             // platforms with no other way to say so.
             // Once the answer is sent, the pipe closing is the parent being done with it, not a

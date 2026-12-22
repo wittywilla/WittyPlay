@@ -327,6 +327,12 @@ impl Manager {
         m.get(&download_key(&self.dir, id)).map(|d| (d.got.load(Ordering::Relaxed), d.total.load(Ordering::Relaxed)))
     }
 
+    /// Whether a core needs support files this release can't install yet, so neither can the core.
+    pub fn support_unavailable(&self, id: &str) -> bool {
+        let assets = traits(id).assets;
+        !assets.is_empty() && self.builds.support(assets).is_none()
+    }
+
     /// Downloads one core: from one host, over HTTPS, with its size capped, taking exactly one file
     /// from the archive; checks it against the build the release pinned; and gives it to the host,
     /// which moves it into [`Manager::dir`]. Set `cancel` to stop it. Returns the installed core.
@@ -343,6 +349,11 @@ impl Manager {
         };
         if self.dir.as_os_str().is_empty() {
             return err("this server has no place where a core may run");
+        }
+        if self.support_unavailable(id) {
+            return err(format!(
+                "The support files {id} needs can't be installed yet in this version of WittyPlay, so it wasn't installed."
+            ));
         }
         let Some(native) = &self.native else { return err("this server has no way to place a core where it may run") };
         let data = self.data_dir().to_path_buf();
@@ -411,7 +422,7 @@ impl Manager {
         }
         for i in 0..zr.len() {
             let mut f = zr.by_index(i).map_err(|e| Error(e.to_string()))?;
-            let fname = f.name().to_string();
+            let fname = f.name().map_err(|e| Error(e.to_string()))?.into_owned();
             if !is_local(&fname) {
                 return err(format!("the archive names a path outside its folder: {fname:?}"));
             }
@@ -528,7 +539,7 @@ pub(crate) fn extract_one(data: &[u8], name: &str) -> Result<Vec<u8>> {
     for i in 0..zr.len() {
         let size = {
             let f = zr.by_index_raw(i).map_err(|e| Error(e.to_string()))?;
-            if f.name() != name {
+            if f.name().map_err(|e| Error(e.to_string()))? != name {
                 continue;
             }
             f.size()

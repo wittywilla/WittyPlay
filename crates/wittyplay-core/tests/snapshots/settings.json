@@ -622,6 +622,34 @@
       "default": false
     },
     {
+      "key": "controller.rumble",
+      "group": "controller",
+      "label": "Vibration",
+      "help": "How strongly a controller or phone shakes. The least is off.",
+      "kind": "slider",
+      "default": 1.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "controller.lights",
+      "group": "controller",
+      "label": "Controller lights",
+      "help": "How bright a game may make the lights of a controller that has them. The least is off.",
+      "kind": "slider",
+      "default": 1.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "controller.hints",
+      "group": "controller",
+      "label": "Button hints",
+      "help": "Shows which button does what, in the menus and as a game starts.",
+      "kind": "toggle",
+      "default": true
+    },
+    {
       "key": "audio.latency",
       "group": "audio",
       "label": "Sound buffer",

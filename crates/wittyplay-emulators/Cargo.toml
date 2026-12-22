@@ -22,13 +22,13 @@ url = "2"
 regex = "1"
 tar = { version = "0.4", default-features = false }
 flate2 = "1"
-zip = { version = "4", default-features = false, features = ["deflate"] }
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
-lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std"] }
-quick-xml = "0.38"
-getrandom = "0.3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+lzma-rust2 = { version = "0.27", default-features = false, features = ["xz", "std"] }
+quick-xml = "0.43"
+getrandom = "0.4"
 wittyplay-inputagent = { path = "../wittyplay-inputagent" }
 
 [dev-dependencies]
-lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress"] }
+lzma-rust2 = { version = "0.27", default-features = false, features = ["xz", "std", "encoder"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress"] }

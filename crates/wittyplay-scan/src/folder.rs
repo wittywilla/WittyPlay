@@ -24,10 +24,10 @@ use crate::detect::{
     GAME_JUDGE_VERSION, GameVerdict, HOW_CHOSEN, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_IGNORED, accept, consoles, fresh_consoles,
     needs_look,
 };
-use wittyplay_core::paths;
 use crate::names::{clean_name, title_case};
 use crate::sets::{ListedGame, file_base_name, game_key, link_versions};
 use crate::store::SavedDisc;
+use wittyplay_core::paths;
 
 /// The most files the server sends of a folder at once. A call with this many may not be the whole
 /// folder.

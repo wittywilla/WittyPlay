@@ -1122,6 +1122,20 @@ mod tests {
         assert!(custom_cores_on(app, host).await);
     }
 
+    /// Where no wall is whole, custom cores stay off, whatever the machine and the password say.
+    #[tokio::test]
+    async fn custom_cores_need_a_whole_wall() {
+        let _turn = CONSOLES_TURN.lock().await;
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(dir.path(), true, false);
+        app.options.sandboxed = None;
+        let (_server, host) = serve(Games::of(vec![])).await;
+        let no = do_enable(&app, &host, &admin(), br#"{"enabled":true}"#).await.unwrap_err();
+        assert_eq!(no.status, 403, "{no:?}");
+        assert!(!custom_cores_on(&app, &host).await);
+        assert!(!custom_cores_on_cached(&app));
+    }
+
     /// A core is a program, and reads any file the server can. Knowing the password is not enough
     /// to turn them on: whoever runs the machine has to allow it, and a lock beats everything.
     #[tokio::test]

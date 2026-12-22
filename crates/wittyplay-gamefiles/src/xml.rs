@@ -16,7 +16,7 @@ pub(crate) struct RawNode {
 pub(crate) type Res<T> = Result<T, ()>;
 
 pub(crate) fn local(e: &BytesStart<'_>) -> String {
-    String::from_utf8_lossy(e.local_name().as_ref()).into_owned()
+    e.local_name().as_ref().to_string()
 }
 
 pub(crate) fn attrs_of(e: &BytesStart<'_>) -> Res<Vec<(String, String)>> {
@@ -24,13 +24,12 @@ pub(crate) fn attrs_of(e: &BytesStart<'_>) -> Res<Vec<(String, String)>> {
     for a in e.attributes() {
         let a = a.map_err(|_| ())?;
         let v = a.unescape_value().map_err(|_| ())?.into_owned();
-        out.push((String::from_utf8_lossy(a.key.as_ref()).into_owned(), v));
+        out.push((a.key.as_ref().to_string(), v));
     }
     Ok(out)
 }
 
-pub(crate) fn utf8_decl_ok(label: &[u8]) -> bool {
-    let l = String::from_utf8_lossy(label);
+pub(crate) fn utf8_decl_ok(l: &str) -> bool {
     l.eq_ignore_ascii_case("utf-8") || l.eq_ignore_ascii_case("us-ascii")
 }
 
@@ -47,8 +46,26 @@ pub(crate) fn element_text(r: &mut Reader<&[u8]>) -> Res<String> {
                 }
                 depth -= 1;
             }
-            Event::Text(t) if depth == 0 => out.push_str(&t.unescape().map_err(|_| ())?),
-            Event::CData(c) if depth == 0 => out.push_str(&String::from_utf8_lossy(&c.into_inner())),
+            Event::Text(t) if depth == 0 => out.push_str(&t),
+            Event::CData(c) if depth == 0 => out.push_str(&c.into_inner()),
+            // References come as events of their own. In a skipped child too, only a character
+            // reference or one of the five standard entities is accepted.
+            Event::GeneralRef(e) => {
+                let c = match e.resolve_char_ref().map_err(|_| ())? {
+                    Some(c) => c,
+                    None => match &*e {
+                        "amp" => '&',
+                        "lt" => '<',
+                        "gt" => '>',
+                        "quot" => '"',
+                        "apos" => '\'',
+                        _ => return Err(()),
+                    },
+                };
+                if depth == 0 {
+                    out.push(c);
+                }
+            }
             Event::Eof => return Err(()),
             _ => {}
         }

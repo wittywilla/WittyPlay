@@ -51,6 +51,9 @@ pub struct Options {
     pub native_allowed: Option<bool>,
     /// The pinned builds, in place of the list this crate was built with.
     pub builds: Option<wittyplay_cores::Builds>,
+    /// The cores that may run, in place of `native.json`. Only a test can say it.
+    #[cfg(test)]
+    pub pins: Option<wittyplay_core::pins::Pins>,
     /// How long an install may take, in place of five minutes.
     pub install_limit: Option<Duration>,
 }
@@ -148,6 +151,10 @@ impl Engine {
         cores.fetch = o.fetch.clone();
         if let Some(b) = &o.builds {
             cores.builds = b.clone();
+        }
+        #[cfg(test)]
+        if let Some(p) = &o.pins {
+            cores.pins = p.clone();
         }
         cores.native = Some(native.clone() as Arc<dyn NativeVerify>);
         let machine: crate::custom::Machine = Arc::default();

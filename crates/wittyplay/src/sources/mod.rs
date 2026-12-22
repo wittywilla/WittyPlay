@@ -486,7 +486,9 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
         "wittyplay.coreOptions" => page(options::core(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.controllerProfiles" => page(profiles::profiles(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.profileButtons" => page(profiles::buttons(c).await?, c.ask.offset, c.ask.limit),
-        "wittyplay.gameFacts" | "wittyplay.gameVersions" | "wittyplay.gameLinks" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.gameFacts" | "wittyplay.gameVersions" | "wittyplay.gameLinks" => {
+            page(game::rows(c, name).await?, c.ask.offset, c.ask.limit)
+        }
         "wittyplay.review" => review::review(c).await?,
         "wittyplay.reviewFile" => page(review::review_file(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.matches" => page(review::matches(c).await?, c.ask.offset, c.ask.limit),

@@ -122,6 +122,11 @@ impl Merged {
         }
     }
 
+    /// The youngest age it is for, by the strictest board: what the server holds a person's age limit to.
+    pub fn youngest(&self) -> Option<i32> {
+        strictest(&self.ages).and_then(|a| a.age)
+    }
+
     /// Says whether anything worth asking another source for is still missing.
     pub fn gaps(&self) -> bool {
         self.description.is_empty()
@@ -221,4 +226,22 @@ pub fn merge(answers: &[Answer]) -> Merged {
         }
     }
     m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ages::new_age;
+
+    #[test]
+    fn the_strictest_board_says_how_old_one_must_be() {
+        let of = |ages: &[(&str, &str)]| {
+            Merged { ages: ages.iter().filter_map(|(board, value)| new_age(board, value)).collect(), ..Default::default() }.youngest()
+        };
+        assert_eq!(of(&[("ESRB", "T"), ("PEGI", "16"), ("USK", "12")]), Some(16));
+        assert_eq!(of(&[("ESRB", "M"), ("PEGI", "12")]), Some(17));
+        assert_eq!(of(&[("ESRB", "E")]), Some(0));
+        assert_eq!(of(&[("ESRB", "RP")]), None, "not decided yet is no rating");
+        assert_eq!(of(&[]), None);
+    }
 }

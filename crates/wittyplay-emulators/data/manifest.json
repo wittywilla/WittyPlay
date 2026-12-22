@@ -372,34 +372,34 @@
    ],
    "license": "GPL-2.0-or-later",
    "upstream": "https://github.com/hrydgard/ppsspp",
-   "version": "1.20.4",
+   "version": "2.0.2",
    "artifacts": [
     {
      "os": "linux",
      "arch": "amd64",
-     "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
-     "sha256": "661c098e6b7f7610171a57b7c533ce8bba6f2312b71e76d61e850461973eba21",
-     "size": 50689748,
+     "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-anylinux-x86_64.AppImage",
+     "sha256": "39c8fbfa9f36794d92f674213e02c5c5ba3a3accab1cb72c6c7c1eb4f2887298",
+     "size": 61331557,
      "archive": "appimage",
-     "entry": "PPSSPP-v1.20.4-anylinux-x86_64.AppImage",
+     "entry": "PPSSPP-v2.0.2-anylinux-x86_64.AppImage",
      "configDir": "config/ppsspp"
     },
     {
      "os": "linux",
      "arch": "arm64",
-     "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-anylinux-aarch64.AppImage",
-     "sha256": "18c1d515fd99b0b10ca5fa8cbab192f6d4c9d8a10381e16f5de8fb8f9d39bbe1",
-     "size": 48581283,
+     "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-anylinux-aarch64.AppImage",
+     "sha256": "c16bf0c39663395a30b84847a1e0dd001c0ca4241f436afb96fcd2828ab47202",
+     "size": 61043070,
      "archive": "appimage",
-     "entry": "PPSSPP-v1.20.4-anylinux-aarch64.AppImage",
+     "entry": "PPSSPP-v2.0.2-anylinux-aarch64.AppImage",
      "configDir": "config/ppsspp"
     },
     {
      "os": "darwin",
      "arch": "universal",
-     "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPPSDL-macOS-v1.20.4.zip",
-     "sha256": "fb32a215861a293c28f641bf47f3164766ba512214025f4457796c8d14242665",
-     "size": 37389023,
+     "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPPSDL-macOS-v2.0.2.zip",
+     "sha256": "c331e06f6560e897eab5b1bba860a6845f65df998df4e3e3a1acdbdb9912bba4",
+     "size": 30101724,
      "archive": "zip",
      "entry": "PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL",
      "configDir": "home/Library/Application Support/PPSSPP"
@@ -407,9 +407,9 @@
     {
      "os": "windows",
      "arch": "amd64",
-     "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-x64.zip",
-     "sha256": "fbc9cd2f5131b159a92424e5c458c35ce43ba603cdded64dfc98e4bd4f17ff93",
-     "size": 20390334,
+     "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-Windows-x64.zip",
+     "sha256": "2daea2ef643667d199978168d4a45d15dea50a37d0136a6f5283a68855250b0c",
+     "size": 20742586,
      "archive": "zip",
      "entry": "PPSSPPWindows64.exe",
      "args": [
@@ -423,9 +423,9 @@
     {
      "os": "windows",
      "arch": "arm64",
-     "url": "https://github.com/hrydgard/ppsspp/releases/download/v1.20.4/PPSSPP-v1.20.4-Windows-ARM64.zip",
-     "sha256": "ba73fe968f06086286174539c4e127e2bd1ec602c2fbd0bc173c5193ded0960c",
-     "size": 20322129,
+     "url": "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-Windows-ARM64.zip",
+     "sha256": "618e791a4683a14e69c4f22f13484212a92c28e9118e46f39f970b6f84e6f0f7",
+     "size": 21035823,
      "archive": "zip",
      "entry": "PPSSPPWindowsARM64.exe",
      "args": [
@@ -445,7 +445,7 @@
     "{game}"
    ],
    "image": {
-    "ref": "ghcr.io/wittywilla/wittyplay-emu-ppsspp:1.20.4",
+    "ref": "ghcr.io/wittywilla/wittyplay-emu-ppsspp:2.0.2",
     "digest": "TODO"
    },
    "licenseUrl": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
@@ -525,50 +525,50 @@
    ],
    "license": "GPL-2.0-or-later",
    "upstream": "https://github.com/xemu-project/xemu",
-   "version": "0.8.139",
+   "version": "0.8.141",
    "artifacts": [
     {
      "os": "linux",
      "arch": "amd64",
-     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-x86_64.AppImage",
-     "sha256": "220282aacf09b30b35c55ba900a774fb6940c70deca1408bc70a4c9cc67c322f",
-     "size": 17971704,
+     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-x86_64.AppImage",
+     "sha256": "0e274471558e4a894e7d95e212a92fe33b22ae4bb283798a78b12139b10ba6e3",
+     "size": 18000376,
      "archive": "appimage",
-     "entry": "xemu-0.8.139-x86_64.AppImage"
+     "entry": "xemu-0.8.141-x86_64.AppImage"
     },
     {
      "os": "linux",
      "arch": "arm64",
-     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-aarch64.AppImage",
-     "sha256": "5f132b3a97c365bf22e8dc286954586ee0cf2202d63958dfcebc8fe9d742ecd4",
-     "size": 16706056,
+     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-aarch64.AppImage",
+     "sha256": "fce28ca310bc465948a5dae904e85679b50290045c0a4fe0cd33709df2f0c614",
+     "size": 16726536,
      "archive": "appimage",
-     "entry": "xemu-0.8.139-aarch64.AppImage"
+     "entry": "xemu-0.8.141-aarch64.AppImage"
     },
     {
      "os": "darwin",
      "arch": "universal",
-     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-macos-universal.zip",
-     "sha256": "9817aaa5e187a698416271a6ddc083a40d7ff5e09c3231cff32a692638c7427d",
-     "size": 21479533,
+     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-macos-universal.zip",
+     "sha256": "7c0b69484da52f3a11d35064fdcf91b0e4c3c8ed3e97d64542a8ae8b61027807",
+     "size": 21510838,
      "archive": "zip",
      "entry": "xemu.app/Contents/MacOS/xemu"
     },
     {
      "os": "windows",
      "arch": "amd64",
-     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-x86_64.zip",
-     "sha256": "fbb14dd7ea08120ca9ec99c955758786645af16a5058250553b3b7d7592e8701",
-     "size": 11420991,
+     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-windows-x86_64.zip",
+     "sha256": "41e17e305b5b3e80d3a6d4336000077b362a2e38689684fd682a87090682a1c5",
+     "size": 11553261,
      "archive": "zip",
      "entry": "xemu.exe"
     },
     {
      "os": "windows",
      "arch": "arm64",
-     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.139/xemu-0.8.139-windows-arm64.zip",
-     "sha256": "869509a5544f75bf2eda4043c931869c6a04bc8f2421236137ae89ad94c86324",
-     "size": 10026353,
+     "url": "https://github.com/xemu-project/xemu/releases/download/v0.8.141/xemu-0.8.141-windows-arm64.zip",
+     "sha256": "68aa9332e0fa5e293eccfab45cdf2de3a488751b85b44ca3611b5ed3870317fd",
+     "size": 10086214,
      "archive": "zip",
      "entry": "xemu.exe"
     }
@@ -585,7 +585,7 @@
    ],
    "needsBios": true,
    "image": {
-    "ref": "ghcr.io/wittywilla/wittyplay-emu-xemu:0.8.139",
+    "ref": "ghcr.io/wittywilla/wittyplay-emu-xemu:0.8.141",
     "digest": "TODO"
    },
    "licenseUrl": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
@@ -771,34 +771,34 @@
    ],
    "license": "GPL-2.0-only",
    "upstream": "https://github.com/RPCS3/rpcs3",
-   "version": "0.0.43-20582",
+   "version": "0.0.44-20782",
    "artifacts": [
     {
      "os": "linux",
      "arch": "amd64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage",
-     "sha256": "855ecc1f56375190858ece0031dfd7fc17fad927b0c188f8e1ace3ecb2472c8e",
-     "size": 83110833,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-717274790b958e4383e6311b86243d21d65ba390/rpcs3-v0.0.44-20782-71727479_linux64.AppImage",
+     "sha256": "7e1c37a952f37bedefaf2e7e0a9f5ac18d01c880654c92c8ff8007b71b670690",
+     "size": 84065425,
      "archive": "appimage",
-     "entry": "rpcs3-v0.0.43-20582-a90588e7_linux64.AppImage",
+     "entry": "rpcs3-v0.0.44-20782-71727479_linux64.AppImage",
      "configDir": "config/rpcs3"
     },
     {
      "os": "linux",
      "arch": "arm64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-linux-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage",
-     "sha256": "bbeb1b82c6c8bbb557161c69ea91730fc303c2f65f7f4f97223a20fa4306f97b",
-     "size": 79067340,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-linux-arm64/releases/download/build-717274790b958e4383e6311b86243d21d65ba390/rpcs3-v0.0.44-20782-71727479_linux_aarch64.AppImage",
+     "sha256": "1f68e237d3b05ef5a4ea6521416dcf4dcabf45fb96382aeb850061745bb58bd6",
+     "size": 79966049,
      "archive": "appimage",
-     "entry": "rpcs3-v0.0.43-20582-a90588e7_linux_aarch64.AppImage",
+     "entry": "rpcs3-v0.0.44-20782-71727479_linux_aarch64.AppImage",
      "configDir": "config/rpcs3"
     },
     {
      "os": "darwin",
      "arch": "amd64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-mac/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos.7z",
-     "sha256": "0051ceb5bf49f31cb4dbba7333aa6355fc503de92495cb080b5ca8a7a8081efa",
-     "size": 39856623,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-mac/releases/download/build-717274790b958e4383e6311b86243d21d65ba390/rpcs3-v0.0.44-20782-71727479_macos.7z",
+     "sha256": "78cb11b4cbdd9dbf9bdf3558d148bb8815dd626daca3a31b5a8c394d4fa69914",
+     "size": 40330288,
      "archive": "7z",
      "entry": "RPCS3.app/Contents/MacOS/rpcs3",
      "configDir": "home/Library/Application Support/rpcs3"
@@ -806,9 +806,9 @@
     {
      "os": "darwin",
      "arch": "arm64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-mac-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_macos_aarch64.7z",
-     "sha256": "7cb16269cf0e6917e3fafe6a3cce19ac37f4c73853470d0e8edd321c4ff795a1",
-     "size": 35596390,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-mac-arm64/releases/download/build-253dc1f6cf3abf9269ea14320e115e5a4e3a852f/rpcs3-v0.0.44-20775-253dc1f6_macos_aarch64.7z",
+     "sha256": "001a898161d3a1aae4691babf790f75c63cfb6a3851a7063a92bf1b84992cb9d",
+     "size": 35917975,
      "archive": "7z",
      "entry": "RPCS3.app/Contents/MacOS/rpcs3",
      "configDir": "home/Library/Application Support/rpcs3"
@@ -816,9 +816,9 @@
     {
      "os": "windows",
      "arch": "amd64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_msvc.7z",
-     "sha256": "0c044111bfaca4e20c4b782d15c329071f520e03777ee90fd57436288f451002",
-     "size": 37213339,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-717274790b958e4383e6311b86243d21d65ba390/rpcs3-v0.0.44-20782-71727479_win64_msvc.7z",
+     "sha256": "0d9cc6bc0134ed00e1f2255e33e36e38efd30cb718a90aa96826fefb5b26cc23",
+     "size": 36656804,
      "archive": "7z",
      "entry": "rpcs3.exe",
      "portable": true
@@ -826,9 +826,9 @@
     {
      "os": "windows",
      "arch": "arm64",
-     "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-a90588e7ee8dc10aeaaa9441df674edd48d0d271/rpcs3-v0.0.43-20582-a90588e7_win64_aarch64_clang.7z",
-     "sha256": "f4a8a1bae362f4e0b299cf5ba622c2cfca9a9de79da4d4f1cf09fa8d38b10cec",
-     "size": 72469064,
+     "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-717274790b958e4383e6311b86243d21d65ba390/rpcs3-v0.0.44-20782-71727479_win64_aarch64_clang.7z",
+     "sha256": "aa6be2018068266f3fe0d506dc8d1959e55af6c37af640b6f8cc29697f30a2e1",
+     "size": 70203515,
      "archive": "7z",
      "entry": "rpcs3.exe",
      "portable": true
@@ -844,7 +844,7 @@
    ],
    "needsBios": true,
    "image": {
-    "ref": "ghcr.io/wittywilla/wittyplay-emu-rpcs3:0.0.43-20582",
+    "ref": "ghcr.io/wittywilla/wittyplay-emu-rpcs3:0.0.44-20782",
     "digest": "TODO"
    },
    "licenseUrl": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",

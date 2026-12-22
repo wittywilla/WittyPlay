@@ -18,13 +18,13 @@
 ARG BASE_IMAGE=ghcr.io/wittywilla/wittyplay-emu-base:dev
 FROM ${BASE_IMAGE}
 
-ARG FLYCAST_VERSION=2.4
-ARG FLYCAST_SHA256=35be06ecbdea633a6985ebd9a05926a31974036e3a14d78c3b7810639e81db5f
+ARG FLYCAST_VERSION=2.7
+ARG FLYCAST_SHA256=5b9f8a636a6acb8446bc78fe96650d8cb8233ac9f8ce69665dab3f39a1cbaae1
 
 USER root
 # ADD with --checksum fails the build if the file isn't the one that was hashed.
 ADD --checksum=sha256:${FLYCAST_SHA256} --chmod=0755 \
-    https://github.com/flyinghead/flycast/releases/download/v${FLYCAST_VERSION}/flycast-x86_64.AppImage \
+    https://github.com/flyinghead/flycast/releases/download/v${FLYCAST_VERSION}/flycast-x86_64-${FLYCAST_VERSION}.AppImage \
     /opt/flycast/flycast.AppImage
 USER 1000:1000
 

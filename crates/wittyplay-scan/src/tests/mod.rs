@@ -13,8 +13,8 @@ use wittyplay_store::Db;
 
 use crate::detect::{GameVerdict, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_NEEDS};
 use crate::folder::{Batch, Note};
-use wittyplay_core::paths;
 use crate::{Claim, PIECE, Scan, ScanFile, ScanLibrary, Source};
+use wittyplay_core::paths;
 
 /// Tests that change the owner's order of regions run one at a time.
 static REGIONS: Mutex<()> = Mutex::new(());

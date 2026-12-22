@@ -264,6 +264,9 @@ pub struct CoreChoice {
     /// It isn't, and installing it here would work.
     #[serde(rename = "canInstall", skip_serializing_if = "std::ops::Not::not")]
     pub can_install: bool,
+    /// It needs support files this version can't install yet.
+    #[serde(rename = "filesUnavailable", skip_serializing_if = "std::ops::Not::not")]
+    pub files_unavailable: bool,
     /// The core this server would pick for the console.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub recommended: bool,
@@ -376,7 +379,8 @@ pub async fn core_choices(app: &App, host: &HostClient, console: &Console, item:
             c.source = got.source.clone();
         }
         let plays_here = support.here.build && support.here.draws != DRAWS_NONE;
-        c.can_install = !c.installed && out.can_download && plays_here && offered(&want.id);
+        c.files_unavailable = !c.installed && e.cores.support_unavailable(&want.id);
+        c.can_install = !c.installed && out.can_download && plays_here && offered(&want.id) && !c.files_unavailable;
         if plays_here && !recommended {
             c.recommended = true;
             recommended = true;

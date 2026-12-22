@@ -59,7 +59,12 @@ pub async fn review(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     let show = c.ask.str("show");
     let (rows, total) = if show == "names" { names(c, lib, limit).await? } else { lines(c, lib, &show, limit)? };
     let more = c.ask.offset + limit < total;
-    Ok(SourceAnswer { items: rows, next: more.then(|| (c.ask.offset + limit).to_string()), total: Some(total as i64), ..Default::default() })
+    Ok(SourceAnswer {
+        items: rows,
+        next: more.then(|| (c.ask.offset + limit).to_string()),
+        total: Some(total as i64),
+        ..Default::default()
+    })
 }
 
 /// The lines of one kind.
@@ -96,7 +101,12 @@ fn line_row(lib: i64, l: &GameReviewItem) -> Row {
             if let Some(s) = l.suggest.first() {
                 it = it.badge(&s.short);
                 let accept = json!({"id": l.id.to_string(), "console": s.console});
-                buttons.push(button("accept", format!("Add as {}", s.name), "a", cmd_with("wittyplay:review.add", lib.to_string(), accept)));
+                buttons.push(button(
+                    "accept",
+                    format!("Add as {}", s.name),
+                    "a",
+                    cmd_with("wittyplay:review.add", lib.to_string(), accept),
+                ));
             }
             buttons.push(button("change", "Choose the console", "y", change));
             if kind == "needs" {

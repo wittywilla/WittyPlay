@@ -11,34 +11,34 @@ publish.workspace = true
 [dependencies]
 base64.workspace = true
 bzip2 = "0.6"
-cap-std = "3"
+cap-std = "4"
 crc32fast.workspace = true
 flate2 = "1"
 fs4 = "1"
-lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std"] }
+lzma-rust2 = { version = "0.27", default-features = false, features = ["xz", "std"] }
 rars = { version = "0.13", default-features = false }
 regex = "1"
 ruzstd = "0.9"
 serde.workspace = true
 serde_json.workspace = true
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4", "compress", "zstd", "brotli"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "deflate", "ppmd", "lz4", "compress", "zstd", "brotli"] }
 sha2.workspace = true
 tar = { version = "0.4", default-features = false }
 tokio.workspace = true
 tokio-util = { version = "0.7", default-features = false }
 tracing.workspace = true
-zip = { version = "4", default-features = false, features = ["deflate", "bzip2"] }
+zip = { version = "9", default-features = false, features = ["deflate", "bzip2"] }
 wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
 
 [dev-dependencies]
 tempfile.workspace = true
-lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std", "encoder"] }
-sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress", "zstd", "brotli"] }
+lzma-rust2 = { version = "0.27", default-features = false, features = ["xz", "std", "encoder"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "deflate", "ppmd", "compress", "zstd", "brotli"] }
 
 # The worker child's peak memory, which `getrusage` gives without unsafe code.
 [target.'cfg(unix)'.dev-dependencies]
-nix = { version = "0.30", default-features = false, features = ["resource"] }
+nix = { version = "0.32", default-features = false, features = ["resource"] }
 
 [[bin]]
 name = "wittyplay-archive-worker"

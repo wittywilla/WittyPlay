@@ -138,6 +138,7 @@ async fn an_install_says_how_far_it_is_and_is_given_up_after_its_time() {
         let (os, arch) = wittyplay_cores::builds::platform().expect("a system with cores");
         let listed = format!(r#"{{"builds":[{{"name":"fceumm","os":"{os}","arch":"{arch}","kind":"core","sha256":"","size":0}}]}}"#);
         app.options.builds = Some(Builds::parse(&listed).unwrap());
+        app.options.pins = Some(super::route_tests::listed(&lib));
         app.options.native = Some(dir.path().join("native"));
         app.options.fetch = Some(Arc::new(Streamed(server.at)));
         app.options.install_limit = limit;

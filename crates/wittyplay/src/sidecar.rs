@@ -32,6 +32,7 @@ use wittyplay_file::{
     ControlSet, Controls, Details, Doc, Error, Facts, Identity, Look, MAX_IMAGE, MAX_LIST_ITEMS, Play, Players, Problem, VERSION, Verdict,
     compare,
 };
+use wittyplay_meta::ages::{new_age, strictest};
 
 /// The largest file whose checksums are worked out for a comparison or an identity.
 const HASHED_AT_MOST: i64 = 64 << 20;
@@ -153,6 +154,8 @@ pub struct Applied {
     pub fields: BTreeMap<String, Value>,
     /// The fields the owner's own files gave, which sources then leave alone (the worker's `edited`).
     pub local: Vec<String>,
+    /// The youngest age it is for, by the strictest board they name.
+    pub age: Option<i32>,
 }
 
 fn first_of(v: &[&str]) -> String {
@@ -192,6 +195,10 @@ impl Applied {
         }
         if let Some(r) = ["ESRB", "PEGI", "CERO", "USK", "ACB"].iter().find_map(|b| m.age_ratings.get(*b).filter(|r| !r.is_empty())) {
             self.put("contentRating", json!(r));
+        }
+        if self.age.is_none() {
+            let ages: Vec<_> = m.age_ratings.iter().filter_map(|(board, r)| new_age(board, r)).collect();
+            self.age = strictest(&ages).and_then(|a| a.age);
         }
         if !m.original_title.is_empty() {
             self.put("titles", json!({"native": m.original_title, "english": ""}));

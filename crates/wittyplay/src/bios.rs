@@ -242,7 +242,8 @@ impl App {
             None => {
                 let sure: HashSet<&str> = table.by_md5.values().map(|k| k.dest.as_str()).collect();
                 // The name becomes a file's in the system folder, so it is a plain one or nothing.
-                let plain = !name.is_empty() && !name.starts_with('.') && !name.chars().any(|c| c.is_control() || r#"/\:<>"|?*"#.contains(c));
+                let plain =
+                    !name.is_empty() && !name.starts_with('.') && !name.chars().any(|c| c.is_control() || r#"/\:<>"|?*"#.contains(c));
                 let named = if plain { wanted_bios(&[(name, size)]) } else { vec![] };
                 let named = named.into_iter().filter(|w| !sure.contains(w.dest.as_str()));
                 named.map(|w| KnownBios { md5: md5.clone(), size, console: w.console, dest: w.dest, region: String::new() }).collect()
@@ -655,7 +656,11 @@ mod tests {
         let real = fake_bios(&mut table, "the firmware", "ps1", "scph5501.bin", "usa");
 
         assert_eq!(g.bring_bios_known(&table, "holiday.bin", b"a photo".to_vec()).unwrap(), Brought::Unknown);
-        assert_eq!(g.bring_bios_known(&table, "scph5501.bin", b"something else".to_vec()).unwrap(), Brought::Unknown, "the right name alone");
+        assert_eq!(
+            g.bring_bios_known(&table, "scph5501.bin", b"something else".to_vec()).unwrap(),
+            Brought::Unknown,
+            "the right name alone"
+        );
         for name in ["../scph5501.bin", "a/../../x", "", ".."] {
             assert_eq!(g.bring_bios_known(&table, name, b"x".to_vec()).unwrap(), Brought::Unknown, "{name}");
         }

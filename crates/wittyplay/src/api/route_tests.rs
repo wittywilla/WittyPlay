@@ -331,6 +331,14 @@ impl HostApi for Places {
     }
 }
 
+/// A `native.json` that lists only `fceumm` for this system, with this body.
+pub(super) fn listed(body: &[u8]) -> wittyplay_core::pins::Pins {
+    let sha: String = sha2::Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
+    let one = json!([{"name": file_name("fceumm"), "sha256": sha, "size": body.len(), "kind": "library",
+        "os": std::env::consts::OS, "arch": std::env::consts::ARCH}]);
+    wittyplay_core::pins::Pins::parse(&one.to_string()).unwrap()
+}
+
 /// An app that downloads from `server` and a host that places what it downloads.
 pub(super) async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
     installer_pinned(dir, server, None).await
@@ -342,13 +350,15 @@ async fn installer_pinned(dir: &Path, server: &Download, lib: Option<&[u8]>) -> 
     let native = dir.join("native");
     let mut app = test_app(dir);
     let (os, arch) = wittyplay_cores::builds::platform().expect("a system with cores");
-    let (sha, size) = lib.map(|l| (format!("{:x}", sha2::Sha256::digest(l)), l.len())).unwrap_or_default();
+    let (sha, size) =
+        lib.map(|l| (sha2::Sha256::digest(l).iter().map(|b| format!("{b:02x}")).collect::<String>(), l.len())).unwrap_or_default();
     app.options.builds = Some(
         Builds::parse(&format!(
             r#"{{"builds":[{{"name":"fceumm","os":"{os}","arch":"{arch}","kind":"core","sha256":"{sha}","size":{size}}}]}}"#
         ))
         .unwrap(),
     );
+    app.options.pins = Some(listed(lib.unwrap_or(b"a core's library")));
     app.options.native = Some(native.clone());
     app.options.fetch = Some(Arc::new(ViaLocal(server.at)));
     set_card(&app, GpuProbe { name: "A test card".into(), ..GpuProbe::default() });

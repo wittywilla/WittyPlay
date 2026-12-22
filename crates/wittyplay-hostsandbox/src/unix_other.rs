@@ -29,10 +29,9 @@ pub fn apply(l: &Limits) -> Result<(), Error> {
         let _ = setrlimit(libc::RLIMIT_AS as i32, a, a);
     }
     more_limits(l);
+    // A lower priority is a courtesy to the machine, not part of the wall.
     // SAFETY: plain integer arguments.
-    if unsafe { libc::setpriority(libc::PRIO_PROCESS as _, 0, 5) } != 0 {
-        return Err(io::Error::last_os_error().into());
-    }
+    let _ = unsafe { libc::setpriority(libc::PRIO_PROCESS as _, 0, 5) };
     Ok(())
 }
 

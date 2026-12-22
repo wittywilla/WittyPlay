@@ -5385,7 +5385,21 @@
       "scope": "wittyplay",
       "sections": [
         {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator installs cores and emulators. What this server plays is in Settings.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
           "id": "view",
+          "when": {
+            "admin": true
+          },
           "component": "NativeView",
           "props": {
             "view": "wittyplay.custom-cores",

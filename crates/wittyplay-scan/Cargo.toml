@@ -24,7 +24,7 @@ wittyplay-store = { path = "../wittyplay-store" }
 
 [dev-dependencies]
 wittyplay-testbins = { path = "../wittyplay-testbins" }
-zip = { version = "4", default-features = false }
+zip = { version = "9", default-features = false }
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 
 [lints]

@@ -648,10 +648,12 @@ async fn setup_refresh_photos_and_performance_rows() {
     assert_eq!((setup.len(), s(&setup[0], "id"), setup[0]["action"].clone()), (1, "finished".into(), json!({"type": "back"})));
 
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
-    assert_eq!(s(&lib[0], "subtitle"), "All 2 games: titles, art, logos and details again. Edits stay.");
-    assert_eq!((s(&lib[0], "trailing"), s(&lib[0]["action"], "op")), ("Looking up 0 of 2".into(), "wittyplay:library.refresh".into()));
-    assert!(lib[0]["action"]["confirm"].is_string());
-    assert!(w.rows(&owner(), "wittyplay.refresh", json!({"library": "2"})).await.is_empty());
+    assert_eq!((lib.len(), s(&lib[0], "id"), s(&lib[1], "id")), (2, "review".into(), "refresh".into()));
+    assert_eq!(s(&lib[1], "subtitle"), "All 2 games: titles, art, logos and details again. Edits stay.");
+    assert_eq!((s(&lib[1], "trailing"), s(&lib[1]["action"], "op")), ("Looking up 0 of 2".into(), "wittyplay:library.refresh".into()));
+    assert!(lib[1]["action"]["confirm"].is_string());
+    let none = w.rows(&owner(), "wittyplay.refresh", json!({"library": "2"})).await;
+    assert_eq!((none.len(), s(&none[0], "id")), (1, "review".into()), "without games there is nothing to look up");
     let one = w.rows(&owner(), "wittyplay.refresh", json!({"item": "7"})).await;
     assert_eq!(
         (s(&one[0], "trailing"), s(&one[0]["action"], "op"), s(&one[0]["action"], "item")),

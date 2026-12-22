@@ -96,7 +96,11 @@ fn look_rows(look: &Look, about: &str, level: &str) -> Vec<Row> {
             .action(cmd_with("wittyplay:look.set", about, json!({"level": level, "key": key})))
             .done()
     };
-    let picture = select(&look.picture, usual, pairs(&[("fitted", "Box art, whole"), ("filled", "Box art, filling the tile"), ("case", "In a cartridge or case")]));
+    let picture = select(
+        &look.picture,
+        usual,
+        pairs(&[("fitted", "Box art, whole"), ("filled", "Box art, filling the tile"), ("case", "In a cartridge or case")]),
+    );
     let case = select(&look.case, usual, CASE_STYLES.iter().map(|s| (s.to_string(), case_name(s))));
     let label = select(&look.label, usual, pairs(&[("boxart", "Box art"), ("logo", "The game’s logo"), ("title", "The title in type")]));
     vec![
