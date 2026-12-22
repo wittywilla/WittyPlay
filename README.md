@@ -200,33 +200,18 @@ Linked in: the Rust crates in `Cargo.lock`, each under its own licence. The libr
 Cores, RetroArch, ROMs and BIOS files are not part of it. A core is a separate file with its own licence, loaded only by the separate runner. Each release archive carries a `THIRD-PARTY-NOTICES.txt` for what its programs link.
 
 
-<!-- module-kit -->
-## Releasing
-
-A version tag builds a program for every platform, signs the checksum list, and publishes a release that servers can install.
-
-Versions move in small steps as work lands. Raise it in `witty.json`, `Cargo.toml` (`[workspace.package]`) and `package.json` together. A bump isn't a release: nothing is
-tagged or published until you tag it. CI fails when code changed since the last tag and the version
-didn't, because tags never move.
-
-To release:
-
-1. Check that `version` in `witty.json` is the one to publish, with the bump committed.
-2. Tag that commit and push the tag: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`. A tag with a
-   suffix, such as `v1.2.0-beta`, is published as a prerelease.
-3. Watch the *Actions* tab. The signing step uses the `WMS_SIGNING_KEY` secret of the `release` environment, and nothing is published without it.
-
-To take a version back, run the *withdraw* workflow from the *Actions* tab. It adds the version to a signed list on the release tagged `withdrawals`, which servers read.
-
-Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-<!-- /module-kit -->
-
 <!-- witty -->
 ## Releases
 
 A `v<version>` tag that matches `witty.json` builds the packages, signs them and publishes a release
 (`.github/workflows/release.yml`). The *withdraw* workflow on the *Actions* tab takes a version back.
 <!-- /witty -->
+
+Versions move in small steps as work lands. Raise it in `witty.json`, `Cargo.toml` (`[workspace.package]`) and
+`package.json` together: CI fails when code changed since the last tag and the version did not. Nothing is published
+until a version is tagged.
+
+Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Legal
 
