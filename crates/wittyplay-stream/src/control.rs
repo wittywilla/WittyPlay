@@ -19,6 +19,7 @@ use crate::error::Error;
 use crate::forgame::with_fixed;
 use crate::session::{Session, read_limited, write_atomic};
 use crate::truncate;
+use wittyplay_core::folder::SafeDir;
 
 /// The most a save slot number a person may use.
 pub const MAX_SLOT: i32 = ipc::MAX_STATE_SLOT;
@@ -588,14 +589,11 @@ impl Session {
         if self.resumed.load(Ordering::Acquire) {
             return;
         }
-        let dir = Path::new(&self.opt.save_dir);
+        let Ok(dir) = SafeDir::open(Path::new(&self.opt.save_dir)) else { return };
         let auto = slot_name(0).unwrap_or_default();
         let prev = slot_name(SLOT_PREV_AUTO).unwrap_or_default();
         for ext in [".state", ".png", ".json"] {
-            let from = dir.join(format!("{auto}{ext}"));
-            if from.exists() {
-                let _ = std::fs::rename(&from, dir.join(format!("{prev}{ext}")));
-            }
+            let _ = dir.rename(&format!("{auto}{ext}"), &format!("{prev}{ext}"));
         }
     }
 }
@@ -725,12 +723,12 @@ pub fn name_slot(dir: &Path, slot: i32, name: &str) -> Result<(), Error> {
     }
     let name = clean_slot_name(name)?;
     let _g = SLOT_META.lock().unwrap_or_else(|e| e.into_inner());
-    if !dir.join(format!("{file}.state")).exists() {
+    let folder = SafeDir::open(dir).map_err(|_| Error::NoSlot)?;
+    if !folder.has(&format!("{file}.state")) {
         return Err(Error::NoSlot);
     }
     let mut m = SlotMeta::default();
-    if let Ok(b) = std::fs::read(dir.join(format!("{file}.json")))
-        && b.len() <= 4096
+    if let Ok(b) = folder.read(&format!("{file}.json"), 4096)
         && let Ok(old) = serde_json::from_slice(&b)
     {
         m = old;

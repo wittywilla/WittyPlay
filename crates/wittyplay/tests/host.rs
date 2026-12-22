@@ -41,6 +41,8 @@ fn module_folder() -> tempfile::TempDir {
 fn start(dir: &File) -> WittyHost {
     let checked = witty_manifest::check(dir, None);
     let found: Vec<String> = checked.found.iter().map(ToString::to_string).collect();
+    // Shown with a failure: a host that answers nothing is most often a manifest with errors.
+    eprintln!("manifest check: {found:#?}");
     let manifest = checked.manifest.unwrap_or_else(|| panic!("{found:?}"));
     let commands = manifest.processes.keys().map(|n| (n.clone(), vec![env!("CARGO_BIN_EXE_wittyplay").to_string()])).collect();
     WittyHost::start(Options::new(dir, manifest, checked.routes, commands)).unwrap()

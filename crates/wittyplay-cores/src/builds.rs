@@ -47,6 +47,19 @@ pub struct Build {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Builds {
     list: Vec<Build>,
+    support: Vec<Support>,
+}
+
+/// The pinned download of a core's support files.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Support {
+    /// The archive's name, without `.zip`.
+    pub name: String,
+    /// Its hash; empty until a release pins it, and then nothing is installed.
+    pub sha256: String,
+    /// Its size.
+    pub size: u64,
 }
 
 impl Builds {
@@ -60,14 +73,21 @@ impl Builds {
         #[derive(Deserialize)]
         struct File {
             builds: Vec<Build>,
+            #[serde(default)]
+            support: Vec<Support>,
         }
         let f: File = serde_json::from_str(json).map_err(|e| Error(format!("builds.json can't be read: {e}")))?;
-        Ok(Builds { list: f.builds })
+        Ok(Builds { list: f.builds, support: f.support })
     }
 
     /// Every build in the list.
     pub fn all(&self) -> &[Build] {
         &self.list
+    }
+
+    /// The pin of a core's support files, if a release has one.
+    pub fn support(&self, name: &str) -> Option<&Support> {
+        self.support.iter().find(|s| s.name == name && !s.sha256.is_empty())
     }
 
     /// The core build for this system, if the list has one.

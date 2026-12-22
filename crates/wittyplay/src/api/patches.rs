@@ -8,7 +8,7 @@
 use super::AppState;
 use crate::app::App;
 use crate::common::{bool_int, read_json};
-use crate::files::{account_game_room, clean_upload_name, take_upload_slot, write_file_atomic};
+use crate::files::{account_game_room, clean_upload_name, take_upload_slot};
 use crate::gameitem::personal_game;
 use crate::web::{Done, Fail, Who, done, first, path_int};
 use bytes::Bytes;
@@ -21,6 +21,7 @@ use tokio::sync::Semaphore;
 use witty::host::HostClient;
 use witty::web::{Path, Query, Response, Router, State, get, put};
 use witty::{Cx, Problem};
+use wittyplay_core::folder::SafeDir;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -62,6 +63,7 @@ pub fn patch_dir(app: &App, user: i64, item: i64) -> Result<PathBuf, Fail> {
 }
 
 /// One patch's file in that folder.
+#[cfg(test)]
 pub fn patch_file(dir: &FsPath, id: i64) -> PathBuf {
     dir.join(format!("p{id}.patch"))
 }
@@ -128,10 +130,9 @@ pub async fn do_add(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(Str
     let kind = wittyplay_patch::detect(body).map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
     account_game_room(app, who.id, i128::from(body.len() as u64))?;
     let name = clean_upload_name(first(q, "name").unwrap_or(""), &format!("patch.{kind}"));
-    let dir = patch_dir(app, who.id, item)?;
-    std::fs::create_dir_all(&dir).map_err(fail)?;
+    let folder = SafeDir::create(&app.save_dir(who.id, item)?).and_then(|s| s.create_sub("patches")).map_err(fail)?;
     let pid = add_game_patch(app, who.id, item, &name, kind, body.len() as i64)?.ok_or_else(too_many)?;
-    if let Err(e) = write_file_atomic(&patch_file(&dir, pid), body) {
+    if let Err(e) = folder.write(&format!("p{pid}.patch"), body) {
         let _ = app.db()?.lock().execute("DELETE FROM wittyplay_patches WHERE id = ?", [pid]);
         return Err(fail(e));
     }
@@ -175,7 +176,9 @@ pub async fn do_delete(app: &App, host: &HostClient, who: &Who, id: &str, patch:
     if n == 0 {
         return Err(Fail::not_found("not found"));
     }
-    let _ = std::fs::remove_file(patch_file(&patch_dir(app, who.id, item)?, pid));
+    if let Ok(folder) = SafeDir::open(&patch_dir(app, who.id, item)?) {
+        let _ = folder.remove_file(&format!("p{pid}.patch"));
+    }
     Ok((200, json!({"ok": true})))
 }
 
@@ -228,7 +231,8 @@ pub async fn patch_rom(app: &App, user: i64, item: i64, rom: &FsPath) -> Patched
     let Ok(dir) = patch_dir(app, user, item) else { return plain(vec![]) };
     let (mut notices, mut applied) = (vec![], 0);
     for p in &on {
-        let res = std::fs::read(patch_file(&dir, p.id))
+        let res = SafeDir::open(&dir)
+            .and_then(|d| d.read(&format!("p{}.patch", p.id), wittyplay_patch::MAX_PATCH as u64))
             .map_err(|e| e.to_string())
             .and_then(|b| wittyplay_patch::apply(&data, &b).map_err(|e| e.to_string()));
         match res {

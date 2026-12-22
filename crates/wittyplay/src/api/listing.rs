@@ -527,7 +527,7 @@ mod tests {
             kind: "game".into(),
             title: title.into(),
             year,
-            added: jiff::Timestamp::from_second(added).ok(),
+            added: witty::Timestamp::from_second(added).ok(),
             pictures: Some(witty::host::ItemPictures { poster: Some(id.to_string()), ..Default::default() }),
             files: vec![ItemFile {
                 index: 0,

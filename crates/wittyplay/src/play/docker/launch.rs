@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use wittyplay_core::folder::SafeDir;
 use wittyplay_docker::{
     Backend, Container, GPU, Lifecycle, NetworkSpec, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Request, Runtime, Settings, Status,
     build, choose, new_secret,
@@ -457,7 +458,7 @@ impl Docker {
             Some(d) => d.join("docker").join("saves").join(o.user_id.to_string()).join(&emu.id),
             None => std::env::temp_dir().join("wittyplay-saves").join(o.user_id.to_string()).join(&emu.id),
         };
-        std::fs::create_dir_all(&saves).map_err(failed)?;
+        let saved = SafeDir::create(&saves).map_err(failed)?;
         let schema = self.person_schema(&emu, o.user_id);
         let (admin, own, game) = self.store.layers(&emu.id, o.user_id, o.item_id);
         let mut eff = effective(&schema, &admin, &own, &game);
@@ -465,8 +466,11 @@ impl Docker {
             eff = host_paths(&eff, &saves, &o.system_dir);
         }
         let applied = plan(&schema, &eff);
-        let settings_dir = saves.join(art.as_ref().map_or("config", |a| a.settings_dir()).replace('/', std::path::MAIN_SEPARATOR_STR));
-        applied.write_files(&settings_dir).map_err(|e| failed(format!("writing {}'s settings: {e}", emu.name)))?;
+        let within = art.as_ref().map_or("config", |a| a.settings_dir()).replace('/', std::path::MAIN_SEPARATOR_STR);
+        let settings_dir = saves.join(&within);
+        // Some emulators ignore a data folder that isn't there.
+        let settings = saved.descend(Path::new(&within), true).map_err(failed)?;
+        applied.write_files(&settings).map_err(|e| failed(format!("writing {}'s settings: {e}", emu.name)))?;
         let (w, h) = size_of(&eff);
         let fps: i32 = text_of(&eff, "stream.fps").parse().unwrap_or(0);
         let kbps = number_of(&eff, "stream.kbps") as i32;
@@ -476,12 +480,11 @@ impl Docker {
         {
             limits.memory_mb = st.memory_mb * 3 / 4; // never promise more than the machine has
         }
-        std::fs::create_dir_all(&settings_dir).map_err(failed)?; // some emulators ignore a data folder that isn't there
         let goos = self.platform().0;
         place_firmware(&emu, &goos, &o.system_dir, &saves)
             .map_err(|e| failed(format!("copying {}'s keys and firmware for this person: {e}", emu.name)))?;
         seed_firmware(&emu, &o.system_dir, &saves).map_err(|e| failed(format!("copying {}'s firmware for this person: {e}", emu.name)))?;
-        if let Err(e) = write_input_map(&emu, &settings_dir, &eff, std::env::consts::OS, host_rt) {
+        if let Err(e) = write_input_map(&emu, &settings, &eff, std::env::consts::OS, host_rt) {
             tracing::warn!(cat = "emulators", session = %sid, emulator = %emu.id, dir = %settings_dir.display(), err = %e, "the controllers couldn't be set up in the emulator's own settings");
         }
         let (rom, in_game) = dump_root(&o.rom);

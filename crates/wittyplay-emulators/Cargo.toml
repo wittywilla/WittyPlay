@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+wittyplay-core = { path = "../wittyplay-core" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -25,7 +26,6 @@ zip = { version = "4", default-features = false, features = ["deflate"] }
 sevenz-rust2 = { version = "0.19", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
 lzma-rust2 = { version = "0.15", default-features = false, features = ["xz", "std"] }
 quick-xml = "0.38"
-cap-std = "3"
 getrandom = "0.3"
 wittyplay-inputagent = { path = "../wittyplay-inputagent" }
 

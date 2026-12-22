@@ -4,12 +4,12 @@
 .gm-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .gm-source { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-2); }
 .gm-source.off .gm-source-text { opacity: .65; }
-.gm-source-text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.gm-source-text { flex: 1 1 17.5rem; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .gm-source-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .gm-source-head .muted { font-size: var(--text-xs); }
 .gm-source-text p { margin: 0; font-size: var(--text-sm); color: var(--fg-2); }
-.gm-source-text summary { cursor: pointer; font-size: var(--text-xs); color: var(--fg-2); min-height: 24px; display: list-item; }
-.gm-source-text dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--sp-2); margin: var(--sp-1) 0; font-size: var(--text-xs); }
+.gm-source-text summary { cursor: pointer; font-size: var(--text-xs); color: var(--fg-2); min-height: 1.5rem; display: list-item; }
+.gm-source-text dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-0) var(--sp-2); margin: var(--sp-1) 0; font-size: var(--text-xs); }
 .gm-source-text dt { color: var(--fg-2); font-weight: 600; }
 .gm-source-text dd { margin: 0; overflow-wrap: anywhere; }
 .gm-source-text a { font-size: var(--text-xs); color: var(--accent-text); text-decoration: underline; }
@@ -19,8 +19,12 @@
 .gm-key p { margin: 0; }
 .gm-key a { color: var(--accent-text); text-decoration: underline; }
 .gm-key-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
-.gm-key-fields label { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; font-weight: 500; }
-.gm-tally { border-collapse: collapse; font-size: var(--text-sm); width: 100%; max-width: 560px; }
-.gm-tally th { text-align: left; color: var(--fg-2); font-weight: 600; padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; }
+.gm-key-fields label { display: flex; flex-direction: column; gap: var(--sp-0); flex: 1 1 12.5rem; min-width: 0; font-weight: 500; }
+.gm-tally { border-collapse: collapse; font-size: var(--text-sm); width: 100%; max-width: 35rem; }
+.gm-tally th { text-align: start; color: var(--fg-2); font-weight: 600; padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; }
 .gm-tally td { padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-top: 1px solid var(--border); }
-.linkish { background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+.linkish { min-height: var(--sp-6); background: none; border: 0; padding: 0; color: var(--accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+
+
+.gm-source-text summary { min-height: var(--sp-8); }
+@media (pointer: coarse), (max-width: 600px) { .gm-source-text summary, .gm-source-text a, .gm-key a { min-height: var(--target); } }

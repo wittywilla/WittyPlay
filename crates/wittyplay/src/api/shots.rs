@@ -10,11 +10,12 @@ use crate::gameitem::{game_number, personal_game};
 use crate::play::game::{ROUTE_BASE, caller};
 use crate::web::{Done, Fail, Who};
 use serde_json::json;
-use std::path::{Path as FsPath, PathBuf};
+use std::path::Path as FsPath;
 use std::sync::Arc;
 use witty::Cx;
 use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get, header};
+use wittyplay_core::folder::SafeDir;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -40,11 +41,11 @@ pub struct KeptShot {
 
 /// A game's kept screenshots, newest first.
 pub fn list_shots(dir: &FsPath) -> Vec<KeptShot> {
-    let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
-    let mut out: Vec<KeptShot> = rd
-        .flatten()
-        .filter(|e| e.file_type().is_ok_and(|t| !t.is_dir()))
-        .filter_map(|e| e.file_name().into_string().ok())
+    let Ok(dir) = SafeDir::open(dir) else { return Vec::new() };
+    let mut out: Vec<KeptShot> = dir
+        .files()
+        .into_iter()
+        .map(|(n, _)| n)
         .filter(|n| is_shot_name(n))
         .map(|n| {
             let taken = n.trim_end_matches(".png").parse::<i64>().unwrap_or(0) / 1_000_000_000;
@@ -63,47 +64,39 @@ pub fn do_keep_screenshot(app: &App, who: &Who, sid: &str) -> Done {
         return Err(Fail::new(409, "PLAY409", "The game gave no picture to keep."));
     }
     let item = s.info().item_id;
-    let dir = app.save_dir(who.id, item)?.join("shots");
+    let save = app.save_dir(who.id, item)?;
+    let dir = save.join("shots");
     let kept = || Fail::new(500, "PLAY500", "The screenshot couldn’t be kept.");
-    std::fs::create_dir_all(&dir).map_err(|_| kept())?;
+    let folder = SafeDir::create(&save).and_then(|s| s.create_sub("shots")).map_err(|_| kept())?;
     let name = format!("{}.png", wittyplay_stream::unix_nanos());
-    write_private(&dir.join(&name), &b).map_err(|_| kept())?;
+    folder.write(&name, &b).map_err(|_| kept())?;
     for old in list_shots(&dir).into_iter().skip(SHOTS_KEPT) {
-        let _ = std::fs::remove_file(dir.join(old.name));
+        let _ = folder.remove_file(&old.name);
     }
     // The address a client asks for it at, under the module's routes.
     Ok((201, json!({"name": name, "itemId": item, "url": format!("{ROUTE_BASE}/games/{item}/shots/{name}")})))
 }
 
-fn write_private(path: &FsPath, b: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut o = std::fs::OpenOptions::new();
-    o.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
-    o.open(path)?.write_all(b)
-}
-
 /// One of the profile's kept screenshots of a game it may see, or `None`.
-async fn shot_path(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Option<PathBuf> {
+async fn shot_folder(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Option<SafeDir> {
     let it = personal_game(host, game_number(id)?).await.ok()?;
     if !is_shot_name(name) {
         return None;
     }
-    let p = app.save_dir(who.id, it.id).ok()?.join("shots").join(name);
-    p.is_file().then_some(p)
+    let shots = SafeDir::open(&app.save_dir(who.id, it.id).ok()?).ok()?.sub("shots").ok()?;
+    shots.has(name).then_some(shots)
 }
 
 /// GET /games/{id}/shots/{name}: the picture.
 pub async fn do_get_shot(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Result<Vec<u8>, Fail> {
-    let p = shot_path(app, host, who, id, name).await.ok_or_else(|| Fail::not_found("not found"))?;
-    std::fs::read(p).map_err(|_| Fail::not_found("not found"))
+    let dir = shot_folder(app, host, who, id, name).await.ok_or_else(|| Fail::not_found("not found"))?;
+    dir.read(name, super::saves::MAX_PICTURE).map_err(|_| Fail::not_found("not found"))
 }
 
 /// DELETE /games/{id}/shots/{name}.
 pub async fn do_delete_shot(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Result<(), Fail> {
-    let p = shot_path(app, host, who, id, name).await.ok_or_else(|| Fail::not_found("not found"))?;
-    std::fs::remove_file(p).map_err(|_| Fail::new(500, "PLAY500", "The screenshot couldn’t be deleted."))
+    let dir = shot_folder(app, host, who, id, name).await.ok_or_else(|| Fail::not_found("not found"))?;
+    dir.remove_file(name).map_err(|_| Fail::new(500, "PLAY500", "The screenshot couldn’t be deleted."))
 }
 
 async fn get_shot(witty::web::State(app): AppState, cx: Cx, Path((id, name)): Path<(String, String)>) -> Response {

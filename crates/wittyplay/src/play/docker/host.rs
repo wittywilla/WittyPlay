@@ -7,8 +7,8 @@
 
 use serde_json::Value;
 use std::fs;
-use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use wittyplay_core::folder::SafeDir;
 use wittyplay_docker::{CONTAINER_BIOS, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES};
 use wittyplay_emulators::configfile::{Edit, Value as CfValue};
 use wittyplay_emulators::{Applied, Artifact, Choice, Emulator, FileEdits, Installed, Values, inputmap};
@@ -95,65 +95,40 @@ pub fn dump_root(rom: &Path) -> (PathBuf, String) {
     (rom.to_path_buf(), String::new())
 }
 
-/// Copies one file, atomically (beside it first, then renamed).
-pub fn copy_file(from: &Path, to: &Path, mode: u32) -> std::io::Result<()> {
-    let tmp = PathBuf::from(format!("{}.wittyplay-tmp", to.display()));
-    let result = (|| {
-        let mut input = fs::File::open(from)?;
-        let mut out = fs::OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
-        std::io::copy(&mut input, &mut out)?;
-        out.flush()?;
-        set_mode(&tmp, mode)?;
-        drop(out);
-        fs::rename(&tmp, to)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    result
+/// Copies one file into a folder, in one step.
+pub fn copy_file(from: &Path, to: &SafeDir, name: &str, mode: u32) -> std::io::Result<()> {
+    to.write_from(name, &mut fs::File::open(from)?, mode)
 }
 
-#[cfg(unix)]
-fn set_mode(p: &Path, mode: u32) -> std::io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(p, fs::Permissions::from_mode(mode))
-}
-
-#[cfg(not(unix))]
-fn set_mode(_: &Path, _: u32) -> std::io::Result<()> {
-    Ok(())
+/// Says whether the folder's file is already as big as `len` and as new as `modified`.
+fn as_new(to: &SafeDir, name: &str, len: u64, modified: Option<std::time::SystemTime>) -> bool {
+    to.metadata(name).is_ok_and(|have| have.len() == len && have.modified().ok().map(|t| t.into_std()) >= modified)
 }
 
 /// The folder an emulator that keeps its data beside its program gets its own copy of for one person, made again
 /// only when the installed version changes.
 pub fn portable_copy(inst: &Installed, saves: &Path) -> std::io::Result<PathBuf> {
-    let dir = saves.join("app");
-    let marker = dir.join(".wittyplay-version");
+    let app = SafeDir::create(saves)?.create_sub("app")?;
+    let marker = ".wittyplay-version";
     let want = format!("{} {}", inst.version, inst.sha256);
-    if fs::read(&marker).is_ok_and(|b| b == want.as_bytes()) {
-        return Ok(dir);
+    if !app.read(marker, 4096).is_ok_and(|b| b == want.as_bytes()) {
+        copy_tree_newer(&inst.dir, &app)?;
+        app.write(marker, want.as_bytes())?;
     }
-    fs::create_dir_all(&dir)?;
-    copy_tree_newer(&inst.dir, &dir)?;
-    fs::write(&marker, want)?;
-    Ok(dir)
+    Ok(saves.join("app"))
 }
 
-fn copy_tree_newer(from: &Path, to: &Path) -> std::io::Result<()> {
+fn copy_tree_newer(from: &Path, to: &SafeDir) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
-        let (p, dest) = (entry.path(), to.join(entry.file_name()));
+        let p = entry.path();
+        let Ok(name) = entry.file_name().into_string() else { continue };
         let info = fs::symlink_metadata(&p)?;
         if info.is_dir() {
-            fs::create_dir_all(&dest)?;
-            copy_tree_newer(&p, &dest)?;
-        } else if info.is_file() {
-            // A copy is left as it is when it's already as new and as big; links aren't copied (the installer allowed
-            // only links inside the folder, and Windows needs none).
-            if fs::metadata(&dest).is_ok_and(|d| d.len() == info.len() && d.modified().ok() >= info.modified().ok()) {
-                continue;
-            }
-            copy_file(&p, &dest, 0o700)?;
+            copy_tree_newer(&p, &to.create_sub(&name)?)?;
+        } else if info.is_file() && !as_new(to, &name, info.len(), info.modified().ok()) {
+            // Links aren't copied (the installer allowed only links inside the folder, and Windows needs none).
+            copy_file(&p, to, &name, 0o700)?;
         }
     }
     Ok(())
@@ -165,16 +140,16 @@ pub fn seed_firmware(e: &Emulator, bios_dir: &str, saves: &Path) -> std::io::Res
     if bios_dir.is_empty() {
         return Ok(());
     }
+    let saves = SafeDir::create(saves)?;
     for name in &e.seed {
-        let to = saves.join(name);
-        if fs::symlink_metadata(&to).is_ok() {
-            continue;
-        }
         let from = Path::new(bios_dir).join(name);
         if !fs::metadata(&from).is_ok_and(|m| m.is_file()) {
             continue;
         }
-        copy_file(&from, &to, 0o600)?;
+        let (to, leaf) = saves.parent_of(Path::new(name), true)?;
+        if !to.occupied(leaf) {
+            copy_file(&from, &to, leaf, 0o600)?;
+        }
     }
     Ok(())
 }
@@ -186,62 +161,54 @@ pub fn place_firmware(e: &Emulator, goos: &str, bios_dir: &str, saves: &Path) ->
     if bios_dir.is_empty() {
         return Ok(());
     }
+    let saves = SafeDir::create(saves)?;
     let mut total = 0i64;
     for pl in e.placements(goos) {
         let from = Path::new(bios_dir).join(pl.from.replace('/', std::path::MAIN_SEPARATOR_STR));
-        let to = saves.join(pl.to.replace('/', std::path::MAIN_SEPARATOR_STR));
         let Ok(st) = fs::symlink_metadata(&from) else { continue };
         if st.is_file() {
-            copy_if_newer(&from, &to, &st, &mut total)?;
+            let (to, leaf) = saves.parent_of(Path::new(&pl.to), true)?;
+            copy_if_newer(&from, &to, leaf, &st, &mut total)?;
         } else if st.is_dir() {
-            place_tree(&from, &to, &mut total)?;
+            place_tree(&from, &saves.descend(Path::new(&pl.to), true)?, &mut total)?;
         }
     }
     Ok(())
 }
 
-fn place_tree(from: &Path, to: &Path, total: &mut i64) -> std::io::Result<()> {
-    fs::create_dir_all(to)?;
+fn place_tree(from: &Path, to: &SafeDir, total: &mut i64) -> std::io::Result<()> {
     for entry in fs::read_dir(from)? {
         let entry = entry?;
-        let (p, dest) = (entry.path(), to.join(entry.file_name()));
+        let p = entry.path();
+        let Ok(name) = entry.file_name().into_string() else { continue };
         let info = fs::symlink_metadata(&p)?;
         if info.is_dir() {
-            place_tree(&p, &dest, total)?;
+            place_tree(&p, &to.create_sub(&name)?, total)?;
         } else if info.is_file() {
-            copy_if_newer(&p, &dest, &info, total)?;
+            copy_if_newer(&p, to, &name, &info, total)?;
         } // links and the rest are left out
     }
     Ok(())
 }
 
-fn copy_if_newer(from: &Path, to: &Path, st: &fs::Metadata, total: &mut i64) -> std::io::Result<()> {
-    if let Ok(have) = fs::symlink_metadata(to)
-        && have.is_file()
-        && have.len() == st.len()
-        && have.modified().ok() >= st.modified().ok()
-    {
+fn copy_if_newer(from: &Path, to: &SafeDir, name: &str, st: &fs::Metadata, total: &mut i64) -> std::io::Result<()> {
+    if as_new(to, name, st.len(), st.modified().ok()) {
         return Ok(());
     }
     *total += i64::try_from(st.len()).unwrap_or(i64::MAX);
     if *total > MAX_PLACED {
         return Err(std::io::Error::other(format!("the firmware to copy is larger than {MAX_PLACED} bytes")));
     }
-    if let Some(d) = to.parent() {
-        fs::create_dir_all(d)?;
+    if to.occupied(name) && !to.has(name) {
+        return Err(std::io::Error::other(format!("{name} isn't a plain file")));
     }
-    if let Ok(have) = fs::symlink_metadata(to)
-        && !have.is_file()
-    {
-        return Err(std::io::Error::other(format!("{} isn't a plain file", to.display())));
-    }
-    copy_file(from, to, 0o600)
+    copy_file(from, to, name, 0o600)
 }
 
 /// Writes the keys each player's buttons press (`keys.p1` to `keys.p4`, or WittyPlay's own) into the emulator's
 /// own controller settings before it starts, named as the emulator names them on the system it runs on: X11 in a
 /// container or the local sandbox, this machine's own on its desktop.
-pub fn write_input_map(e: &Emulator, dir: &Path, eff: &Values, goos: &str, on_host: bool) -> Result<(), String> {
+pub fn write_input_map(e: &Emulator, dir: &SafeDir, eff: &Values, goos: &str, on_host: bool) -> Result<(), String> {
     let goos = if on_host { goos } else { "linux" };
     let id = e.base();
     if !inputmap::supported(id) {
@@ -265,52 +232,19 @@ pub fn write_input_map(e: &Emulator, dir: &Path, eff: &Values, goos: &str, on_ho
     applied.write_files(dir).map_err(|e| e.to_string())
 }
 
-/// Writes whole files into the settings folder, each beside itself first and then renamed, refusing a name that
-/// leads out of it and a file that is not a plain one.
-pub fn write_whole(dir: &Path, files: &[(String, Vec<u8>)]) -> Result<(), String> {
-    if files.is_empty() {
-        return Ok(());
-    }
-    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+/// Writes whole files into the settings folder, refusing a name that leads out of it and a file that is not a
+/// plain one.
+pub fn write_whole(dir: &SafeDir, files: &[(String, Vec<u8>)]) -> Result<(), String> {
     for (name, body) in files {
         let local = Path::new(name);
         if local.as_os_str().is_empty() || local.is_absolute() || local.components().any(|c| !matches!(c, Component::Normal(_))) {
             return Err(format!("the controller file {name:?} isn't inside the settings folder"));
         }
-        let path = dir.join(local);
-        if let Some(d) = path.parent()
-            && d != dir
-        {
-            ensure_inside(dir, d)?;
-        }
-        if let Ok(st) = fs::symlink_metadata(&path)
-            && !st.is_file()
-        {
+        let (at, leaf) = dir.parent_of(local, true).map_err(|e| e.to_string())?;
+        if at.occupied(leaf) && !at.has(leaf) {
             return Err(format!("the controller file {name} isn't a plain file"));
         }
-        let tmp = PathBuf::from(format!("{}.wittyplay-tmp", path.display()));
-        let _ = fs::remove_file(&tmp);
-        fs::write(&tmp, body).map_err(|e| e.to_string())?;
-        set_mode(&tmp, 0o600).map_err(|e| e.to_string())?;
-        if let Err(e) = fs::rename(&tmp, &path) {
-            let _ = fs::remove_file(&tmp);
-            return Err(e.to_string());
-        }
-    }
-    Ok(())
-}
-
-/// Makes the folders of `d` under `root` one at a time, refusing a link on the way (an emulator may have left one).
-fn ensure_inside(root: &Path, d: &Path) -> Result<(), String> {
-    let rel = d.strip_prefix(root).map_err(|e| e.to_string())?;
-    let mut cur = root.to_path_buf();
-    for part in rel.components() {
-        cur.push(part);
-        match fs::symlink_metadata(&cur) {
-            Ok(st) if st.is_dir() => {}
-            Ok(_) => return Err(format!("{} isn't a folder", cur.display())),
-            Err(_) => fs::create_dir(&cur).map_err(|e| e.to_string())?,
-        }
+        at.write(leaf, body).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -438,10 +372,11 @@ mod tests {
     #[test]
     fn whole_files_stay_inside() {
         let dir = tempfile::tempdir().unwrap();
-        write_whole(dir.path(), &[("a/b.xml".into(), b"x".to_vec())]).unwrap();
+        let folder = SafeDir::open(dir.path()).unwrap();
+        write_whole(&folder, &[("a/b.xml".into(), b"x".to_vec())]).unwrap();
         assert_eq!(fs::read(dir.path().join("a/b.xml")).unwrap(), b"x");
         for bad in ["../x", "/x", "a/../../x", ""] {
-            assert!(write_whole(dir.path(), &[(bad.into(), vec![])]).is_err(), "{bad}");
+            assert!(write_whole(&folder, &[(bad.into(), vec![])]).is_err(), "{bad}");
         }
     }
 

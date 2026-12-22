@@ -19,6 +19,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use wittyplay_core::consoles::{self, CONSOLES, Console};
+use wittyplay_core::pins::Pins;
 use wittyplay_core::traits::traits;
 
 use crate::builds::Builds;
@@ -37,7 +38,7 @@ pub struct Core {
     /// Where the file is.
     #[serde(skip)]
     pub path: PathBuf,
-    /// `installed`, `retroarch`, `system` or `custom`.
+    /// `installed` or `custom`.
     pub source: String,
     /// The hash of the file as installed.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -76,18 +77,16 @@ fn is_zero(n: &i64) -> bool {
 /// What lists the approved custom cores, when they are switched on.
 pub type CustomList = Box<dyn Fn() -> Vec<Core> + Send + Sync>;
 
-/// Looks in one folder it owns, plus folders other programs own.
+/// Looks in one folder it owns, and only for the cores the release lists.
 pub struct Manager {
-    /// Cores the host has verified are here; it is `WITTY_NATIVE`. An administrator may also place
-    /// files here.
+    /// Cores the host has verified are here; it is `WITTY_NATIVE`. Empty where the host gave none, and
+    /// then there are no cores.
     pub dir: PathBuf,
     /// The module's data folder, where downloads wait for the host and install records are kept.
     /// `dir` when not set.
     pub data: Option<PathBuf>,
     /// A core's support files go here, in the folder cores are told is theirs.
     pub system: Option<PathBuf>,
-    /// Folders to read cores from; [`default_extra`] if `None`.
-    pub extra: Option<Vec<PathBuf>>,
     /// Lists the approved custom cores, when they are switched on.
     pub custom: Option<CustomList>,
     /// Reaches the download server. Without it nothing can be installed.
@@ -96,6 +95,8 @@ pub struct Manager {
     pub native: Option<Arc<dyn NativeVerify>>,
     /// The builds the release pins; a core not listed here is refused.
     pub builds: Builds,
+    /// The files that may run, with their hashes (`native.json`).
+    pub pins: Pins,
 }
 
 impl Manager {
@@ -106,11 +107,11 @@ impl Manager {
             dir: dir.into(),
             data: None,
             system: None,
-            extra: None,
             custom: None,
             fetch: None,
             native: None,
             builds: Builds::embedded(),
+            pins: Pins::embedded(),
         }
     }
 
@@ -124,46 +125,8 @@ const MAX_DOWNLOAD: u64 = 256 << 20;
 /// How long a core download may take.
 pub const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
-/// The folders RetroArch and system packages keep cores in. Cores there were put there by someone
-/// else and are only ever read.
-pub fn default_extra() -> Vec<PathBuf> {
-    let home = if cfg!(windows) { std::env::var_os("USERPROFILE") } else { std::env::var_os("HOME") }
-        .map(PathBuf::from)
-        .filter(|p| !p.as_os_str().is_empty());
-    let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let mut out = Vec::new();
-    if cfg!(windows) {
-        if let Some(d) = env("APPDATA") {
-            out.push(d.join("RetroArch").join("cores"));
-        }
-        if let Some(d) = env("ProgramFiles") {
-            out.push(d.join("RetroArch").join("cores"));
-        }
-        out.push(PathBuf::from(r"C:\RetroArch-Win64\cores"));
-        out.push(PathBuf::from(r"C:\RetroArch\cores"));
-    } else if cfg!(target_os = "macos") {
-        if let Some(h) = home {
-            out.push(h.join("Library").join("Application Support").join("RetroArch").join("cores"));
-        }
-    } else {
-        if let Some(h) = home {
-            out.push(h.join(".config").join("retroarch").join("cores"));
-        }
-        for d in [
-            "/usr/lib/libretro",
-            "/usr/lib64/libretro",
-            "/usr/local/lib/libretro",
-            "/usr/lib/x86_64-linux-gnu/libretro",
-            "/usr/lib/aarch64-linux-gnu/libretro",
-        ] {
-            out.push(PathBuf::from(d));
-        }
-    }
-    out
-}
-
 impl Manager {
-    /// Returns the cores here. A core installed through us wins over the same core elsewhere.
+    /// Returns the cores here: custom ones, and the ones the release lists.
     pub fn list(&self) -> Vec<Core> {
         let mut seen: Vec<String> = Vec::new();
         let mut out: Vec<Core> = Vec::new();
@@ -173,43 +136,34 @@ impl Manager {
                 out.push(c);
             }
         }
-        let mut read = |dir: &Path, source: &str| {
-            let Ok(ents) = fs::read_dir(dir) else { return };
-            let mut names: Vec<(String, bool)> = ents
-                .flatten()
-                .map(|e| (e.file_name().to_string_lossy().into_owned(), e.file_type().map(|t| t.is_dir()).unwrap_or(false)))
-                .collect();
-            names.sort();
-            for (name, is_dir) in names {
-                let Some(id) = name.strip_suffix(&format!("_libretro{}", library_ext())) else { continue };
-                if is_dir || !valid_id(id) || seen.iter().any(|s| s == id) {
-                    continue;
-                }
-                seen.push(id.to_string());
-                let mut c = Core {
-                    id: id.into(),
-                    name: id.into(),
-                    path: dir.join(&name),
-                    source: source.into(),
-                    non_commercial: consoles::is_non_commercial(id),
-                    ..Core::default()
-                };
-                if let Some(known) = consoles::core_license(id) {
-                    c.name = known.name;
-                    c.license = known.license;
-                }
-                c.unapproved = !offered(id);
-                if source == "installed" {
-                    (c.sha256, c.installed) = self.record(id);
-                }
-                out.push(c);
+        let ents = (!self.dir.as_os_str().is_empty()).then(|| fs::read_dir(&self.dir).ok()).flatten();
+        let mut names: Vec<(String, bool)> = ents
+            .into_iter()
+            .flat_map(|e| e.flatten())
+            .map(|e| (e.file_name().to_string_lossy().into_owned(), e.file_type().map(|t| t.is_file()).unwrap_or(false)))
+            .collect();
+        names.sort();
+        for (name, is_file) in names {
+            let Some(id) = name.strip_suffix(&format!("_libretro{}", library_ext())) else { continue };
+            if !is_file || !valid_id(id) || self.pins.library(&name).is_none() || seen.iter().any(|s| s == id) {
+                continue;
             }
-        };
-        read(&self.dir, "installed");
-        let extra = self.extra.clone().unwrap_or_else(default_extra);
-        for dir in &extra {
-            let src = if dir.to_string_lossy().to_lowercase().contains("retroarch") { "retroarch" } else { "system" };
-            read(dir, src);
+            seen.push(id.to_string());
+            let mut c = Core {
+                id: id.into(),
+                name: id.into(),
+                path: self.dir.join(&name),
+                source: "installed".into(),
+                non_commercial: consoles::is_non_commercial(id),
+                ..Core::default()
+            };
+            if let Some(known) = consoles::core_license(id) {
+                c.name = known.name;
+                c.license = known.license;
+            }
+            c.unapproved = !offered(id);
+            (c.sha256, c.installed) = self.record(id);
+            out.push(c);
         }
         out.sort_by(|a, b| a.id.cmp(&b.id));
         out
@@ -384,6 +338,12 @@ impl Manager {
         let Some(pin) = self.builds.core(id) else {
             return err(format!("this version of the module doesn't list a build of {id} for this system, so it can't be installed"));
         };
+        let Some(listed) = self.pins.library(&file_name(id)).cloned() else {
+            return err(format!("this version of the module doesn't list a build of {id} for this system, so it can't be installed"));
+        };
+        if self.dir.as_os_str().is_empty() {
+            return err("this server has no place where a core may run");
+        }
         let Some(native) = &self.native else { return err("this server has no way to place a core where it may run") };
         let data = self.data_dir().to_path_buf();
         fs::create_dir_all(&data)?;
@@ -394,7 +354,11 @@ impl Manager {
         let body = self.fetch_bytes(&url, Some(&d), cancel)?;
         let lib = extract_one(&body, &file_name(id)).map_err(|e| Error(format!("unpacking {id}: {e}")))?;
         let sum = hex(&Sha256::digest(&lib));
-        if (!pin.sha256.is_empty() && !pin.sha256.eq_ignore_ascii_case(&sum)) || (pin.size != 0 && pin.size != lib.len() as u64) {
+        if (!pin.sha256.is_empty() && !pin.sha256.eq_ignore_ascii_case(&sum))
+            || (pin.size != 0 && pin.size != lib.len() as u64)
+            || !listed.sha256.eq_ignore_ascii_case(&sum)
+            || listed.size != lib.len() as u64
+        {
             return err(format!(
                 "the {id} that came from the download server is not the build this release was made with, so it was thrown away"
             ));
@@ -430,7 +394,13 @@ impl Manager {
     /// from our own table. Nothing may land outside that folder.
     pub(crate) fn install_assets(&self, name: &str, d: Option<&Arc<Download>>, cancel: &AtomicBool) -> Result<()> {
         let Some(system) = &self.system else { return err("there is no system folder to put them in") };
+        let Some(pin) = self.builds.support(name) else {
+            return err(format!("this version of the module doesn't pin the {name} files, so they can't be installed"));
+        };
         let body = self.fetch_bytes(&format!("https://{DOWNLOAD_HOST}/assets/system/{name}.zip"), d, cancel)?;
+        if !pin.sha256.eq_ignore_ascii_case(&hex(&Sha256::digest(&body))) || (pin.size != 0 && pin.size != body.len() as u64) {
+            return err(format!("the {name} files that came aren't the ones this release was made with, so they were thrown away"));
+        }
         let mut zr = zip::ZipArchive::new(Cursor::new(body)).map_err(|e| Error(e.to_string()))?;
         let mut total: u64 = 0;
         for i in 0..zr.len() {
@@ -491,6 +461,9 @@ impl Manager {
     pub fn remove(&self, id: &str) -> Result<()> {
         if !valid_id(id) {
             return err("bad core name");
+        }
+        if self.dir.as_os_str().is_empty() {
+            return err("this server has no place where a core may run");
         }
         let file = fs::remove_file(self.dir.join(file_name(id)));
         // The record of the install goes with the core, even when the host has already taken the file away.

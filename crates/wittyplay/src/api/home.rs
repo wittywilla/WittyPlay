@@ -22,6 +22,7 @@ use std::sync::Arc;
 use witty::host::HostClient;
 use witty::web::{Path, Query, Response, Router, State, get};
 use witty::{Cx, Problem};
+use wittyplay_core::folder::SafeDir;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -49,9 +50,10 @@ pub struct Save {
 /// Looks for the automatic save among a game's files.
 pub fn resume_save(dir: &FsPath) -> Option<Save> {
     let name = "auto"; // wittyplay_stream::slot_name(0)
-    let st = std::fs::metadata(dir.join(format!("{name}.state"))).ok()?;
-    let at = st.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64;
-    Some(Save { slot: 0, updated_at: at, has_thumb: dir.join(format!("{name}.png")).exists() })
+    let dir = SafeDir::open(dir).ok()?;
+    let st = dir.metadata(&format!("{name}.state")).ok()?;
+    let at = st.modified().ok()?.into_std().duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64;
+    Some(Save { slot: 0, updated_at: at, has_thumb: dir.has(&format!("{name}.png")) })
 }
 
 /// A small, fixed-seed shuffle (the covers turn over each day, from the same seed all day).

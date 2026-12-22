@@ -3,176 +3,176 @@
 /* The controller screen: controllers along the top, sections down the side, cards in the
    middle. Colours and sizes come from the theme's tokens, so it follows whatever look is set. */
 
-.wsc { gap: var(--sp-3, 12px); }
+.wsc { gap: var(--sp-3); }
 
 /* ---- controllers along the top ---- */
-.wsc-devices { display: flex; flex: none; gap: var(--sp-2, 8px); overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.wsc-devices { display: flex; flex: none; gap: var(--sp-2); overflow-x: auto; scrollbar-width: none; padding: var(--sp-0); margin: calc(-1 * var(--sp-0)); }
 .wsc-devices::-webkit-scrollbar { display: none; }
-.wsc-device { display: flex; align-items: center; gap: var(--sp-3, 12px); flex: none; min-width: 12rem; max-width: 20rem; min-height: 56px; padding: var(--sp-2, 8px) var(--sp-4, 16px);
-  border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: var(--r-lg, 12px); background: var(--bg-2, #171a22); color: var(--wp-fg); font: inherit; text-align: left; cursor: pointer; }
-.wsc-device svg { flex: none; width: 32px; height: 24px; color: var(--wp-muted); }
+.wsc-device { display: flex; align-items: center; gap: var(--sp-3); flex: none; min-width: 12rem; max-width: 20rem; min-height: 3.5rem; padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-2); color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.wsc-device svg { flex: none; width: 2rem; height: 1.5rem; color: var(--fg-2); }
 .wsc-device-text { display: flex; flex-direction: column; min-width: 0; }
-.wsc-device-text b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wsc-device-text small { color: var(--wp-muted); font-size: var(--text-xs, 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wsc-device:hover { background: var(--bg-3, #262a35); }
-.wsc-device[aria-pressed=true] { border-color: var(--wp-accent); box-shadow: inset 0 0 0 1px var(--wp-accent); background: color-mix(in srgb, var(--wp-accent) 12%, var(--bg-2, #171a22)); }
-.wsc-device[aria-pressed=true] svg { color: var(--wp-accent); }
-.wsc-nopad { margin: 0; padding: var(--sp-2, 8px) var(--sp-3, 12px); border-radius: var(--r-md, 8px); border: 1px dashed var(--border-strong, rgba(127, 127, 127, .4)); color: var(--wp-muted); font-size: var(--text-sm, 13px); }
+.wsc-device-text b { font-weight: 650; overflow-wrap: anywhere; }
+.wsc-device-text small { color: var(--fg-2); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.wsc-device:hover { background: var(--bg-3); }
+.wsc-device[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg-2)); }
+.wsc-device[aria-pressed=true] svg { color: var(--accent); }
+.wsc-nopad { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px dashed var(--border-strong); color: var(--fg-2); font-size: var(--text-sm); }
 
 /* ---- sections down the side ---- */
-.wsc-body { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--sp-5, 20px); align-items: start; min-height: 0; padding-bottom: var(--sp-4, 16px); }
-.wsc-nav { position: sticky; top: calc(var(--page-title, 1.75rem) + 3.5rem); display: flex; flex-direction: column; gap: 2px; }
+.wsc-body { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--sp-5); align-items: start; min-height: 0; padding-bottom: var(--sp-4); }
+.wsc-nav { position: sticky; top: calc(var(--page-title) + 3.5rem); display: flex; flex-direction: column; gap: var(--sp-0); }
 /* Inside the server's Settings (WittyMediaServer #763) the page scrolls under the app's top bar, and the list's column is
    only as tall as the list: held there, it was pushed up under the bar. It scrolls with the page instead. */
-.wsc-nav-item { display: flex; align-items: center; min-height: var(--control-h, 40px); padding: 0 var(--sp-3, 12px); border: 0; border-radius: var(--r-md, 8px); background: transparent; color: var(--wp-muted); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.wsc-nav-item:hover { background: var(--bg-3, rgba(127, 127, 127, .14)); color: var(--wp-fg); }
-.wsc-nav-item[aria-selected=true] { background: color-mix(in srgb, var(--wp-accent) 16%, transparent); color: var(--wp-fg); box-shadow: inset 3px 0 var(--wp-accent); }
-.wsc-main { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; }
-.wsc-stack, .wsc-buttons { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; }
+.wsc-nav-item { display: flex; align-items: center; min-height: var(--control-h); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--fg-2); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.wsc-nav-item:hover { background: var(--bg-3); color: var(--fg); }
+.wsc-nav-item[aria-selected=true] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); border-inline-start: 3px solid var(--accent); }
+.wsc-main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.wsc-stack, .wsc-buttons { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 
 /* ---- cards ---- */
-.wsc-card { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; padding: var(--sp-4, 16px); background: var(--bg-2, #171a22); border: 1px solid var(--border, rgba(127, 127, 127, .2)); border-radius: var(--r-lg, 12px); }
-.wsc-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2, 8px) var(--sp-3, 12px); justify-content: space-between; }
-.wsc-card-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px); align-items: center; }
-.wsc-caption { margin: 0; font-size: var(--text-sm, 13px); text-align: center; }
-.wsc-hint { display: block; font-size: var(--text-xs, 12px); font-weight: 400; }
-.wsc-picture-card { padding: var(--sp-3, 12px); }
+.wsc-card { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.wsc-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); justify-content: space-between; }
+.wsc-card-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.wsc-caption { margin: 0; font-size: var(--text-sm); text-align: center; }
+.wsc-hint { display: block; font-size: var(--text-xs); font-weight: 400; }
+.wsc-picture-card { padding: var(--sp-3); }
 
 /* ---- the profile line ---- */
-.wsc-profilebar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px) var(--sp-5, 20px); padding: var(--sp-3, 12px) var(--sp-4, 16px); background: var(--bg-2, #171a22); border: 1px solid var(--border, rgba(127, 127, 127, .2)); border-radius: var(--r-lg, 12px); }
-.wsc-profile-pick { display: flex; align-items: center; gap: var(--sp-2, 8px); min-width: 0; }
-.wsc-profile-btn { max-width: 22rem; gap: var(--sp-2, 8px); }
-.wsc-profile-btn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wsc-profilebar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); padding: var(--sp-3) var(--sp-4); background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.wsc-profile-pick { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.wsc-profile-btn { max-width: 22rem; gap: var(--sp-2); }
+.wsc-profile-btn > span:first-child { overflow-wrap: anywhere; }
 .wsc-caret { opacity: .7; }
-.wsc-badge { padding: 1px 6px; border-radius: 999px; background: var(--bg-4, #333845); font-size: var(--text-xs, 11px); font-weight: 600; }
-.wsc-bar-note { margin: 0; flex: 1 1 18rem; font-size: var(--text-sm, 13px); }
-.wsc-seg-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2, 8px); min-width: 0; }
-.wsc-seg-label { color: var(--wp-muted); font-size: var(--text-sm, 13px); font-weight: 600; }
-.wsc-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: var(--r-md, 8px); background: var(--bg-3, rgba(127, 127, 127, .14)); }
-.wsc-seg button { min-height: calc(var(--control-h, 40px) - 6px); min-width: 2.5rem; padding: 0 var(--sp-3, 12px); border: 0; border-radius: calc(var(--r-md, 8px) - 2px); background: transparent; color: var(--wp-muted); font: inherit; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.wsc-seg button:hover { color: var(--wp-fg); }
-.wsc-seg button.on { background: var(--bg, #0d0f14); color: var(--wp-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px var(--border-strong, rgba(127, 127, 127, .4)); }
-.wsc-menu { position: absolute; z-index: 5; top: calc(100% + 6px); left: var(--sp-4, 16px); display: flex; flex-direction: column; min-width: min(24rem, calc(100% - 2 * var(--sp-4, 16px))); max-height: 60vh; overflow: auto; padding: var(--sp-1, 4px);
-  background: var(--bg-2, #171a22); border: 1px solid var(--border-strong, rgba(127, 127, 127, .4)); border-radius: var(--r-lg, 12px); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
-.wsc-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: var(--control-h, 40px); padding: var(--sp-2, 8px) var(--sp-3, 12px); border: 0; border-radius: var(--r-md, 8px); background: transparent; color: var(--wp-fg); font: inherit; text-align: left; cursor: pointer; }
-.wsc-menu button small { color: var(--wp-muted); font-size: var(--text-xs, 12px); }
-.wsc-menu button:hover, .wsc-menu button:focus-visible { background: var(--bg-3, rgba(127, 127, 127, .16)); }
-.wsc-menu button[aria-checked=true] { box-shadow: inset 3px 0 var(--wp-accent); }
-.wsc-menu .wsc-menu-more { margin-top: var(--sp-1, 4px); border-top: 1px solid var(--border, rgba(127, 127, 127, .2)); border-radius: 0; color: var(--wp-muted); font-weight: 600; }
+.wsc-badge { padding: 1px var(--sp-2); border-radius: var(--r-full); background: var(--bg-4); font-size: var(--text-xs); font-weight: 600; }
+.wsc-bar-note { margin: 0; flex: 1 1 18rem; font-size: var(--text-sm); }
+.wsc-seg-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
+.wsc-seg-label { color: var(--fg-2); font-size: var(--text-sm); font-weight: 600; }
+.wsc-seg { display: inline-flex; flex-wrap: wrap; padding: var(--sp-0); gap: var(--sp-0); border-radius: var(--r-md); background: var(--bg-3); }
+.wsc-seg button { min-height: calc(var(--control-h) - .375rem); min-width: 2.5rem; padding: 0 var(--sp-3); border: 0; border-radius: calc(var(--r-md) - var(--r-xs)); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.wsc-seg button:hover { color: var(--fg); }
+.wsc-seg button.on { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px color-mix(in srgb, var(--picture-bg) 25%, transparent), inset 0 0 0 1px var(--border-strong); }
+.wsc-menu { position: absolute; z-index: 5; top: calc(100% + var(--sp-2)); inset-inline-start: var(--sp-4); display: flex; flex-direction: column; min-width: min(24rem, calc(100% - 2 * var(--sp-4))); max-height: 60vh; overflow: auto; padding: var(--sp-1);
+  background: var(--bg-2); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--e-3); }
+.wsc-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-0); min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.wsc-menu button small { color: var(--fg-2); font-size: var(--text-xs); }
+.wsc-menu button:hover, .wsc-menu button:focus-visible { background: var(--bg-3); }
+.wsc-menu button[aria-checked=true] { border-inline-start: 3px solid var(--accent); }
+.wsc-menu .wsc-menu-more { margin-top: var(--sp-1); border-top: 1px solid var(--border); border-radius: 0; color: var(--fg-2); font-weight: 600; }
 
 /* ---- glyphs: the controller's own buttons ---- */
 .wsg { display: inline-grid; place-items: center; flex: none; box-sizing: border-box; min-width: var(--g); height: var(--g); padding: 0; border-radius: 50%;
-  background: var(--bg-4, #333845); color: var(--wp-fg); box-shadow: inset 0 0 0 1px var(--border-strong, rgba(127, 127, 127, .45)); font: 700 calc(var(--g) * .42)/1 system-ui, sans-serif; letter-spacing: -.01em; vertical-align: middle; }
+  background: var(--bg-4); color: var(--fg); box-shadow: inset 0 0 0 1px var(--border-strong); font: 700 calc(var(--g) * .42)/1 var(--font); letter-spacing: -.01em; vertical-align: middle; }
 .wsg svg { width: 72%; height: 72%; display: block; }
 .wsg-sm { --g: 1.5rem; } .wsg-md { --g: 1.875rem; } .wsg-lg { --g: 3rem; }
-.wsg-pill { padding: 0 calc(var(--g) * .28); border-radius: 999px; }
+.wsg-pill { padding: 0 calc(var(--g) * .28); border-radius: var(--r-full); }
 .wsg-shoulder { border-radius: calc(var(--g) * .3); }
-.wsg-key { padding: 0 calc(var(--g) * .3); border-radius: 6px; box-shadow: inset 0 -2px 0 var(--border-strong, rgba(127, 127, 127, .45)), inset 0 0 0 1px var(--border-strong, rgba(127, 127, 127, .45)); font-family: inherit; font-size: calc(var(--g) * .4); }
-.wsc-stickdir { display: inline-flex; align-items: center; gap: 4px; }
-.wsc-unset { color: var(--wp-muted); font-style: italic; font-size: var(--text-sm, 13px); }
-.wsc-rawsrc { font-size: var(--text-sm, 13px); }
+.wsg-key { padding: 0 calc(var(--g) * .3); border-radius: var(--r-sm); box-shadow: inset 0 -2px 0 var(--border-strong), inset 0 0 0 1px var(--border-strong); font-family: inherit; font-size: calc(var(--g) * .4); }
+.wsc-stickdir { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.wsc-unset { color: var(--fg-2); font-style: italic; font-size: var(--text-sm); }
+.wsc-rawsrc { font-size: var(--text-sm); }
 
 /* ---- the controller picture ---- */
 .wpp { position: relative; width: 100%; max-height: 58vh; margin-inline: auto; container-type: inline-size; }
 .wpp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-.wpp-body { fill: var(--bg-3, #262a35); stroke: var(--border-strong, rgba(127, 127, 127, .45)); stroke-width: 2.5; }
-.wpp-well { fill: var(--bg-2, #171a22); stroke: var(--border-strong, rgba(127, 127, 127, .45)); stroke-width: 2; }
-.wpp-part { fill: var(--bg-4, #333845); stroke: var(--border-strong, rgba(127, 127, 127, .55)); stroke-width: 2; }
-.wpp-cap { fill: var(--bg-4, #333845); }
-.wpp-part[data-on] { fill: var(--wp-accent); stroke: var(--wp-fg); }
-.wpp-nub { fill: var(--wp-accent); pointer-events: none; }
-.wpp-lead { fill: none; stroke: var(--border-strong, rgba(127, 127, 127, .5)); stroke-width: 1.5; }
-.wpp-lead.on { stroke: var(--wp-accent); stroke-width: 2.5; }
+.wpp-body { fill: var(--bg-3); stroke: var(--border-strong); stroke-width: 2.5; }
+.wpp-well { fill: var(--bg-2); stroke: var(--border-strong); stroke-width: 2; }
+.wpp-part { fill: var(--bg-4); stroke: var(--border-strong); stroke-width: 2; }
+.wpp-cap { fill: var(--bg-4); }
+.wpp-part[data-on] { fill: var(--accent); stroke: var(--fg); }
+.wpp-nub { fill: var(--accent); pointer-events: none; }
+.wpp-lead { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+.wpp-lead.on { stroke: var(--accent); stroke-width: 2.5; }
 .wpp-face { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
-.wpp-face .wsg { --g: max(14px, 2.6cqw); background: transparent; box-shadow: none; }
-.wpp-call { position: absolute; display: flex; align-items: center; gap: 6px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: 8px;
-  background: var(--bg, #0d0f14); color: var(--wp-fg); font: 600 clamp(12px, 1.5cqw, 15px)/1.1 system-ui, sans-serif; text-align: left; cursor: pointer; }
-.wpp-call .wsg { --g: clamp(18px, 2.3cqw, 26px); }
+.wpp-face .wsg { --g: max(.875rem, 2.6cqw); background: transparent; box-shadow: none; }
+.wpp-call { position: absolute; display: flex; align-items: center; gap: var(--sp-2); box-sizing: border-box; padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg); color: var(--fg); font: 600 clamp(.75rem, 1.5cqw, .9375rem)/1.1 var(--font); text-align: start; cursor: pointer; }
+.wpp-call .wsg { --g: clamp(1.125rem, 2.3cqw, 1.625rem); }
 .wpp-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wpp-l { flex-direction: row-reverse; text-align: right; }
+.wpp-l { flex-direction: row-reverse; text-align: end; }
 .wpp-b { justify-content: center; }
-.wpp-call.none .wpp-what { color: var(--wp-muted); font-weight: 400; font-style: italic; }
-.wpp-call.changed { border-color: color-mix(in srgb, var(--wp-accent) 60%, transparent); }
-.wpp-call.changed .wpp-what::after { content: " •"; color: var(--wp-accent); }
-.wpp-call:hover, .wpp-call.on { border-color: var(--wp-accent); background: color-mix(in srgb, var(--wp-accent) 14%, var(--bg, #0d0f14)); }
-.wpp-call:focus-visible { outline: var(--focus-width, 2px) solid var(--focus, var(--wp-fg)); outline-offset: 2px; }
+.wpp-call.none .wpp-what { color: var(--fg-2); font-weight: 400; font-style: italic; }
+.wpp-call.changed { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.wpp-call.changed .wpp-what::after { content: " •"; color: var(--accent); }
+.wpp-call:hover, .wpp-call.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+.wpp-call:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 
 /* ---- the game's buttons ---- */
-.wsc-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-4, 16px) var(--sp-6, 24px); }
-.wsc-group h4 { margin: 0 0 var(--sp-1, 4px); color: var(--wp-muted); font-size: var(--text-xs, 12px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.wsc-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-4) var(--sp-6); }
+.wsc-group h4 { margin: 0 0 var(--sp-1); color: var(--fg-2); font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .wsc-rows { list-style: none; margin: 0; padding: 0; }
-.wsc-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(4rem, auto) auto; align-items: center; gap: var(--sp-2, 8px); min-height: 48px; padding: 4px var(--sp-2, 8px); margin-inline: calc(var(--sp-2, 8px) * -1); border-radius: var(--r-md, 8px); }
-.wsc-row + .wsc-row { box-shadow: inset 0 1px var(--border, rgba(127, 127, 127, .16)); }
-.wsc-row[data-on] { background: color-mix(in srgb, var(--wp-accent) 22%, transparent); }
-.wsc-row.listening { background: color-mix(in srgb, var(--wp-accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--wp-accent); }
-.wsc-row-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.wsc-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--wp-accent); }
-.wsc-row-src { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
-.wsc-row-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-.wsc-icon { width: var(--control-h-sm, 32px); padding: 0; font-size: 16px; }
-.wsc-waiting { color: var(--wp-accent); font-weight: 700; font-size: var(--text-sm, 13px); animation: wsc-pulse 1s ease-in-out infinite; }
+.wsc-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(4rem, auto) auto; align-items: center; gap: var(--sp-2); min-height: 3rem; padding: var(--sp-1) var(--sp-2); margin-inline: calc(var(--sp-2) * -1); border-radius: var(--r-md); }
+.wsc-row + .wsc-row { box-shadow: inset 0 1px var(--border); }
+.wsc-row[data-on] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.wsc-row.listening { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+.wsc-row-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.wsc-dot { width: .4375rem; height: .4375rem; flex: none; border-radius: 50%; background: var(--accent); }
+.wsc-row-src { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.wsc-row-actions { display: flex; align-items: center; gap: var(--sp-1); justify-content: flex-end; }
+.wsc-icon { width: var(--control-h-sm); padding: 0; font-size: var(--text-lg); }
+.wsc-waiting { color: var(--accent); font-weight: 700; font-size: var(--text-sm); animation: wsc-pulse 1s ease-in-out infinite; }
 @keyframes wsc-pulse { 50% { opacity: .45; } }
-.wsc-clash { padding: 1px 6px; border: 1px dashed currentColor; border-radius: 999px; font-size: var(--text-xs, 11.5px); font-weight: 600; color: var(--wp-muted); }
-.wsc-chip { min-height: var(--control-h-sm, 32px); padding: 0 var(--sp-2, 8px); border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: 999px; background: transparent; color: var(--wp-muted); font: inherit; font-size: var(--text-xs, 12px); font-weight: 600; cursor: pointer; }
-.wsc-chip.on { border-color: var(--wp-accent); background: var(--wp-accent); color: var(--wp-accent-fg); }
+.wsc-clash { padding: 1px var(--sp-2); border: 1px dashed currentColor; border-radius: var(--r-full); font-size: var(--text-xs); font-weight: 600; color: var(--fg-2); }
+.wsc-chip { min-height: var(--control-h-sm); padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-full); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
+.wsc-chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
 /* ---- choosing what a button does ---- */
-.wsc-scrim { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--sp-4, 16px); background: rgba(0, 0, 0, .5); }
-.wsc-picker { display: flex; flex-direction: column; gap: var(--sp-4, 16px); width: min(40rem, 100%); max-height: min(44rem, 100%); overflow: auto; padding: var(--sp-5, 20px);
-  background: var(--bg-2, #171a22); color: var(--wp-fg); border: 1px solid var(--border-strong, rgba(127, 127, 127, .4)); border-radius: var(--r-xl, 16px); box-shadow: 0 20px 48px rgba(0, 0, 0, .45); }
-.wsc-picker-head { display: flex; align-items: center; gap: var(--sp-3, 12px); }
+.wsc-scrim { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--sp-4); background: var(--overlay); }
+.wsc-picker { display: flex; flex-direction: column; gap: var(--sp-4); width: min(40rem, 100%); max-height: min(44rem, 100%); overflow: auto; padding: var(--sp-5);
+  background: var(--bg-2); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--r-xl); box-shadow: var(--e-3); }
+.wsc-picker-head { display: flex; align-items: center; gap: var(--sp-3); }
 .wsc-picker-head > div { flex: 1; min-width: 0; }
 .wsc-picker-head h3 { margin: 0; }
-.wsc-picker-head p { margin: 2px 0 0; font-size: var(--text-sm, 13px); }
-.wsc-picker-group h4 { margin: 0 0 var(--sp-2, 8px); color: var(--wp-muted); font-size: var(--text-xs, 12px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.wsc-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-2, 8px); }
-.wsc-picker-grid button { min-height: 44px; padding: var(--sp-2, 8px) var(--sp-3, 12px); border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: var(--r-md, 8px); background: var(--bg-3, rgba(127, 127, 127, .12)); color: var(--wp-fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.wsc-picker-grid button:hover, .wsc-picker-grid button:focus-visible { border-color: var(--wp-accent); }
-.wsc-picker-grid button[aria-checked=true] { border-color: var(--wp-accent); background: var(--wp-accent); color: var(--wp-accent-fg); }
+.wsc-picker-head p { margin: var(--sp-0) 0 0; font-size: var(--text-sm); }
+.wsc-picker-group h4 { margin: 0 0 var(--sp-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.wsc-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-2); }
+.wsc-picker-grid button { min-height: 2.75rem; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-3); color: var(--fg); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.wsc-picker-grid button:hover, .wsc-picker-grid button:focus-visible { border-color: var(--accent); }
+.wsc-picker-grid button[aria-checked=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
 /* ---- sticks and triggers ---- */
-.wsc-sticks { display: flex; flex-wrap: wrap; gap: var(--sp-6, 24px); justify-content: center; }
-.wsc-stickview { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2, 8px); }
+.wsc-sticks { display: flex; flex-wrap: wrap; gap: var(--sp-6); justify-content: center; }
+.wsc-stickview { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .wsc-stickview > svg { width: 9.5rem; height: 9.5rem; }
-.wsc-stickview figcaption { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--text-sm, 13px); }
-.wsc-sv-ring { fill: var(--bg-3, rgba(127, 127, 127, .12)); stroke: var(--border-strong, rgba(127, 127, 127, .45)); stroke-width: 1.5; }
-.wsc-sv-dead { fill: color-mix(in srgb, var(--wp-muted) 28%, transparent); }
-.wsc-sv-axis { stroke: var(--border, rgba(127, 127, 127, .25)); stroke-width: .8; }
-.wsc-sv-dot { fill: var(--wp-muted); }
-.wsc-sv-dot[data-on] { fill: var(--wp-accent); }
-.wsc-triggers { display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
-.wsc-trig { display: flex; align-items: center; gap: var(--sp-3, 12px); }
-.wsc-trig-bar { --v: 0; --thr: .5; position: relative; flex: 1; height: 14px; border-radius: 999px; background: var(--bg-3, rgba(127, 127, 127, .14)); overflow: hidden; }
-.wsc-trig-bar > span { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--wp-muted); border-radius: inherit; }
-.wsc-trig-bar[data-on] > span { background: var(--wp-accent); }
-.wsc-trig-bar::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: calc(var(--thr) * 100%); width: 2px; background: var(--wp-fg); }
+.wsc-stickview figcaption { display: flex; align-items: center; gap: var(--sp-2); font-weight: 600; font-size: var(--text-sm); }
+.wsc-sv-ring { fill: var(--bg-3); stroke: var(--border-strong); stroke-width: 1.5; }
+.wsc-sv-dead { fill: color-mix(in srgb, var(--fg-2) 28%, transparent); }
+.wsc-sv-axis { stroke: var(--border); stroke-width: .8; }
+.wsc-sv-dot { fill: var(--fg-2); }
+.wsc-sv-dot[data-on] { fill: var(--accent); }
+.wsc-triggers { display: flex; flex-direction: column; gap: var(--sp-3); }
+.wsc-trig { display: flex; align-items: center; gap: var(--sp-3); }
+.wsc-trig-bar { --v: 0; --thr: .5; position: relative; flex: 1; height: .875rem; border-radius: var(--r-full); background: var(--bg-3); overflow: hidden; }
+.wsc-trig-bar > span { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--fg-2); border-radius: inherit; }
+.wsc-trig-bar[data-on] > span { background: var(--accent); }
+.wsc-trig-bar::after { content: ""; position: absolute; top: calc(-1 * var(--sp-0)); bottom: calc(-1 * var(--sp-0)); left: calc(var(--thr) * 100%); width: 2px; background: var(--fg); }
 
 /* ---- players and profiles ---- */
 .wsc-players, .wsc-profiles { list-style: none; margin: 0; padding: 0; }
-.wsc-players li, .wsc-profiles li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px) var(--sp-3, 12px); padding: var(--sp-3, 12px) 0; }
-.wsc-players li + li, .wsc-profiles li + li { box-shadow: inset 0 1px var(--border, rgba(127, 127, 127, .18)); }
-.wsc-players li > svg { flex: none; width: 32px; height: 24px; color: var(--wp-muted); }
+.wsc-players li, .wsc-profiles li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; }
+.wsc-players li + li, .wsc-profiles li + li { box-shadow: inset 0 1px var(--border); }
+.wsc-players li > svg { flex: none; width: 2rem; height: 1.5rem; color: var(--fg-2); }
 .wsc-players .wp-grow, .wsc-profile-text { display: flex; flex-direction: column; min-width: 10rem; flex: 1; }
-.wsc-players small, .wsc-profile-text small { font-size: var(--text-xs, 12px); }
-.wsc-profiles li.current .wsc-profile-text b::after { content: " · shown here"; color: var(--wp-accent); font-weight: 600; font-size: var(--text-xs, 12px); }
-.wsc-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1, 4px) var(--sp-2, 8px); }
-.wsc-profile-actions .wps-toggle { margin: 0; padding: 0 var(--sp-2, 8px); min-height: var(--control-h-sm, 32px); font-size: var(--text-sm, 13px); }
-.wsc-rename { display: flex; flex: 1; gap: var(--sp-2, 8px); align-items: center; min-width: 14rem; }
+.wsc-players small, .wsc-profile-text small { font-size: var(--text-xs); }
+.wsc-profiles li.current .wsc-profile-text b::after { content: " · shown here"; color: var(--accent); font-weight: 600; font-size: var(--text-xs); }
+.wsc-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.wsc-profile-actions .wps-toggle { margin: 0; padding: 0 var(--sp-2); min-height: var(--control-h-sm); font-size: var(--text-sm); }
+.wsc-rename { display: flex; flex: 1; gap: var(--sp-2); align-items: center; min-width: 14rem; }
 .wsc-rename input { flex: 1; min-width: 0; }
 
 /* ---- narrow screens: the sections go along the top ---- */
 @media (max-width: 860px) {
-  .wsc-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); }
+  .wsc-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
   /* A scrolling row would let its grid row shrink to nothing, and what's below would slide over it. */
-  .wsc-nav { position: static; flex-direction: row; min-height: calc(var(--control-h, 40px) + 2px); overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px var(--border-strong, rgba(127, 127, 127, .3)); }
+  .wsc-nav { position: static; flex-direction: row; min-height: calc(var(--control-h) + 2px); overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px var(--border-strong); }
   .wsc-nav-item { flex: none; border-radius: 0; }
-  .wsc-nav-item[aria-selected=true] { background: transparent; box-shadow: inset 0 -2px var(--wp-accent); }
+  .wsc-nav-item[aria-selected=true] { background: transparent; border-inline-start: 0; box-shadow: inset 0 -2px var(--accent); }
 }
 @media (max-width: 640px) {
   .wsc-picture-card { display: none; }
   /* A phone keeps each row on one line: the name, its key, Change and Put back (#470). Only a phone narrower than
      the buttons need puts them on a line of their own. */
-  .wsc-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+  .wsc-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-2); }
   .wsc-device { min-width: 10rem; }
 }
 @media (max-width: 359px) {
@@ -183,3 +183,16 @@
   .wpp-part[data-on], .wsc-row[data-on], .wsc-seg button.on, .wsc-picker-grid button[aria-checked=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; fill: Highlight; }
 }
 @media (prefers-reduced-motion: reduce) { .wsc-waiting { animation: none; } }
+
+
+/* ---- states, direction and touch ---- */
+:is(.wsc-device, .wsc-nav-item, .wsc-seg button, .wsc-menu button, .wpp-call, .wsc-chip, .wsc-picker-grid button):active:not(:disabled) { filter: brightness(.85); }
+:is(.wsc-device, .wsc-nav-item, .wsc-seg button, .wsc-menu button, .wpp-call, .wsc-chip, .wsc-picker-grid button):disabled { opacity: .5; cursor: default; }
+.wsc-chip:hover { border-color: var(--fg-2); color: var(--fg); }
+.wsc-chip.on:hover { color: var(--accent-fg); }
+:is(.wsc-device, .wsc-nav-item, .wsc-seg button, .wsc-menu button, .wsc-chip, .wsc-picker-grid button):focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.wpp, .wsc-sticks, .wsc-trig { direction: ltr; }
+@media (pointer: coarse), (max-width: 600px) {
+  :is(.wsc-nav-item, .wsc-seg button, .wsc-menu button, .wsc-chip, .wpp-call, .wsc-profile-actions .wps-toggle) { min-height: var(--target); }
+  .wsc-icon, .wsc-chip { min-width: var(--target); }
+}

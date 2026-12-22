@@ -117,8 +117,19 @@ export default function CustomCores({ what, id }: { what: string; id: string }) 
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState('')
   const [files, setFiles] = useState<File | null>(null)
-  useEffect(() => { api.get<Status>(M).then(setStatus).catch((e) => setError(why(e))) }, [])
-  if (error) return <p className="custom-fail" role="alert">{error}</p>
+  const load = () => { setError(''); api.get<Status>(M).then(setStatus).catch((e) => setError(why(e))) }
+  useEffect(load, [])
+  if (error) {
+    return (
+      <div className="custom-ask">
+        <p className="custom-fail" role="alert">{error}</p>
+        <div className="custom-ask-actions">
+          <button type="button" className="btn ghost" onClick={() => { void host().close() }}>Close</button>
+          <button type="button" className="btn primary" onClick={load}>Try again</button>
+        </div>
+      </div>
+    )
+  }
   if (!status) return <Spinner />
 
   const core = status.cores.find((c) => c.id === id)

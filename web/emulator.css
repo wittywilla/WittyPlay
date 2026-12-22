@@ -6,44 +6,50 @@
 .wp-emu { outline: none; }
 .wp-emu-stage { touch-action: none; }
 .wp-emu-pic { position: absolute; inset: 0; }
-.wp-emu-media { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.wp-emu-media { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--picture-bg); }
 .wp-emu.wp-playing:not(.wp-emu-bar-on) .wp-emu-stage { cursor: none; }
 
-.wp-emu-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 7; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); background: rgba(10, 12, 18, .86); color: #f2f4f8; opacity: 0; pointer-events: none; }
+.wp-emu-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: 3rem; padding: max(var(--sp-2), env(safe-area-inset-top)) max(var(--sp-2), env(safe-area-inset-right)) var(--sp-2) max(var(--sp-2), env(safe-area-inset-left)); background: var(--glass); color: var(--on-image); opacity: 0; pointer-events: none; }
 .wp-emu-bar-on .wp-emu-bar, .wp-emu-bar:focus-within { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: no-preference) { .wp-emu-bar { transition: opacity .15s ease; } }
-.wp-emu-bar .wp-btn { flex: none; min-height: 36px; padding: 0 12px; background: rgba(255, 255, 255, .12); color: #f2f4f8; white-space: nowrap; }
-.wp-emu-bar .wp-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .22); }
-.wp-emu-bar .wp-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.wp-emu-bar .wp-btn[aria-pressed=true] { background: #f2f4f8; color: #0a0c12; }
+.wp-emu-bar .wp-btn { flex: none; min-height: 2.25rem; padding: 0 var(--sp-3); background: var(--glass-hover); color: var(--on-image); }
+.wp-emu-bar .wp-btn:hover:not(:disabled) { background: var(--glass-line); }
+.wp-emu-bar .wp-btn:focus-visible { outline: 2px solid var(--on-image); outline-offset: 2px; }
+.wp-emu-bar .wp-btn[aria-pressed=true] { background: var(--on-image); color: var(--picture-bg); }
 .wp-emu-bar .wp-slider { flex: 0 1 11rem; min-width: 7rem; }
-.wp-emu-bar .wp-btn.danger { border-color: rgba(255, 255, 255, .55); }
-@media (pointer: coarse) { .wp-emu-bar .wp-btn { min-height: 44px; } }
+.wp-emu-bar .wp-btn.danger { border-color: var(--glass-line); }
+@media (pointer: coarse) { .wp-emu-bar .wp-btn { min-height: 2.75rem; } }
 .wp-emu-names { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.wp-emu-names strong, .wp-emu-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wp-emu-names span { color: #aab1c0; font-size: 12.5px; }
+.wp-emu-names strong, .wp-emu-names span { overflow-wrap: anywhere; }
+.wp-emu-names span { color: var(--glass-muted); font-size: var(--text-sm); }
 @media (max-width: 520px) { .wp-emu-bar { flex-wrap: wrap; } .wp-emu-names { order: -1; flex-basis: 100%; } }
 
 /* A desktop takes the pointer and the keys, so the bar stays, above it, and lies over it only in full screen. */
 .wp-emu-desktop .wp-emu-bar { position: static; flex: none; }
 .wp-emu-desktop:fullscreen .wp-emu-bar { position: absolute; }
 .wp-emu-desktop:fullscreen .wp-emu-note { display: none; }
-.wp-emu-note { flex: none; margin: 0; padding: 4px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); background: rgba(10, 12, 18, .86); color: #aab1c0; font-size: 12.5px; user-select: text; -webkit-user-select: text; }
-.wp-emu-desk { position: relative; flex: 1 1 auto; min-height: 0; background: #000; touch-action: none; }
+.wp-emu-note { flex: none; margin: 0; padding: var(--sp-1) max(var(--sp-3), env(safe-area-inset-right)) var(--sp-2) max(var(--sp-3), env(safe-area-inset-left)); background: var(--glass); color: var(--glass-muted); font-size: var(--text-sm); user-select: text; -webkit-user-select: text; }
+.wp-emu-desk { position: relative; flex: 1 1 auto; min-height: 0; background: var(--picture-bg); touch-action: none; }
 .wp-emu-screen { position: absolute; inset: 0; }
 .wp-emu-waiting { visibility: hidden; }
-.wp-emu-desk canvas:focus-visible { outline: 2px solid rgba(255, 255, 255, .5) !important; outline-offset: -2px; }
-.wp-emu-typing { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
+.wp-emu-desk canvas:focus-visible { outline: 2px solid var(--glass-line) !important; outline-offset: -2px; }
+.wp-emu-typing { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: var(--text-lg); }
 
-.wp-emu-notices { position: absolute; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(92vw, 560px); padding: 10px 12px; border-radius: 10px; background: rgba(10, 12, 18, .88); color: #f2f4f8; user-select: text; -webkit-user-select: text; }
-.wp-emu-notices ul { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; overflow-wrap: anywhere; }
-.wp-emu-notices .wp-btn { flex: none; min-height: 32px; padding: 0 10px; background: rgba(255, 255, 255, .12); color: #f2f4f8; }
-.wp-emu-desktop .wp-emu-notices { top: auto; bottom: 16px; }
-.wp-emu .wp-tap { top: calc(60px + env(safe-area-inset-top)); }
+.wp-emu-notices { position: absolute; top: calc(3.5rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: flex-start; gap: var(--sp-3); width: max-content; max-width: min(92vw, 35rem); padding: var(--sp-3) var(--sp-3); border-radius: var(--r-md); background: var(--glass); color: var(--on-image); user-select: text; -webkit-user-select: text; }
+.wp-emu-notices ul { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-1); overflow-wrap: anywhere; }
+.wp-emu-notices .wp-btn { flex: none; min-height: 2rem; padding: 0 var(--sp-3); background: var(--glass-hover); color: var(--on-image); }
+.wp-emu-desktop .wp-emu-notices { top: auto; bottom: var(--sp-4); }
+.wp-emu .wp-tap { top: calc(var(--sp-16) + env(safe-area-inset-top)); }
 .wp-emu-paused { z-index: 6; }
 
-.wp-emu-ask-wrap { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
-.wp-emu-ask { width: min(100%, 420px); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--r-lg, 12px); background: var(--wp-panel); color: var(--wp-fg); border: 1px solid var(--wp-line); user-select: text; -webkit-user-select: text; }
-.wp-emu-ask h2 { margin: 0; font-size: 18px; }
-.wp-emu-ask p { margin: 0; color: var(--wp-muted); line-height: 1.45; }
+.wp-emu-ask-wrap { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: var(--sp-4); background: var(--overlay); }
+.wp-emu-ask { width: min(100%, 26.25rem); display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); border-radius: var(--r-lg); background: var(--bg-2); color: var(--fg); border: 1px solid var(--control-line); user-select: text; -webkit-user-select: text; }
+.wp-emu-ask h2 { margin: 0; font-size: var(--text-xl); }
+.wp-emu-ask p { margin: 0; color: var(--fg-2); line-height: 1.45; }
 .wp-emu-ask-actions { justify-content: flex-end; flex-wrap: wrap; }
+
+
+/* The bar's sliders are light writing on dark glass, whatever the look. */
+.wp-emu-bar .wp-slider { --fg: var(--on-image); --wp-track: var(--glass-line); }
+.wp-emu-bar .wp-btn:active:not(:disabled), .wp-emu-notices .wp-btn:active { filter: brightness(.85); }
+@media (pointer: coarse), (max-width: 600px) { .wp-emu-bar .wp-btn, .wp-emu-notices .wp-btn { min-height: var(--target); } }

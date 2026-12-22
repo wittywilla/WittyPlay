@@ -5,8 +5,8 @@
 
 use super::host::{ENCODER_AUTO, encoder_choices};
 use serde_json::{Value, json};
-use std::io::Read;
 use std::path::Path;
+use wittyplay_core::folder::SafeDir;
 use wittyplay_emulators::settings::{KIND_CHOICE, KIND_MAP, KIND_NUMBER, KIND_TEXT, SCOPE_ADMIN, SCOPE_USER};
 use wittyplay_emulators::{Choice, Emulator, Setting, Values, discover, full_schema};
 use wittyplay_inputagent::{BUTTONS, MAX_PLAYERS};
@@ -167,11 +167,10 @@ pub fn person_schema(e: &Emulator, user: i64, data_dir: Option<&Path>, settings_
     if user <= 0 {
         return schema;
     }
-    let dir =
-        data.join("docker").join("saves").join(user.to_string()).join(&e.id).join(settings_dir.replace('/', std::path::MAIN_SEPARATOR_STR));
-    if !dir.is_dir() {
-        return schema;
-    }
+    let saves = data.join("docker").join("saves").join(user.to_string()).join(&e.id);
+    let within = settings_dir.replace('/', std::path::MAIN_SEPARATOR_STR);
+    // Read through the folder's own handle: the emulator writes here.
+    let Ok(dir) = SafeDir::open(&saves).and_then(|d| d.descend(Path::new(&within), false)) else { return schema };
     // Each file is named once, with its format.
     let mut files: Vec<(String, String)> = Vec::new();
     for s in &schema {
@@ -190,16 +189,8 @@ pub fn person_schema(e: &Emulator, user: i64, data_dir: Option<&Path>, settings_
         if rel.is_absolute() || rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
             continue;
         }
-        let path = dir.join(rel);
-        // Not through a link an emulator may have left.
-        let Ok(st) = std::fs::symlink_metadata(&path) else { continue };
-        if !st.is_file() || st.len() > MAX_DISCOVER {
-            continue;
-        }
-        let mut data = Vec::new();
-        if std::fs::File::open(&path).and_then(|f| f.take(MAX_DISCOVER).read_to_end(&mut data)).is_err() {
-            continue;
-        }
+        let Ok((at, leaf)) = dir.parent_of(rel, false) else { continue };
+        let Ok(data) = at.read(leaf, MAX_DISCOVER) else { continue };
         let found = discover(&format, &data, &schema);
         schema.extend(found);
     }

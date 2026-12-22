@@ -222,7 +222,7 @@ export default function CorePicker({ scope, onClose, playing, onPicked }: {
   return (
     <Sheet title={title} onClose={() => onClose()} className="cp-sheet">
       <p className="cp-intro">A core is the program that plays these games on your server. Every device plays them: the server runs the game and streams it.</p>
-      {failed && !info && <p className="error" role="alert">{failed}</p>}
+      {failed && !info && <><p className="error" role="alert">{failed}</p><div className="cp-actions"><button type="button" className="btn" onClick={() => { setFailed(''); void load() }}>Try again</button></div></>}
       {!info && !failed && <Spinner />}
       {info && (
         <div className="cp-list" role="radiogroup" aria-label={title} ref={listRef} onKeyDown={onKeyDown}>

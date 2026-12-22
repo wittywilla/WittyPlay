@@ -10,6 +10,7 @@ use crate::web::Fail;
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use wittyplay_core::cheats::Cheat;
+use wittyplay_core::folder::SafeDir;
 
 /// What a person keeps about one game.
 #[derive(Debug, Clone, Serialize)]
@@ -49,7 +50,7 @@ fn fail(e: rusqlite::Error) -> Fail {
 
 /// What a person keeps about a game: nothing, when nothing was kept.
 pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> {
-    let battery = app.save_dir(user, item).is_ok_and(|d| d.join("save.srm").exists());
+    let battery = app.save_dir(user, item).is_ok_and(|d| SafeDir::open(&d).is_ok_and(|d| d.has("save.srm")));
     let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, cheats: vec![], has_battery: battery };
     let row = app
         .db()?

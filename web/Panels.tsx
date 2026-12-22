@@ -57,6 +57,11 @@ export function Slider({ label, value, min, max, step, unit, onChange }: { label
   )
 }
 
+// A list that couldn't be read, which is not the same as an empty one.
+function LoadFailed({ text, retry }: { text: string; retry: () => void }) {
+  return <div className="wp-row wp-wrap" role="alert"><span className="wp-grow">{text}</span><button type="button" className="wp-btn" onClick={retry}>Try again</button></div>
+}
+
 export function Back({ onClick, label = 'Back' }: { onClick: () => void; label?: string }) {
   return <div className="wp-row"><span className="wp-grow" /><button type="button" className="wp-btn" onClick={onClick}>{label}</button></div>
 }
@@ -293,7 +298,8 @@ export function CorePanel({ host, itemId, api, view, level, levels, onLevel, con
 }) {
   const [core, setCore] = useState<CoreOptionsView | null>(null)
   const [filter, setFilter] = useState('')
-  const load = useCallback(() => host.request<CoreOptionsView>('GET', `/modules/wittyplay/games/${itemId}/core-options`).then(setCore).catch((e) => say(e?.message || 'The core’s options couldn’t be read')), [host, itemId, say])
+  const [failed, setFailed] = useState(false)
+  const load = useCallback(() => host.request<CoreOptionsView>('GET', `/modules/wittyplay/games/${itemId}/core-options`).then((c) => { setFailed(false); setCore(c) }).catch((e) => { setFailed(true); say(e?.message || 'The core’s options couldn’t be read') }), [host, itemId, say])
   useEffect(() => { void load() }, [load])
   // Changing one option can make a core hide or show others.
   const refreshTimer = useRef(0)
@@ -329,7 +335,7 @@ export function CorePanel({ host, itemId, api, view, level, levels, onLevel, con
       if (answer !== 'none') void load()
     } finally { setChoosing(false) }
   }
-  if (!core) return <p className="wp-muted" role="status">Asking the core…</p>
+  if (!core) return failed ? <LoadFailed text="The core’s options couldn’t be read." retry={() => { setFailed(false); void load() }} /> : <p className="wp-muted" role="status">Asking the core…</p>
   return (
     <>
       {host.chooseCore && (
@@ -545,7 +551,9 @@ export function CheatsPanel({ host, itemId, title, say }: { host: SettingsHost; 
   const [list, setList] = useState<Cheat[] | null>(null)
   const [label, setLabel] = useState('')
   const [code, setCode] = useState('')
-  useEffect(() => { host.request<Cheat[]>('GET', `/modules/wittyplay/games/${itemId}/cheats`).then(setList).catch(() => setList([])) }, [host, itemId])
+  const [failed, setFailed] = useState(false)
+  const load = useCallback(() => { setFailed(false); host.request<Cheat[]>('GET', `/modules/wittyplay/games/${itemId}/cheats`).then(setList).catch(() => setFailed(true)) }, [host, itemId])
+  useEffect(load, [load])
   // What the server refuses comes back off the list, so the list says what's really kept.
   const put = async (next: Cheat[]) => {
     const before = list
@@ -573,7 +581,7 @@ export function CheatsPanel({ host, itemId, title, say }: { host: SettingsHost; 
       if (await put([...list, ...r.cheats])) say(`${r.cheats.length} added${r.skipped ? `, ${r.skipped} couldn’t be read` : ''}`)
     } catch (e: any) { say(e?.message || 'That file couldn’t be read') }
   }
-  if (!list) return <p className="wp-muted" role="status">Loading…</p>
+  if (!list) return failed ? <LoadFailed text="Your cheats couldn’t be read." retry={load} /> : <p className="wp-muted" role="status">Loading…</p>
   return (
     <>
       <p className="wp-muted wp-small">Your own codes, for you only. They go to the core’s cheat system, and not every core has one that works. Nothing comes with this server.</p>
@@ -607,7 +615,9 @@ type Patch = { id: number; name: string; kind: string; size: number; enabled: bo
 export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsHost; itemId: number; say: (t: string) => void; onRestart?: () => void }) {
   const [list, setList] = useState<Patch[] | null>(null)
   const [changed, setChanged] = useState(false)
-  useEffect(() => { host.request<Patch[]>('GET', `/modules/wittyplay/games/${itemId}/patches`).then(setList).catch(() => setList([])) }, [host, itemId])
+  const [failed, setFailed] = useState(false)
+  const load = useCallback(() => { setFailed(false); host.request<Patch[]>('GET', `/modules/wittyplay/games/${itemId}/patches`).then(setList).catch(() => setFailed(true)) }, [host, itemId])
+  useEffect(load, [load])
   const add = async () => {
     const f = await pickFile('.ips,.bps')
     if (!f) return
@@ -630,7 +640,7 @@ export function PatchesPanel({ host, itemId, say, onRestart }: { host: SettingsH
       setChanged(true)
     } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
-  if (!list) return <p className="wp-muted" role="status">Loading…</p>
+  if (!list) return failed ? <LoadFailed text="Your patches couldn’t be read." retry={load} /> : <p className="wp-muted" role="status">Loading…</p>
   return (
     <>
       <p className="wp-muted wp-small">IPS and BPS patches of your own, such as translations and fixes. They’re applied to a copy each time the game starts: your game file is never changed, and they’re for you only. <HelpLink to="games#patches-and-uploads">How patches work</HelpLink></p>
@@ -671,7 +681,8 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
   const [name, setName] = useState(() => defaultSaveName())
   const [renaming, setRenaming] = useState(-1)
   const [newName, setNewName] = useState('')
-  const load = useCallback(() => host.request<SaveSlot[]>('GET', `/modules/wittyplay/games/${itemId}/saves`).then(setSlots).catch(() => setSlots([])), [host, itemId])
+  const [failed, setFailed] = useState(false)
+  const load = useCallback(() => host.request<SaveSlot[]>('GET', `/modules/wittyplay/games/${itemId}/saves`).then((l) => { setFailed(false); setSlots(l) }).catch(() => setFailed(true)), [host, itemId])
   useEffect(() => { void load() }, [load])
   // The list arrives after the screen opens, and that's where a remote should start.
   const list = useRef<HTMLDivElement>(null)
@@ -744,7 +755,8 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
         <ConfirmPanel title={replaceQuestion(armed, schema)} text={`It was saved ${ago(armed.updatedAt).toLowerCase()}, and this save takes its place${named ? ` as “${named}”` : ''}.`} confirm="Replace" busy={busy}
           onCancel={() => { setArming(-1); back(`.wp-slot[data-slot="${armed.slot}"]`) }} onConfirm={() => void go(armed.slot, true)} />
       )}
-      <div className="wp-slots" ref={list} hidden={!!armed}>
+      {!slots && (failed ? <LoadFailed text="Your saves couldn’t be read." retry={() => { setFailed(false); void load() }} /> : <p className="wp-muted" role="status">Loading…</p>)}
+      <div className="wp-slots" ref={list} hidden={!!armed || !slots}>
         {nums.map((n) => {
           const s = slots?.find((x) => x.slot === n)
           const title = s ? saveTitle(s, schema) : slotName(n, schema)

@@ -1,5 +1,10 @@
 {
   "note": "Libretro core builds by name, operating system and architecture, from crates/wittyplay/data/corebuilds.txt (y marks a build the libretro build server publishes); standalone emulator builds from crates/wittyplay-emulators/data/manifest.json, with the sha256 and size of their download, the kind of archive and the program inside it. A core carries no hash here: the build server republishes cores weekly, and the hash of the file that runs (the core inside its zip, the program inside an emulator's archive) is pinned in native.json by scripts/pin-native.mjs when the module is released. Operating systems are windows, linux and macos; architectures x64, arm64, arm32, or universal (macOS, both). A build with `unlisted` is catalogued but kept out of native.json.",
+  "support": [
+    { "name": "Dolphin", "sha256": "", "size": 0 },
+    { "name": "LRPS2", "sha256": "", "size": 0 },
+    { "name": "PPSSPP", "sha256": "", "size": 0 }
+  ],
   "builds": [
     {
       "name": "fceumm",

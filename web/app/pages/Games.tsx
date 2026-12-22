@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, upload, type Item } from '../host/api'
 import { host as bridge, socket } from '../bridge'
 import { useItemImage } from '../pictures'
-import { LoadError, Spinner } from '../host/components/common'
+import { EmptyState, LoadError, Spinner } from '../host/components/common'
 import { reportClient, setLogSession } from '../host/errorReport'
 import { useApp } from '../host/state'
 import { getConsoles, knownConsoles, useConsoles, useSettingsHost } from './games/consoles'
@@ -148,10 +148,18 @@ export function GamePage({ start }: { start: PlayStart }) {
 // which player, the list of profiles and the background are the app's own pages.
 export function MappingScreen({ initial }: { initial?: string }) {
   const [params, setParams] = useSearchParams()
-  const consoles = useConsoles()
+  const { list, error, retry } = useConsoles()
+  const consoles = useMemo(() => list || [], [list])
   const consoleId = params.get('console') || initial || consoles.find((c) => c.ready)?.id || consoles[0]?.id || ''
   const controls = useMemo(() => (id: string, device: string) => api.get<ControlsData>(`${M}/consoles/${encodeURIComponent(id)}/controls?device=${encodeURIComponent(device)}`), [])
-  if (!consoleId) return <><h1 className="sr-only">Choose buttons by pressing them</h1><Spinner /></>
+  if (!consoleId) return (
+    <>
+      <h1 className="sr-only">Choose buttons by pressing them</h1>
+      {error ? <LoadError what="The consoles" onRetry={retry} />
+        : list ? <EmptyState title="No consoles yet" text="Consoles appear here once your library has games for them." action={<button type="button" className="btn" onClick={() => { void bridge().close() }}>Back</button>} />
+          : <Spinner />}
+    </>
+  )
   return (
     <Suspense fallback={<Spinner />}>
       <h1 className="sr-only">Choose buttons by pressing them</h1>

@@ -11,13 +11,14 @@
 //! scope is `admin` is the administrator's alone; the other layers can't change it.
 
 use std::collections::{BTreeMap, HashSet};
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
+
+use wittyplay_core::folder::SafeDir;
 
 use crate::configfile::{self, Value as CfValue};
 use crate::error::{Error, Result};
@@ -625,8 +626,8 @@ impl Applied {
     ///
     /// The emulator can write to that folder too, and an emulator is treated as something that
     /// may have been taken over: it could leave a link there pointing anywhere. So every read and
-    /// write goes through a handle on the folder that refuses to follow anything out of it.
-    pub fn write_files(&self, dir: &Path) -> Result<()> {
+    /// write goes through the folder's own handle ([`SafeDir`]).
+    pub fn write_files(&self, folder: &SafeDir) -> Result<()> {
         let mut files: BTreeMap<String, FileEdits> = BTreeMap::new();
         for (name, edits) in &self.files {
             let fe = files.entry(name.clone()).or_default();
@@ -649,30 +650,17 @@ impl Applied {
         if files.is_empty() {
             return Ok(());
         }
-        make_private_dir(dir)?;
-        let root = cap_std::fs::Dir::open_ambient_dir(dir, cap_std::ambient_authority())?;
         for (name, fe) in &files {
             if !is_local(name) {
                 return Err(Error::msg(format!("the settings file {name:?} isn't inside the settings folder")));
             }
-            let local = Path::new(name);
-            if let Some(d) = local.parent().filter(|d| !d.as_os_str().is_empty()) {
-                root.create_dir_all(d).map_err(|e| Error::msg(format!("the settings folder for {name}: {e}")))?;
-            }
-            let mut old = Vec::new();
-            match root.symlink_metadata(local) {
-                Ok(st) => {
-                    if !st.is_file() {
-                        return Err(Error::msg(format!("the settings file {name} isn't a plain file")));
-                    }
-                    if st.len() > MAX_INI {
-                        return Err(Error::msg(format!("the settings file {name} is too large to edit")));
-                    }
-                    root.open(local)?.take(MAX_INI + 1).read_to_end(&mut old)?;
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e.into()),
-            }
+            let (at, leaf) =
+                folder.parent_of(Path::new(name), true).map_err(|e| Error::msg(format!("the settings folder for {name}: {e}")))?;
+            let old = if at.occupied(leaf) {
+                at.read(leaf, MAX_INI).map_err(|e| Error::msg(format!("the settings file {name} can't be edited: {e}")))?
+            } else {
+                Vec::new()
+            };
             let out = match configfile::apply(&fe.format, &old, &fe.edits) {
                 Ok(o) => o,
                 Err(first) => {
@@ -696,39 +684,9 @@ impl Applied {
                     out
                 }
             };
-            let tmp = PathBuf::from(format!("{name}.wittyplay-tmp"));
-            let _ = root.remove_file(&tmp);
-            let res = (|| -> std::io::Result<()> {
-                let mut opts = cap_std::fs::OpenOptions::new();
-                opts.write(true).create(true).truncate(true);
-                #[cfg(unix)]
-                {
-                    use cap_std::fs::OpenOptionsExt;
-                    opts.mode(0o600);
-                }
-                let mut f = root.open_with(&tmp, &opts)?;
-                f.write_all(&out)?;
-                drop(f);
-                root.rename(&tmp, &root, local)
-            })();
-            if let Err(e) = res {
-                let _ = root.remove_file(&tmp);
-                return Err(e.into());
-            }
+            at.write(leaf, &out)?;
         }
         Ok(())
-    }
-}
-
-fn make_private_dir(dir: &Path) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::create_dir_all(dir)
     }
 }
 

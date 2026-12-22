@@ -39,6 +39,8 @@ export type Rect = { w: number; h: number }
 export const isStick = (c: Control) => c.kind === 'stick' || !!c.stick
 
 const STICK_DEAD = 0.12
+// However small a button is drawn, a finger reaches it from this far off its centre (a 44 px target).
+const MIN_REACH = 22
 
 function stickOf(controls: Control[], layout: Layout, r: Rect) {
   const unit = Math.min(r.w, r.h)
@@ -84,7 +86,7 @@ export function touchMask(points: { x: number; y: number }[], controls: Control[
       if (c.kind === 'dpad') {
         const dx = (pt.x - cx) / half, dy = (pt.y - cy) / half
         if (Math.hypot(dx, dy) <= 1.35) mask |= dpadMask(dx, dy)
-      } else if (Math.hypot(pt.x - cx, pt.y - cy) <= half * 1.18) {
+      } else if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(half * 1.18, MIN_REACH)) {
         mask |= 1 << c.id
       }
     }

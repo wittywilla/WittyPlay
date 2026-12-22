@@ -1008,6 +1008,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   const [data, setData] = useState<ControlsData | null>(null)
   const [known, setKnown] = useState<ControllerData | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [touch, setTouch] = useState(false)
   const orientation = useOrientation()
   const fetchData = useCallback(() => controls(consoleId, deviceId()), [controls, consoleId])
@@ -1015,7 +1016,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
     let stale = false
     Promise.all([fetchData(), controllers().catch(() => ({ layouts: {}, pads: [] }))]).then(([c, k]) => { if (!stale) { setKnown(k); setData(c) } }).catch((e) => setError(e?.message || 'This couldn’t be loaded'))
     return () => { stale = true }
-  }, [fetchData, controllers])
+  }, [fetchData, controllers, attempt])
   const input = useMemo(() => (data && known ? new InputManager(data, known) : null), [data?.console, known]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!input) return
@@ -1040,7 +1041,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [touch, onClose])
-  if (error) return <div className="wp-page"><div className="wp-error" role="alert"><p>{error}</p><button type="button" className="wp-btn primary" onClick={onClose}>Back</button></div></div>
+  if (error) return <div className="wp-page"><div className="wp-error" role="alert"><p>{error}</p><div className="wp-row wp-wrap wp-center"><button type="button" className="wp-btn" onClick={onClose}>Back</button><button type="button" className="wp-btn primary" autoFocus onClick={() => { setError(''); setAttempt((n) => n + 1) }}>Try again</button></div></div></div>
   if (!data || !input) return <div className="wp-page"><div className="wp-status" role="status"><span className="wp-spinner" aria-hidden="true" />Loading…</div></div>
   const current = consoles.find((c) => c.id === consoleId)
   return (
