@@ -1,0 +1,37 @@
+[package]
+name = "wittyplay-meta"
+description = "Finds out about games (metadata sources, local identification) and fetches brand logos."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+md-5 = { workspace = true }
+crc32fast = { workspace = true }
+sha2 = { workspace = true }
+time = { version = "0.3", features = ["serde-well-known", "formatting", "parsing", "macros"] }
+unicode-script = "0.5"
+unicode-general-category = "1"
+htmlize = { version = "1", features = ["unescape"] }
+percent-encoding = "2"
+url = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-archive = { path = "../wittyplay-archive" }
+wittyplay-gameid = { path = "../wittyplay-gameid" }
+wittyplay-store = { path = "../wittyplay-store" }
+rusqlite = { workspace = true }
+
+[dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
+tempfile = { workspace = true }
+wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
+
+[lints]
+workspace = true

@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { api, artPreviewUrl, mediaUrl, type Item } from '@wms/app/api'
+import { api } from '../api'
+import { useBinaryUrl } from '../pictures'
+import { host } from '../bridge'
+import { useUserPref } from '../host/ui/userPrefs'
+import { OpenLink } from './settings/OpenLink'
+import type { Item } from '../host/api'
 import type { GameCandidate, GameDetailsInfo, GameMetaStatus, GameSource } from '../gameTypes'
-import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { ask } from '@wms/app/ui/index'
-import { Row, Section, Switch } from '@wms/app/pages/settings/ui'
-import LegalNote from '@wms/app/components/LegalNote'
+import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '../host/icons'
+import { toast } from '../host/state'
+import { ask, Dialog } from '../host/ui/index'
+import { Row, Section, Switch } from '../host/pages/settings/ui'
+import LegalNote from '../host/components/LegalNote'
 import { RefreshGameDetails } from './games/RefreshDetails'
-import { WebLink } from '@wms/app/components/WebLink'
+import { WebLink } from '../host/components/WebLink'
 
 // What's known about a game, and where it comes from: its ratings and pictures, fixing
 // a wrong match, and choosing sources and keys. Shared by the game's page, the library
@@ -20,6 +24,15 @@ import { WebLink } from '@wms/app/components/WebLink'
 const SOURCE_NAMES: Record<string, string> = { libretro: 'libretro database', libretroart: 'libretro thumbnails', wikidata: 'Wikidata', igdb: 'IGDB', rawg: 'RAWG', tgdb: 'TheGamesDB', screenscraper: 'ScreenScraper', retroachievements: 'RetroAchievements' }
 export const sourceName = (id: string) => SOURCE_NAMES[id] || id
 const KIND_LABEL: Record<string, string> = { screenshot: 'Screenshot', title: 'Title screen', artwork: 'Artwork' }
+
+// A picture of a game source's art, asked of the module (a view can't build a server address): nothing is drawn until
+// it has come, and a picture that fails is dropped.
+function ArtImg({ path, alt, onBroken }: { path: string; alt: string; onBroken?: () => void }) {
+  const src = useBinaryUrl(path)
+  const [bad, setBad] = useState(false)
+  if (!src || bad) return null
+  return <img src={src} alt={alt} loading="lazy" onError={() => { setBad(true); onBroken?.() }} />
+}
 
 // A rating out of 100, shown with who gave it. Colour never carries the meaning.
 export function GameRatings({ d }: { d: GameDetailsInfo }) {
@@ -61,19 +74,16 @@ export function GameShots({ d, title }: { d: GameDetailsInfo; title: string }) {
         {shots.map((a) => (
           <li key={a.i}>
             <button type="button" onClick={() => setOpen(a.i)} aria-label={`${KIND_LABEL[a.kind] || 'Picture'} from ${title}: open larger`}>
-              <img src={mediaUrl(a.url)} alt="" loading="lazy" onError={() => setBroken((b) => ({ ...b, [a.i]: true }))} />
+              <ArtImg path={a.url} alt="" onBroken={() => setBroken((b) => ({ ...b, [a.i]: true }))} />
             </button>
           </li>
         ))}
       </ul>
       {shown && (
-        <div className="modal-backdrop" onClick={() => setOpen(null)}>
-          <div className="modal gm-shot-modal" onClick={(e) => e.stopPropagation()}>
-            <h2>{KIND_LABEL[shown.kind] || 'Picture'}</h2>
-            <img src={mediaUrl(shown.url)} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
-            <div className="actions"><button className="btn primary" onClick={() => setOpen(null)} autoFocus>Close</button></div>
-          </div>
-        </div>
+        <Dialog title={KIND_LABEL[shown.kind] || 'Picture'} onClose={() => setOpen(null)} className="gm-shot-modal"
+          actions={<button type="button" className="btn primary" onClick={() => setOpen(null)} autoFocus>Close</button>}>
+          <ArtImg path={shown.url} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
+        </Dialog>
       )}
     </section>
   )
@@ -150,49 +160,42 @@ function GameMatchDialog({ it, onClose, onDone }: { it: Item; onClose: () => voi
     try { await api.del(`/modules/wittyplay/games/${it.id}/metadata/match`); toast('Match removed'); onDone() } catch (e: any) { toast(e.message) }
   }
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal gm-match-modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Which game is this?</h2>
-        <form className="field-row" onSubmit={(e) => { e.preventDefault(); search() }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Game's name" autoFocus />
-          <button className="btn" disabled={busy || !q.trim()}><IconSearch /> Search</button>
-        </form>
-        <label className="gm-check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock this match, so it stays as chosen</label>
-        {failed.length > 0 && <div className="set-note bad" role="status">{failed.join(', ')} didn’t answer. Try again in a while for {failed.length === 1 ? 'its' : 'their'} results.</div>}
-        {results === null ? <div className="spinner" /> : results.length === 0
-          ? <p className="muted" role="status">Nothing found. Try fewer words, or the game’s name in another region.</p>
-          : (
-            <ul className="gm-results" aria-label="Results">
-              {results.map((c) => (
-                <li key={c.source + c.id}>
-                  <button type="button" disabled={busy} onClick={() => pick(c)}>
-                    <span className="gm-result-art">{c.poster && <img src={artPreviewUrl(c.poster)} alt="" loading="lazy" onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')} />}</span>
-                    <span className="gm-result-text"><b>{c.title}</b><small className="muted">{[c.year, sourceName(c.source), `${c.score}% alike`].filter(Boolean).join(' · ')}</small></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        <LegalNote kind="webResults" />
-        <div className="actions">
-          <button className="btn ghost" onClick={none}>It has no match</button>
-          <button className="btn" onClick={onClose}>Cancel</button>
-        </div>
-      </div>
-    </div>
+    <Dialog title="Which game is this?" onClose={onClose} className="gm-match-modal"
+      actions={<><button type="button" className="btn ghost" onClick={none}>It has no match</button><button type="button" className="btn" onClick={onClose}>Cancel</button></>}>
+      <form className="field-row" onSubmit={(e) => { e.preventDefault(); search() }}>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Game's name" autoFocus />
+        <button className="btn" disabled={busy || !q.trim()}><IconSearch /> Search</button>
+      </form>
+      <label className="gm-check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock this match, so it stays as chosen</label>
+      {failed.length > 0 && <div className="set-note bad" role="status">{failed.join(', ')} didn’t answer. Try again in a while for {failed.length === 1 ? 'its' : 'their'} results.</div>}
+      {results === null ? <div className="spinner" /> : results.length === 0
+        ? <p className="muted" role="status">Nothing found. Try fewer words, or the game’s name in another region.</p>
+        : (
+          <ul className="gm-results" aria-label="Results">
+            {results.map((c) => (
+              <li key={c.source + c.id}>
+                <button type="button" disabled={busy} onClick={() => pick(c)}>
+                  <span className="gm-result-art">{c.poster && <ArtImg path={c.poster} alt="" />}</span>
+                  <span className="gm-result-text"><b>{c.title}</b><small className="muted">{[c.year, sourceName(c.source), `${c.score}% alike`].filter(Boolean).join(' · ')}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      <LegalNote kind="webResults" />
+    </Dialog>
   )
 }
 
 // ---------------------------------------------------------------- the library page
 
-const dismissKey = 'wms.gameKeyHint'
-const hintDismissed = () => { try { return localStorage.getItem(dismissKey) === '1' } catch { return false } }
+const KEY_HINT = 'keyHintDismissed'
 
 // For administrators: how the lookup is going, and a nudge toward a key. Tells the page
 // when there's more to show.
 export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgress: () => void; unmatched: boolean; onUnmatched: (on: boolean) => void }) {
   const [st, setSt] = useState<GameMetaStatus | null>(null)
-  const [hidden, setHidden] = useState(hintDismissed)
+  const [hidden, setHidden] = useUserPref<boolean>(KEY_HINT, false)
   const progress = useRef(onProgress) // this follows for as long as the lookup runs, so always the latest
   progress.current = onProgress
   useEffect(() => {
@@ -228,8 +231,8 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
       {!st.keysSet && !hidden && !busy && (
         <div className="warn-box gm-hint" role="status">
           <span><strong>Add a key for better matches.</strong> {missing > 0 ? `${missing.toLocaleString()} of your games have no match yet. ` : ''}A free key adds scores, age ratings and art for more games.{' '}
-            <Link to="/settings/game-metadata">Choose a source</Link></span>
-          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { try { localStorage.setItem(dismissKey, '1') } catch { /* it just comes back */ } setHidden(true) }}><IconClose /></button>
+            <OpenLink to={{ view: 'metadata' }}>Choose a source</OpenLink></span>
+          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { void setHidden(true) }}><IconClose /></button>
         </div>
       )}
     </>
@@ -238,41 +241,34 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
 
 // ---------------------------------------------------------------- keys
 
-// A source's keys are WittyPlay's secrets on this server, set one at a time by an administrator
-// (PUT /modules/wittyplay/secrets/{name}; an empty value removes one). None is ever sent back:
+// A source's keys are WittyPlay's secrets on this server. A view can neither read nor write them: an administrator types
+// them on the server's own Settings page (Game metadata), and no key ever passes through here.
 // GET /modules/wittyplay/gamemeta/sources says only which of a source's fields are saved.
-export async function saveGameKeys(keys: Record<string, string>) {
-  for (const [name, value] of Object.entries(keys)) await api.put(`/modules/wittyplay/secrets/${encodeURIComponent(name)}`, { value })
-}
+export const openKeySettings = () => host().navigate({ page: 'module-settings', params: { module: 'wittyplay' } })
 
-// The fields a source needs, with a test that says plainly whether they work. A saved
-// value isn't shown: the field says it's saved, and stays empty unless it's replaced.
-export function GameKeyFields({ source, values, onChange }: { source: GameSource; values: Record<string, string>; onChange: (setting: string, v: string) => void }) {
+// Which of a source's keys are saved, the way to the page they are typed on, and a test that says plainly whether
+// the saved ones work.
+export function GameKeyFields({ source }: { source: GameSource }) {
   const [state, setState] = useState<{ ok?: boolean; msg?: string; busy?: boolean }>({})
   const fields = source.fields.filter((f) => !f.hint || source.unavailable)
   const test = async () => {
     setState({ busy: true })
-    const send: Record<string, string> = {}
-    for (const f of source.fields) if (values[f.setting]?.trim()) send[f.setting] = values[f.setting].trim()
     try {
-      const r = await api.post<{ ok: boolean; error?: string; message?: string }>(`/modules/wittyplay/gamemeta/sources/${source.id}/test`, { fields: send })
+      const r = await api.post<{ ok: boolean; error?: string; message?: string }>(`/modules/wittyplay/gamemeta/sources/${source.id}/test`, { fields: {} })
       setState({ ok: r.ok, msg: r.ok ? r.message : r.error })
     } catch (e: any) { setState({ ok: false, msg: e.message }) }
   }
-  const canTest = fields.every((f) => f.hint || values[f.setting]?.trim() || source.saved.includes(f.setting))
+  const canTest = fields.every((f) => f.hint || source.saved.includes(f.setting))
   return (
     <div className="gm-key">
       {source.keyUrl && <p><WebLink href={source.keyUrl}>Get a key</WebLink> · {source.cost}</p>}
       {source.unavailable && <div className="set-note bad">{source.unavailable}</div>}
       {source.steps && <ol className="op-steps">{source.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+      <ul className="gm-key-saved" aria-label={`Keys for ${source.name}`}>
+        {fields.map((f) => <li key={f.setting}>{f.label}: {source.saved.includes(f.setting) ? 'saved' : 'not saved'}</li>)}
+      </ul>
       <div className="gm-key-fields">
-        {fields.map((f) => (
-          <label key={f.setting}>{f.label}
-            <input className="input" type={/password|secret/i.test(f.setting) ? 'password' : 'text'} value={values[f.setting] || ''} spellCheck={false} autoComplete="off"
-              placeholder={source.saved.includes(f.setting) ? 'Saved. Type to replace it' : f.hint || ''}
-              onChange={(e) => { onChange(f.setting, e.target.value); setState({}) }} />
-          </label>
-        ))}
+        <button type="button" className="btn" onClick={() => { void openKeySettings() }}>Enter keys in Settings</button>
         <button type="button" className="btn" disabled={!canTest || state.busy} onClick={test}>{state.busy ? 'Testing…' : 'Test'}</button>
       </div>
       {state.msg && <div className={'set-note ' + (state.ok ? 'ok' : 'bad')} role="status">{state.ok && <IconCheck size={14} />} {state.msg}</div>}
@@ -285,7 +281,6 @@ export function GameKeyFields({ source, values, onChange }: { source: GameSource
 export function GameSourcesSettings() {
   const [sources, setSources] = useState<GameSource[] | null>(null)
   const [status, setStatus] = useState<GameMetaStatus | null>(null)
-  const [values, setValues] = useState<Record<string, string>>({})
   const [open, setOpen] = useState<string | null>(null)
   const load = () => api.get<{ sources: GameSource[] }>('/modules/wittyplay/gamemeta/sources').then((r) => setSources(r.sources)).catch((e) => toast(e.message))
   useEffect(() => { load(); api.get<GameMetaStatus>('/modules/wittyplay/gamemeta/status').then(setStatus).catch(() => {}) }, [])
@@ -297,19 +292,6 @@ export function GameSourcesSettings() {
     } catch (e: any) { toast(e.message); load() }
   }
   const move = (i: number, d: number) => { const l = [...sources!]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); store(l) }
-  const saveKeys = async (s: GameSource, clear = false) => {
-    const body: Record<string, string> = {}
-    for (const f of s.fields) {
-      if (clear) body[f.setting] = ''
-      else if (values[f.setting]?.trim()) body[f.setting] = values[f.setting].trim()
-    }
-    try {
-      await saveGameKeys(body)
-      setValues((v) => { const n = { ...v }; for (const f of s.fields) delete n[f.setting]; return n })
-      toast(clear ? 'Key removed' : s.gives.includes('achievements') ? 'Key saved. Achievements show in each game\'s details.' : 'Key saved. Your games will be looked up again in the background.')
-      load()
-    } catch (e: any) { toast(e.message) }
-  }
   const refetch = async () => {
     if (!await ask({ title: 'Look up every game again?', body: 'This forgets what every source said about every game, and asks again. Games you locked stay as they are.', confirm: 'Look up all again' })) return
     try { await api.post('/modules/wittyplay/gamemeta/refetch'); toast('Looking up every game again') } catch (e: any) { toast(e.message) }
@@ -348,11 +330,7 @@ export function GameSourcesSettings() {
                 </div>
                 {shown && (
                   <div className="gm-source-key">
-                    <GameKeyFields source={s} values={values} onChange={(k, v) => setValues((c) => ({ ...c, [k]: v }))} />
-                    <div className="gm-key-save">
-                      <button className="btn sm primary" disabled={!s.fields.some((f) => values[f.setting]?.trim())} onClick={() => saveKeys(s)}>Save key</button>
-                      {s.saved.length > 0 && <button className="btn sm ghost" onClick={() => saveKeys(s, true)}>Remove key</button>}
-                    </div>
+                    <GameKeyFields source={s} />
                   </div>
                 )}
               </li>

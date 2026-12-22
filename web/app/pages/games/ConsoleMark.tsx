@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useState } from 'react'
 import type { GameConsole } from '../../gameTypes'
-import { logoImageUrl, logoVariant, lookupLogo, useLogo } from '@wms/app/components/BrandLogo'
+import { logoImageUrl, logoVariant, lookupLogo, useLogo } from '../../host/components/BrandLogo'
 import './consolemark.css'
 
 // A console, or a game studio, as a mark: its transparent logo if the owner has agreed to

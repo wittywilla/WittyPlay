@@ -1,5 +1,5 @@
 {
-  "_": "A virtual standard gamepad playing an NES game. web/tests/virtualpad.test.ts presses it through the browser's Gamepad API and checks the web player sends these states; host/virtualpad_test.go plays the same states into the game runner and checks the game took them. Change both sides together.",
+  "_": "A virtual standard gamepad playing an NES game. web/tests/virtualpad.test.ts presses it through the browser's Gamepad API and checks the web player sends these states; crates/wittyplay-runner/src/tests/virtualpad.rs plays the same states into the game runner and checks the game took them. Change both sides together.",
   "controls": {
     "console": "nes",
     "controls": [

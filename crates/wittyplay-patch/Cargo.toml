@@ -1,0 +1,15 @@
+[package]
+name = "wittyplay-patch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Applies IPS and BPS patch files to a copy of a game."
+
+[dependencies]
+crc32fast.workspace = true
+
+[lints]
+workspace = true

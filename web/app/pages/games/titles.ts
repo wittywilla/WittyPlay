@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // Which of a game's names to show. The server sends a game's other names beside its title, on the item
 // ("titles") and on WittyPlay's game cards (the Card prop "titles"): {native, english, romanized}, each only
-// when known. A profile chooses in /me/ui "gameTitles" (GAME_TITLES_KEY):
+// when known. A profile chooses, kept as "gameTitles" (GAME_TITLES_KEY):
 //   romanized  the title as listed, in Latin letters (Witty no Daibouken). The default, and what sorts.
 //   native     the name in the game's own script (ウィッティの大冒険), else the title.
 //   english    the English release's name (Witty's Great Adventure), else the title.

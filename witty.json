@@ -1,0 +1,681 @@
+{
+  "$schema": "https://schemas.wittymediaserver.com/module/7/manifest.json",
+  "id": "wittyplay",
+  "name": "WittyPlay",
+  "version": "0.10.0-alpha",
+  "publisher": "wittywilla",
+  "license": "AGPL-3.0-or-later",
+  "repo": "wittywilla/WittyPlay",
+  "status": "incomplete",
+  "statusNote": "Games, saves, controllers and playing together are all built. It is an early build that has yet to be tried on many kinds of server, so expect faults.",
+  "api": "7",
+  "server": ">=0.10.0-alpha <0.11.0",
+  "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",
+  "description": "docs/description.md",
+  "categories": [
+    "games"
+  ],
+  "native": "native.json",
+  "permissions": [
+    {
+      "capability": "data",
+      "why": "Keeps its database, save states, screenshots, unpacked games, picture caches and downloaded cores in a folder of its own."
+    },
+    {
+      "capability": "library.read",
+      "why": "Lists the games libraries and the games in them for each person, so every page shows no one more than the library does."
+    },
+    {
+      "capability": "library.write",
+      "why": "Asks the server to scan a games library again, and sets a game's console, version or 'not a game' when an administrator reviews the library."
+    },
+    {
+      "capability": "library.files.write",
+      "why": "Puts a game an administrator uploads into the games library they chose for that, never over a file that is there.",
+      "optional": true
+    },
+    {
+      "capability": "scans.read",
+      "why": "Shows how far a scan of a games library has got, and which consoles' games it has found."
+    },
+    {
+      "capability": "media.read",
+      "why": "Opens a game's file (and the archive it is in) to play it, with the person's access checked on every open."
+    },
+    {
+      "capability": "files.read",
+      "why": "Looks through the BIOS folder an administrator picks, when they keep their BIOS files outside the games libraries.",
+      "optional": true
+    },
+    {
+      "capability": "files.writeBeside",
+      "why": "Saves a game's own .wittyplay beside it, and writes its details, pictures and controls out to the files other game programs read, when an administrator asks. It replaces only files it wrote.",
+      "beside": [
+        "*.wittyplay",
+        "*.nfo",
+        "*.png",
+        "*.jpg",
+        "*.jpeg",
+        "*.webp",
+        "*.rmp",
+        "*.cfg",
+        "*.bak",
+        "gamelist.xml"
+      ]
+    },
+    {
+      "capability": "users.read",
+      "why": "Shows friends' names and avatars in WittyPlay Online, rooms and invites."
+    },
+    {
+      "capability": "secrets",
+      "why": "Reads the keys an administrator gives for game details sources (IGDB, RAWG, TheGamesDB, ScreenScraper, RetroAchievements)."
+    },
+    {
+      "capability": "tasks",
+      "why": "Shows finding out about games and converting their files in the server's Tasks, where they can be cancelled."
+    },
+    {
+      "capability": "sessions",
+      "why": "Asks the server whether a person may start a game now, as a play session, and ends it when the game ends."
+    },
+    {
+      "capability": "audit",
+      "why": "Records in the server's log who installed, approved or removed a core, a custom console or an emulator."
+    },
+    {
+      "capability": "network",
+      "why": "Reaches the game details sources, the libretro core download server and the standalone emulators' release hosts an administrator turns on, and nothing else.",
+      "hosts": [
+        "raw.githubusercontent.com",
+        "thumbnails.libretro.com",
+        "www.wikidata.org",
+        "query.wikidata.org",
+        "*.wikimedia.org",
+        "*.igdb.com",
+        "id.twitch.tv",
+        "*.screenscraper.fr",
+        "*.rawg.io",
+        "*.thegamesdb.net",
+        "*.retroachievements.org",
+        "buildbot.libretro.com",
+        "github.com",
+        "dl.dolphin-emu.org",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "pcsx2.net",
+        "www.duckstation.org",
+        "www.ppsspp.org",
+        "xemu.app",
+        "cemu.info",
+        "rpcs3.net",
+        "melonds.kuribo64.net"
+      ]
+    },
+    {
+      "capability": "network.listen.lan",
+      "why": "Listens on this network for the WebRTC media of a game that a phone or TV on the home network watches.",
+      "ports": [
+        {
+          "protocol": "udp",
+          "from": 40000,
+          "to": 40999,
+          "why": "The shared UDP port range of the WebRTC media of games, set in Settings as the UDP port."
+        }
+      ]
+    },
+    {
+      "capability": "programs",
+      "why": "Starts FFmpeg, the game runner, the input agent, and itself again to open archives, each in its own sandboxed process.",
+      "programs": [
+        "main",
+        "tool:ffmpeg",
+        "wittyplay-game-runner",
+        "wittyplay-input-agent"
+      ],
+      "programLimits": {
+        "main": {
+          "memory": "2GB",
+          "cpu": 2,
+          "reason": "An archive packed with a large dictionary needs as much memory to open."
+        },
+        "tool:ffmpeg": {
+          "memory": "1GB",
+          "cpu": 8,
+          "reason": "Encodes a game's picture as it is played, at up to four times its size."
+        },
+        "wittyplay-game-runner": {
+          "memory": "4GB",
+          "cpu": 8,
+          "reason": "Runs the game itself: a disc console's emulation and its picture at up to four times its size."
+        },
+        "wittyplay-input-agent": {
+          "memory": "64MB",
+          "cpu": 0.5
+        }
+      }
+    },
+    {
+      "capability": "transcode",
+      "why": "Asks which hardware encoders work here, to list them in Games & emulators and to choose the one a game is streamed with."
+    },
+    {
+      "capability": "devices",
+      "why": "Uses the graphics card to draw and encode a game's picture, and passes it to a standalone emulator when an administrator turns that on.",
+      "devices": [
+        "gpu"
+      ]
+    },
+    {
+      "capability": "native.run",
+      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only inside the sandboxed game runner."
+    }
+  ],
+  "libraryFiles": {
+    "maxBytes": 68719476736
+  },
+  "processes": {
+    "main": {
+      "run": "on-demand",
+      "idleStop": "5m",
+      "limits": {
+        "memory": "512MB",
+        "cpu": 4,
+        "processes": 64,
+        "files": 4096
+      }
+    }
+  },
+  "build": {
+    "main": {
+      "kind": "rust",
+      "main": "wittyplay"
+    }
+  },
+  "routes": "api.json",
+  "settings": "settings.json",
+  "ui": {
+    "documents": [
+      "screens.json"
+    ]
+  },
+  "views": {
+    "player": {
+      "root": "web/dist/player",
+      "title": "Game player",
+      "fallback": false,
+      "features": [
+        "fullscreen",
+        "pointer-lock",
+        "gamepad",
+        "autoplay"
+      ]
+    },
+    "games": {
+      "root": "web/dist/games",
+      "title": "Games",
+      "fallback": "wittyplay",
+      "features": [
+        "fullscreen",
+        "gamepad"
+      ]
+    },
+    "controllers": {
+      "root": "web/dist/controllers",
+      "title": "Controllers",
+      "fallback": "wittyplay-controllers",
+      "features": [
+        "gamepad"
+      ]
+    },
+    "couch": {
+      "root": "web/dist/couch",
+      "title": "Couch mode",
+      "fallback": "wittyplay",
+      "features": [
+        "fullscreen",
+        "gamepad"
+      ]
+    },
+    "store": {
+      "root": "web/dist/store",
+      "title": "Games & emulators",
+      "fallback": "wittyplay-store"
+    },
+    "metadata": {
+      "root": "web/dist/metadata",
+      "title": "Game metadata",
+      "fallback": false
+    },
+    "preferences": {
+      "root": "web/dist/preferences",
+      "title": "My game settings",
+      "fallback": "wittyplay-settings"
+    },
+    "setup": {
+      "root": "web/dist/setup",
+      "title": "Games setup",
+      "fallback": "wittyplay-setup"
+    }
+  },
+  "extends": {
+    "scan": {
+      "libraryKinds": [
+        "games"
+      ],
+      "process": "main",
+      "describe": true,
+      "identify": true,
+      "batch": true,
+      "hashes": [
+        "crc32"
+      ],
+      "extensions": [
+        ".001",
+        ".002",
+        ".003",
+        ".004",
+        ".005",
+        ".006",
+        ".007",
+        ".008",
+        ".009",
+        ".010",
+        ".011",
+        ".012",
+        ".013",
+        ".014",
+        ".015",
+        ".016",
+        ".017",
+        ".018",
+        ".019",
+        ".020",
+        ".021",
+        ".022",
+        ".023",
+        ".024",
+        ".025",
+        ".026",
+        ".027",
+        ".028",
+        ".029",
+        ".030",
+        ".031",
+        ".032",
+        ".033",
+        ".034",
+        ".035",
+        ".036",
+        ".037",
+        ".038",
+        ".039",
+        ".040",
+        ".041",
+        ".042",
+        ".043",
+        ".044",
+        ".045",
+        ".046",
+        ".047",
+        ".048",
+        ".049",
+        ".050",
+        ".051",
+        ".052",
+        ".053",
+        ".054",
+        ".055",
+        ".056",
+        ".057",
+        ".058",
+        ".059",
+        ".060",
+        ".061",
+        ".062",
+        ".063",
+        ".064",
+        ".065",
+        ".066",
+        ".067",
+        ".068",
+        ".069",
+        ".070",
+        ".071",
+        ".072",
+        ".073",
+        ".074",
+        ".075",
+        ".076",
+        ".077",
+        ".078",
+        ".079",
+        ".080",
+        ".081",
+        ".082",
+        ".083",
+        ".084",
+        ".085",
+        ".086",
+        ".087",
+        ".088",
+        ".089",
+        ".090",
+        ".091",
+        ".092",
+        ".093",
+        ".094",
+        ".095",
+        ".096",
+        ".097",
+        ".098",
+        ".099",
+        ".3ds",
+        ".3dsx",
+        ".68k",
+        ".7z",
+        ".a26",
+        ".a78",
+        ".app",
+        ".axf",
+        ".bcci",
+        ".bcxi",
+        ".bin",
+        ".bs",
+        ".bsx",
+        ".bz2",
+        ".ccd",
+        ".cci",
+        ".cdi",
+        ".cgb",
+        ".chd",
+        ".cia",
+        ".ciso",
+        ".cso",
+        ".cue",
+        ".cxi",
+        ".dat",
+        ".dmg",
+        ".dol",
+        ".dx2",
+        ".elf",
+        ".fds",
+        ".fig",
+        ".gb",
+        ".gba",
+        ".gbc",
+        ".gcm",
+        ".gcz",
+        ".gd3",
+        ".gd7",
+        ".gdi",
+        ".gen",
+        ".gg",
+        ".gz",
+        ".img",
+        ".iso",
+        ".jpeg",
+        ".jpg",
+        ".lnx",
+        ".lyx",
+        ".m3u",
+        ".md",
+        ".mdf",
+        ".n64",
+        ".nds",
+        ".nes",
+        ".nfo",
+        ".ngc",
+        ".ngp",
+        ".ngpc",
+        ".npc",
+        ".nrg",
+        ".nro",
+        ".nsp",
+        ".nsz",
+        ".nup",
+        ".pbp",
+        ".pc2",
+        ".pce",
+        ".pkg",
+        ".png",
+        ".rar",
+        ".rom",
+        ".rpx",
+        ".rvz",
+        ".sbi",
+        ".sfb",
+        ".sfc",
+        ".sgb",
+        ".sgd",
+        ".smc",
+        ".smd",
+        ".sms",
+        ".sub",
+        ".swc",
+        ".tar",
+        ".tbz",
+        ".tbz2",
+        ".tgc",
+        ".tgz",
+        ".toc",
+        ".txz",
+        ".tzst",
+        ".unf",
+        ".unif",
+        ".v64",
+        ".vb",
+        ".vboy",
+        ".wad",
+        ".wbfs",
+        ".webp",
+        ".wia",
+        ".wittyplay",
+        ".ws",
+        ".wsc",
+        ".wua",
+        ".wud",
+        ".wux",
+        ".xbe",
+        ".xci",
+        ".xcz",
+        ".xiso",
+        ".xml",
+        ".xz",
+        ".z3dsx",
+        ".z64",
+        ".zcci",
+        ".zcxi",
+        ".zip",
+        ".zso",
+        ".zst"
+      ],
+      "facets": [
+        {
+          "id": "console",
+          "label": "Console"
+        }
+      ]
+    },
+    "doctor": true,
+    "players": [
+      {
+        "mediaKinds": [
+          "game"
+        ],
+        "view": "player"
+      }
+    ],
+    "setup": [
+      {
+        "id": "games",
+        "label": "Games",
+        "run": {
+          "page": "wittyplay-setup"
+        },
+        "version": 2,
+        "later": "Settings, Game metadata"
+      }
+    ],
+    "menus": [
+      {
+        "menu": "admin",
+        "id": "gaming",
+        "label": "Games & emulators",
+        "admin": true,
+        "run": {
+          "view": "store"
+        }
+      },
+      {
+        "menu": "admin",
+        "id": "game-metadata",
+        "label": "Game metadata",
+        "admin": true,
+        "run": {
+          "view": "metadata"
+        }
+      },
+      {
+        "menu": "account",
+        "id": "games",
+        "label": "My game settings",
+        "run": {
+          "view": "preferences"
+        }
+      }
+    ]
+  },
+  "declares": {
+    "libraryKinds": [
+      {
+        "id": "games",
+        "label": "Games",
+        "icon": "game"
+      }
+    ],
+    "mediaKinds": [
+      {
+        "id": "game",
+        "label": "Game"
+      }
+    ],
+    "logTopics": [
+      {
+        "id": "core",
+        "label": "Cores",
+        "description": "What each game's core says as it runs"
+      },
+      {
+        "id": "runner",
+        "label": "Game runner",
+        "description": "How each game runner ended, when it ended normally"
+      },
+      {
+        "id": "capture",
+        "label": "Streaming",
+        "description": "Frame rate and encoding time every half minute while a game is watched"
+      },
+      {
+        "id": "firmware",
+        "label": "Firmware",
+        "description": "Which BIOS, key and firmware files an emulator found, by name only"
+      },
+      {
+        "id": "settings",
+        "label": "Settings saved",
+        "description": "Which emulator settings were changed, by name only"
+      }
+    ]
+  },
+  "events": {
+    "subscribe": [
+      {
+        "type": "user.deleted",
+        "wake": true
+      },
+      {
+        "type": "session.stopped",
+        "wake": true
+      },
+      {
+        "type": "library.scan.started"
+      },
+      {
+        "type": "library.scan.progress"
+      },
+      {
+        "type": "library.scan.finished",
+        "wake": true
+      },
+      {
+        "type": "library.removed",
+        "wake": true
+      },
+      {
+        "type": "library.item.added"
+      },
+      {
+        "type": "library.item.changed"
+      },
+      {
+        "type": "library.item.removed"
+      },
+      {
+        "type": "task.cancelled"
+      }
+    ]
+  },
+  "data": {
+    "format": 1,
+    "backup": "saves",
+    "uninstall": "ask",
+    "personal": true
+  },
+  "settingsPages": [
+    {
+      "id": "gaming",
+      "title": "Games & emulators",
+      "after": "channels",
+      "keywords": [
+        "cores",
+        "BIOS",
+        "region order",
+        "custom cores",
+        "game streaming",
+        "PCSX2",
+        "Dolphin",
+        "RPCS3",
+        "firmware",
+        "emulators"
+      ],
+      "notes": [
+        {
+          "label": "Setting up consoles",
+          "text": "Consoles, cores and standalone emulators are set up in Settings, Consoles & cores and Standalone emulators."
+        }
+      ]
+    },
+    {
+      "id": "game-metadata",
+      "title": "Game metadata",
+      "after": "metadata",
+      "keywords": [
+        "IGDB",
+        "ScreenScraper",
+        "RAWG",
+        "TheGamesDB",
+        "RetroAchievements",
+        "libretro",
+        "game keys",
+        "box art",
+        "age ratings"
+      ]
+    },
+    {
+      "id": "games",
+      "title": "My game settings",
+      "after": "appearance"
+    }
+  ]
+}

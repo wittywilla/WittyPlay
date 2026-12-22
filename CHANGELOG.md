@@ -3,6 +3,33 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+### What's new
+
+- **Scans show how far they are.** Settings and a games library's page say how many files a scan has looked at and which consoles' games it has found, as it goes, and an administrator can stop one.
+- **Games are known by what's in their files.** A scan keeps each game's checksum, the serial and title in its header, and puts versions, discs and tracks together, before any source is asked. Pictures beside a game are used as its own, and in a library that reads NFO files so are its NFO and its entry in gamelist.xml.
+- **Finding out about games, and converting a library, are tasks.** Both are on the server's Tasks page with what they're doing now, and can be cancelled there.
+- **A game's files are written beside it through the server.** Saving a .wittyplay, and writing it out to an NFO, pictures, gamelist.xml and controls, replaces only files WittyPlay wrote. Files you made stay, and WittyPlay says which.
+- **Choose which hardware encoders games use.** Games & emulators lists those the server found working.
+- **Firmware is found by any scan.** A BIOS folder anywhere in a games library is looked through as it's scanned.
+- **The server's check says whether standalone emulators can run here,** and what to do when they can't.
+- **Emulators that show their own desktop play in the browser.** The picture is scaled to the window or the whole screen, with the keyboard, mouse, touch and controllers. **Ctrl+Alt+M** comes back to the player's controls. A connection that drops comes back by itself. It has sound, with the volume and mute of your other games, and the server encodes it only while someone can hear it.
+- **A library can have its own order of regions.** Under **Which version comes first**, choose a library and turn off **Use the server's order**.
+- **A games library has a front page in every app.** Continue playing, its consoles, Recently added, Favourites, Most played and Made for two, then a shelf for each console and every game, with search, filters and five orders. Each console has a page of its own.
+- **A game's page in every app does what the web's does.** Play, resume or start over, start with default settings, load a save, make it a favourite, join a friend's game, see its other versions and what is known of it. When it can't play yet, the page says what it needs, and an administrator can install the core from there.
+- **A game in an archive is got ready when you press Play,** and the page says how far that has got if it takes long.
+- **Consoles say their era, the years they were sold and what their games came on.**
+- **Put a picture of yours behind the controller screen** from any app: upload one or use a screenshot, choose how it fits and how dark it is, or go back to the usual look.
+
+### What's fixed
+
+- **Refreshing a library that is still being refreshed no longer starts again from the first game.** It says how far it has got.
+- **Some graphics cards no longer end a game when it stops.** The card's driver is kept until the player has finished.
+- **Kept screenshots show in Memories in every app.** They were kept, but the list looked for them in the wrong folder.
+- **A profile with games turned off has no Games tab,** and WittyPlay's pages, lists and commands refuse it.
+- **Installing a core from a page says why it didn't work** when it doesn't.
+
 ## 0.8.2
 
 ### What's new

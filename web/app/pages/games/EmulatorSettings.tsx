@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useMemo, useState } from 'react'
-import { Spinner } from '@wms/app/components/common'
-import { toast } from '@wms/app/state'
-import { Dialog, Notice, Segmented } from '@wms/app/ui/index'
+import { Spinner } from '../../host/components/common'
+import { toast } from '../../host/state'
+import { Dialog, Notice, Segmented } from '../../host/ui/index'
 import { emulatorsApi } from './emulatorsApi'
 import { changedValues, inheritedValue, mayEdit, scopesFor, scopeValues, type EmulatorSettingsView, type Field, type SettingsScope, type Values } from './emulatorsLogic'
 import { SchemaForm } from './SchemaForm'

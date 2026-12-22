@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { api, fmtDateTime, profileName, type UserView } from '@wms/app/api'
-import { LoadError, Spinner } from '@wms/app/components/common'
-import { WebLink } from '@wms/app/components/WebLink'
-import { IconCheck, IconInfo, IconRefresh } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { ask, Dialog, Input, Notice, Progress, Select, Switch } from '@wms/app/ui/index'
+import { fmtDateTime } from '../../host/api'
+import { LoadError, Spinner } from '../../host/components/common'
+import { WebLink } from '../../host/components/WebLink'
+import { IconCheck, IconInfo, IconRefresh } from '../../host/icons'
+import { toast } from '../../host/state'
+import { ask, Dialog, Input, Notice, Progress, Select, Switch } from '../../host/ui/index'
 import { useConsoles } from '../games/consoles'
 import { emulatorsApi } from '../games/emulatorsApi'
 import { fmtBytes, hostOf, joinArgs, splitArgs, type OwnProgram, jobProgress, requiresWords, same, sinceWords, wholeSettings, type BackendSettings, type CatalogueEntry, type DiagnosticCheck, type Diagnostics, type DockerStatus, type RunningSession, type Values } from '../games/emulatorsLogic'
 import { SchemaForm } from '../games/SchemaForm'
-import { PageHead, Row, SaveBar, Section } from '@wms/app/pages/settings/ui'
+import { PageHead, Row, SaveBar, Section } from '../../host/pages/settings/ui'
 import '../games/games-ui.css'
 import '../games/emulators.css'
 
@@ -103,8 +103,9 @@ export default function EmulatorsSettings() {
 }
 
 function StatusFacts({ status, checks }: { status: DockerStatus; checks: Diagnostics | null }) {
+  // The server leaves `rootless` out when it is false.
   const docker = status.available
-    ? [status.apiVersion ? `API ${status.apiVersion}` : '', [status.os, status.arch].filter(Boolean).join(' '), status.rootless === true ? 'rootless' : status.rootless === false ? 'runs as root' : ''].filter(Boolean).join(' · ') || 'Reachable'
+    ? [status.apiVersion ? `API ${status.apiVersion}` : '', [status.os, status.arch].filter(Boolean).join(' '), status.rootless ? 'rootless' : status.runtime === 'docker' ? 'runs as root' : ''].filter(Boolean).join(' · ') || 'Reachable'
     : null
   return (
     <>
@@ -348,15 +349,12 @@ function Sessions() {
   const visible = useVisible(box)
   const [rows, setRows] = useState<RunningSession[] | null>(null)
   const [error, setError] = useState('')
-  const [names, setNames] = useState<Map<number, string>>(new Map())
   const [stopping, setStopping] = useState('')
   const load = useCallback(() => emulatorsApi.sessions().then((r) => { setRows(r || []); setError('') }).catch((e) => { setError(e?.message || 'The list couldn’t be loaded.') }), [])
   useEffect(() => { void load() }, [load])
   usePoll(load, SESSIONS_MS, visible)
-  // Whose game it is, by name. Without the list of people, a number will do.
-  useEffect(() => { api.get<UserView[]>('/users').then((us) => setNames(new Map(us.map((u) => [u.id, profileName(u)])))).catch(() => {}) }, [])
   const stop = async (s: RunningSession) => {
-    const whose = s.mine ? 'your' : `${names.get(s.userId) || 'someone'}’s`
+    const whose = s.mine ? 'your' : `${s.userName || 'someone'}’s`
     if (!await ask({ title: `Stop ${s.title}?`, body: `This ends ${whose} game in ${s.name}. Anything the game hasn’t saved itself is lost.`, confirm: 'Stop the game', danger: true })) return
     setStopping(s.id)
     try { await emulatorsApi.stop(s.id); toast('Stopped') } catch (e: any) { toast(e?.message || 'It couldn’t be stopped') } finally { setStopping(''); void load() }
@@ -374,7 +372,7 @@ function Sessions() {
               <li key={s.id}>
                 <span className="emu-session-what">
                   <b>{s.title}</b>
-                  <small>{s.mine ? 'You' : names.get(s.userId) || `Account ${s.userId}`} · {s.name} · {s.backend}</small>
+                  <small>{s.mine ? 'You' : s.userName || 'Someone'} · {s.name} · {s.backend}</small>
                   <small>Started {fmtDateTime(s.started)} ({sinceWords(s.started, now)}) · {s.viewers === 1 ? '1 device watching' : `${s.viewers} devices watching`}</small>
                 </span>
                 <span className="emu-session-side">

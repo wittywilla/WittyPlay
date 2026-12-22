@@ -6,13 +6,13 @@
 // Built for a controller first: every row is a line a d-pad walks, entered at its first game.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, posterUrl, type Item, type Library } from '@wms/app/api'
+import { api, type Item, type Library } from '../host/api'
 import type { GameConsole } from '../gameTypes'
-import { IconLeft, IconRefresh, IconSearch } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Spinner } from '@wms/app/ui/Surface'
-import { GameArtContext, GlyphContext, RowLayoutContext } from '@wms/app/sdui/render/glyphs'
-import { useUserPref } from '@wms/app/ui/userPrefs'
+import { IconLeft, IconRefresh, IconSearch } from '../host/icons'
+import { useApp } from '../host/state'
+import { Spinner } from '../host/ui/Surface'
+import { GameArtContext, GlyphContext, RowLayoutContext } from '../host/sdui/render/glyphs'
+import { useUserPref } from '../host/ui/userPrefs'
 import { useChooseThenOpen } from '../useChooseThenOpen'
 import { playGamePath } from '../shell/playPaths'
 import { GameReviewBanner } from './GameReview'
@@ -20,7 +20,9 @@ import { PlayTabsRow } from './PlayConsoles'
 import { RefreshLibraryDetails } from './games/RefreshDetails'
 import { TileSizeSwitch } from '../shell/GamePictureArt'
 import { LayoutSwitch } from '../shell/playPads'
-import { useMedia } from '@wms/app/shell/useNav'
+import { useMedia } from '../host/shell/useNav'
+import { useCover } from '../shell/ItemPicture'
+import { GameName, useGameName } from './games/GameName'
 
 const ROW = 24
 const PAGE = 60
@@ -52,12 +54,14 @@ export function PanelSwitch() {
 function GamePanel({ shown }: { shown: Shown | null }) {
   const art = useContext(GameArtContext)
   const glyph = useContext(GlyphContext)
+  const image = useCover(shown?.it, 'hero')
+  const { name, label } = useGameName(shown?.it)
   if (!shown) return <aside className="sdui-detail wpl-panel" aria-live="polite"><p className="wpl-panel-empty">Click a game, or move to one, to see it here.</p></aside>
   const { it, short } = shown
-  const args = { itemId: String(it.id), console: short || it.console || '', image: it.poster ? posterUrl(it) : '', title: it.title }
+  const args = { itemId: String(it.id), console: short || it.console || '', image, title: name }
   const title = (
     <>
-      <b className="sdui-detail-title">{it.title}</b>
+      <b className="sdui-detail-title"><GameName item={it} /></b>
     </>
   )
   const actions = (
@@ -70,7 +74,7 @@ function GamePanel({ shown }: { shown: Shown | null }) {
     </div>
   )
   return (
-    <aside className={'sdui-detail wpl-panel' + (art?.bio ? ' has-bio' : '')} aria-live="polite" aria-label={`${it.title}: details`}>
+    <aside className={'sdui-detail wpl-panel' + (art?.bio ? ' has-bio' : '')} aria-live="polite" aria-label={`${label}: details`}>
       {art?.bio ? art.bio({ ...args, top: art.cover?.(args), actions, children: title }) : <>{art?.cover?.(args)}{title}{actions}</>}
     </aside>
   )
@@ -82,16 +86,17 @@ function GameTile({ it, short }: { it: Item; short: string }) {
   const art = useContext(GameArtContext)
   const panel = useContext(PickContext)
   const press = useChooseThenOpen()
-  const image = it.poster ? posterUrl(it) : ''
-  const drawn = art?.art({ itemId: String(it.id), console: short || it.console || '', image, title: it.title })
+  const image = useCover(it, 'card')
+  const { name, label } = useGameName(it)
+  const drawn = art?.art({ itemId: String(it.id), console: short || it.console || '', image, title: name })
   const show = panel ? () => panel.pick({ it, short }) : undefined
   return (
-    <Link className="wpl-game" to={playGamePath(it.id)} aria-label={it.title + (it.year ? `, ${it.year}` : '')} onFocus={show}
+    <Link className="wpl-game" to={playGamePath(it.id)} aria-label={label + (it.year ? `, ${it.year}` : '')} onFocus={show}
       aria-current={panel?.chosen === it.id ? 'true' : undefined}
       onPointerDown={panel ? () => press.press(panel.chosen === it.id) : undefined}
       onClick={panel ? (e) => { if (!press.opens(e.detail)) { e.preventDefault(); show?.() } } : undefined}>
-      <span className="wpl-game-art">{drawn ?? (image ? <img src={image} alt="" loading="lazy" /> : <span className="wpl-game-blank">{it.title}</span>)}</span>
-      <span className="wpl-game-name">{it.title}</span>
+      <span className="wpl-game-art">{drawn ?? (image ? <img src={image} alt="" loading="lazy" /> : <span className="wpl-game-blank">{name}</span>)}</span>
+      <span className="wpl-game-name"><GameName item={it} /></span>
     </Link>
   )
 }
@@ -103,7 +108,7 @@ function ConsoleRow({ lib, c }: { lib: Library; c: GameConsole }) {
   const [, setParams] = useSearchParams()
   useEffect(() => {
     let on = true
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&console=${encodeURIComponent(c.id)}&sort=rating&desc=1&limit=${ROW}`)
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&console=${encodeURIComponent(c.id)}&sort=rating&limit=${ROW}`)
       .then((r) => { if (on) setItems(r.items || []) }).catch(() => { if (on) setItems([]) })
     return () => { on = false }
   }, [lib.id, c.id])
@@ -130,7 +135,7 @@ function GameGrid({ lib, consoleId, query, short }: { lib: Library; consoleId: s
   const [total, setTotal] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
-  const base = `/items?library=${lib.id}&kind=game&sort=title&desc=0${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&search=${encodeURIComponent(query)}` : ''}`
+  const base = `/games?library=${lib.id}&sort=title${consoleId ? `&console=${encodeURIComponent(consoleId)}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`
   const more = useCallback((from: number) => {
     setBusy(true)
     api.get<{ items: Item[]; total: number }>(`${base}&limit=${PAGE}&offset=${from}`)
@@ -141,7 +146,8 @@ function GameGrid({ lib, consoleId, query, short }: { lib: Library; consoleId: s
   useEffect(() => {
     const el = end.current
     if (!el) return
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting && !busy && total !== null && items.length < total) more(items.length) }, { rootMargin: '600px' })
+    // The last word counts: a busy device gives several changes at once, the first of them out of date.
+    const io = new IntersectionObserver((e) => { if (e[e.length - 1].isIntersecting && !busy && total !== null && items.length < total) more(items.length) }, { rootMargin: '600px' })
     io.observe(el)
     return () => io.disconnect()
   }, [busy, total, items.length, more])

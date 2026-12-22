@@ -24,11 +24,11 @@ export type Level = 'person' | 'console' | 'game' | 'server' | 'serverConsole'
 export type OptionInfo = { key: string; label: string; info?: string; category?: string; choices: string[]; labels?: string[]; default: string; hidden?: boolean }
 export type CoreOptionsView = { core: string; coreName?: string; known: boolean; options: OptionInfo[]; values: Record<string, string>; sources: Record<string, string>; running: Record<string, string>; ignored: Issue[]; controls: CustomControl[] }
 
-// How the panels reach the server. The app provides it.
+// How the panels reach the module's routes. The view provides it (app/pages/games/consoles.tsx).
 export interface SettingsHost {
   request<T>(method: string, path: string, body?: unknown): Promise<T>
-  upload<T>(path: string, body: Blob): Promise<T>
-  mediaUrl(path: string): string
+  // One file as the call's body (api.json routes of application/octet-stream), by the method the route has.
+  upload<T>(method: 'POST' | 'PUT', path: string, body: Blob): Promise<T>
   isAdmin: boolean
   // The app's core picker, for an administrator: which core plays this game. It answers restart
   // (start the game again on the new core), later (the next start uses it) or none (nothing
@@ -180,17 +180,6 @@ export function layerDocument(l: Layer | undefined): string {
   if (l?.controls?.length) doc.controls = l.controls
   if (l?.presets?.length) doc.presets = l.presets
   return JSON.stringify(doc, null, 2) + '\n'
-}
-
-export function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
 // A file chooser, from any button.

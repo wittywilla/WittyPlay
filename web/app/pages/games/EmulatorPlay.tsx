@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
-import { api, ApiError, type Item } from '@wms/app/api'
-import { Spinner } from '@wms/app/components/common'
-import { ModuleMissing } from '@wms/app/components/ModuleMissing'
-import { reportClient } from '@wms/app/errorReport'
-import { IconGamepad } from '@wms/app/icons'
-import { EmptyState } from '@wms/app/ui/index'
-import type { ControllerData, ControlsData, EmulatorHost, EmulatorSession } from '../../../index'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { api, ApiError, type Item } from '../../host/api'
+import { Spinner } from '../../host/components/common'
+import { reportClient } from '../../host/errorReport'
+import { IconGamepad } from '../../host/icons'
+import { EmptyState } from '../../host/ui/index'
+import type { ControlsData } from '../../../consoles'
+import type { EmulatorHost, EmulatorSession } from '../../../emulator'
+import type { ControllerData } from '../../../mapping'
+import type { SettingsView } from '../../../settings'
 import { emulatorsApi, sessionHost } from './emulatorsApi'
 import './emulators.css'
 
@@ -17,17 +19,7 @@ import './emulators.css'
 
 type PlayerProps = { host: EmulatorHost; session: EmulatorSession; title: string; onExit: () => void }
 
-// Any WittyPlay bundle is accepted, so one from before standalone emulators isn't taken for a
-// broken one and reported: it just has no player for this, and the page says so.
-const Player = lazy(async () => {
-  const m = await import('../../../EmulatorPlayer') as Record<string, unknown> // in WittyPlay itself (module API 5)
-  const found = m?.EmulatorPlayer as ComponentType<PlayerProps> | undefined
-  if (found) return { default: found }
-  const Missing = ({ onExit }: PlayerProps) => (m
-    ? <div className="emu-start"><EmptyState icon={<IconGamepad />} title="WittyPlay needs updating" text="This server’s WittyPlay is from before standalone emulators. An administrator can update it in Settings, under Modules." action={<button type="button" className="btn" onClick={onExit}>Back</button>} /></div>
-    : <ModuleMissing ids={['wittyplay']} onReady={() => window.location.reload()} />)
-  return { default: Missing }
-})
+const Player = lazy(() => import('../../../EmulatorPlayer').then((m) => ({ default: m.EmulatorPlayer as ComponentType<PlayerProps> })))
 
 // Starting a game takes a container, so one press starts one game: a page drawn twice (as React
 // does while developing) shares the first request, and a game that arrives after its page has
@@ -54,6 +46,8 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
   const [session, setSession] = useState<EmulatorSession | null>(null)
   const [error, setError] = useState<{ text: string; again: boolean } | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // Gives the start up: Cancel does it at once, since the host may take a moment to take the page away.
+  const giveUp = useRef(() => {})
   useEffect(() => {
     let live = true
     setError(null)
@@ -64,13 +58,19 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
       const status = e instanceof ApiError ? e.status : 0
       setError({ text: e?.message || 'The server didn’t say why.', again: status === 503 || status === 0 || status >= 500 })
     })
-    return () => { live = false; s.release() }
+    giveUp.current = () => { if (live) { live = false; s.release() } }
+    return () => giveUp.current()
   }, [it.id, emulator, attempt])
 
   const host = useMemo<EmulatorHost | null>(() => session && sessionHost(session, {
     // The console's own controller, as for a core's game. The player has a usual one without it.
     controls: (device) => api.get<ControlsData>(`/modules/wittyplay/consoles/${encodeURIComponent(it.console || '')}/controls?device=${encodeURIComponent(device)}&game=${it.id}`),
     controllers: () => api.get<ControllerData>('/modules/wittyplay/game-controllers'),
+    // The same volume and mute as in every other game.
+    loudness: () => api.get<SettingsView>(`/modules/wittyplay/games/settings?item=${it.id}`).then(({ resolved: { values } }) => ({
+      volume: typeof values['audio.volume'] === 'number' ? values['audio.volume'] : 1, muted: values['audio.mute'] === true,
+    })),
+    keepLoudness: async ({ volume, muted }) => { await api.put('/modules/wittyplay/games/settings', { level: 'person', settings: { 'audio.volume': volume, 'audio.mute': muted }, coreOptions: {} }) },
     report: (level, message) => reportClient({ level, kind: 'game', message, module: 'wittyplay' }),
   }), [session, it.id, it.console])
 
@@ -89,7 +89,7 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
     return (
       <div className="emu-start" role="status">
         <EmptyState icon={<IconGamepad />} title={`Starting ${it.title}…`} text="The emulator is starting on the server. The first start can take a little while."
-          action={<button type="button" className="btn" onClick={onClose}>Cancel</button>} />
+          action={<button type="button" className="btn" onClick={() => { giveUp.current(); onClose() }}>Cancel</button>} />
       </div>
     )
   }

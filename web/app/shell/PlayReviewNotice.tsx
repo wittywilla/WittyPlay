@@ -4,10 +4,10 @@
 // has some, leading to that library in WittyPlay where they are looked at. Nothing when there is nothing to say.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '@wms/app/api'
+import { api } from '../host/api'
 import type { GameReview } from '../gameTypes'
-import { IconInfo } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
+import { IconInfo } from '../host/icons'
+import { useApp } from '../host/state'
 import { PLAY_LIBRARY } from './playPaths'
 
 export function PlayReviewNotice() {

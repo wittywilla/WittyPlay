@@ -1,0 +1,25 @@
+[package]
+name = "wittyplay-gameid"
+description = "Works out what a game file is from its own bytes: console, kind, title, serial."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Builds tiny synthetic game files (headers and marks only) for tests in this and other crates.
+fixture = []
+
+[dependencies]
+flate2 = "1"
+regex = "1"
+serde = { workspace = true }
+
+[dev-dependencies]
+wittyplay-gameid = { path = ".", features = ["fixture"] }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

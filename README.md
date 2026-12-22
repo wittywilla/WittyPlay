@@ -65,9 +65,9 @@ How to use it is in **Help** inside WittyMediaServer: see Games.
 
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, the **Browse** tab, then **Install** beside WittyPlay. This version carries module API 6, so it needs WittyMediaServer 0.9.0-alpha or later and works with nothing older. The range it fits is in `module.json`: 0.9.0-alpha through 0.9.x.
+An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, the **Browse** tab, then **Install** beside WittyPlay. This version carries module API 7, so it needs WittyMediaServer 0.10.0-alpha or later and works with nothing older. The range it fits is in `witty.json`: 0.10.0-alpha up to, not including, 0.11.0.
 
-Under module API 6 WittyPlay owns the games feature: its routes at `/api/modules/wittyplay/…` (`integration.json`), its own database in the module's data folder, its settings, the games screens in the web app, and the SDUI pages (`sdui.json`) every other app draws.
+Under module API 7 WittyPlay owns the games feature: its routes at `/api/v2/modules/wittyplay/…` (`api.json`), its own database in the module's data folder, its settings (`settings.json`), its pages in the web app (`web/`), and the SDUI pages (`screens.json`) every other app draws.
 
 ## What it needs
 
@@ -75,7 +75,7 @@ Under module API 6 WittyPlay owns the games feature: its routes at `/api/modules
 - Game cores, which you add in **Settings → Games & emulators → Consoles & cores**. Some consoles need BIOS files of your own too.
 - It asks the server for four permissions: network, running programs, devices, and data.
 
-It's built on pion/webrtc, coder/websocket and ebitengine/purego, plus [WittyModule](https://github.com/wittywilla/WittyModule), all built in. It's written in Go with no cgo, and the player in `web/` is React.
+It's built on str0m (WebRTC), tokio and the [WittyModule](https://github.com/wittywilla/WittyModule) SDK. It's written in Rust, and the player in `web/` is React.
 
 ## Platforms
 
@@ -141,7 +141,7 @@ These don't draw correctly with a Mac's OpenGL, and the server has the processor
 
 Panda3DS (3DS) draws on the card at 60 frames a second. Azahar asks for Vulkan, which this runner doesn't offer, so on a Mac only its software renderer is left. Neither was measured on a 3DS game, for want of one that isn't encrypted, nor Flycast (Dreamcast), for want of a disc.
 
-A Mac's OpenGL refuses to map the pixel buffer a frame is read back into once PPSSPP's OpenGL renderer has run, so the frame is copied out of it instead (`deliver` in `libretro/gl.go`).
+A Mac's OpenGL refuses to map the pixel buffer a frame is read back into once PPSSPP's OpenGL renderer has run, so the frame is copied out of it instead (`crates/wittyplay-libretro/src/gl`).
 
 What hasn't been run, wherever you play:
 
@@ -153,66 +153,41 @@ What hasn't been run, wherever you play:
 
 ## Building and testing
 
-You need Go 1.26 or newer. In a worktree, first run the copy of `dev-modules.mjs` kept above the repositories (`node D:/projects/dev-modules.mjs` on the development machine). It writes a `go.work` that git ignores, so the checkout builds against the repositories beside it. Never run `go work use`.
+You need Rust 1.96 (the workspace sets `rust-version`) and, for the browser half, Node.js. Build the programs the tests start first, then test everything:
 
 ```bash
-go vet ./...
+cargo build -p wittyplay-runner -p wittyplay-archive --bins
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-```bash
-go test ./... -count=1
-```
-
-```bash
-go run github.com/wittywilla/wittymodule/cmd/wittymodule check .
-```
-
-The last one checks the manifest. On the same tool, `pack -targets linux/amd64 -out release .` builds a release for one system. CI also builds for every system.
-
-The browser half needs Node.js:
+The browser half:
 
 ```bash
 npm install
-```
-
-```bash
 npm test
 ```
 
-```bash
-npm run build:bundle
-```
+Set `WMS_TEST_FFMPEG` to an FFmpeg program if it isn't on your `PATH`. The streaming tests run the real runner with the test core in `wittyplay-fakecore`, a real FFmpeg and a real WebRTC peer, and skip without FFmpeg.
 
-Set `WMS_TEST_FFMPEG` to an FFmpeg program if it isn't on your `PATH`. The streaming tests run the real runner with the test core in `testcore`, a real FFmpeg and a real WebRTC peer, and skip without FFmpeg.
-
-To build the runner for FreeBSD, which needs one extra flag:
-
-```bash
-GOOS=freebsd CGO_ENABLED=0 go build -gcflags="github.com/ebitengine/purego/internal/fakecgo=-std" ./cmd/wittyplay-game-runner
-```
-
-| Folder | What it holds |
+| Crate or folder | What it holds |
 |---|---|
-| top level | The consoles, their cores and controllers, and every setting, as data |
-| `ipc` | The protocol between a server and a game runner, over pipes |
-| `host`, `cmd/wittyplay-game-runner` | The runner: a separate program that runs one game |
-| `libretro` | The libretro frontend inside the runner |
-| `hostsandbox` | What the runner does to box itself in before it loads a core |
-| `testcore` | A tiny game written in Go, so everything can be tested with no third-party code |
-| `cmd/wittyplay-check` | Plays real games with no browser, on the real sandboxed runner, and reports what happened to each |
-| `cmd/wittyplay-probe` | Measures and inspects game streaming |
-| `stream` | Starts runners, encodes with FFmpeg, serves WebRTC and WebSocket viewers |
-| `cores` | Finds cores on the machine and installs them on request |
-| `patch` | IPS and BPS patches |
-| `api`, `cmd/wittyplay-module` | The module's own routes (module API 6), and the program the server starts |
-| `store` | Its own SQLite database, in the module's data folder |
-| `gamescan`, `gameid`, `gamearchive` | What a library scan finds: which files are games, for which console, and the archives they come in |
-| `gamemeta`, `gamelogos` | What a game is called, who made it and what it looks like; consoles' and studios' logos |
-| `emulators`, `sandbox`, `cmd/wittyplay-input-agent` | The optional standalone emulators: their list, settings and controllers, and where they run |
-| `ui` | Its SDUI pages (`sdui.json`) |
-| `web` | The player, picture effects, the game menu, controllers, remapping and the touch editor, and the games screens in the web app (`web/app`) |
-
-`facade.json` lists what the server calls in this module. Changing it means rerunning the generator in WittyModule's `kit/facade`, which writes the stubs on both sides.
+| `wittyplay-core` | The consoles, their cores and controllers, and every setting, as data |
+| `wittyplay-ipc` | The protocol between a server and a game runner, over pipes |
+| `wittyplay-runner`, `wittyplay-libretro`, `wittyplay-engine` | The runner: a separate program that runs one game, and the libretro frontend inside it |
+| `wittyplay-hostsandbox` | What the runner does to box itself in before it loads a core |
+| `wittyplay-fakecore` | A tiny game, so everything can be tested with no third-party code |
+| `wittyplay-stream` | Starts runners, encodes with FFmpeg, serves WebRTC and WebSocket viewers |
+| `wittyplay-cores` | Finds cores on the machine and installs them on request |
+| `wittyplay-patch` | IPS and BPS patches |
+| `wittyplay` | The module program the server starts: its routes (`api.json`), sockets, planner and pages' sources |
+| `wittyplay-store` | Its own SQLite database, in the module's data folder |
+| `wittyplay-scan`, `wittyplay-gameid`, `wittyplay-archive` | What a library scan finds: which files are games, for which console, and the archives they come in |
+| `wittyplay-meta` | What a game is called, who made it and what it looks like; consoles' and studios' logos |
+| `wittyplay-emulators`, `wittyplay-docker`, `wittyplay-local`, `wittyplay-inputagent` | The optional standalone emulators: their list, settings and controllers, and where they run |
+| `witty.json`, `api.json`, `settings.json`, `screens.json` | The module API 7 manifest, its routes, its settings and its SDUI pages |
+| `web` | The player, picture effects, the game menu, controllers, remapping and the touch editor, and the games views |
 
 **Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.2 (#97).
 
@@ -220,32 +195,23 @@ GOOS=freebsd CGO_ENABLED=0 go build -gcflags="github.com/ebitengine/purego/inter
 
 GNU Affero General Public License v3.0 (or later): see [LICENSE](LICENSE) and [NOTICE](NOTICE). If you redistribute it or build on it, please keep the NOTICE attribution.
 
-Linked in: ebitengine/purego (Apache-2.0), pion/webrtc and its dependencies (MIT), coder/websocket (ISC). The libretro API's constants and layouts (MIT) are written from its public definition, and no libretro code is included.
+Linked in: the Rust crates in `Cargo.lock`, each under its own licence. The libretro API's constants and layouts (MIT) are written from its public definition, and no libretro code is included.
 
 Cores, RetroArch, ROMs and BIOS files are not part of it. A core is a separate file with its own licence, loaded only by the separate runner. Each release archive carries a `THIRD-PARTY-NOTICES.txt` for what its programs link.
 
 
-<!-- module-kit -->
-## Releasing
+<!-- witty -->
+## Releases
 
-A version tag builds a program for every platform, signs the checksum list, and publishes a release that servers can install.
+A `v<version>` tag that matches `witty.json` builds the packages, signs them and publishes a release
+(`.github/workflows/release.yml`). The *withdraw* workflow on the *Actions* tab takes a version back.
+<!-- /witty -->
 
-Versions move in small steps as work lands. `go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 bump .` raises it
-everywhere it is written (add `-part minor` for a bigger step). A bump isn't a release: nothing is
-tagged or published until you tag it. CI fails when code changed since the last tag and the version
-didn't, because tags never move.
-
-To release:
-
-1. Check that `version` in `module.json` is the one to publish, with the bump committed.
-2. Tag that commit and push the tag: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`. A tag with a
-   suffix, such as `v1.2.0-beta`, is published as a prerelease.
-3. Watch the *Actions* tab. The signing step uses the `WMS_SIGNING_KEY` secret of the `release` environment, and nothing is published without it.
-
-To take a version back, run the *withdraw* workflow from the *Actions* tab. It adds the version to a signed list on the release tagged `withdrawals`, which servers read.
+Versions move in small steps as work lands. Raise it in `witty.json`, `Cargo.toml` (`[workspace.package]`) and
+`package.json` together: CI fails when code changed since the last tag and the version did not. Nothing is published
+until a version is tagged.
 
 Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-<!-- /module-kit -->
 
 ## Legal
 

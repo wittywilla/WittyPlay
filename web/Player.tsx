@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SELECT, START, type ControlsData, type SaveControl } from './consoles'
 import { DisplayEngine } from './display'
 import { HOLD_ACTIONS, Hotkeys, type HotAction } from './hotkeys'
-import { deviceId, InputManager, load, onTV, padSupport, save } from './input'
+import { deviceId, InputManager, onTV, padSupport } from './input'
+import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 import { computeLayout } from './layout'
 import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
@@ -14,8 +15,9 @@ import { ConfirmPanel, MenuFrame, Tile, TileGrid } from './QuickMenu'
 import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
-import { CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
-import { downloadBlob, fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
+import { BezelImage, CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
+import { fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
+import { saveData } from './app/host/download'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation } from './TouchControls'
@@ -48,9 +50,9 @@ export interface PlayHost extends SettingsHost {
   relaunch(opts: { resume: boolean; safeMode: boolean }): void // start this game again
   stop(sessionId: string, save: boolean): Promise<void> // save false: Quit without saving, the resume state isn't written
   // The stream (the server's docs/GAMING-STREAM.md): WebRTC's hello and offer in, the stream
-  // and the answer out; and the WebSocket's address.
+  // and the answer out; and the WebSocket, opened by the host (the stream route's socket).
   stream(sessionId: string, hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
-  streamUrl(sessionId: string): string
+  openStream(sessionId: string): Promise<WebSocket>
   action(sessionId: string, type: string, slot?: number, on?: boolean, extra?: { port?: number; device?: number; value?: number; key?: string; text?: string; name?: string }): Promise<any>
   controls(device: string): Promise<ControlsData>
   saveControl(s: SaveControl): Promise<void>
@@ -68,9 +70,9 @@ const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT
 // Where Esc, a controller's B and Back go from each: up a level, the touch editor as its Cancel.
 const upFrom = (p: NonNullable<Panel>): Panel => (p === 'touch' ? 'menu' : parentOf(p))
 
-const MODE_KEY = 'wittyplay.mode'
-const TOUCH_KEY = 'wittyplay.touch'
-const LEVEL_KEY = 'wittyplay.level'
+const MODE_KEY = 'player.mode'
+const TOUCH_KEY = 'player.touch'
+const LEVEL_KEY = 'player.level'
 const RECONNECT_TRIES = 8 // about a minute, with the waits between them
 // A connection that comes back this quickly does so without a word: the last picture stays up.
 const RECONNECT_QUIET_MS = 1500
@@ -78,16 +80,12 @@ const RECONNECT_QUIET_MS = 1500
 // A game that's no longer there starts again by itself, but not twice in a couple of minutes:
 // something that keeps stopping it should be seen, not hidden behind a page that keeps reloading.
 const RESTART_GAP_MS = 120000
-const RESTART_KEY = 'wittyplay.restarted'
+const RESTART_KEY = 'player.restarted'
 function mayRestart(): boolean {
-  try {
-    const now = Date.now()
-    if (now - Number(sessionStorage.getItem(RESTART_KEY) || 0) < RESTART_GAP_MS) return false
-    sessionStorage.setItem(RESTART_KEY, String(now))
-    return true
-  } catch {
-    return false
-  }
+  const now = Date.now()
+  if (now - getUserPref(forDevice(RESTART_KEY), 0) < RESTART_GAP_MS) return false
+  void setUserPref(forDevice(RESTART_KEY), now)
+  return true
 }
 
 // The screens that want the game in view, so that a change can be seen as it's made.
@@ -119,7 +117,9 @@ export default function GamePlayer({ host }: { host: PlayHost }) {
     // A list of pads is a help, not a need: the game runs without it.
     Promise.all([host.controls(deviceId()), host.controllers().catch(() => ({ layouts: {}, pads: [] }))])
       .then(([c, k]) => { setKnown(k); setControls(c) }).catch((e) => setError(e?.message || 'The game could not start.'))
-  }, [host])
+    // Once a game: the app's host is made anew as the cover arrives, and new controls would make an input reader that
+    // nothing starts, while the started one kept sending to the game through menus and without the shortcuts.
+  }, [host.itemId]) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) {
     return (
       <div className="wp-root"><ProblemScreen title={host.title} cover={host.cover} problem={explain(error, null, host.isAdmin, host.consoleName)} onBack={() => host.close()} onRetry={() => host.relaunch({ resume: host.resume, safeMode: host.safeMode })} onDefaults={() => host.relaunch({ resume: host.resume, safeMode: true })} /></div>
@@ -150,7 +150,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const [stalled, setStalled] = useState(false) // the picture has stopped on a connection that's up
   const [toast, setToast] = useState('')
   const [schema, setSchema] = useState<Schema | null>(null)
-  const [level, setLevelState] = useState<Level>(() => load<Level>(LEVEL_KEY) || 'console')
+  const [level, setLevelState] = useState<Level>(() => getUserPref<Level>(forDevice(LEVEL_KEY), 'console'))
   const [fastForward, setFastForward] = useState(false)
   const [slow, setSlow] = useState(false)
   const [rewinding, setRewinding] = useState(false)
@@ -159,8 +159,8 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const [heldSpeed, setHeldSpeed] = useState(1)
   const [recording, setRecording] = useState(false)
   const [area, setArea] = useState({ w: 0, h: 0 })
-  const [mode, setModeState] = useState<Mode>(() => load<Mode>(MODE_KEY) || 'auto')
-  const [touchOn, setTouchOn] = useState<boolean>(() => load<boolean>(TOUCH_KEY) ?? (window.matchMedia?.('(pointer: coarse)').matches ?? false))
+  const [mode, setModeState] = useState<Mode>(() => getUserPref<Mode>(forDevice(MODE_KEY), 'auto'))
+  const [touchOn, setTouchOn] = useState<boolean>(() => getUserPref<boolean | null>(forDevice(TOUCH_KEY), null) ?? (window.matchMedia?.('(pointer: coarse)').matches ?? false))
   const [padName, setPadName] = useState('')
   const orientation = useOrientation()
   const input = useMemo(() => new InputManager(initial, known, host.itemId), [initial, known, host.itemId])
@@ -219,7 +219,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   }, [safe, schema, settings.view])
   const valuesRef = useRef(values)
   valuesRef.current = values
-  const setLevel = (l: Level) => { setLevelState(l); save(LEVEL_KEY, l) }
+  const setLevel = (l: Level) => { setLevelState(l); void setUserPref(forDevice(LEVEL_KEY), l) }
 
   const onEvent = useCallback((e: PlayEvent) => {
     if (e.type === 'rumble') input.rumble(e.port || 0, e.strength || 0, e.effect || 0, e.ms || 0)
@@ -254,7 +254,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     }
     const signal: Signal = {
       stream: (hello: Hello, sdp: string) => host.stream(s.id, hello, sdp),
-      streamUrl: () => host.streamUrl(s.id),
+      openSocket: () => host.openStream(s.id),
       hello: (): Hello => ({ v: 2, app: 'WittyPlay web', device: deviceId(), seats: input.ports(), display: screenNow(), latency: (valuesRef.current['emulation.latency'] as string) || 'auto' }),
     }
     let last = ''
@@ -525,18 +525,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     if (!s) return null
     return host.action(s.id, type, slot, on, extra)
   }, [host])
+  // Kept with the game, in its memories: a view's frame can't save a file of bytes, and the server has the picture.
   const screenshot = useCallback(async () => {
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-    const name = `${fileName(host.title)} ${stamp}.png`
-    const b = await engine.current?.capture()
-    if (b) { downloadBlob(b, name); say('Screenshot saved') } else {
-      const s = session()
-      if (!s) return
-      const a = document.createElement('a')
-      a.href = host.mediaUrl(`/api/modules/wittyplay/play/${s.id}/screenshot`)
-      a.download = name
-      a.click()
-    }
+    const s = session()
+    if (!s) return
+    await host.request('POST', `/modules/wittyplay/play/${s.id}/screenshot`, {}).then(() => say('Screenshot kept in Memories'), (e) => say(e?.message || 'The screenshot could not be taken'))
   }, [host, say])
   const clip = useRef<{ rec: MediaRecorder; timer: number } | null>(null)
   const canClip = typeof MediaRecorder !== 'undefined'
@@ -555,7 +548,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         if (c) window.clearTimeout(c.timer)
         setRecording(false)
         const ext = (type || '').includes('mp4') ? 'mp4' : 'webm'
-        if (chunks.length) { downloadBlob(new Blob(chunks, { type: type || 'video/webm' }), `${fileName(host.title)} clip.${ext}`); say('Clip saved') }
+        if (chunks.length) void saveData(`${fileName(host.title)} clip.${ext}`, type || 'video/webm', new Blob(chunks, { type: type || 'video/webm' })).then((ok) => { if (ok) say('Clip saved') }, (e) => say(e?.message || 'The clip could not be saved'))
       }
       rec.start(1000)
       // Clips stay short: they're kept in this device's memory until they're saved.
@@ -695,11 +688,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
 
   const setMode = (m: Mode) => {
     setModeState(m)
-    save(MODE_KEY, m === 'auto' ? null : m)
+    void setUserPref(forDevice(MODE_KEY), m === 'auto' ? null : m)
     const s = sessionRef.current
     if (s) void connect(s, m)
   }
-  const toggleTouch = () => setTouchOn((v) => { save(TOUCH_KEY, !v); return !v })
+  const toggleTouch = () => setTouchOn((v) => { void setUserPref(forDevice(TOUCH_KEY), !v); return !v })
   const levels: LevelChoice[] = [
     { level: 'game', label: 'This game' },
     { level: 'console', label: host.consoleName ? `All ${host.consoleName} games` : 'This console' },
@@ -754,7 +747,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   return (
     <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}`}>
       <div ref={areaRef} className="wp-video-area" style={bezel === 'color' ? { background: String(values['display.bezelColor'] || '#000') } : undefined}>
-        {bezel === 'image' && !!values['display.bezelImage'] && <img className="wp-bezel-img" src={host.mediaUrl(`/api/modules/wittyplay/game-bezels/${values['display.bezelImage']}`)} alt="" />}
+        {bezel === 'image' && !!values['display.bezelImage'] && <BezelImage className="wp-bezel-img" id={String(values['display.bezelImage'])} />}
         <div className={'wp-stage' + (hasPointer ? ' wp-has-pointer' : '') + (hasPointer && values['display.crosshair'] === false ? ' wp-no-crosshair' : '')} style={{ width: layout.boxW, height: layout.boxH }}
           onPointerDown={stageDown} onPointerMove={stageMove} onPointerUp={stageUp} onPointerCancel={stageUp}>
           <div ref={pic} className="wp-pic" style={{ width: layout.picW, height: layout.picH, transform: `translate(-50%, -50%) rotate(${turns * 90}deg)` }} />

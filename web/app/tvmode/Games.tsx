@@ -2,17 +2,17 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { api, type Item, type Library } from '@wms/app/api'
+import { api, type Item, type Library } from '../host/api'
 import type { GameConsole } from '../gameTypes'
-import { CardRow, EmptyState, LoadError, Spinner } from '@wms/app/components/common'
-import { IconGamepad, IconRight } from '@wms/app/icons'
+import { CardRow, EmptyState, LoadError, Spinner } from '../host/components/common'
+import { IconGamepad, IconRight } from '../host/icons'
 import GameDetails from '../pages/games/Details'
 import { playGamePath } from '../shell/playPaths'
 import GamesLibrary, { GameCard } from '../pages/games/Library'
 import { consoleMap, GameLinksContext, type GameLinks } from '../pages/games/data'
 import '../pages/games/games-ui.css'
-import { useApp } from '@wms/app/state'
-import { featureOff, useMyLimits } from '@wms/app/myLimits'
+import { useApp } from '../host/state'
+import { featureOff, useMyLimits } from '../host/myLimits'
 import { findingWords, useGamesScan } from '../pages/games/scanning'
 
 // Games: WittyPlay's couch library, with the existing games pages until WittyPlay's own TV look replaces
@@ -39,7 +39,7 @@ function Shelf({ lib }: { lib: Library }) {
   const [ended, setEnded] = useState(0)
   const finding = useGamesScan(useCallback(() => setEnded((n) => n + 1), [])).find((f) => f.library === lib.id)
   useEffect(() => {
-    api.get<{ items: Item[] }>(`/items?library=${lib.id}&kind=game&sort=rating&desc=1&limit=20`).then((r) => setGames(r.items || [])).catch(() => setGames([]))
+    api.get<{ items: Item[] }>(`/games?library=${lib.id}&sort=rating&limit=20`).then((r) => setGames(r.items || [])).catch(() => setGames([]))
     api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib.id}`).then((c) => setConsoles(consoleMap(c))).catch(() => {})
   }, [lib.id, ended])
   return (
@@ -59,6 +59,8 @@ export default function Games() {
   const libs = useGameLibraries()
   // Games turned off for this profile: its game libraries aren't listed, and that is why.
   const off = featureOff(useMyLimits(), 'games')
+  const { loading } = useApp()
+  if (loading && libs.length === 0) return <Spinner />
   if (libs.length === 0) {
     return (
       <div className="tvm-page">
@@ -85,6 +87,9 @@ export default function Games() {
 export function GamesLibraryScreen() {
   const { id } = useParams()
   const lib = useGameLibraries().find((l) => String(l.id) === id)
+  // Opened at this address, the libraries may still be on their way: only then is one not there.
+  const { loading } = useApp()
+  if (!lib && loading) return <Spinner />
   if (!lib) return <Navigate to="/games" replace />
   return <GameLinksContext.Provider value={links}><GamesLibrary key={lib.id} lib={lib} /></GameLinksContext.Provider>
 }
@@ -94,7 +99,7 @@ export function GameScreen() {
   const { id } = useParams()
   const [it, setIt] = useState<Item | null>(null)
   const [failed, setFailed] = useState(false)
-  const load = useCallback(() => api.get<Item>(`/items/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
+  const load = useCallback(() => api.get<Item>(`/games/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
   useEffect(() => { void load() }, [load])
   if (failed) return <LoadError what="This game" onRetry={() => { void load() }} />
   if (!it || String(it.id) !== id) return <Spinner />

@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# vendor/ holds patched copies of crates.io crates; see [patch.crates-io]. wittyplay-app is an unfinished desktop app
+# that the SDK's own `witty app` replaces: it isn't built.
+exclude = ["vendor", "crates/wittyplay-app"]
+
+[workspace.package]
+version = "0.10.0-alpha"
+edition = "2024"
+rust-version = "1.96"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/wittywilla/WittyPlay"
+publish = false
+
+# Unsafe code is denied everywhere. Only the crates that must call the system or a game core
+# (wittyplay-libretro, wittyplay-sandbox, wittyplay-hostsandbox, wittyplay-appcontrol, and the
+# wittyplay-inputagent binary for one `remove_var` at the start of `main`) allow it,
+# with `#![allow(unsafe_code)]` at the crate root and a SAFETY comment on each block.
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Shared versions. A crate may add its own dependency in its Cargo.toml; move it here once two use it.
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "io-util", "net", "process", "fs"] }
+tracing = "0.1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+tempfile = "3"
+sha1 = "0.10"
+sha2 = "0.10"
+md-5 = "0.10"
+crc32fast = "1"
+base64 = "0.22"
+bytes = "1"
+libc = "0.2"
+witty = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-api = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-host = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-manifest = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-screens = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+
+# Built for speed: games run and stream in real time. Size is measured, never a limit.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+# The game runner's hot loop (pixel conversion, audio) is built for speed even in tests.
+[profile.dev.package."*"]
+opt-level = 1
+
+# str0m's pure-Rust crypto backend, without the aws-lc C library it pulled in only to make its
+# DTLS certificate (vendor/str0m-rust-crypto/README.md).
+[patch.crates-io]
+str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }

@@ -9,11 +9,14 @@
 // the page only says editing is on the desktop: a remote is no way to type a game's overview.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, mediaUrl, uploadFile, type Item } from '@wms/app/api'
-import { LoadError, Spinner } from '@wms/app/components/common'
-import { IconDownload, IconInfo, IconTrash } from '@wms/app/icons'
-import { toast, useApp } from '@wms/app/state'
-import { useTvMode } from '@wms/app/tvmode/mode'
+import { api, upload, type Item } from '../host/api'
+import { ModulePicture } from '../shell/ItemPicture'
+import { saveRoute } from '../host/download'
+import { LoadError, Spinner } from '../host/components/common'
+import { IconDownload, IconInfo, IconTrash } from '../host/icons'
+import { toast, useApp } from '../host/state'
+import { ask } from '../host/ui/index'
+import { useTvMode } from '../host/tvmode/mode'
 import { playGamePath } from '../shell/playPaths'
 import './playgamefile.css'
 
@@ -105,7 +108,7 @@ export default function PlayGameFile() {
 
   const load = useCallback(async () => {
     try {
-      setIt(await api.get<Item>(`/items/${id}`))
+      setIt(await api.get<Item>(`/games/${id}`))
       const v = await api.get<View>(`/modules/wittyplay/games/${id}/wittyplay`)
       setView(v); setDoc(v.doc); setAdds({}); setShots([]); setProblems([]); setFailed('')
     } catch (e: any) {
@@ -154,12 +157,15 @@ export default function PlayGameFile() {
   }
   const importFile = async (f: File, force = false) => {
     try {
-      await uploadFile(`/modules/wittyplay/games/${id}/wittyplay/import${force ? '?force=1' : ''}`, f)
+      await upload('POST', `/modules/wittyplay/games/${id}/wittyplay/import${force ? '?force=1' : ''}`, f)
       toast('Imported.'); void load()
     } catch (e: any) {
-      if (e?.status === 409 && !force && window.confirm(e.message + '\n\nUse it anyway?')) return importFile(f, true)
+      if (e?.status === 409 && !force && await ask({ title: 'Use it anyway?', body: e.message, confirm: 'Use it' })) return importFile(f, true)
       setProblems(e?.data?.problems || [{ where: '', what: e.message }])
     }
+  }
+  const share = async () => {
+    try { if (await saveRoute(`${it?.title || 'game'}.wittyplay`, 'application/json', `/modules/wittyplay/games/${id}/wittyplay/download`)) toast('Saved.') } catch (e: any) { toast(e.message) }
   }
   const writeOut = async () => {
     try {
@@ -203,7 +209,7 @@ export default function PlayGameFile() {
         </div>
         <div className="wgf-actions">
           <button type="button" className="btn primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</button>
-          <a className="btn" href={mediaUrl(`/api/modules/wittyplay/games/${id}/wittyplay/download`)} download><IconDownload size={16} /> Download to share</a>
+          <button type="button" className="btn" onClick={() => void share()}><IconDownload size={16} /> Download to share</button>
           <button type="button" className="btn" onClick={() => importRef.current?.click()}>Import…</button>
           <input ref={importRef} type="file" accept=".wittyplay" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importFile(f) }} />
           {view.exists && <button type="button" className="btn" onClick={() => void writeOut()} title="gamelist.xml, the .nfo, media/ pictures, .rmp and .cfg">Write out to standard files</button>}
@@ -258,7 +264,7 @@ export default function PlayGameFile() {
                   {!names.length && !added.length && <span className="wgf-pic-empty">None</span>}
                   {names.map((n, i) => (
                     <span key={n} className={'wgf-pic' + (i === 0 ? ' first' : '')}>
-                      <img src={view.pictures[n]} alt={i === 0 ? `${label}, shown first` : `${label} ${i + 1}`} />
+                      <ModulePicture url={view.pictures[n]} alt={i === 0 ? `${label}, shown first` : `${label} ${i + 1}`} />
                       <span className="wgf-pic-tools">
                         {i === 0 ? <span className="wgf-pic-tag">Shown</span>
                           : <button type="button" className="btn sm ghost" onClick={() => setRole(role, [n, ...names.filter((x) => x !== n)])}>Show first</button>}
@@ -295,7 +301,7 @@ export default function PlayGameFile() {
         <h3>Screenshots</h3>
         <div className="wgf-shots">
           {(g.screenshots || []).map((s) => (
-            <span key={s} className="wgf-pic"><img src={view.pictures[s]} alt="" />
+            <span key={s} className="wgf-pic"><ModulePicture url={view.pictures[s]} />
               <button type="button" className="btn sm ghost" aria-label="Remove" onClick={() => setGame({ screenshots: (g.screenshots || []).filter((x) => x !== s) })}><IconTrash size={14} /></button></span>
           ))}
           {shots.map((s, i) => (

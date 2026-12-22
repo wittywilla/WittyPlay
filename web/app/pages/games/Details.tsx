@@ -1,32 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { ChangeLogoButton } from '@wms/app/components/edit/LogoChooser'
+import { ChangeLogoButton } from '../../host/components/edit/LogoChooser'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PromptBar, useInputKind, type Prompt } from './prompts'
-import { api, backdropUrl, fmtDateTime, mediaUrl, uploadFile, type ArtCandidate, type Item } from '@wms/app/api'
+import { api, upload, fmtDateTime, type ArtCandidate, type Item } from '../../host/api'
+import { useItemImage } from '../../pictures'
+import { Cover, ModulePicture, SaveThumb } from '../../shell/ItemPicture'
+import { saveRoute } from '../../host/download'
 import type { GameDetailsInfo } from '../../gameTypes'
-import ArtworkPicker, { ART_SOURCE } from '@wms/app/components/ArtworkPicker'
-import { Placeholder, Spinner } from '@wms/app/components/common'
-import LegalNote from '@wms/app/components/LegalNote'
-import { openPlayOn } from '@wms/app/remote/RemoteHost'
-import { IconCheck, IconDevices, IconDownload, IconEdit, IconGamepad, IconImage, IconHistory, IconInfo, IconMore, IconPlay, IconRefresh, IconSettings, IconStar, IconTrash, IconTune, IconUsers } from '@wms/app/icons'
-import { toast, useApp } from '@wms/app/state'
-import { useTvMode } from '@wms/app/tvmode/mode'
-import { ask, Button, Dialog, Field, Input, Menu, Sheet, useBackCloses, type MenuEntry } from '@wms/app/ui/index'
+import ArtworkPicker, { ART_SOURCE } from '../../host/components/ArtworkPicker'
+import { Placeholder, Spinner } from '../../host/components/common'
+import LegalNote from '../../host/components/LegalNote'
+import { openPlayOn } from '../../host/remote/RemoteHost'
+import { IconCheck, IconDevices, IconDownload, IconEdit, IconGamepad, IconImage, IconHistory, IconInfo, IconMore, IconPlay, IconRefresh, IconSettings, IconStar, IconTrash, IconTune, IconUsers } from '../../host/icons'
+import { toast, useApp } from '../../host/state'
+import { useTvMode } from '../../host/tvmode/mode'
+import { ask, Button, Dialog, Field, Input, Menu, Sheet, useBackCloses, type MenuEntry } from '../../host/ui/index'
 import { GameCredits, GameMatchBar, GameRatings, GameShots } from '../GameMeta'
 import { GameFixPanel, GameProblem, GameVersionLinks } from '../GameReview'
 import { getConsoles, SettingsScreen, useConsoles, useSettingsHost } from './consoles'
 import { EmulatorChoices } from './EmulatorChoices'
-import { crispIfSmall, fmtAgo, fmtPlayed, heroCover, saveThumb, useCoverTint, useGameLinks, type GameCheck } from './data'
+import { crispIfSmall, fmtAgo, fmtPlayed, useHeroCover, useCoverTint, useGameLinks, type GameCheck } from './data'
 import { Ambient } from './Library'
 import './shelves.css'
-import type { SaveSlot } from '../../../index'
+import type { SaveSlot } from '../../../saves'
 import { cleanSaveName, MAX_SAVE_NAME, saveNameFits } from '../../../saves'
 import './games-ui.css'
 import { Achievements, SHOT_WORDS, ShotViewer, useCheevos } from '../../sdui/render/GameBio'
 import { CorePlatforms, runsOnWords } from './platforms'
 import type { CorePickerScope } from './CorePicker'
+import { GameName } from './GameName'
 
 // A game's page: what it is, a big button to play it, where you left off, and everything
 // else about it below. Whatever's stopping a game from starting says so here, with the
@@ -122,7 +126,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
     return () => clearTimeout(t)
   }, [meta]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tint = useCoverTint(it.poster ? heroCover(it) : null)
+  const tint = useCoverTint(useHeroCover(it) || null)
   const settingsHost = useSettingsHost(!!user?.isAdmin)
   const say = useCallback((m: string) => toast(m), [])
   const consoleList = useMemo(() => consoles.map((x) => ({ id: x.id, name: x.name, short: x.short })), [consoles])
@@ -133,12 +137,20 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   const startsResumed = !!auto && resumeMode === 'always'
   const offerResume = !!auto && resumeMode === 'ask'
   // The Play button is where the eye and the controller land, once it's there, and again if
-  // it changes to Resume under the focus. Not if someone's already somewhere else on the page.
+  // it changes to Resume under the focus. Not if someone's already somewhere else on the page: on Save states
+  // with nothing pressed yet is where the page's own first focus lands when Play is slow to arrive.
+  const pressed = useRef(false)
+  useEffect(() => {
+    const press = () => { pressed.current = true }
+    window.addEventListener('keydown', press, true)
+    window.addEventListener('pointerdown', press, true)
+    return () => { window.removeEventListener('keydown', press, true); window.removeEventListener('pointerdown', press, true) }
+  }, [])
   const resumes = offerResume || startsResumed
-  useEffect(() => { if (input.kind !== 'pointer' && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const at = document.activeElement; if ((input.kind !== 'pointer' && (!at || at === document.body)) || (at === savesButton.current && !pressed.current)) document.querySelector<HTMLElement>('.wpg-actions .primary, .gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
   const played = it.progress?.positionSec || 0
   const lib = libraries.find((l) => l.id === it.libraryId)
-  const back = backdropUrl(it)
+  const back = useItemImage(it.backdrop ? it.id : null, 'backdrop', 1280)
   const sizeText = it.sizeBytes ? (it.sizeBytes >= 1e9 ? `${(it.sizeBytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(it.sizeBytes / 1e6))} MB`) : ''
   const cheats = mine?.cheats?.length || 0
   const seats = c?.capabilities?.input.ports || 0
@@ -165,10 +177,11 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       endRename()
     } catch (e: any) { toast(e.message) }
   }
+  const keep = (name: string, path: string) => saveRoute(name, 'application/octet-stream', path).catch((e: any) => toast(e.message))
   const battery = async () => {
     const f = await pickSaveFile('.srm,.sav,.ram')
     if (!f) return
-    try { await uploadFile(`/modules/wittyplay/games/${it.id}/battery`, f, 'PUT'); toast('Battery save replaced. The old one is kept beside it on the server.') } catch (e: any) { toast(e.message) }
+    try { await upload('PUT', `/modules/wittyplay/games/${it.id}/battery`, f); toast('Battery save replaced. The old one is kept beside it on the server.') } catch (e: any) { toast(e.message) }
   }
   const moreItems: MenuEntry[] = [
     ...(ready ? [{ key: 'safe', label: 'Start with default settings', icon: <IconRefresh />, onSelect: () => nav(links.play(it.id, `safe=1${auto ? '&resume=1' : ''}`)) }] : []),
@@ -283,7 +296,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       {user?.isAdmin && <div className="wide"><dt>Path</dt><dd><code>{it.path}</code></dd></div>}
     </dl>
     <div className="gm-panel-actions">
-      {mine?.hasBattery && <a className="btn sm ghost" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/battery`)} download>Download battery save</a>}
+      {mine?.hasBattery && <button type="button" className="btn sm ghost" onClick={() => void keep(`${it.title}.srm`, `/modules/wittyplay/games/${it.id}/battery`)}>Download battery save</button>}
       <button type="button" className="btn sm ghost" onClick={() => void battery()}>{mine?.hasBattery ? 'Replace battery save…' : 'Import a battery save…'}</button>
     </div>
     {user?.isAdmin && (tv
@@ -336,11 +349,11 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
         {back && <div className="wpg-backdrop" style={{ backgroundImage: `url(${back})` }} aria-hidden="true" />}
         <section className="wpg-hero" aria-labelledby="wpg-title">
           <div className={'wpg-cover' + (it.poster ? '' : ' no-art')}>
-            {it.poster ? <img src={heroCover(it)} alt="" /> : <Placeholder title={it.title} label={c?.short} />}
+            {it.poster ? <Cover item={it} size="hero" /> : <Placeholder title={it.title} label={c?.short} />}
           </div>
           <div className="wpg-head">
-            {logo && <img className="wpg-logo" src={mediaUrl(logo.url)} alt="" onError={(e) => { e.currentTarget.hidden = true }} />}
-            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}>{it.title}</h1>
+            {logo && <ModulePicture className="wpg-logo" url={logo.url} onError={(e) => { e.currentTarget.hidden = true }} />}
+            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}><GameName item={it} /></h1>
             <ul className="wpg-chips" aria-label="About this game">
               {c && <li className="wpg-chip console">{c.short}</li>}
               {(meta?.released || it.year) && <li className="wpg-chip">{meta?.released ? meta.released.slice(0, 4) : it.year}</li>}
@@ -394,7 +407,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             <ul className="wpg-shots" data-nav-group data-nav-entry=":scope > li:first-child .wpg-shot">
               {shots.map((a, i) => (
                 <li key={a.url}><button type="button" className="wpg-shot" onClick={() => setShot(i)} aria-label={`${SHOT_WORDS[a.kind] || 'Picture'}: show larger`}>
-                  <img src={mediaUrl(a.url)} alt="" loading="lazy" onLoad={crispIfSmall} onError={(e) => { (e.currentTarget.closest('li') as HTMLElement).hidden = true }} />
+                  <ModulePicture url={a.url} loading="lazy" onLoad={crispIfSmall} onError={(e) => { (e.currentTarget.closest('li') as HTMLElement).hidden = true }} />
                 </button></li>
               ))}
             </ul>
@@ -414,7 +427,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                     <li key={s.slot} className={s.slot === 0 ? 'resume' : ''}>
                       <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="wpg-save" aria-label={`${s.slot === 0 ? 'Resume' : 'Load'} ${saveLabel(s)}, saved ${when}`}>
                         <span className="wpg-save-pic">
-                          {s.hasThumb ? <img src={saveThumb(it.id, s.slot, s.updatedAt)} alt="" loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
+                          {s.hasThumb ? <SaveThumb game={it.id} save={s.slot} version={s.updatedAt} loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
                           {s.slot > 0 && s.slot < 100 && <span className="wpg-save-num" aria-hidden="true">{s.slot}</span>}
                         </span>
                         <span className="wpg-save-text">
@@ -425,7 +438,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                       </Link>
                       <div className="wpg-save-tools" data-nav-group data-nav-entry=":scope > :first-child">
                         {s.slot > 0 && s.slot < 100 && <button type="button" className="wpg-mini" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`}><IconEdit size={18} /></button>}
-                        <a className="wpg-mini" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></a>
+                        <button type="button" className="wpg-mini" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></button>
                         <button type="button" className="wpg-mini" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`}><IconTrash size={18} /></button>
                       </div>
                     </li>
@@ -452,7 +465,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       <div className="gm-game-head">
         <div className="gm-game-cover">
           <div className="poster game-poster">
-            {it.poster ? <img src={heroCover(it)} alt="" /> : <Placeholder title={it.title} label={c?.short} />}
+            {it.poster ? <Cover item={it} size="hero" /> : <Placeholder title={it.title} label={c?.short} />}
           </div>
         </div>
         <div className="gm-game-info">
@@ -461,7 +474,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             {lib && c && <span aria-hidden="true"> / </span>}
             {c && <Link to={links.library(it.libraryId, 'console=' + encodeURIComponent(c.id))}>{c.short}</Link>}
           </nav>
-          <h1>{it.title}</h1>
+          <h1><GameName item={it} /></h1>
           {it.tagline && <div className="tagline">{it.tagline}</div>}
           <div className="meta">
             {c && <span>{c.name}</span>}
@@ -500,7 +513,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
           <EmulatorChoices it={it} />
           {auto && ready && (
             <Link className="gm-resume" to={links.play(it.id, 'resume=1')} aria-label={`Resume from ${fmtDateTime(auto.updatedAt * 1000)}`}>
-              {auto.hasThumb ? <img src={saveThumb(it.id, 0, auto.updatedAt)} alt="" loading="lazy" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
+              {auto.hasThumb ? <SaveThumb game={it.id} save={0} version={auto.updatedAt} loading="lazy" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
               <span className="gm-resume-text"><b>Where you left off</b><small><time dateTime={new Date(auto.updatedAt * 1000).toISOString()} title={fmtDateTime(auto.updatedAt * 1000)}>{fmtAgo(auto.updatedAt)}</time></small><em className="gm-resume-cue"><IconPlay size={14} /> Resume</em></span>
               <i className="gm-ribbon" aria-hidden="true" />
             </Link>
@@ -548,14 +561,14 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             {[...(auto ? [auto] : []), ...others].map((s) => (
               <li key={s.slot}>
                 <Link to={links.play(it.id, s.slot === 0 ? 'resume=1' : `slot=${s.slot}`)} className="gm-save-open" aria-label={`Play from ${saveLabel(s)}, saved ${fmtDateTime(s.updatedAt * 1000)}`}>
-                  {s.hasThumb ? <img src={saveThumb(it.id, s.slot, s.updatedAt)} alt="" loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
+                  {s.hasThumb ? <SaveThumb game={it.id} save={s.slot} version={s.updatedAt} loading="lazy" decoding="async" onLoad={crispIfSmall} /> : <span className="gm-save-blank" />}
                   <span className="gm-save-play"><IconPlay /></span>
                 </Link>
                 {s.slot > 0 && s.slot < 100 && <span className="gm-save-num" aria-hidden="true">{s.slot}</span>}
                 <div className="gm-save-text"><b>{saveLabel(s)}</b><small><time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{fmtAgo(s.updatedAt)}</time></small></div>
                 <div className="gm-save-tools">
                   {s.slot > 0 && s.slot < 100 && <button type="button" className="btn sm ghost square" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`} title="Rename"><IconEdit size={16} /></button>}
-                  <a className="btn sm ghost square" href={mediaUrl(`/api/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} download aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></a>
+                  <button type="button" className="btn sm ghost square" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></button>
                   <button type="button" className="btn sm ghost square" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`} title="Delete"><IconTrash size={16} /></button>
                 </div>
               </li>

@@ -39,3 +39,6 @@
 /* From across the room: bigger targets, and room for the lifted focus ring. */
 html.tv-mode .cp-row, html.ten-foot .cp-row { min-height: 72px; }
 html.tv-mode .cp-list, html.ten-foot .cp-list { gap: var(--sp-3); padding: var(--sp-1); }
+
+/* During a game the picker opens from the game menu, and has to be over the player (.wp-root, z-index 100). */
+.modal-backdrop:has(> .cp-sheet) { z-index: 110; }

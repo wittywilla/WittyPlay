@@ -2,12 +2,12 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, mediaUrl, uploadFile } from '@wms/app/api'
+import { api, upload } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
 import { requestVia } from './hostRequest'
-import { Spinner } from '@wms/app/components/common'
-import { toast, useApp } from '@wms/app/state'
-import type { SettingsHost } from '../../../index'
+import { Spinner } from '../../host/components/common'
+import { toast, useApp } from '../../host/state'
+import type { SettingsHost } from '../../../settings'
 
 // What other pages need from games: the list of consoles, and the settings screen. The page that
 // holds the player is Games.tsx, loaded only when a game is opened, and this keeps it that way.
@@ -17,8 +17,7 @@ export const SettingsScreen = lazy(() => import('../../../Screen').then((m) => (
 // How the module's settings screens reach the API.
 export const useSettingsHost = (isAdmin: boolean) => useMemo<SettingsHost>(() => ({
   isAdmin,
-  mediaUrl,
-  upload: (path, body) => uploadFile(path, body),
+  upload: (method, path, body) => upload(method, path, body),
   request: requestVia(api),
 }), [isAdmin])
 

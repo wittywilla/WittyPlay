@@ -1,0 +1,40 @@
+[package]
+name = "wittyplay-app"
+description = "WittyPlay as a standalone desktop app: a local WittyHost, the WittyPlay module and the player in a system webview. An interim main that folds into `witty app`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wittyplay-app"
+path = "src/main.rs"
+
+[features]
+default = ["window"]
+# The desktop window (a system webview, by wry and tao). Without it the app serves its page on this
+# computer only and prints the address, which is what the tests and a machine with no screen use.
+window = ["dep:wry", "dep:tao"]
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query", "ws"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+witty-api = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-host = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-hostkit = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-manifest = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-schemas = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+tao = { version = "0.38", optional = true }
+wry = { version = "0.58", optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+tower = { version = "0.5", default-features = false, features = ["util"] }
+
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { api, type Item } from '@wms/app/api'
+import { api, type Item } from '../../host/api'
 
 // A grid of any number of games. Only the rows near the screen are on the page, and only
 // the pages of results those rows need are asked for, so ten thousand games cost about
@@ -104,7 +104,7 @@ export function VirtualGames({ query, card, onTotal, label, empty, failed, versi
   const fetchPage = useCallback((page: number, gen: number) => {
     const s = store
     s.pages.add(page)
-    return api.get<{ items: Item[]; total: number }>(`/items?${query}&limit=${PAGE}&offset=${page * PAGE}`).then((r) => {
+    return api.get<{ items: Item[]; total: number }>(`/games?${query}&limit=${PAGE}&offset=${page * PAGE}`).then((r) => {
       r.items.forEach((it, i) => s.items.set(page * PAGE + i, it))
       if (s.total !== r.total) { s.total = r.total; onTotal?.(r.total) }
       setError(false)

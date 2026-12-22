@@ -1,0 +1,29 @@
+[package]
+name = "wittyplay-inputagent"
+description = "Carries a player's input into a standalone emulator's container, and the picture and sound back out"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wittyplay-input-agent"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+tokio-util = { version = "0.7", default-features = false }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["process", "std"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3"
