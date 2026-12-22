@@ -52,7 +52,8 @@ const compile = ([method, path, op]: readonly [string, string, string]): Route =
 const routes: Route[] = [...OPERATIONS, ...PENDING].map(compile).sort((a, b) => b.rank - a.rank)
 
 /** The prefixes the old pages put before a module route. */
-const PREFIX = /^(?:\/api)?(?:\/v1)?(?:\/modules\/wittyplay)?/
+// The module names its own routes with the server's current prefix (/api/v2/…, the Rust ROUTE_BASE); the pages' own use /v1.
+const PREFIX = /^(?:\/api)?(?:\/v[12])?(?:\/modules\/wittyplay)?/
 
 /** Finds the operation of a method and path (with or without a query), and the path's parameters. */
 export function resolve(method: string, raw: string): { op: string; path: Record<string, string>; query: Query } | null {
