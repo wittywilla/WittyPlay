@@ -56,7 +56,7 @@ pub fn refused(limits: &[String]) -> Option<Fail> {
 }
 
 /// Whether a route is for people who may play. The others are an administrator's (they set games up for everyone, whatever
-/// their own profile may do), the list of libraries, and stopping a game: one that was running when games were turned off
+/// their own profile may do), the list of libraries and how a scan is going, and stopping a game: one that was running when games were turned off
 /// can always be ended.
 fn for_players(method: &str, path: &str) -> bool {
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();

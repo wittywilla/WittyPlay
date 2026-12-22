@@ -63,7 +63,7 @@ fn concrete_fills_parameters() {
 /// everyone who signs in is held to it too, unless it is named here.
 #[test]
 fn games_turned_off_closes_every_players_route() {
-    let open = [("delete", "/play/{sid}"), ("delete", "/docker/sessions/{sid}"), ("get", "/libraries")];
+    let open = [("delete", "/play/{sid}"), ("delete", "/docker/sessions/{sid}"), ("get", "/libraries"), ("get", "/libraries/{id}/scan")];
     let api: serde_json::Value = serde_json::from_str(API).unwrap();
     let mut seen = 0;
     for (path, methods) in api["paths"].as_object().unwrap() {
