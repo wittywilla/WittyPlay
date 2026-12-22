@@ -30,6 +30,7 @@ use crate::rtc::UdpMux;
 use crate::timing::{FrameTimesRing, FrameTrace, InputClock};
 use crate::viewer::Viewer;
 use crate::{MAX_PLAYERS, truncate, unix_nanos};
+use wittyplay_core::folder::SafeDir;
 
 /// How long a game may go with nobody watching, and with nobody playing, and without a frame.
 pub(crate) const NO_VIEWER_LIMIT: Duration = Duration::from_secs(60);
@@ -890,7 +891,7 @@ impl Session {
         self.view().no_viewer_since = Instant::now();
         self.loaded.store(true, Ordering::Release);
         // Everything is restored before the first frame: the runner waits, paused.
-        if let Ok(b) = std::fs::read(save_dir.join("save.srm"))
+        if let Ok(b) = SafeDir::open(&save_dir).and_then(|d| d.read("save.srm", ipc::MAX_BLOB as u64))
             && !b.is_empty()
         {
             let _ = self.command(ipc::CMD_SAVE_RAM, &[&b]);
@@ -1351,7 +1352,9 @@ impl Session {
         if self.clean_once.swap(true, Ordering::AcqRel) {
             return;
         }
-        let _ = std::fs::remove_dir_all(Path::new(&self.opt.save_dir).join(crate::discnames::DISC_FOLDER_NAME));
+        if let Ok(save) = SafeDir::open(Path::new(&self.opt.save_dir)) {
+            let _ = save.remove_all(crate::discnames::DISC_FOLDER_NAME);
+        }
         if let Some(c) = &self.opt.cleanup {
             c();
         }
@@ -1457,11 +1460,20 @@ fn make_private(p: &Path) {
 
 /// Reads as the player's own file, up to what a message may hold.
 pub(crate) fn read_limited(path: &Path) -> Result<Vec<u8>, Error> {
-    let st = std::fs::metadata(path)?;
-    if st.len() > ipc::MAX_BLOB as u64 {
+    let (dir, name) = in_folder(path)?;
+    let dir = SafeDir::open(dir)?;
+    if dir.metadata(name)?.len() > ipc::MAX_BLOB as u64 {
         return Err(Error::msg("the save state is too large"));
     }
-    Ok(std::fs::read(path)?)
+    Ok(dir.read(name, ipc::MAX_BLOB as u64)?)
+}
+
+/// A file's folder and name.
+fn in_folder(path: &Path) -> std::io::Result<(&Path, &str)> {
+    match (path.parent(), path.file_name().and_then(|n| n.to_str())) {
+        (Some(dir), Some(name)) => Ok((dir, name)),
+        _ => Err(std::io::ErrorKind::InvalidInput.into()),
+    }
 }
 
 /// Says in plain words why a runner ended by itself, from what it left on its error stream.
@@ -1492,15 +1504,11 @@ pub(crate) fn clean_devices(input: Vec<ipc::PortDevices>) -> Vec<ipc::PortDevice
 
 /// Replaces a file in one step, so a crash leaves the old save whole.
 pub(crate) fn write_atomic(path: &Path, b: &[u8]) -> std::io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let (dir, name) = in_folder(path)?;
     // A test's way of having a disk that takes its time.
     #[cfg(test)]
     if dir.join(".slow-disk").exists() {
         std::thread::sleep(Duration::from_secs(6));
     }
-    let mut tmp = tempfile::Builder::new().prefix(".save-").tempfile_in(dir)?;
-    tmp.write_all(b)?;
-    tmp.as_file().sync_all()?;
-    tmp.persist(path).map_err(|e| e.error)?;
-    Ok(())
+    SafeDir::open(dir)?.write(name, b)
 }

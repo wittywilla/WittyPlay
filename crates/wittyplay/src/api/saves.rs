@@ -7,7 +7,7 @@
 use super::AppState;
 use super::play::{download_name, session_for};
 use crate::app::App;
-use crate::files::{account_game_room, growth, take_upload_slot, write_file_atomic};
+use crate::files::{account_game_room, growth, take_upload_slot};
 use crate::gameitem::{personal_game, route_game};
 use crate::play::game::{caller, only_looks};
 use crate::web::{Done, Fail, Who, body, done};
@@ -20,6 +20,7 @@ use std::sync::Arc;
 use witty::Cx;
 use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get, header};
+use wittyplay_core::folder::SafeDir;
 use wittyplay_stream::Error as StreamError;
 use wittyplay_stream::control::{MAX_SAVE_BYTES, MAX_SLOT, SLOT_PREV_AUTO, SlotMeta, name_slot, slot_name};
 
@@ -54,24 +55,19 @@ pub struct SaveSlot {
     pub name: String,
 }
 
+/// The largest picture of a save or a screenshot that is read back.
+pub const MAX_PICTURE: u64 = 32 << 20;
+
 /// A game's saves in a profile's folder: one look at the folder, rather than asking after every slot there could be.
 pub fn list_saves_in(dir: &FsPath) -> Vec<SaveSlot> {
-    let mut found: HashMap<String, std::fs::Metadata> = HashMap::new();
-    if let Ok(rd) = std::fs::read_dir(dir) {
-        for e in rd.flatten() {
-            if let Ok(m) = e.metadata()
-                && !m.is_dir()
-            {
-                found.insert(e.file_name().to_string_lossy().into_owned(), m);
-            }
-        }
-    }
+    let found: HashMap<String, _> = SafeDir::open(dir).map(|d| d.files().into_iter().collect()).unwrap_or_default();
     let mut out = Vec::new();
     for slot in 0..=SLOT_PREV_AUTO {
         let Ok(name) = slot_name(slot) else { continue };
         let Some(st) = found.get(&format!("{name}.state")) else { continue };
         let meta = slot_meta(dir, &name);
-        let updated = st.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
+        let updated =
+            st.modified().ok().and_then(|t| t.into_std().duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
         out.push(SaveSlot {
             slot,
             updated_at: updated,
@@ -86,9 +82,9 @@ pub fn list_saves_in(dir: &FsPath) -> Vec<SaveSlot> {
 
 /// The note beside a save: the core that made it and the name it was given.
 pub fn slot_meta(dir: &FsPath, name: &str) -> SlotMeta {
-    match std::fs::read(dir.join(format!("{name}.json"))) {
-        Ok(b) if b.len() <= 4096 => serde_json::from_slice(&b).unwrap_or_default(),
-        _ => SlotMeta::default(),
+    match SafeDir::open(dir).and_then(|d| d.read(&format!("{name}.json"), 4096)) {
+        Ok(b) => serde_json::from_slice(&b).unwrap_or_default(),
+        Err(_) => SlotMeta::default(),
     }
 }
 
@@ -112,7 +108,9 @@ pub async fn do_list_saves(app: &App, host: &HostClient, who: &Who, id: &str) ->
 pub async fn do_save_thumb(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Result<Vec<u8>, Fail> {
     let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
-    std::fs::read(app.save_dir(who.id, it.id)?.join(format!("{name}.png"))).map_err(|_| Fail::not_found("not found"))
+    SafeDir::open(&app.save_dir(who.id, it.id)?)
+        .and_then(|d| d.read(&format!("{name}.png"), MAX_PICTURE))
+        .map_err(|_| Fail::not_found("not found"))
 }
 
 /// PATCH /games/{id}/saves/{slot}: names a save state, or takes its name away: `{"name": "..."}`.
@@ -146,9 +144,10 @@ pub async fn do_delete_save(app: &App, host: &HostClient, who: &Who, id: &str, s
     let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
-    let _ = std::fs::remove_file(dir.join(format!("{name}.png")));
-    let _ = std::fs::remove_file(dir.join(format!("{name}.json")));
-    std::fs::remove_file(dir.join(format!("{name}.state"))).map_err(|_| Fail::not_found("not found"))?;
+    let dir = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
+    let _ = dir.remove_file(&format!("{name}.png"));
+    let _ = dir.remove_file(&format!("{name}.json"));
+    dir.remove_file(&format!("{name}.state")).map_err(|_| Fail::not_found("not found"))?;
     Ok((200, json!({"ok": true})))
 }
 
@@ -220,13 +219,11 @@ pub async fn do_export_save(app: &App, host: &HostClient, who: &Who, id: &str, s
     let it = personal_game(host, route_game(id)?).await?;
     let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
-    let path = dir.join(format!("{name}.state"));
-    let st = std::fs::metadata(&path).map_err(|_| Fail::not_found("not found"))?;
-    if st.len() > wittyplay_ipc::MAX_BLOB as u64 {
-        return Err(Fail::not_found("not found"));
-    }
-    let data = std::fs::read(&path).map_err(|_| Fail::not_found("not found"))?;
-    let at = st.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
+    let folder = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
+    let file = format!("{name}.state");
+    let st = folder.metadata(&file).map_err(|_| Fail::not_found("not found"))?;
+    let data = folder.read(&file, wittyplay_ipc::MAX_BLOB as u64).map_err(|_| Fail::not_found("not found"))?;
+    let at = st.modified().ok().and_then(|t| t.into_std().duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
     let h = serde_json::to_vec(&StateHeader {
         console: it.console.clone(),
         core: slot_meta(&dir, &name).core,
@@ -277,17 +274,17 @@ pub async fn do_import_save(app: &App, host: &HostClient, who: &Who, id: &str, s
         Some(_) => {}
     }
     let dir = app.save_dir(who.id, it.id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    let folder = SafeDir::create(&dir).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     let file = dir.join(format!("{name}.state"));
     if !save_room(&dir, data.len() as u64, &file) {
         return Err(Fail::new(409, "PLAY409", StreamError::SaveFull.to_string()));
     }
     account_game_room(app, who.id, growth(&file, data.len() as u64))?;
-    write_file_atomic(&file, data).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
-    let _ = std::fs::remove_file(dir.join(format!("{name}.png"))); // the old picture isn't of this
+    folder.write(&format!("{name}.state"), data).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    let _ = folder.remove_file(&format!("{name}.png")); // the old picture isn't of this
     let core = hdr.map(|h| h.core).unwrap_or_default();
     if let Ok(meta) = serde_json::to_vec(&SlotMeta { core, ..SlotMeta::default() }) {
-        let _ = write_file_atomic(&dir.join(format!("{name}.json")), &meta);
+        let _ = folder.write(&format!("{name}.json"), &meta);
     }
     Ok((200, json!({"ok": true, "warning": warning})))
 }
@@ -297,8 +294,9 @@ pub async fn do_import_save(app: &App, host: &HostClient, who: &Who, id: &str, s
 /// GET /games/{id}/battery: the battery save, and the name it is downloaded as.
 pub async fn do_export_battery(app: &App, host: &HostClient, who: &Who, id: &str) -> Result<(Vec<u8>, String), Fail> {
     let it = personal_game(host, route_game(id)?).await?;
-    let path = app.save_dir(who.id, it.id)?.join("save.srm");
-    let data = std::fs::read(path).map_err(|_| Fail::not_found("this game has no battery save yet"))?;
+    let data = SafeDir::open(&app.save_dir(who.id, it.id)?)
+        .and_then(|d| d.read("save.srm", MAX_IMPORT_SRM as u64))
+        .map_err(|_| Fail::not_found("this game has no battery save yet"))?;
     Ok((data, format!("{}.srm", download_name(&it.title, "save"))))
 }
 
@@ -320,16 +318,16 @@ pub async fn do_import_battery(app: &App, host: &HostClient, who: &Who, id: &str
         return Err(Fail::new(422, "PLAY422", "this file is empty"));
     }
     let dir = app.save_dir(who.id, it.id)?;
-    std::fs::create_dir_all(&dir).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    let folder = SafeDir::create(&dir).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     let path = dir.join("save.srm");
     if !save_room(&dir, raw.len() as u64, &path) {
         return Err(Fail::new(409, "PLAY409", StreamError::SaveFull.to_string()));
     }
     account_game_room(app, who.id, growth(&path, raw.len() as u64))?;
-    if let Ok(old) = std::fs::read(&path) {
-        let _ = write_file_atomic(&dir.join("save.srm.bak"), &old);
+    if let Ok(old) = folder.read("save.srm", MAX_IMPORT_SRM as u64) {
+        let _ = folder.write("save.srm.bak", &old);
     }
-    write_file_atomic(&path, raw).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    folder.write("save.srm", raw).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     Ok((200, json!({"ok": true})))
 }
 

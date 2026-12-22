@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use wittyplay_core::folder::SafeDir;
 
 /// How much of a sheet is read. Real ones are a few kilobytes.
 const MAX_SHEET: u64 = 1 << 20;
@@ -22,7 +23,10 @@ pub const DISC_FOLDER_NAME: &str = ".disc-names";
 /// the sheet in a folder under `save_dir` beside links to the real files.
 pub fn disc_folder(rom: &str, save_dir: &Path) -> io::Result<String> {
     let folder = save_dir.join(DISC_FOLDER_NAME);
-    let _ = fs::remove_dir_all(&folder); // whatever the last game left, if it was killed
+    // Whatever the last game left, if it was killed.
+    if let Ok(save) = SafeDir::open(save_dir) {
+        save.remove_all(DISC_FOLDER_NAME)?;
+    }
     let mut links: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut sheets: Vec<PathBuf> = Vec::new();
     collect_names(Path::new(rom), 0, &mut links, &mut sheets)?;
@@ -30,6 +34,7 @@ pub fn disc_folder(rom: &str, save_dir: &Path) -> io::Result<String> {
         return Ok(rom.to_string());
     }
     make_private_dir(&folder)?;
+    drop(SafeDir::open(&folder)?);
     for sheet in &sheets {
         let name = sheet.file_name().unwrap_or_default();
         copy_sheet(sheet, &folder.join(name))?;

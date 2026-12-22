@@ -5,10 +5,12 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use wittyplay_core::traits::traits;
+
+use wittyplay_core::folder::SafeDir;
 
 /// Where, in the player's save folder, a core that keeps saves in its system folder finds that
 /// folder.
@@ -22,14 +24,17 @@ const MAX_SYSTEM_COPY: u64 = 64 << 20;
 pub struct OwnSystem {
     /// The system folder to give the core.
     pub dir: String,
-    release: Option<(PathBuf, Vec<String>)>,
+    /// The save folder, the folder in it to empty, and what stays.
+    release: Option<(PathBuf, PathBuf, Vec<String>)>,
 }
 
 impl OwnSystem {
     /// Removes the copies of the BIOS and the support files. The saves stay.
     pub fn release(&self) {
-        if let Some((dir, keep)) = &self.release {
-            remove_except(dir, keep);
+        if let Some((save, dir, keep)) = &self.release
+            && let Ok(dir) = SafeDir::open(save).and_then(|s| s.descend(dir, false))
+        {
+            remove_except(&dir, keep);
         }
     }
 }
@@ -49,7 +54,9 @@ pub fn own_system(core_id: &str, system_dir: &str, save_dir: &str, options: &BTr
     }
     let saves = PathBuf::from(t.saves_in);
     let dir = Path::new(save_dir).join(OWN_SYSTEM_FOLDER);
-    if let Err(e) = make_dir(&dir.join(&saves)) {
+    let below = Path::new(OWN_SYSTEM_FOLDER);
+    let made = SafeDir::create(Path::new(save_dir)).and_then(|s| s.descend(&below.join(&saves), true));
+    if let Err(e) = made {
         return (shared(), Err(e));
     }
     let top = saves.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -60,40 +67,27 @@ pub fn own_system(core_id: &str, system_dir: &str, save_dir: &str, options: &BTr
             keep.push(cache.file_name().unwrap_or_default().to_string_lossy().into_owned());
         }
     }
-    let own = OwnSystem { dir: dir.to_string_lossy().into_owned(), release: Some((dir.join(&top), keep)) };
+    let own = OwnSystem { dir: dir.to_string_lossy().into_owned(), release: Some((PathBuf::from(save_dir), below.join(&top), keep)) };
     own.release(); // left behind if the server stopped suddenly
     let (bios, bios_name) = match t.required_bios {
         Some(r) => (PathBuf::from(r.folder), options.get(r.option).cloned().unwrap_or_default()),
         None => (PathBuf::new(), String::new()),
     };
-    if let Err(e) = copy_support(Path::new(system_dir), &top, &saves, &bios, &bios_name, &dir) {
+    let copied = SafeDir::open(Path::new(save_dir))
+        .and_then(|s| s.sub(OWN_SYSTEM_FOLDER))
+        .and_then(|to| copy_support(Path::new(system_dir), &top, &saves, &bios, &bios_name, &to));
+    if let Err(e) = copied {
         own.release();
         return (shared(), Err(e));
     }
     (own, Ok(()))
 }
 
-fn make_dir(p: &Path) -> io::Result<()> {
-    fs::create_dir_all(p)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(p, fs::Permissions::from_mode(0o700));
-    }
-    Ok(())
-}
-
 /// Empties a folder, apart from what's named.
-fn remove_except(dir: &Path, keep: &[String]) {
-    let Ok(rd) = fs::read_dir(dir) else { return };
-    for e in rd.flatten() {
-        if !keep.contains(&e.file_name().to_string_lossy().into_owned()) {
-            let p = e.path();
-            if p.is_dir() && !e.file_type().is_ok_and(|t| t.is_symlink()) {
-                let _ = fs::remove_dir_all(&p);
-            } else {
-                let _ = fs::remove_file(&p);
-            }
+fn remove_except(dir: &SafeDir, keep: &[String]) {
+    for name in dir.names().unwrap_or_default() {
+        if !keep.contains(&name) {
+            let _ = dir.remove_all(&name);
         }
     }
 }
@@ -101,7 +95,7 @@ fn remove_except(dir: &Path, keep: &[String]) {
 /// Copies a core's folder from the system folder, without any saves that were left in it and
 /// without the BIOS files other than the one in use. These share the BIOS's name when they go with
 /// it. With no name given, every BIOS goes and the core picks.
-fn copy_support(system_dir: &Path, top: &Path, saves: &Path, bios: &Path, bios_name: &str, to: &Path) -> io::Result<()> {
+fn copy_support(system_dir: &Path, top: &Path, saves: &Path, bios: &Path, bios_name: &str, to: &SafeDir) -> io::Result<()> {
     let name_path = Path::new(bios_name);
     let wanted = name_path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut left = MAX_SYSTEM_COPY as i64;
@@ -121,10 +115,10 @@ fn walk(
     bios_name: &str,
     wanted: &str,
     left: &mut i64,
-    to: &Path,
+    to: &SafeDir,
 ) -> io::Result<()> {
     let rel_dir = dir.strip_prefix(system_dir).unwrap_or(dir);
-    make_dir(&to.join(rel_dir))?;
+    let out = to.descend(rel_dir, true)?;
     for e in fs::read_dir(dir)? {
         let e = e?;
         let p = e.path();
@@ -152,26 +146,11 @@ fn walk(
             continue;
         }
         *left -= size;
-        copy_file(&p, &to.join(&rel))?;
+        let name = e.file_name().to_string_lossy().into_owned();
+        let data = fs::read(&p).map_err(|e| io::Error::new(e.kind(), format!("copying {name}: {e}")))?;
+        out.write(&name, &data)?;
     }
     Ok(())
-}
-
-fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
-    let mut input = fs::File::open(from)?;
-    let mut opts = fs::OpenOptions::new();
-    opts.create(true).write(true).truncate(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
-    }
-    let mut out = opts.open(to)?;
-    let mut buf = Vec::new();
-    input
-        .read_to_end(&mut buf)
-        .and_then(|_| out.write_all(&buf))
-        .map_err(|e| io::Error::new(e.kind(), format!("copying {}: {e}", from.file_name().unwrap_or_default().to_string_lossy())))
 }
 
 #[cfg(test)]

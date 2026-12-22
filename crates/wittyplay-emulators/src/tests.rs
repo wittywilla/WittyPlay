@@ -862,17 +862,17 @@ fn settings_files_stay_in_their_folder() {
     fs::write(&victim, "untouched\n").unwrap();
     let mut plan = Applied::default();
     plan.files.insert("PCSX2/inis/PCSX2.ini".into(), vec![IniEdit::new("EmuCore/GS", "Renderer", "14")]);
-    plan.write_files(dir.path()).unwrap();
+    plan.write_files(&folder(dir.path())).unwrap();
     let ini = dir.path().join("PCSX2").join("inis").join("PCSX2.ini");
     assert!(fs::read_to_string(&ini).unwrap().contains("Renderer = 14"));
     // The file itself becomes a link out.
     fs::remove_file(&ini).unwrap();
     symlink(&victim, &ini).unwrap();
-    assert!(plan.write_files(dir.path()).is_err(), "a link in place of the settings file was written through");
+    assert!(plan.write_files(&folder(dir.path())).is_err(), "a link in place of the settings file was written through");
     // A folder on the way becomes a link out.
     fs::remove_dir_all(dir.path().join("PCSX2")).unwrap();
     symlink(outside.path(), dir.path().join("PCSX2")).unwrap();
-    assert!(plan.write_files(dir.path()).is_err(), "a link in place of the settings folder was followed");
+    assert!(plan.write_files(&folder(dir.path())).is_err(), "a link in place of the settings folder was followed");
     assert_eq!(fs::read_to_string(&victim).unwrap(), "untouched\n", "a file outside the settings folder was changed");
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 1, "something was made outside the settings folder");
 }
@@ -943,7 +943,7 @@ fn generated_schemas() {
         // Every default, written to a new folder, reads back as written.
         let dir = tempfile::tempdir().unwrap();
         let p = plan(&list, &effective(&list, &Values::new(), &Values::new(), &Values::new()));
-        p.write_files(dir.path()).unwrap_or_else(|e| panic!("{id}: {e}"));
+        p.write_files(&folder(dir.path())).unwrap_or_else(|e| panic!("{id}: {e}"));
         for (file, fe) in &p.edits {
             let b = fs::read(dir.path().join(file)).unwrap();
             let got = configfile::entries(&fe.format, &b).unwrap_or_else(|e| panic!("{id} {file}: {e}"));
@@ -1134,7 +1134,7 @@ fn file_targets_write_each_format() {
     // An INI file the emulator wrote, with keys of its own.
     fs::create_dir_all(dir.path().join("Config")).unwrap();
     fs::write(dir.path().join("Config").join("GFX.ini"), "[Settings]\nMSAA = 4\n").unwrap();
-    p.write_files(dir.path()).unwrap();
+    p.write_files(&folder(dir.path())).unwrap();
     for (file, want) in [
         ("config.yml", "Video:\n  Resolution Scale: 150\n  Rate: 60.0\n  Renderer: OpenGL\n"),
         ("xemu.toml", "[sys]\nmem_limit = \"64\"\nlevel = 2\n"),
@@ -1148,18 +1148,18 @@ fn file_targets_write_each_format() {
     }
     // One value the file holds as a list: the others are still written.
     fs::write(dir.path().join("config.yml"), "Video:\n  Rate: [1, 2]\n").unwrap();
-    p.write_files(dir.path()).unwrap();
+    p.write_files(&folder(dir.path())).unwrap();
     let b = fs::read_to_string(dir.path().join("config.yml")).unwrap();
     assert!(b.contains("Rate: [1, 2]") && b.contains("Renderer: OpenGL"), "a refused value stopped the rest: {b}");
     // A file this can't read at all is left as it is, and the start is refused.
     fs::write(dir.path().join("config.yml"), "Video:\n\t- what\n").unwrap();
-    assert!(p.write_files(dir.path()).is_err(), "a file this can't read was written over");
+    assert!(p.write_files(&folder(dir.path())).is_err(), "a file this can't read was written over");
     assert_eq!(fs::read_to_string(dir.path().join("config.yml")).unwrap(), "Video:\n\t- what\n");
     // A file named as two formats.
     let mut mixed = Applied::default();
     mixed.files.insert("a.cfg".into(), vec![IniEdit::new("S", "k", "v")]);
     mixed.edits.insert("a.cfg".into(), FileEdits { format: "toml".into(), edits: vec![configfile::Edit::new(&["k"], "v")] });
-    assert!(mixed.write_files(tempfile::tempdir().unwrap().path()).is_err(), "a file written as both INI and TOML");
+    assert!(mixed.write_files(&folder(tempfile::tempdir().unwrap().path())).is_err(), "a file written as both INI and TOML");
 }
 
 #[test]
@@ -1489,4 +1489,9 @@ fn catalog_helpers() {
     assert_eq!(url_host("https://github.com/a/b"), "github.com");
     assert!(builtin().unwrap().placeholders().iter().all(|p| p.contains(':')));
     assert!(!for_system(&first).is_empty());
+}
+
+/// The folder as the settings writer takes it.
+fn folder(p: &std::path::Path) -> wittyplay_core::folder::SafeDir {
+    wittyplay_core::folder::SafeDir::open(p).unwrap()
 }
