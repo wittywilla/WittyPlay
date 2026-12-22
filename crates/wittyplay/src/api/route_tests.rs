@@ -234,6 +234,16 @@ async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
     assert_eq!(do_stop_play(&t.app, &t.sam, &sid, None).await.unwrap().0, 200);
 }
 
+/// A game that was running when games were turned off for its player can still be stopped by them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_running_game_can_be_stopped_after_games_are_turned_off() {
+    let t = table().await;
+    let sid = t.start().await;
+    let off = Who { limits: vec!["games".into()], limited: true, ..t.sam.clone() };
+    assert_eq!(do_stop_play(&t.app, &off, &sid, None).await.unwrap().0, 200);
+    assert_eq!(status(do_get_play(&t.app, &t.sam, &sid, "", "")), 404, "the game is over");
+}
+
 // ---------------------------------------------------------------- installing and removing a core
 
 /// What a core download looks like from the server's side: a program on this machine that answers

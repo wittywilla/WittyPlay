@@ -399,6 +399,9 @@ async fn refuse(socket: &Socket, r: &Refused) {
 /// their app asks for (GAMING-API.md, Seats).
 pub async fn play_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Problem> {
     let who = caller(&app, &cx)?;
+    if let Some(f) = super::refused(&who.limits) {
+        return Err(f.into());
+    }
     let Some(sid) = socket.path("sid").map(str::to_string) else { return Ok(()) };
     let Some(s) = watch_session(&app, &who, &sid) else {
         refuse(&socket, &Refused::new(404, "no-session", "No such game is being played.")).await;

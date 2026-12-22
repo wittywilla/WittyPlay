@@ -16,7 +16,6 @@ use crate::gameitem::{personal_game, route_game, visible_game};
 use crate::personal::set_game_meta_column;
 use crate::play::game::caller;
 use crate::sources::game::start_route;
-use crate::sources::games_off;
 use crate::web::{Done, Fail, Who, path_int};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -93,8 +92,8 @@ async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) 
 
 /// Runs one command for a person (the part the tests call with their own host).
 pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
-    if games_off(&who.limits) {
-        return Err(Fail::new(403, "PLAY403", "Games are turned off for this profile."));
+    if let Some(f) = super::refused(&who.limits) {
+        return Err(f);
     }
     match name {
         "core.install" => refreshed(cores::do_install(app, host, who, item(r)?).await),

@@ -334,6 +334,9 @@ pub async fn desktop_sound_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) ->
 /// takes, for the input agent beside the emulator. Only the player's own; what's held is let go when the page leaves.
 pub async fn desktop_input_socket(app: Arc<App>, cx: Cx, mut socket: Socket) -> Result<(), Problem> {
     let who = caller(&app, &cx)?;
+    if let Some(f) = super::refused(&who.limits) {
+        return Err(f.into());
+    }
     let sid = socket.path("sid").unwrap_or("").to_string();
     let mine = app.play.docker(&app).ok().and_then(|d| d.session(&sid).map(|s| (d, s)));
     let Some((docker, session)) = mine.filter(|(_, s)| s.user_id == who.id && s.relay().is_none()) else {

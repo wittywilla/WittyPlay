@@ -26,7 +26,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
 use witty::host::{HostClient, ReadScanFileParams};
-use witty::module::{Artwork, Describe, Described, Identified, IdentifiedBatch, IdentifyBatch};
+use witty::module::{Artwork, Describe, Described, Identified, IdentifiedBatch, Identify, IdentifyBatch};
 use witty::web::HeaderMap;
 use witty::{Cx, Problem};
 use wittyplay_archive::in_library;
@@ -138,13 +138,20 @@ async fn aside<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Res
 
 /// What the server says of a library that a scan goes by: the name of its folder, when it has one
 /// folder, and whether NFO files are read.
-async fn library_of(host: &HostClient, id: &str) -> Result<(String, bool), Problem> {
-    let l = host.list_libraries().await?.libraries.into_iter().find(|l| l.id == id).unwrap_or_default();
+/// These only help: when the server can't say, a scan goes by the files alone.
+async fn library_of(host: &HostClient, id: &str) -> (String, bool) {
+    let l = match host.list_libraries().await {
+        Ok(all) => all.libraries.into_iter().find(|l| l.id == id).unwrap_or_default(),
+        Err(e) => {
+            tracing::warn!(cat = "games", library = id, err = %e, "the server didn't say how a library is set up; its games are found without that");
+            return (String::new(), false);
+        }
+    };
     let home = match l.paths.as_slice() {
         [one] => path_base(one.trim_end_matches(['/', '\\'])).to_string(),
         _ => String::new(),
     };
-    Ok((home, l.read_nfo))
+    (home, l.read_nfo)
 }
 
 /// Says which files of a folder are games.
@@ -159,7 +166,7 @@ pub async fn identify_batch(app: Arc<App>, host: &HostClient, b: IdentifyBatch) 
     let at = match at {
         Some(at) => at,
         None => {
-            let (home, read_nfo) = library_of(host, &b.library).await?;
+            let (home, read_nfo) = library_of(host, &b.library).await;
             let db = app.db().map_err(|e| Problem::new(503, "PLAY503", "WittyPlay can't keep a scan", e.message))?;
             let scan = Scan::new(Some(db), ScanLibrary { id: library, console: String::new(), home });
             let new = Arc::new(Mutex::new(LibraryScan { scan: Some(scan), read_nfo, lists: HashSet::new() }));
@@ -264,11 +271,11 @@ impl ScanHooks {
     }
 }
 
-/// `library.scan.finished`: the scan's games are put together.
-pub async fn finish(app: &Arc<App>, data: &serde_json::Value) {
-    let Some(library) = data.get("library").and_then(|v| v.as_str()).and_then(|v| v.parse::<i64>().ok()) else { return };
+/// `library.scan.finished`: the scan's games are put together. Says whether it was a games library's.
+pub async fn finish(app: &Arc<App>, data: &serde_json::Value) -> bool {
+    let Some(library) = data.get("library").and_then(|v| v.as_str()).and_then(|v| v.parse::<i64>().ok()) else { return false };
     let stopped = lock(&app.hooks.stopped).remove(&library);
-    let Some(at) = lock(&app.hooks.open).remove(&library) else { return };
+    let Some(at) = lock(&app.hooks.open).remove(&library) else { return false };
     let done = aside(move || {
         let scan = lock(&at).scan.take();
         scan.map(|s| in_library(library, || s.finish(!stopped)))
@@ -279,6 +286,7 @@ pub async fn finish(app: &Arc<App>, data: &serde_json::Value) {
         Ok(Some(Err(e))) => tracing::warn!(cat = "games", library, err = %e, "a scan's games couldn't be put together"),
         Err(e) => tracing::warn!(cat = "games", library, err = %e, "a scan's games couldn't be put together"),
     }
+    true
 }
 
 /// What a game is, by what the scan read of it and what is beside it, and queued to be found out about.
@@ -301,7 +309,7 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
         let known = open.and_then(|at| at.try_lock().ok().map(|s| s.read_nfo));
         let read_nfo = match known {
             Some(on) => on,
-            None => library_of(host, &d.library).await?.1,
+            None => library_of(host, &d.library).await.1,
         };
         let a = crate::sidecar::apply(app, host, &shelf, &game.title, &console, read_nfo).await;
         out.title = a.title;
@@ -354,6 +362,19 @@ pub async fn on_batch(app: Arc<App>, cx: Cx, b: IdentifyBatch) -> Result<Identif
     identify_batch(app, &host, b).await
 }
 
+/// The module's handler for one file, from a server that doesn't send a folder at once: judged by what is in it, as
+/// a folder of its own. A disc whose tracks come one by one isn't put together; that takes the folder.
+pub async fn on_file(app: Arc<App>, cx: Cx, f: Identify) -> Result<Identified, Problem> {
+    let host = cx.host_as_module().clone();
+    identify_file(app, &host, f).await
+}
+
+async fn identify_file(app: Arc<App>, host: &HostClient, f: Identify) -> Result<Identified, Problem> {
+    let folder = f.path.replace('\\', "/").rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string());
+    let b = IdentifyBatch { library: f.library.clone(), kind: f.kind.clone(), folder, files: vec![f] };
+    Ok(identify_batch(app, host, b).await?.results.pop().unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -362,7 +383,7 @@ mod tests {
     use crate::testhost::serve;
     use std::path::{Path, PathBuf};
     use witty::host::{GetItemParams, HostApi, Item, ItemFile, Libraries, Library, ReadItemFileParams};
-    use witty::module::{Hashes, Identify};
+    use witty::module::Hashes;
     use witty::web::{IntoResponse, Response, StatusCode};
     use wittyplay_gameid::fixture;
 
@@ -488,6 +509,34 @@ mod tests {
         let d = Describe { item: "9".into(), library: "1".into(), kind: LIBRARY_KIND.into(), path: "a.txt".into() };
         let said = describe(&f.app, &f.host, &d).await.unwrap();
         assert_eq!(said.fields.get(FACET_CONSOLE), Some(&json!("")));
+    }
+
+    /// A server that offers nothing but a look into the file still gets its games: file by file, and without a word on
+    /// how the library is set up.
+    #[tokio::test]
+    async fn one_file_is_known_without_the_library_list() {
+        #[derive(Clone)]
+        struct Bare(Folder);
+        impl HostApi for Bare {
+            type Ctx = ();
+            async fn read_scan_file(&self, c: (), h: HeaderMap, q: ReadScanFileParams) -> Result<Response, Problem> {
+                self.0.read_scan_file(c, h, q).await
+            }
+        }
+        let f = fixture(false).await;
+        let (_socket, host) = serve(Bare(f.server.clone())).await;
+        assert_eq!(host.list_libraries().await.unwrap_err().status, 501);
+        let one = async |path: &str, b: &[u8]| {
+            f.put(path, b);
+            let size = Some(b.len() as i64);
+            let ask = Identify { library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into(), size, ..Default::default() };
+            identify_file(f.app.clone(), &host, ask).await.unwrap()
+        };
+        let game = one("games/Made Up Quest (USA).sfc", &fixture::snes("MADE UP QUEST")).await;
+        assert_eq!((game.claim, game.kind.as_deref()), (true, Some(GAME_KIND)));
+        assert!(!one("games/notes.txt", b"nothing").await.claim);
+        f.finish().await;
+        assert_eq!(store::console_at(&f.app.db().unwrap(), 1, "games/Made Up Quest (USA).sfc"), "snes");
     }
 
     /// A folder of games is told apart by what is in the files: headers, checksums and serials are kept before any

@@ -131,6 +131,15 @@
       "default": "auto",
       "x-witty-page": "gaming"
     },
+    "gamingBiosFolder": {
+      "type": "string",
+      "title": "BIOS folder",
+      "description": "A folder on the server with your own BIOS and firmware files, looked through up to three folders down. BIOS folders inside a games library are found without this.",
+      "format": "folder",
+      "x-witty-access": "read",
+      "default": "",
+      "x-witty-page": "gaming"
+    },
     "gamingUnpackGB": {
       "type": "integer",
       "title": "Room for unpacked games (GB)",

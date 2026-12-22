@@ -36,7 +36,10 @@ pub mod shots;
 mod sidecar;
 
 use crate::app::App;
+use crate::sources::games_off;
+use crate::web::Fail;
 use std::sync::Arc;
+use witty::Cx;
 use witty::web::{IntoResponse, Response, Router, StatusCode};
 
 /// What a route of this module is given.
@@ -47,8 +50,54 @@ async fn no_route() -> Response {
     (StatusCode::NOT_FOUND, [("x-wittyplay-no-route", "1")], "no such route").into_response()
 }
 
+/// What someone whose profile has games turned off is told, or `None` when they may go on.
+pub fn refused(limits: &[String]) -> Option<Fail> {
+    games_off(limits).then(|| Fail::new(403, "PLAY403", "Games are turned off for this profile."))
+}
+
+/// Whether a route is for people who may play. The others are an administrator's (they set games up for everyone, whatever
+/// their own profile may do), the list of libraries, and stopping a game: one that was running when games were turned off
+/// can always be ended.
+fn for_players(method: &str, path: &str) -> bool {
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
+    match parts.as_slice() {
+        ["play", _] | ["docker", "sessions", _] => method != "DELETE",
+        ["docker", "sessions", ..] | ["docker", "emulators", _, "settings"] => true,
+        ["games" | "play" | "consoles" | "game-controllers" | "game-profiles" | "game-background" | "game-bezels" | "game-logos", ..]
+        | ["items", _, "achievements", ..] => true,
+        ["console-photos", _] | ["console-photos", _, "image"] => true,
+        _ => false,
+    }
+}
+
+/// Reads the limits of the person behind a request: none when nobody is signed in.
+type LimitsOf = fn(&axum::extract::Request) -> Option<Vec<String>>;
+
+fn limits_of(req: &axum::extract::Request) -> Option<Vec<String>> {
+    Some(req.extensions().get::<Cx>()?.person()?.limits.clone())
+}
+
+/// Holds every route to the profile's own limits, whatever the server says of the game itself.
+async fn only_players(
+    axum::extract::State(limits): axum::extract::State<LimitsOf>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    if for_players(req.method().as_str(), req.uri().path())
+        && let Some(f) = limits(&req).and_then(|l| refused(&l))
+    {
+        return f.into_response();
+    }
+    next.run(req).await
+}
+
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
+    router_for(app, limits_of)
+}
+
+/// [`router`], told how to read a person's limits (the tests have no host to say them).
+fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
     Router::new()
         .merge(consoles::routes())
         .merge(cores::routes())
@@ -80,6 +129,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(convert::routes())
         .merge(sidecar::routes())
         .fallback(no_route)
+        .layer(axum::middleware::from_fn_with_state(limits, only_players))
         .with_state(app)
 }
 
