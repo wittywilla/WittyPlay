@@ -273,6 +273,17 @@ async fn the_server_is_told_a_games_age_first() {
         assert!(first.fields.is_empty() && first.title.is_none(), "on its own: {first:?}");
         let rest = told.patches.iter().any(|(_, p)| p.fields.get("wittyplay.contentRating") == Some(&json!("PEGI 16")));
         assert_eq!((rest, r.app.game_row(5).unwrap().unwrap().status.as_str()), (says != 500, status), "{says}");
+        if says != 500 {
+            continue;
+        }
+        // It waits before it tells the server again, and then nobody is asked again.
+        assert_eq!((told.patches.len(), r.app.game_row(5).unwrap().unwrap().tries), (1, 1));
+        drop(told);
+        r.told.lock().unwrap().refuses_rating = 0;
+        r.app.exec("UPDATE wittyplay_game_details SET next_try = 0 WHERE item_id = 5", &[]).unwrap();
+        work(&r).await;
+        assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done");
+        assert_eq!(r.source.asked.lock().unwrap().len(), 1);
     }
 }
 

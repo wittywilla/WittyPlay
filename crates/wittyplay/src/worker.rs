@@ -780,6 +780,15 @@ impl Worker {
             }
             if let Err(e) = self.lookup(j, &set, &order) {
                 tracing::warn!(cat = "games", item = j.meta.item_id, err = %e.message, "game details");
+                if self.halted() {
+                    break;
+                }
+                // What the sources said is kept; the server is told again later, not at once and for ever.
+                let wait = i64::try_from(backoff(j.meta.tries).as_secs()).unwrap_or(i64::MAX / 2);
+                self.app.exec(
+                    "UPDATE wittyplay_game_details SET next_try = ?, tries = tries + 1 WHERE item_id = ?",
+                    &[&(unix_now() + wait), &j.meta.item_id],
+                )?;
             }
             self.step();
         }
