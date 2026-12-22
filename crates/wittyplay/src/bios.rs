@@ -169,7 +169,7 @@ impl App {
         for (i, f) in files.iter().enumerate() {
             let size = named[i].1;
             let names: Vec<_> = by_name.iter().filter(|w| w.file == i).collect();
-            if size == 0 || size > BIOS_MAX_BYTES || !(table.sizes.contains(&size) || !names.is_empty()) {
+            if size == 0 || size > BIOS_MAX_BYTES || (!table.sizes.contains(&size) && names.is_empty()) {
                 continue;
             }
             let seen = (library, f.path.clone(), f.size, f.mtime);

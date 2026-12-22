@@ -53,3 +53,10 @@ mod tests {
         assert_eq!(e.status, 501, "{e:?}");
     }
 }
+
+/// People 1 to 99 of the server have those numbers here too, so a test can name them either way.
+pub fn seed_people(db: &wittyplay_store::Db) {
+    let sql = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99)
+               INSERT OR IGNORE INTO wittyplay_people(id, person) SELECT i, CAST(i AS TEXT) FROM n";
+    db.lock().execute(sql, []).unwrap();
+}

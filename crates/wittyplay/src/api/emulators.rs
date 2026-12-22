@@ -82,7 +82,7 @@ pub async fn do_play_game_emulator(
             return Err(Fail::new(422, "PLAY422", e));
         }
     };
-    let hid = match begin_session(host, who.id, &game.id.to_string(), &game.title).await {
+    let hid = match begin_session(host, app.person_id(who.id), &game.id.to_string(), &game.title).await {
         Ok(h) => h,
         Err(e) => {
             held.finish();

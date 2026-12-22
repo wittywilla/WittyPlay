@@ -227,12 +227,12 @@ pub async fn do_profile_put(app: &App, host: &HostClient, who: &Who, id: &str) -
 }
 
 async fn profiles_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_profiles_get(&app, cx.host(), &who).await))
 }
 
 async fn profile_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_profile_put(&app, cx.host(), &who, &id).await))
 }
 

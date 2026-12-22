@@ -324,11 +324,11 @@ async fn get_controls(
     Path(id): Path<String>,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_get(&app, cx.host(), cx.host_as_module(), &who, &id, &q).await))
 }
 
 async fn put_control(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_put(&app, &who, &id, &body)))
 }

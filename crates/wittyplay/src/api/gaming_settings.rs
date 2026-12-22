@@ -165,12 +165,12 @@ fn typed(kind: Kind, v: &str) -> Value {
 }
 
 async fn get_settings(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_get(&app, cx.host(), &who).await))
 }
 
 async fn put_settings(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_put(&app, cx.host(), &who, &raw).await))
 }
 

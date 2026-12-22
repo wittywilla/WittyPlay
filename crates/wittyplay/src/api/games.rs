@@ -206,7 +206,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     }
     tracing::debug!(cat = "games", item = game.id, console = %plan.console.id, core = %plan.core_id, seconds = began.elapsed().as_secs_f64(), "game prepared");
     // The server counts it from here: its screen time, play time and "playing now". If it says no, nothing starts.
-    let hid = match begin_session(host, who.id, &game.id.to_string(), &game.title).await {
+    let hid = match begin_session(host, app.person_id(who.id), &game.id.to_string(), &game.title).await {
         Ok(h) => h,
         Err(e) => {
             held.finish();
@@ -274,7 +274,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     follow_session(app, module.clone(), LiveGame { host: hid, sid: sess.id().to_string(), item: game.id, stop }, ended);
     watch_core_play(app, module, who, &plan, &sess, game.id);
     tracing::info!(cat = "games", session = %sess.id(), item = game.id, game = %game.title, console = %plan.console.id, core = %plan.core_id, gpu = plan.gpu, software = plan.software, resume = b.resume, "game started");
-    let host_name = person_name(host, who.id).await;
+    let host_name = person_name(app, host, who.id).await;
     note_game_started(
         app,
         &sess,
@@ -426,7 +426,7 @@ mod tests {
         {
             let started = live.0.started.lock().unwrap();
             assert!(
-                started.len() == 1 && started[0].person == 3 && started[0].item.as_deref() == Some("7") && started[0].title == "Game 7",
+                started.len() == 1 && started[0].person == "3" && started[0].item.as_deref() == Some("7") && started[0].title == "Game 7",
                 "the host session: {started:?}"
             );
         }

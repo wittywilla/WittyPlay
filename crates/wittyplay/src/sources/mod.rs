@@ -77,9 +77,14 @@ pub struct Viewer {
 
 impl Viewer {
     /// The person behind a call.
-    pub fn of(cx: &Cx) -> Viewer {
+    pub fn of(app: &App, cx: &Cx) -> Viewer {
         match cx.person() {
-            Some(p) => Viewer { id: p.id, admin: p.admin, kind: p.profile.clone().unwrap_or_default(), cannot: p.limits.clone() },
+            Some(p) => Viewer {
+                id: app.person(&p.id).unwrap_or(0),
+                admin: p.admin,
+                kind: p.profile.clone().unwrap_or_default(),
+                cannot: p.limits.clone(),
+            },
             None => Viewer::default(),
         }
     }
@@ -133,14 +138,14 @@ impl Ask {
 pub fn page(all: Vec<Row>, offset: usize, limit: usize) -> SourceAnswer {
     let total = all.len();
     if offset >= total {
-        return SourceAnswer { items: vec![], next: None, total: Some(total as i64) };
+        return SourceAnswer { total: Some(total as i64), ..Default::default() };
     }
     let mut rest: Vec<Row> = all.into_iter().skip(offset).collect();
     let more = limit > 0 && rest.len() > limit;
     if more {
         rest.truncate(limit);
     }
-    SourceAnswer { items: rest, next: more.then(|| (offset + limit).to_string()), total: Some(total as i64) }
+    SourceAnswer { items: rest, next: more.then(|| (offset + limit).to_string()), total: Some(total as i64), ..Default::default() }
 }
 
 // ---------------------------------------------------------------- rows
@@ -308,7 +313,7 @@ pub fn register(m: witty::Module, app: &Arc<App>) -> witty::Module {
 }
 
 async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: SourceRequest) -> Result<SourceAnswer, Problem> {
-    let who = Viewer::of(&cx);
+    let who = Viewer::of(&app, &cx);
     let ask = Ask::of(&req);
     let ctx = Ctx { app: &app, host: cx.host(), who: &who, ask: &ask };
     Ok(match answer_for(&ctx, name).await {

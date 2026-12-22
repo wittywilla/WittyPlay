@@ -12,6 +12,7 @@ use super::{Ctx, button, cmd, cmd_with, item, nav, nav_layer, plural, switch};
 use crate::api::online::{kids_friends, now_s, people, play_friends, play_presence, presence_of};
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
+use crate::app::App;
 use crate::gameitem::{item_console, item_number};
 use crate::personal::game_list;
 use crate::play::seats::{SeatView, TableView};
@@ -69,8 +70,8 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
 // ---------------------------------------------------------------- games as the host describes them
 
 /// Every game the person may see in the games libraries, with what they watched.
-pub async fn visible_games(host: &HostClient, user: i64) -> Result<Vec<Item>, Fail> {
-    let mut out = vec![];
+pub async fn visible_games(app: &App, host: &HostClient, user: i64) -> Result<Vec<Item>, Fail> {
+    let (mut out, person) = (vec![], app.person_id(user));
     for lib in host.list_libraries().await?.libraries.into_iter().filter(|l| l.kind == "games") {
         let mut cursor = None;
         while out.len() < MAX_VISIBLE_GAMES {
@@ -80,7 +81,7 @@ pub async fn visible_games(host: &HostClient, user: i64) -> Result<Vec<Item>, Fa
                 limit: Some(500),
                 cursor: cursor.clone(),
                 detail: Some(true),
-                watched_by: Some(user.to_string()),
+                watched_by: Some(person.clone()),
                 ..Default::default()
             };
             // a library this person can't open is left out
@@ -96,15 +97,15 @@ pub async fn visible_games(host: &HostClient, user: i64) -> Result<Vec<Item>, Fa
 }
 
 /// These games as far as the person may see them, by number.
-pub async fn games_by_id(host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
-    let mut out = HashMap::new();
+pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
+    let (mut out, person) = (HashMap::new(), app.person_id(user));
     for chunk in ids.chunks(500) {
         let q = ListItemsParams {
             kind: Some("game".into()),
             ids: Some(chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",")),
             limit: Some(chunk.len() as i64),
             detail: Some(true),
-            watched_by: Some(user.to_string()),
+            watched_by: Some(person.clone()),
             ..Default::default()
         };
         for it in host.list_items(&q).await?.items {
@@ -295,13 +296,13 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let want = 2 * (c.ask.offset.min(400) + limit.min(400));
     let entries = game_list(c.app, c.who.id, false, false, want.min(400) as i64)?;
     let ids: Vec<i64> = entries.iter().map(|e| e.item_id).collect();
-    let seen = games_by_id(c.host, c.who.id, &ids).await?;
-    let mut out = vec![];
+    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
+    let (mut out, me) = (vec![], c.app.person_id(c.who.id));
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
         let console = item_console(g);
         let (mut it, mut line) = era_line(game_item(c, g), &console);
-        let pos = g.watched.iter().find(|w| w.person == c.who.id).and_then(|w| w.position).unwrap_or(0.0);
+        let pos = g.watched.iter().find(|w| w.person == me).and_then(|w| w.position).unwrap_or(0.0);
         let words = played_words(pos);
         if !words.is_empty() {
             line.push(words);
@@ -324,7 +325,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// Every game this profile may see, by era then title, each with its era's badge, who may play and
 /// its buttons: what the home row shows before anything was played.
 async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let mut games = visible_games(c.host, c.who.id).await?;
+    let mut games = visible_games(c.app, c.host, c.who.id).await?;
     let rank = |g: &Item| ERA_ORDER.iter().position(|e| *e == crate::consoles::era_and_ports(&item_console(g)).0).map_or(0, |i| i + 1);
     games.sort_by(|a, b| {
         let (x, y) = (rank(a), rank(b));
@@ -350,7 +351,7 @@ async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 /// collections: the games this profile may see, by era, with how many each has. With an era, the
 /// games of that era, by title.
 async fn collections(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let games = visible_games(c.host, c.who.id).await?;
+    let games = visible_games(c.app, c.host, c.who.id).await?;
     let era = c.ask.str("era");
     if !era.is_empty() {
         let badge = era_label(&era).map(|l| l.0);
@@ -653,7 +654,7 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
-    let seen = games_by_id(c.host, c.who.id, &ids).await?;
+    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
     let mut all: Vec<(i64, Row)> = vec![];
     for id in &ids {
         let Some(g) = seen.get(id) else { continue };

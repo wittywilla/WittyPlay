@@ -132,7 +132,7 @@ pub async fn do_gaming(app: &App, host: &HostClient, who: &Who) -> Done {
 }
 
 async fn gaming(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_gaming(&app, cx.host(), &who).await))
 }
 
@@ -590,42 +590,42 @@ pub async fn do_game_core_put(app: &App, host: &HostClient, who: &Who, id: &str,
 }
 
 async fn install(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_install(&app, cx.host(), &who, &id).await))
 }
 
 async fn install_progress(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_install_progress(&app, &who, &id)))
 }
 
 async fn remove(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_remove(&app, cx.host(), &who, &id).await))
 }
 
 async fn unpacked_clear(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_unpacked_clear(&app, &who)))
 }
 
 async fn console_core_get(witty::web::State(app): AppState, cx: Cx, Path(console): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_console_core_get(&app, cx.host(), &who, &console).await))
 }
 
 async fn console_core_put(witty::web::State(app): AppState, cx: Cx, Path(console): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_console_core_put(&app, cx.host(), &who, &console, &raw).await))
 }
 
 async fn game_core_get(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_game_core_get(&app, cx.host(), &who, &id).await))
 }
 
 async fn game_core_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_game_core_put(&app, cx.host(), &who, &id, &raw).await))
 }
 

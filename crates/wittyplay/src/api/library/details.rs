@@ -445,18 +445,18 @@ macro_rules! game_id {
 }
 
 async fn facets(witty::web::State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_facets(&app, cx.host(), first(&q, "library"), first(&q, "console").unwrap_or("")).await))
 }
 
 async fn metadata(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(done(do_metadata(&app, cx.host(), &who, id).await))
 }
 
 async fn art(witty::web::State(app): AppState, cx: Cx, Path((id, n)): Path<(String, String)>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(match do_art(&app, cx.host(), id, &n).await {
         Ok(p) => serve_picture(&p, "private, max-age=604800"),
@@ -470,62 +470,62 @@ async fn search(
     Path(id): Path<String>,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(done(do_search(&app, cx.host(), &who, id, first(&q, "q")).await))
 }
 
 async fn match_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(done(do_match(&app, cx.host(), &who, id, &raw).await))
 }
 
 async fn match_delete(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(done(do_unmatch(&app, cx.host(), &who, id).await))
 }
 
 async fn game_refresh(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = game_id!(id);
     Ok(done(do_game_refresh(&app, cx.host(), &who, id).await))
 }
 
 async fn meta_status(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_meta_status(&app, &who).await))
 }
 
 async fn meta_refetch(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_meta_refetch(&app, &who).await))
 }
 
 async fn sources_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_sources(&app, &who).await))
 }
 
 async fn sources_put(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_put_sources(&app, &who, &raw).await))
 }
 
 async fn source_test(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_source_test(&app, &who, &id, &raw).await))
 }
 
 async fn library_refresh(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(lib) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("no such library")))) };
     Ok(done(do_library_refresh(&app, &who, lib).await))
 }
 
 async fn library_refresh_get(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     who.admin_only()?;
     let Ok(lib) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("no such library")))) };
     Ok(done(library_refresh_state(&app, lib).map(|v| (200, v))))

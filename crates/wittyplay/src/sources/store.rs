@@ -185,7 +185,7 @@ async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter
             it.actions(game_actions(item_number(g), false)).done()
         })
         .collect();
-    Ok(SourceAnswer { items: out, next: more.then(|| (c.ask.offset + limit).to_string()), total: Some(total as i64) })
+    Ok(SourceAnswer { items: out, next: more.then(|| (c.ask.offset + limit).to_string()), total: Some(total as i64), ..Default::default() })
 }
 
 /// The consoles a library (every games library, with none) has games for, as tiles in the order of

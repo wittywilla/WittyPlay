@@ -70,12 +70,12 @@ pub async fn do_import(host: &HostClient, id: &str, body: &[u8]) -> Done {
 }
 
 async fn list(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_get(&app, cx.host(), &Who::of(&cx)?, &id).await))
+    Ok(done(do_get(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 async fn put(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_put(&app, cx.host(), &Who::of(&cx)?, &id, &body).await))
+    Ok(done(do_put(&app, cx.host(), &Who::of(&app, &cx)?, &id, &body).await))
 }
-async fn import(cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+async fn import(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
+    Who::of(&app, &cx)?;
     Ok(done(do_import(cx.host(), &id, &body).await))
 }

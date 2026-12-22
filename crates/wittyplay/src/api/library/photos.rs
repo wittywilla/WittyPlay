@@ -443,12 +443,12 @@ pub fn do_photos_put(app: &App, who: &Who, raw: &[u8]) -> Done {
 }
 
 async fn photo(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_photo(&app, &id).await))
 }
 
 async fn photo_image(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(match do_photo_image(&app, &id) {
         Ok(p) => serve_picture(&p, "private, max-age=604800"),
         Err(f) => f.into_response(),
@@ -456,17 +456,17 @@ async fn photo_image(witty::web::State(app): AppState, cx: Cx, Path(id): Path<St
 }
 
 async fn photo_variant_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_photo_variant(&app, &who, &id, &raw).await))
 }
 
 async fn photos_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(Ok((200, self::photos_state(&app)))))
 }
 
 async fn photos_put(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_photos_put(&app, &who, &raw)))
 }
 

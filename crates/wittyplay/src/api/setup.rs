@@ -48,5 +48,5 @@ pub fn do_setup(app: &App, who: &Who, body: &[u8]) -> Done {
 }
 
 async fn setup_games(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_setup(&app, &Who::of(&cx)?, &body)))
+    Ok(done(do_setup(&app, &Who::of(&app, &cx)?, &body)))
 }

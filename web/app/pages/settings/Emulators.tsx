@@ -349,13 +349,13 @@ function Sessions() {
   const visible = useVisible(box)
   const [rows, setRows] = useState<RunningSession[] | null>(null)
   const [error, setError] = useState('')
-  const [names, setNames] = useState<Map<number, string>>(new Map())
+  const [names, setNames] = useState<Map<string, string>>(new Map())
   const [stopping, setStopping] = useState('')
   const load = useCallback(() => emulatorsApi.sessions().then((r) => { setRows(r || []); setError('') }).catch((e) => { setError(e?.message || 'The list couldn’t be loaded.') }), [])
   useEffect(() => { void load() }, [load])
   usePoll(load, SESSIONS_MS, visible)
-  // Whose game it is, by name. Without the list of people, a number will do.
-  useEffect(() => { api.get<UserView[]>('/users').then((us) => setNames(new Map(us.map((u) => [u.id, profileName(u)])))).catch(() => {}) }, [])
+  // Whose game it is, by name. Without the list of people, it says no name.
+  useEffect(() => { api.get<UserView[]>('/users').then((us) => setNames(new Map(us.map((u) => [String(u.id), profileName(u)])))).catch(() => {}) }, [])
   const stop = async (s: RunningSession) => {
     const whose = s.mine ? 'your' : `${names.get(s.userId) || 'someone'}’s`
     if (!await ask({ title: `Stop ${s.title}?`, body: `This ends ${whose} game in ${s.name}. Anything the game hasn’t saved itself is lost.`, confirm: 'Stop the game', danger: true })) return
@@ -375,7 +375,7 @@ function Sessions() {
               <li key={s.id}>
                 <span className="emu-session-what">
                   <b>{s.title}</b>
-                  <small>{s.mine ? 'You' : names.get(s.userId) || `Account ${s.userId}`} · {s.name} · {s.backend}</small>
+                  <small>{s.mine ? 'You' : names.get(s.userId) || 'Someone'} · {s.name} · {s.backend}</small>
                   <small>Started {fmtDateTime(s.started)} ({sinceWords(s.started, now)}) · {s.viewers === 1 ? '1 device watching' : `${s.viewers} devices watching`}</small>
                 </span>
                 <span className="emu-session-side">

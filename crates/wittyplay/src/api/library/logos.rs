@@ -149,17 +149,17 @@ pub fn do_logo_image(app: &App, id: i64, variant: &str) -> Result<std::path::Pat
 }
 
 async fn get_logos(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_brand_logos(&app, &who)))
 }
 
 async fn put_logos(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_put_brand_logos(&app, &who, &raw)))
 }
 
 async fn delete_logos(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_delete_brand_logos(&app, &who)))
 }
 
@@ -169,7 +169,7 @@ async fn logo_image(
     Path(id): Path<String>,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     let r = path_int(&id, "id")
         .map_err(|_| Fail::not_found("no such logo"))
         .and_then(|id| do_logo_image(&app, id, crate::web::first(&q, "variant").unwrap_or("")));

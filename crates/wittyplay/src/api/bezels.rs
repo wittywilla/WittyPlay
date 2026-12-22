@@ -196,14 +196,14 @@ pub fn forget_user(app: &App, user: i64) {
 }
 
 async fn list(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_list(&app, &Who::of(&cx)?)))
+    Ok(done(do_list(&app, &Who::of(&app, &cx)?)))
 }
 async fn add(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_add(&app, &Who::of(&cx)?, &q, &body)))
+    Ok(done(do_add(&app, &Who::of(&app, &cx)?, &q, &body)))
 }
 async fn image(State(app): AppState, cx: Cx, Path(b): Path<String>) -> Result<Response, Problem> {
-    Ok(do_image(&app, &Who::of(&cx)?, &b).unwrap_or_else(IntoResponse::into_response))
+    Ok(do_image(&app, &Who::of(&app, &cx)?, &b).unwrap_or_else(IntoResponse::into_response))
 }
 async fn delete(State(app): AppState, cx: Cx, Path(b): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_delete(&app, &Who::of(&cx)?, &b)))
+    Ok(done(do_delete(&app, &Who::of(&app, &cx)?, &b)))
 }

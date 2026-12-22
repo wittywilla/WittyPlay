@@ -79,14 +79,20 @@ impl HostApi for LiveHost {
         if !own.is_empty() {
             return Ok(Users { users: own });
         }
-        let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
+        let u = |id: i64, name: &str, admin| User { id: id.to_string(), name: name.into(), admin, avatar: None };
         Ok(Users { users: vec![u(1, "owner", true), u(3, "willow", false), u(4, "kit", false), u(9, "pat", false)] })
     }
 
     async fn items_allowed(&self, (): (), body: AllowedRequest) -> Result<Allowed, Problem> {
         let hidden = self.0.hidden.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let hidden_for = self.0.hidden_for.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        Ok(Allowed { allowed: body.items.iter().map(|i| !hidden.contains(i) && !hidden_for.contains(&(body.person, i.clone()))).collect() })
+        Ok(Allowed {
+            allowed: body
+                .items
+                .iter()
+                .map(|i| !hidden.contains(i) && !hidden_for.contains(&(body.person.parse().unwrap_or(0), i.clone())))
+                .collect(),
+        })
     }
 
     async fn add_audit(&self, (): (), body: AuditEntry) -> Result<(), Problem> {
@@ -102,7 +108,14 @@ pub fn game(id: i64, console: &str, path: &str) -> Item {
         library: "games".into(),
         kind: "game".into(),
         title: format!("Game {id}"),
-        files: vec![ItemFile { index: 0, name: path.rsplit('/').next().unwrap_or("").into(), path: path.into(), size: 1, mime: None }],
+        files: vec![ItemFile {
+            index: 0,
+            name: path.rsplit('/').next().unwrap_or("").into(),
+            path: path.into(),
+            size: 1,
+            mime: None,
+            ..Default::default()
+        }],
         fields: [("wittyplay.console".to_string(), console.into())].into(),
         ..Item::default()
     }
@@ -192,7 +205,8 @@ pub async fn crowd() -> (tempfile::TempDir, tempfile::TempDir, Arc<App>, HostCli
         who(5, "kira", "kids"),
         who(6, "gus", "guest"),
     ];
-    *live.0.users.lock().unwrap() = people.iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
+    *live.0.users.lock().unwrap() =
+        people.iter().map(|p| User { id: p.id.to_string(), name: p.name.clone(), admin: p.admin, avatar: None }).collect();
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     for p in &people {
         app.play.profiles.set(p.id, &p.profile, if matches!(p.id, 2 | 3) { now } else { 0 });

@@ -45,7 +45,7 @@ fn game(id: i64, title: &str, console: &str, added: i64, library: &str) -> Item 
         title: title.into(),
         pictures: Some(witty::host::ItemPictures { poster: Some(id.to_string()), ..Default::default() }),
         added: jiff::Timestamp::from_second(added).ok(),
-        files: vec![ItemFile { index: 0, name: "a.sfc".into(), path: "/games/a.sfc".into(), size: 1, mime: None }],
+        files: vec![ItemFile { index: 0, name: "a.sfc".into(), path: "/games/a.sfc".into(), size: 1, mime: None, ..Default::default() }],
         fields: [("wittyplay.console".to_string(), json!(console))].into(),
         ..Default::default()
     }
@@ -104,7 +104,7 @@ impl HostApi for Fake {
         Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
-        let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
+        let u = |id: i64, name: &str, admin| User { id: id.to_string(), name: name.into(), admin, avatar: None };
         Ok(Users {
             users: vec![
                 u(1, "owner", true),

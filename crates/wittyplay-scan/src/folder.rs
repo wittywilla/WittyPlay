@@ -97,6 +97,20 @@ pub(crate) struct Batch<'a> {
 }
 
 impl<'a> Batch<'a> {
+    /// The other parts of the split archive whose first part this is, in order.
+    fn volumes_of(&self, first: &str) -> Vec<String> {
+        let name = gopath::base(first);
+        let mut all: Vec<String> = self
+            .files
+            .values()
+            .map(|f| &f.path)
+            .filter(|p| gopath::dir(p) == gopath::dir(first) && wittyplay_archive::is_volume_of(&gopath::base(p), &name))
+            .cloned()
+            .collect();
+        all.sort_by_key(|p| (p.len(), p.clone()));
+        all
+    }
+
     pub fn new(source: &'a dyn Source, folder: &str, files: &'a [ScanFile], more: bool) -> Batch<'a> {
         let mut b = Batch {
             source,
@@ -496,6 +510,9 @@ impl Scan {
                 v.crcs = vec![f.crc];
                 v.crcs.extend(self::without_header(batch, f));
             }
+        }
+        if v.is_game() {
+            v.parts.extend(batch.volumes_of(&f.path));
         }
         // A game kept as a folder is named by it.
         let (base, dir) = (gopath::base(&f.path).to_lowercase(), gopath::dir(&f.path));

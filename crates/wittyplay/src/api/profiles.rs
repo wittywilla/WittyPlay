@@ -406,53 +406,53 @@ async fn game_controllers() -> Response {
 }
 
 async fn list(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_list(&app, cx.host_as_module(), &who, &q).await))
 }
 
 async fn create(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_create(&app, cx.host(), cx.host_as_module(), &who, &body).await))
 }
 
 async fn resolve(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_resolve(&app, cx.host(), cx.host_as_module(), &who, &q).await))
 }
 
 async fn export(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let mut r = done(do_export(&app, cx.host_as_module(), &who, &q).await);
     r.headers_mut().insert("content-disposition", "attachment; filename=\"wittyplay-controller-profiles.json\"".parse().expect("header"));
     Ok(r)
 }
 
 async fn import(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_import(&app, cx.host(), cx.host_as_module(), &who, &body).await))
 }
 
 async fn get_one(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_get(&app, cx.host_as_module(), &who, &id).await))
 }
 
 async fn put_one(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_put(&app, cx.host(), cx.host_as_module(), &who, &id, &body).await))
 }
 
 async fn delete_one(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_delete(&app, &who, &id)))
 }
 
 async fn copy(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_copy(&app, cx.host_as_module(), &who, &id).await))
 }
 
 async fn active(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_active(&app, cx.host_as_module(), &who, &id, &body).await))
 }
