@@ -534,7 +534,7 @@
       "title": "Behind the controller screen",
       "icon": "photo",
       "scope": "wittyplay",
-      "description": "The picture behind this profile's controller screen: the usual look, or one of its own screenshots, with how it fits and how dark it is.",
+      "description": "The picture behind this profile's controller screen: the usual look, a picture it uploads or one of its own screenshots, with how it fits and how dark it is.",
       "sections": [
         {
           "id": "now",
@@ -545,6 +545,30 @@
           },
           "source": {
             "type": "wittyplay.background"
+          }
+        },
+        {
+          "id": "upload",
+          "component": "Button",
+          "props": {
+            "label": "Upload a picture",
+            "icon": "plus",
+            "op": "wittyplay:background.upload",
+            "upload": {
+              "name": "picture",
+              "accept": [
+                "image/png",
+                "image/jpeg",
+                "image/webp"
+              ],
+              "maxMb": 10
+            }
+          },
+          "when": {
+            "profileKind": [
+              "adult",
+              "kids"
+            ]
           }
         },
         {
@@ -1681,7 +1705,7 @@
               "props": {
                 "icon": "photo",
                 "title": "Behind the controller screen",
-                "subtitle": "One of your screenshots, or the usual look",
+                "subtitle": "A picture of yours, or the usual look",
                 "to": "/page/wittyplay-background"
               }
             },
@@ -4115,6 +4139,11 @@
           "required": true
         }
       ]
+    },
+    {
+      "op": "wittyplay:background.upload",
+      "label": "Upload a picture",
+      "description": "Puts the PNG, JPEG or WebP image a person uploads (params.upload: the upload's ID, at most 10 MB) behind this profile's controller screen."
     },
     {
       "op": "wittyplay:background.fit",

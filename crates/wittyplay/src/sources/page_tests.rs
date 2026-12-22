@@ -95,10 +95,25 @@ impl HostApi for Server {
     async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
         Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
+    async fn read_upload(&self, (): (), _: witty::web::HeaderMap, id: String) -> Result<witty::web::Response, Problem> {
+        let long = vec![0u8; crate::api::background::MAX_BACKGROUND_BYTES + 1];
+        match id.as_str() {
+            "picture" => Ok(([("content-type", "image/png")], a_picture()).into_response()),
+            "letter" => Ok(([("content-type", "text/plain")], "Dear reader").into_response()),
+            "long" => Ok(([("content-type", "image/png")], long).into_response()),
+            _ => Err(Problem::new(404, "WM4001", "no such upload", "")),
+        }
+    }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
-        let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
+        let u = |id: i64, name: &str, admin| User { id: id.to_string(), name: name.into(), admin, avatar: None };
         Ok(Users { users: vec![u(1, "owner", true), u(2, "alex", false), u(3, "sam", false), u(4, "kit", false)] })
     }
+}
+
+fn a_picture() -> Vec<u8> {
+    let mut png = std::io::Cursor::new(vec![]);
+    image::DynamicImage::new_rgb8(64, 48).write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
 }
 
 struct World {
@@ -743,9 +758,7 @@ async fn the_picture_behind_the_controller_screen_is_chosen_and_removed() {
     // where keeping a screenshot puts it
     let shots = w.app.save_dir(2, 7).unwrap().join("shots");
     std::fs::create_dir_all(&shots).unwrap();
-    let mut png = std::io::Cursor::new(vec![]);
-    image::DynamicImage::new_rgb8(64, 48).write_to(&mut png, image::ImageFormat::Png).unwrap();
-    std::fs::write(shots.join("1794460000000000000.png"), png.get_ref()).unwrap();
+    std::fs::write(shots.join("1794460000000000000.png"), a_picture()).unwrap();
     let page = w.open(&alex(), "/page/wittyplay-background");
     labelled(&page, "the background page");
     let shot = row(section(&page, "choose").unwrap(), "Star Tide")["action"].clone();
@@ -769,6 +782,38 @@ async fn the_picture_behind_the_controller_screen_is_chosen_and_removed() {
     w.press(&alex(), &remove).await.unwrap();
     assert!(sees(&w.open(&alex(), "/page/wittyplay-background"), "The usual look"));
     assert_eq!(crate::api::background::get_background(&w.app, 2).unwrap().version, 0);
+}
+
+/// A picture of one's own: the page's button asks for the file, the app uploads it, and the command is given its ID. What
+/// isn't a picture, is too big or has gone changes nothing and says so. A guest has no button.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_is_uploaded_to_stand_behind_the_controller_screen() {
+    let w = world().await;
+    let route = "/page/wittyplay-background";
+    let page = w.open(&alex(), route);
+    let button = section(&page, "upload").expect("a button to upload with");
+    assert_eq!(button["props"]["label"], "Upload a picture");
+    let action = &button["action"];
+    assert_eq!((&action["type"], &action["params"]["name"]), (&json!("upload"), &json!("picture")), "{action}");
+    assert_eq!(action["params"]["accept"], json!(["image/png", "image/jpeg", "image/webp"]));
+    assert_eq!(action["params"]["maxMb"].as_u64().unwrap() << 20, crate::api::background::MAX_BACKGROUND_BYTES as u64);
+    // what the app does with it once the file is sent
+    let with = |id: &str| {
+        let mut a = action.clone();
+        a["params"]["upload"] = json!(id);
+        a
+    };
+    for (id, status) in [("", 400), ("letter", 400), ("long", 413), ("gone", 404)] {
+        assert_eq!(w.press(&alex(), &with(id)).await.unwrap_err().status, status, "{id}");
+        assert_eq!(crate::api::background::get_background(&w.app, 2).unwrap().version, 0, "{id}");
+    }
+    let said = w.press(&alex(), &with("picture")).await.unwrap();
+    assert!(said["refresh"] == true && said["message"].is_object(), "{said}");
+    assert!(sees(&w.open(&alex(), route), "Your picture"));
+    assert!(sees(&w.open(&owner(), route), "The usual look"), "it is one person's own");
+    let guest = Viewer { kind: "guest".into(), ..alex() };
+    assert!(section(&w.open(&guest, route), "upload").is_none());
+    assert_eq!(w.press(&guest, &with("picture")).await.unwrap_err().status, 403);
 }
 
 // ---------------------------------------------------------------- games turned off (PLAY-677)

@@ -13,6 +13,7 @@ use crate::api::listing::{self, Sort};
 use crate::api::online::{kids_friends, now_s, people, play_friends, play_presence, presence_of};
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
+use crate::app::App;
 use crate::gameitem::{item_console, item_number};
 use crate::personal::game_list;
 use crate::play::seats::{SeatView, TableView};
@@ -68,15 +69,15 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
 // ---------------------------------------------------------------- games as the host describes them
 
 /// These games as far as the person may see them, by number.
-pub async fn games_by_id(host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
-    let mut out = HashMap::new();
+pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
+    let (mut out, person) = (HashMap::new(), app.person_id(user));
     for chunk in ids.chunks(500) {
         let q = ListItemsParams {
             kind: Some("game".into()),
             ids: Some(chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",")),
             limit: Some(chunk.len() as i64),
             detail: Some(true),
-            watched_by: Some(user.to_string()),
+            watched_by: Some(person.clone()),
             ..Default::default()
         };
         for it in host.list_items(&q).await?.items {
@@ -259,8 +260,8 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let want = 2 * (c.ask.offset.min(400) + limit.min(400));
     let entries = game_list(c.app, c.who.id, false, false, want.min(400) as i64)?;
     let ids: Vec<i64> = entries.iter().map(|e| e.item_id).collect();
-    let seen = games_by_id(c.host, c.who.id, &ids).await?;
-    let mut out = vec![];
+    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
+    let (mut out, me) = (vec![], c.app.person_id(c.who.id));
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
         let saves = saves_of(c, e.item_id);
@@ -268,7 +269,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         let (it, mut line) = era_line(game_item(c, &crate::gameindex_shape::shape(g)), &item_console(g));
         // one press goes straight into the game
         let mut it = it.route(play_route(e.item_id, resume));
-        let pos = g.watched.iter().find(|w| w.person == c.who.id).and_then(|w| w.position).unwrap_or(0.0);
+        let pos = g.watched.iter().find(|w| w.person == me).and_then(|w| w.position).unwrap_or(0.0);
         let words = played_words(pos);
         if !words.is_empty() {
             line.push(words);
@@ -613,7 +614,7 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if behind && c.who.kind == "guest" {
         return Ok(vec![]); // a guest only looks
     }
-    let seen = games_by_id(c.host, c.who.id, &ids).await?;
+    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
     let mut all: Vec<(i64, Row)> = vec![];
     for id in &ids {
         let Some(g) = seen.get(id) else { continue };
@@ -726,7 +727,7 @@ fn background(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         return Ok(vec![
             item("now", "view", "The usual look")
                 .icon("photo")
-                .sub("Nothing of yours is behind the controller screen. Choose a screenshot below.")
+                .sub("Nothing of yours is behind the controller screen. Choose a picture below.")
                 .badges(["In use"])
                 .done(),
         ]);

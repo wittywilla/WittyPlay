@@ -18,6 +18,7 @@ pub fn forget(app: &App, user: i64) {
             // A table another part hasn't made yet has nothing to forget.
             let _ = c.execute(&format!("DELETE FROM \"{t}\" WHERE user_id = ?"), [user]);
         }
+        let _ = c.execute("DELETE FROM wittyplay_people WHERE id = ?", [user]);
     }
     crate::api::online::forget(app, user);
     // What the person set for each standalone emulator, and the folders they kept for them.
@@ -37,7 +38,7 @@ pub fn forget(app: &App, user: i64) {
 
 /// An account that goes: `user.deleted`.
 pub fn user_deleted(app: &App, data: &Value) {
-    if let Some(user) = data.get("user").and_then(Value::as_i64).filter(|u| *u > 0) {
+    if let Some(user) = data.get("user").and_then(Value::as_str).and_then(|id| app.known_person(id)) {
         forget(app, user);
     }
 }

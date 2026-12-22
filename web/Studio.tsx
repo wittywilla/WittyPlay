@@ -11,7 +11,7 @@ import {
 import { PadPicture, type Callout } from './padart'
 import { KeyGlyph, PhysGlyph, StickGlyph, physName } from './padglyph'
 import { useBinaryUrl } from './app/pictures'
-import { downloadBlob } from './settings'
+import { saveData } from './app/host/download'
 import { PromptBar } from './prompts'
 import { familyOf, type PadFamily } from './words'
 import './studio.css'
@@ -284,8 +284,13 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
   // that profile, rather than making another. The first change to the standard layout makes a
   // profile of it, so that a person gets what they asked for with nothing else to do first.
   const creating = useRef<Promise<Profile | null> | null>(null)
+  // The new profile is remembered until the page shows it: a press in between, or one heard by a listener that has not
+  // yet seen it, changes it too.
+  const shownProfile = useRef(profile)
+  shownProfile.current = profile
+  useEffect(() => { if (profile) creating.current = null }, [profile])
   const change = useCallback(async (edit: (p: Profile) => Profile) => {
-    let cur = profile
+    let cur = shownProfile.current
     if (!cur && creating.current) {
       cur = await creating.current
       if (!cur) return
@@ -295,8 +300,7 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
       const making = host.create(edit(fresh() as Profile)).catch((e: any) => { say(e?.message || 'That couldn’t be saved'); return null })
       creating.current = making
       const made = await making
-      creating.current = null
-      if (!made) return
+      if (!made) { creating.current = null; return }
       setProfiles((l) => [made, ...(l || [])])
       setSelected(made.id)
       if (typeof device === 'number') input.previewProfile(device, made)
@@ -309,7 +313,7 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
     pending.current = next
     clearTimeout(timer.current)
     timer.current = window.setTimeout(flushSave, 300)
-  }, [profile, fresh, host, device, input, refresh, say, flushSave])
+  }, [fresh, host, device, input, refresh, say, flushSave])
 
   const setBinding = useCallback((id: number, b: Binding | null) => change((p) => ({ ...p, map: { ...(p.map || {}), [id]: b } })), [change])
   const setKey = useCallback((id: number, code: string) => change((p) => {
@@ -893,8 +897,8 @@ function ProfilesSection({ ed, props, say }: { ed: Editor; props: Props; say: (t
   const exportProfiles = async (ids?: number[]) => {
     try {
       const text = await host.exportFile(ids)
-      if (!(await downloadBlob(new Blob([text], { type: 'application/json' }), 'wittyplay-controller-profiles.json'))) return
-      say('Saved to your downloads')
+      if (!(await saveData('wittyplay-controller-profiles.json', 'application/json', text))) return
+      say('Saved')
     } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
   const importProfiles = async (f: File | undefined) => {
@@ -962,11 +966,15 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
   // The picture is asked for from the module's route; a new version asks again (app/pictures.ts).
   const bgSrc = useBinaryUrl(bg.version > 0 ? '/modules/wittyplay/game-background/image' : null, bg.version)
   useEffect(() => () => clearTimeout(timer.current), [])
+  // What has been chosen here stays as chosen: the answer to an earlier save, arriving late, doesn't know of a later one.
+  const [mine, setMine] = useState<Partial<Background>>({})
+  const shown = { ...bg, ...mine }
   const change = (patch: Partial<Background>) => {
-    const next = { ...bg, ...patch }
+    const next = { ...shown, ...patch }
+    setMine((m) => ({ ...m, ...patch }))
     setBg(next)
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => { host.setBackground(next).then(() => refresh()).catch((e) => say(e?.message || 'That couldn’t be saved')) }, 300)
+    timer.current = window.setTimeout(() => { host.setBackground(next).then(() => refresh()).catch((e) => { setMine({}); say(e?.message || 'That couldn’t be saved'); void refresh() }) }, 300)
   }
   const upload = async (f: File | undefined) => {
     if (!f) return
@@ -974,13 +982,14 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
     if (f.size > MAX_FILE) { say('The picture must be 10 MB or smaller'); return }
     setBusy(true)
     try {
+      setMine({})
       setBg(await host.uploadBackground(f))
       await refresh()
       say('Picture added')
     } catch (e: any) { say(e?.message || 'That picture couldn’t be used') } finally { setBusy(false) }
   }
   const remove = async () => {
-    try { setBg(await host.removeBackground()); await refresh(); say('Picture removed') } catch (e: any) { say(e?.message || 'That didn’t work') }
+    try { setMine({}); setBg(await host.removeBackground()); await refresh(); say('Picture removed') } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
   return (
     <div className="wsc-stack">
@@ -989,8 +998,8 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
         <div className="wps-stage" inert>
           {bg.version > 0 && (
             <>
-              <img className="wps-bg" src={bgSrc} alt="" style={{ objectFit: bg.fit, objectPosition: `${bg.x}% ${bg.y}%` }} />
-              <div className="wps-dim" style={{ opacity: bg.dim / 100 }} />
+              <img className="wps-bg" src={bgSrc} alt="" style={{ objectFit: shown.fit, objectPosition: `${shown.x}% ${shown.y}%` }} />
+              <div className="wps-dim" style={{ opacity: shown.dim / 100 }} />
             </>
           )}
           <ControllerPicture art={data.pad.art} targets={data.targets} active={null} describe={() => 'shown as an example'} refs={hot} onPick={() => {}} />
@@ -1003,10 +1012,10 @@ function BackgroundSection({ host, bg, setBg, refresh, say, data }: { host: Prof
         </div>
         {bg.version > 0 && (
           <div className="wps-group">
-            <Toggle label="Fill the whole area" hint="Otherwise all of it shows" on={bg.fit === 'cover'} onChange={(on) => change({ fit: on ? 'cover' : 'contain' })} />
-            <Stepper label="Left to right" value={bg.x} text={`${bg.x}%`} min={0} max={100} step={10} onChange={(x) => change({ x })} />
-            <Stepper label="Top to bottom" value={bg.y} text={`${bg.y}%`} min={0} max={100} step={10} onChange={(y) => change({ y })} />
-            <Stepper label="Dimming" value={bg.dim} text={`${bg.dim}%`} min={0} max={90} step={10} onChange={(dim) => change({ dim })} />
+            <Toggle label="Fill the whole area" hint="Otherwise all of it shows" on={shown.fit === 'cover'} onChange={(on) => change({ fit: on ? 'cover' : 'contain' })} />
+            <Stepper label="Left to right" value={shown.x} text={`${shown.x}%`} min={0} max={100} step={10} onChange={(x) => change({ x })} />
+            <Stepper label="Top to bottom" value={shown.y} text={`${shown.y}%`} min={0} max={100} step={10} onChange={(y) => change({ y })} />
+            <Stepper label="Dimming" value={shown.dim} text={`${shown.dim}%`} min={0} max={90} step={10} onChange={(dim) => change({ dim })} />
           </div>
         )}
       </Card>

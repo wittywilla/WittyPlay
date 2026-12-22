@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useBinaryUrl } from '../pictures'
+import { useUserPref } from '../host/ui/userPrefs'
 import { OpenLink } from './settings/OpenLink'
 import type { Item } from '../host/api'
 import type { GameCandidate, GameDetailsInfo, GameMetaStatus, GameSource } from '../gameTypes'
 import { IconCheck, IconClose, IconDown, IconLock, IconRefresh, IconSearch, IconUp } from '../host/icons'
 import { toast } from '../host/state'
-import { ask } from '../host/ui/index'
+import { ask, Dialog } from '../host/ui/index'
 import { Row, Section, Switch } from '../host/pages/settings/ui'
 import LegalNote from '../host/components/LegalNote'
 import { RefreshGameDetails } from './games/RefreshDetails'
@@ -78,13 +79,10 @@ export function GameShots({ d, title }: { d: GameDetailsInfo; title: string }) {
         ))}
       </ul>
       {shown && (
-        <div className="modal-backdrop" onClick={() => setOpen(null)}>
-          <div className="modal gm-shot-modal" onClick={(e) => e.stopPropagation()}>
-            <h2>{KIND_LABEL[shown.kind] || 'Picture'}</h2>
-            <ArtImg path={shown.url} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
-            <div className="actions"><button className="btn primary" onClick={() => setOpen(null)} autoFocus>Close</button></div>
-          </div>
-        </div>
+        <Dialog title={KIND_LABEL[shown.kind] || 'Picture'} onClose={() => setOpen(null)} className="gm-shot-modal"
+          actions={<button type="button" className="btn primary" onClick={() => setOpen(null)} autoFocus>Close</button>}>
+          <ArtImg path={shown.url} alt={`${KIND_LABEL[shown.kind] || 'Picture'} from ${title}`} />
+        </Dialog>
       )}
     </section>
   )
@@ -161,49 +159,42 @@ function GameMatchDialog({ it, onClose, onDone }: { it: Item; onClose: () => voi
     try { await api.del(`/modules/wittyplay/games/${it.id}/metadata/match`); toast('Match removed'); onDone() } catch (e: any) { toast(e.message) }
   }
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal gm-match-modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Which game is this?</h2>
-        <form className="field-row" onSubmit={(e) => { e.preventDefault(); search() }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Game's name" autoFocus />
-          <button className="btn" disabled={busy || !q.trim()}><IconSearch /> Search</button>
-        </form>
-        <label className="gm-check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock this match, so it stays as chosen</label>
-        {failed.length > 0 && <div className="set-note bad" role="status">{failed.join(', ')} didn’t answer. Try again in a while for {failed.length === 1 ? 'its' : 'their'} results.</div>}
-        {results === null ? <div className="spinner" /> : results.length === 0
-          ? <p className="muted" role="status">Nothing found. Try fewer words, or the game’s name in another region.</p>
-          : (
-            <ul className="gm-results" aria-label="Results">
-              {results.map((c) => (
-                <li key={c.source + c.id}>
-                  <button type="button" disabled={busy} onClick={() => pick(c)}>
-                    <span className="gm-result-art">{c.poster && <ArtImg path={c.poster} alt="" />}</span>
-                    <span className="gm-result-text"><b>{c.title}</b><small className="muted">{[c.year, sourceName(c.source), `${c.score}% alike`].filter(Boolean).join(' · ')}</small></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        <LegalNote kind="webResults" />
-        <div className="actions">
-          <button className="btn ghost" onClick={none}>It has no match</button>
-          <button className="btn" onClick={onClose}>Cancel</button>
-        </div>
-      </div>
-    </div>
+    <Dialog title="Which game is this?" onClose={onClose} className="gm-match-modal"
+      actions={<><button type="button" className="btn ghost" onClick={none}>It has no match</button><button type="button" className="btn" onClick={onClose}>Cancel</button></>}>
+      <form className="field-row" onSubmit={(e) => { e.preventDefault(); search() }}>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Game's name" autoFocus />
+        <button className="btn" disabled={busy || !q.trim()}><IconSearch /> Search</button>
+      </form>
+      <label className="gm-check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock this match, so it stays as chosen</label>
+      {failed.length > 0 && <div className="set-note bad" role="status">{failed.join(', ')} didn’t answer. Try again in a while for {failed.length === 1 ? 'its' : 'their'} results.</div>}
+      {results === null ? <div className="spinner" /> : results.length === 0
+        ? <p className="muted" role="status">Nothing found. Try fewer words, or the game’s name in another region.</p>
+        : (
+          <ul className="gm-results" aria-label="Results">
+            {results.map((c) => (
+              <li key={c.source + c.id}>
+                <button type="button" disabled={busy} onClick={() => pick(c)}>
+                  <span className="gm-result-art">{c.poster && <ArtImg path={c.poster} alt="" />}</span>
+                  <span className="gm-result-text"><b>{c.title}</b><small className="muted">{[c.year, sourceName(c.source), `${c.score}% alike`].filter(Boolean).join(' · ')}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      <LegalNote kind="webResults" />
+    </Dialog>
   )
 }
 
 // ---------------------------------------------------------------- the library page
 
-const dismissKey = 'wms.gameKeyHint'
-const hintDismissed = () => { try { return localStorage.getItem(dismissKey) === '1' } catch { return false } }
+const KEY_HINT = 'keyHintDismissed'
 
 // For administrators: how the lookup is going, and a nudge toward a key. Tells the page
 // when there's more to show.
 export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgress: () => void; unmatched: boolean; onUnmatched: (on: boolean) => void }) {
   const [st, setSt] = useState<GameMetaStatus | null>(null)
-  const [hidden, setHidden] = useState(hintDismissed)
+  const [hidden, setHidden] = useUserPref<boolean>(KEY_HINT, false)
   const progress = useRef(onProgress) // this follows for as long as the lookup runs, so always the latest
   progress.current = onProgress
   useEffect(() => {
@@ -240,7 +231,7 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
         <div className="warn-box gm-hint" role="status">
           <span><strong>Add a key for better matches.</strong> {missing > 0 ? `${missing.toLocaleString()} of your games have no match yet. ` : ''}A free key adds scores, age ratings and art for more games.{' '}
             <OpenLink to={{ view: 'metadata' }}>Choose a source</OpenLink></span>
-          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { try { localStorage.setItem(dismissKey, '1') } catch { /* it just comes back */ } setHidden(true) }}><IconClose /></button>
+          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { void setHidden(true) }}><IconClose /></button>
         </div>
       )}
     </>

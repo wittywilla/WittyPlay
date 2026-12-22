@@ -488,13 +488,13 @@ pub async fn do_libraries(app: &App, host: &HostClient, module: &HostClient, who
 }
 
 async fn list_games(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    Ok(done(do_list(&app, cx.host(), cx.host_as_module(), &Who::of(&cx)?, &q).await))
+    Ok(done(do_list(&app, cx.host(), cx.host_as_module(), &Who::of(&app, &cx)?, &q).await))
 }
 async fn get_game(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_get(&app, cx.host(), &Who::of(&cx)?, &id).await))
+    Ok(done(do_get(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 async fn list_libraries(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_libraries(&app, cx.host(), cx.host_as_module(), &who).await))
 }
 
@@ -529,7 +529,14 @@ mod tests {
             year,
             added: jiff::Timestamp::from_second(added).ok(),
             pictures: Some(witty::host::ItemPictures { poster: Some(id.to_string()), ..Default::default() }),
-            files: vec![ItemFile { index: 0, name: "g.rom".into(), path: format!("/g/{id}.rom"), size: 10, mime: None }],
+            files: vec![ItemFile {
+                index: 0,
+                name: "g.rom".into(),
+                path: format!("/g/{id}.rom"),
+                size: 10,
+                mime: None,
+                ..Default::default()
+            }],
             fields: [("wittyplay.console".to_string(), json!(console))].into(),
             detail: Some(ItemDetail { score, genres: genres.iter().map(|g| g.to_string()).collect(), ..Default::default() }),
             ..Default::default()

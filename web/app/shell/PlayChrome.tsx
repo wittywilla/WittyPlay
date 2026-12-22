@@ -284,6 +284,8 @@ export function PlayFrame({ children }: { children: ReactNode }) {
       if (!back || (typing && e.key !== 'Escape')) return
       // A dialog, menu or list open over the page closes first.
       if (document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], .modal-backdrop')) return
+      // So does something inside the page that says Back closes it (a picker opened in place), when that's where focus is.
+      if (t?.closest?.('[data-back-closes]')) return
       // A view has no app around it to step back with Back or Backspace on a page further in, so they step back here, as Esc does
       // (never while typing: Backspace there deletes, and Esc leaves the box).
       const does = backKeyDoes(top, e.key === 'Escape', typing) === 'nothing' && !typing ? 'step-back' : backKeyDoes(top, e.key === 'Escape', typing)

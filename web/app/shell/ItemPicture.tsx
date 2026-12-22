@@ -15,12 +15,12 @@ export const COVER_WIDTH = { card: () => (dense() ? 480 : 320), hero: () => (den
 export type CoverSize = keyof typeof COVER_WIDTH
 
 /** The address of a game's cover at a size, '' until it has come or when the game has no picture. */
-export function useCover(item: { id: number | string; poster?: unknown } | null | undefined, size: CoverSize = 'card', kind: PictureKind = 'primary'): string {
+export function useCover(item: { id: number | string; poster?: unknown } | null | undefined, size: CoverSize = 'card', kind: PictureKind = 'poster'): string {
   return useItemImage(item && item.poster ? item.id : null, kind, COVER_WIDTH[size]())
 }
 
 /** An item's picture as an `<img>`; nothing is drawn until the address has come. */
-export function ItemPicture({ item, kind = 'primary', width, alt = '', ...img }: { item: number | string | null | undefined; kind?: PictureKind; width?: number } & Img) {
+export function ItemPicture({ item, kind = 'poster', width, alt = '', ...img }: { item: number | string | null | undefined; kind?: PictureKind; width?: number } & Img) {
   const url = useItemImage(item, kind, width)
   return url ? <img src={url} alt={alt} {...img} /> : null
 }

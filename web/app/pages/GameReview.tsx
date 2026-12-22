@@ -48,15 +48,15 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
       const mark = `${r.scanning}|${JSON.stringify(r.review)}`
       if (was && mark !== was) changed.current()
       was = mark
-      const moving = r.scanning || r.lookup.running
-      if (moving || r.lookup.pending + r.lookup.pictures > 0) timer = window.setTimeout(tick, moving ? 3000 : 30000)
+      const moving = r.scanning || !!r.lookup?.running
+      if (moving || (r.lookup?.pending ?? 0) + (r.lookup?.pictures ?? 0) > 0) timer = window.setTimeout(tick, moving ? 3000 : 30000)
     }
     void tick()
     return () => { stop = true; clearTimeout(timer) }
   }, [libraryId])
   // A screen reader hears when the stage changes. Numbers that change every few seconds
   // would never let it say anything else.
-  const stageNow = !st ? '' : st.scanning ? 'scan' : st.lookup.pending > 0 ? 'details' : st.lookup.pictures > 0 ? 'pictures' : ''
+  const stageNow = !st ? '' : st.scanning ? 'scan' : (st.lookup?.pending ?? 0) > 0 ? 'details' : (st.lookup?.pictures ?? 0) > 0 ? 'pictures' : ''
   useEffect(() => {
     if (stageNow === stage.current) return
     const was = stage.current
@@ -73,13 +73,13 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
   let value: number | undefined
   if (st.scanning && scan) {
     line = scan.files > 0 ? `Scanning: ${scan.files.toLocaleString()} files looked at, ${scan.found.toLocaleString()} ${scan.found === 1 ? 'game' : 'games'} found` : 'Looking through the folders…'
-  } else if (lookup.pending > 0) {
+  } else if (lookup && lookup.pending > 0) {
     const asked = lookup.total - lookup.pending
     line = lookup.matched > asked
       ? `${lookup.matched.toLocaleString()} of ${lookup.total.toLocaleString()} games recognised. Asking online sources for more about them: ${asked.toLocaleString()} done`
       : `Finding details: ${asked.toLocaleString()} of ${lookup.total.toLocaleString()} games`
     value = lookup.total ? asked / lookup.total : undefined
-  } else if (lookup.pictures > 0) {
+  } else if (lookup && lookup.pictures > 0) {
     line = `Fetching pictures: ${lookup.pictures.toLocaleString()} ${lookup.pictures === 1 ? 'game' : 'games'} to go`
   }
   if (!line) return live
@@ -199,7 +199,7 @@ function ReviewList({ tab, items, consoles, busy, onAct }: { tab: Tab; items: Ga
     else if (verb === 'pick') { const c = consoles.find((x) => x.id === b); setChoosing(null); if (c) onAct([it.id], 'add', c.id, `Added ${it.name} as a ${c.name} game.`) }
   }
   return (
-    <div ref={box} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
+    <div ref={box} data-back-closes={choosing != null || undefined} data-owns-escape={choosing != null || undefined} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
       <SpecPage bare page={page} handled={ids} onAction={act} />
     </div>
   )
@@ -212,7 +212,7 @@ function ConsolePicker({ consoles, disabled, onPick, onClose, label }: { console
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector('button')?.focus() }, [])
   return (
-    <div className="gr-picker" ref={box} role="group" aria-label={label}
+    <div className="gr-picker" ref={box} role="group" aria-label={label} data-back-closes data-owns-escape
       onKeyDown={(e) => { if (e.key === 'Escape' || isBackKey(e.nativeEvent)) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
       {consoles.map((c) => <Button key={c.id} size="sm" variant="ghost" disabled={disabled} onClick={() => onPick(c.id, c.name)}>{c.name}</Button>)}
     </div>

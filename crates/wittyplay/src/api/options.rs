@@ -572,16 +572,16 @@ async fn schema() -> Result<Response, Problem> {
     Ok(done(do_schema()))
 }
 async fn get_settings(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    Ok(done(do_get(&app, cx.host(), &Who::of(&cx)?, &q).await))
+    Ok(done(do_get(&app, cx.host(), &Who::of(&app, &cx)?, &q).await))
 }
 async fn put_settings(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_put(&app, cx.host(), &Who::of(&cx)?, &body).await))
+    Ok(done(do_put(&app, cx.host(), &Who::of(&app, &cx)?, &body).await))
 }
 async fn validate(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_validate(&app, cx.host(), &Who::of(&cx)?, &body).await))
+    Ok(done(do_validate(&app, cx.host(), &Who::of(&app, &cx)?, &body).await))
 }
 async fn core_options(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_core_options(&app, cx.host(), &Who::of(&cx)?, &id).await))
+    Ok(done(do_core_options(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 
 /// Lays a person's settings, cheats and patches over the options a game starts with (Go's `applyGameSettings`).

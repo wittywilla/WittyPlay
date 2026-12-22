@@ -134,18 +134,35 @@ async fn the_module_starts_answers_takes_a_socket_hears_events_and_stops() {
     assert!(said.contains("No such game is being played."), "{said}");
     drop(socket);
 
+    // A picture uploaded on a page is read from the host by the module, and stands behind that person's controllers.
+    let mut png = std::io::Cursor::new(vec![]);
+    image::DynamicImage::new_rgb8(64, 48).write_to(&mut png, image::ImageFormat::Png).unwrap();
+    let id = h.upload(png.into_inner(), "beach.png", "image/png");
+    let said = h.upload_command(people().get(1), "background.upload", "wittyplay-background", &id).await.unwrap();
+    assert!(said.message.is_some(), "{said:?}");
+    let (_, kept) = call(&h, 1, "GET", "/game-background", "").await;
+    assert!(kept["version"].as_i64().unwrap() > 0, "{kept}");
+    let (_, other) = call(&h, 2, "GET", "/game-background", "").await;
+    assert_eq!(other["version"], 0, "{other}");
+
     // An event is delivered and acted on: what a person kept goes when they do.
     let profile = json!({"name": "Mine", "kind": "gamepad", "console": "snes"}).to_string();
     let (status, made) = call(&h, 2, "POST", "/game-profiles", &profile).await;
     assert_eq!(status, 201, "{made}");
-    let database = find(h.data(), "play.db").expect("the module's database");
-    let person = people()[2].id;
+    let database = find(h.data(), wittyplay_store::FILE).expect("the module's database");
+    let person = people()[2].id.clone();
+    let named = person.clone();
     let kept = move || -> i64 {
         let db = rusqlite::Connection::open(&database).unwrap();
-        db.query_row("SELECT COUNT(*) FROM wittyplay_profiles WHERE user_id = ?", [person], |r| r.get(0)).unwrap()
+        db.query_row(
+            "SELECT COUNT(*) FROM wittyplay_profiles JOIN wittyplay_people p ON p.id = user_id WHERE p.person = ?",
+            [&named],
+            |r| r.get(0),
+        )
+        .unwrap()
     };
     assert_eq!(kept(), 1);
-    h.delete_person(person);
+    h.delete_person(&person);
     wait_for("the person's things going", || kept() == 0).await;
     let entries = h.record().since(0);
     assert!(entries.iter().any(|e| e.kind == Kind::Event && e.data["type"] == "user.deleted"), "{entries:?}");

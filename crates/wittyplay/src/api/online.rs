@@ -114,7 +114,7 @@ pub fn set_kids_friends(app: &App, kid: i64, friends: &[i64]) -> Result<(), Fail
 /// A profile of the server, as the friends lists know it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Person {
-    /// The account's number.
+    /// This module's number for them ([`App::person`]).
     pub id: i64,
     /// The name it goes by.
     pub name: String,
@@ -138,14 +138,15 @@ pub async fn people(app: &App, host: &HostClient) -> Result<Vec<Person>, Fail> {
         .list_users()
         .await
         .map_err(|e| Fail::host(&e, 502, "PLAY502", format!("the server's profiles can't be read right now ({})", e.status)))?;
-    Ok(users
+    users
         .users
         .into_iter()
         .map(|u| {
-            let seen = app.play.profiles.get(u.id);
-            Person { id: u.id, name: u.name, kind: seen.as_ref().map(|s| s.kind.clone()), last_seen: seen.map_or(0, |s| s.at) }
+            let id = app.person(&u.id)?;
+            let seen = app.play.profiles.get(id);
+            Ok(Person { id, name: u.name, kind: seen.as_ref().map(|s| s.kind.clone()), last_seen: seen.map_or(0, |s| s.at) })
         })
-        .collect())
+        .collect()
 }
 
 /// The profiles this one may see as friends, by name. A guest has none; a Kids profile has the ones an
@@ -422,7 +423,7 @@ pub async fn do_kids_friends_put(app: &App, host: &HostClient, who: &Who, user: 
         action: "games.kids_friends.set".into(),
         target: Some(u.name.clone()),
         detail: Some(format!("{} friends", b.friends.len())),
-        person: Some(who.id),
+        person: Some(app.person_id(who.id)),
     };
     if let Err(e) = host.add_audit(&entry).await {
         tracing::warn!(cat = "profiles", err = %e, "the audit log couldn't be written");

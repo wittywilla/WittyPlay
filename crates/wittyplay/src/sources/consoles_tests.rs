@@ -27,7 +27,7 @@ struct Chosen {
 impl HostApi for Chosen {
     type Ctx = ();
     async fn get_settings(&self, (): ()) -> Result<Settings, Problem> {
-        Ok(Settings { values: self.server.lock().unwrap().clone(), person: self.person.lock().unwrap().clone() })
+        Ok(Settings { values: self.server.lock().unwrap().clone(), person: self.person.lock().unwrap().clone(), ..Default::default() })
     }
 }
 

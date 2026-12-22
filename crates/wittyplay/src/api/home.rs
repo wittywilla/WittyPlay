@@ -249,9 +249,9 @@ pub async fn do_check(app: &App, host: &HostClient, id: &str) -> Done {
 }
 
 async fn games_home(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    Ok(done(do_home(&app, cx.host(), cx.host_as_module(), &Who::of(&cx)?, &q).await))
+    Ok(done(do_home(&app, cx.host(), cx.host_as_module(), &Who::of(&app, &cx)?, &q).await))
 }
 async fn game_check(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_check(&app, cx.host(), &id).await))
 }

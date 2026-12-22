@@ -7,13 +7,13 @@ import { useEffect, useState } from 'react'
 import { binaryUrl } from './api'
 import { host } from './bridge'
 
-export type PictureKind = 'primary' | 'backdrop' | 'thumb'
+export type PictureKind = 'poster' | 'backdrop' | 'thumbnail'
 
 const cache = new Map<string, { at: number; url: Promise<string> }>()
 const TTL = 9 * 60 * 1000
 
 /** The address of an item's picture; asked again once the last is nearly ten minutes old. */
-export function itemImage(item: number | string, kind: PictureKind = 'primary', width?: number): Promise<string> {
+export function itemImage(item: number | string, kind: PictureKind = 'poster', width?: number): Promise<string> {
   const key = `${item}/${kind}/${width ?? ''}`
   const have = cache.get(key)
   if (have && Date.now() - have.at < TTL) return have.url
@@ -24,7 +24,7 @@ export function itemImage(item: number | string, kind: PictureKind = 'primary', 
 }
 
 /** An item's picture for an `<img src>`: '' until the address has come (or when the item has no picture). */
-export function useItemImage(item: number | string | null | undefined, kind: PictureKind = 'primary', width?: number): string {
+export function useItemImage(item: number | string | null | undefined, kind: PictureKind = 'poster', width?: number): string {
   const [url, setUrl] = useState('')
   useEffect(() => {
     let live = true

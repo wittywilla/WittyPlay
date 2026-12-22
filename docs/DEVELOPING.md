@@ -24,6 +24,23 @@ witty check --strict            the manifests, contract and screens
 - Windows-only code is in `wittyplay-hostsandbox`, `wittyplay-appcontrol` and `wittyplay-libretro`, and is built and
   tested only on Windows.
 
+## Browser tests
+
+`web/browser/*.test.mjs` opens the views in headless Chrome or Chromium (`CHROME` names another one), muted, in a
+sandboxed frame under a view's content rules, and uses each page as a person would: what is shown, and which route is
+called with what body. `web/browser/driver.mjs` is what the tests use and `web/browser/host.mjs` the made-up host. A
+fixture's answer and a view's request body are checked against `api.json`; a console error or a blocked request fails
+the test. Each file has its own browser, profile and port, so files run at the same time. Set `SHOTS` to a folder to get
+a picture of the page from each failing test.
+
+The made-up host keeps `witty.storage` for each person and sends pictures with no `Access-Control-Allow-Origin`, as
+real hosts do.
+
+A view's frame cannot keep anything, download a file or open a link, so the pages ask the host: what a person chooses
+is kept by `witty.storage` (`web/app/host/ui/userPrefs.ts`), files are saved by `witty.save`
+(`web/app/host/download.ts`) and links open with `witty.open`. A route's query holds one value a key, so controller
+profiles are exported one request each, and put together.
+
 ## The crates
 
 | Crate | What it does |

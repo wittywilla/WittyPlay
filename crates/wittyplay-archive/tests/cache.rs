@@ -468,18 +468,18 @@ async fn waiting_for_a_game_ends_when_it_is_ready_or_the_time_is_up() {
     write_zip(&zp, &[ZipFile::new("Game.sfc", b"rom")]);
     let c = new_cache(tmp.path(), 1 << 30);
     let snes = console("snes");
-    assert_eq!(c.status_entry(&zp, &snes, ""), None);
+    assert_eq!(c.status_entry(&zp, &snes, "", 0), None);
     assert_eq!(c.jobs(), 0, "asking started it");
     let slots = c.hold_slots().await;
-    let st = c.wait_entry(&zp, &snes, "", Duration::from_millis(50)).await;
+    let st = c.wait_entry(&zp, &snes, "", 0, Duration::from_millis(50)).await;
     assert_eq!(st.state, STATE_WAITING, "the time is up");
-    assert_eq!(c.status_entry(&zp, &snes, "").map(|s| s.state).as_deref(), Some(STATE_WAITING));
+    assert_eq!(c.status_entry(&zp, &snes, "", 0).map(|s| s.state).as_deref(), Some(STATE_WAITING));
     let started = std::time::Instant::now();
-    let (st, ()) = tokio::join!(c.wait_entry(&zp, &snes, "", Duration::from_secs(60)), async {
+    let (st, ()) = tokio::join!(c.wait_entry(&zp, &snes, "", 0, Duration::from_secs(60)), async {
         tokio::time::sleep(Duration::from_millis(50)).await;
         drop(slots);
     });
     assert_eq!(st.state, STATE_READY);
     assert!(started.elapsed() < Duration::from_secs(30), "it waited for the time, not the game");
-    assert_eq!(c.status_entry(&zp, &snes, "").map(|s| s.state).as_deref(), Some(STATE_READY));
+    assert_eq!(c.status_entry(&zp, &snes, "", 0).map(|s| s.state).as_deref(), Some(STATE_READY));
 }

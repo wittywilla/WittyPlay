@@ -25,6 +25,7 @@ use crate::error::{ERR_DAMAGED, ERR_NO_SPACE, ERR_TOO_BIG, ERR_UNSAFE, Error, Re
 use crate::names::clean_name;
 use crate::plan::{Plan, choose_entry};
 use crate::refs::{check_references, write_playlist};
+use crate::region::{in_library, region_order};
 use crate::unpack::Written;
 use crate::worker::{UnpackRequest, list, unpack_in};
 
@@ -98,6 +99,7 @@ struct Job {
     key: String,
     path: PathBuf,
     entry: String,
+    library: i64,
     console: Console,
     done: watch::Sender<Option<Result<()>>>,
     m: Mutex<JobState>,
@@ -175,7 +177,9 @@ pub fn free_bytes(p: &Path) -> i64 {
     fs4::available_space(p).map_or(-1, |n| n as i64)
 }
 
-fn key_of(p: &Path, console: &Console, entry: &str) -> std::io::Result<String> {
+/// What an unpacked game is kept under. With no file chosen, which one was unpacked went by the library's order of
+/// regions, so a new order unpacks the one it puts first.
+fn key_of(p: &Path, console: &Console, entry: &str, library: i64) -> std::io::Result<String> {
     let st = std::fs::metadata(p)?;
     let nanos: i128 = match st.modified()?.duration_since(UNIX_EPOCH) {
         Ok(d) => d.as_nanos() as i128,
@@ -185,6 +189,9 @@ fn key_of(p: &Path, console: &Console, entry: &str) -> std::io::Result<String> {
     if !entry.is_empty() {
         key.push('\0');
         key.push_str(entry);
+    } else {
+        key.push_str("\0\0");
+        key.push_str(&in_library(library, region_order).join(","));
     }
     let h = Sha256::digest(key.as_bytes());
     Ok(h[..16].iter().map(|b| format!("{b:02x}")).collect())
@@ -234,13 +241,13 @@ impl Cache {
     /// Starts unpacking if it isn't running and isn't done, and says how it's going. It never
     /// waits, so it's what a client polls.
     pub fn prepare(&self, p: &Path, console: &Console) -> Status {
-        self.prepare_entry(p, console, "")
+        self.prepare_entry(p, console, "", 0)
     }
 
-    /// [`Cache::prepare`] for one chosen file of the archive.
-    pub fn prepare_entry(&self, p: &Path, console: &Console, entry: &str) -> Status {
+    /// [`Cache::prepare`] for one chosen file of the archive ("" for none), which is in this library.
+    pub fn prepare_entry(&self, p: &Path, console: &Console, entry: &str, library: i64) -> Status {
         let failed = |e: &str| Status { state: STATE_FAILED.into(), error: e.into(), ..Status::default() };
-        let Ok(key) = key_of(p, console, entry) else { return failed("the game file is missing") };
+        let Ok(key) = key_of(p, console, entry, library) else { return failed("the game file is missing") };
         let mut st = lock(&self.inner.st);
         if let Some(j) = st.jobs.get(&key) {
             lock(&j.m).last_seen = Instant::now();
@@ -257,13 +264,13 @@ impl Cache {
         if st.closed {
             return failed("the server is stopping");
         }
-        self.inner.start(&mut st, key, p, console, entry).status()
+        self.inner.start(&mut st, key, p, console, entry, library).status()
     }
 
     /// How getting a game ready is going, without starting it: `None` when nothing has been asked of it (or it was
     /// evicted), so there is nothing to say.
-    pub fn status_entry(&self, p: &Path, console: &Console, entry: &str) -> Option<Status> {
-        let key = key_of(p, console, entry).ok()?;
+    pub fn status_entry(&self, p: &Path, console: &Console, entry: &str, library: i64) -> Option<Status> {
+        let key = key_of(p, console, entry, library).ok()?;
         let st = lock(&self.inner.st);
         if let Some(j) = st.jobs.get(&key) {
             // someone is looking at it, so it isn't abandoned
@@ -280,12 +287,12 @@ impl Cache {
     }
 
     /// [`Cache::prepare_entry`], then waits up to `most` for it to be over, woken by the unpack itself.
-    pub async fn wait_entry(&self, p: &Path, console: &Console, entry: &str, most: Duration) -> Status {
-        let st = self.prepare_entry(p, console, entry);
+    pub async fn wait_entry(&self, p: &Path, console: &Console, entry: &str, library: i64, most: Duration) -> Status {
+        let st = self.prepare_entry(p, console, entry, library);
         if most.is_zero() || matches!(st.state.as_str(), STATE_READY | STATE_FAILED) {
             return st;
         }
-        let Ok(key) = key_of(p, console, entry) else { return st };
+        let Ok(key) = key_of(p, console, entry, library) else { return st };
         let job = lock(&self.inner.st).jobs.get(&key).cloned();
         if let Some(j) = job {
             lock(&j.m).waiters += 1;
@@ -295,20 +302,27 @@ impl Cache {
             s.waiters -= 1;
             s.last_seen = Instant::now();
         }
-        self.prepare_entry(p, console, entry)
+        self.prepare_entry(p, console, entry, library)
     }
 
     /// Waits until the game is unpacked and gives the file a core should open. Until the lease is
     /// let go, the game can't be evicted. Giving up on `cancel` doesn't stop the unpack, since
     /// someone else may be waiting for it, or may come back.
     pub async fn acquire(&self, cancel: &CancellationToken, p: &Path, console: &Console) -> Result<(PathBuf, Lease)> {
-        self.acquire_entry(cancel, p, console, "").await
+        self.acquire_entry(cancel, p, console, "", 0).await
     }
 
-    /// [`Cache::acquire`] for one chosen file of the archive.
-    pub async fn acquire_entry(&self, cancel: &CancellationToken, p: &Path, console: &Console, entry: &str) -> Result<(PathBuf, Lease)> {
+    /// [`Cache::acquire`] for one chosen file of the archive ("" for none), which is in this library.
+    pub async fn acquire_entry(
+        &self,
+        cancel: &CancellationToken,
+        p: &Path,
+        console: &Console,
+        entry: &str,
+        library: i64,
+    ) -> Result<(PathBuf, Lease)> {
         let inner = &self.inner;
-        let key = key_of(p, console, entry).map_err(|_| Error::msg("the game file is missing"))?;
+        let key = key_of(p, console, entry, library).map_err(|_| Error::msg("the game file is missing"))?;
         // A game can be evicted just after it finishes, if the cache is that busy.
         for _ in 0..3 {
             let job = {
@@ -335,7 +349,7 @@ impl Cache {
                         if st.closed {
                             return Err(Error::msg("the server is stopping"));
                         }
-                        inner.start(&mut st, key.clone(), p, console, entry)
+                        inner.start(&mut st, key.clone(), p, console, entry, library)
                     }
                 };
                 lock(&j.m).waiters += 1;
@@ -465,7 +479,7 @@ impl Cache {
     /// The key a game is kept under. For tests.
     #[doc(hidden)]
     pub fn key_for(&self, p: &Path, console: &Console, entry: &str) -> std::io::Result<String> {
-        key_of(p, console, entry)
+        key_of(p, console, entry, 0)
     }
 }
 
@@ -514,13 +528,14 @@ impl Inner {
     }
 
     /// Begins a job, with the lock held.
-    fn start(self: &Arc<Self>, st: &mut State, key: String, p: &Path, console: &Console, entry: &str) -> Arc<Job> {
+    fn start(self: &Arc<Self>, st: &mut State, key: String, p: &Path, console: &Console, entry: &str, library: i64) -> Arc<Job> {
         st.failed.remove(&key);
         let (tx, _rx) = watch::channel(None);
         let j = Arc::new(Job {
             key: key.clone(),
             path: p.to_path_buf(),
             entry: entry.to_string(),
+            library,
             console: console.clone(),
             done: tx,
             m: Mutex::new(JobState { state: STATE_WAITING, written: 0, total: 0, waiters: 0, last_seen: Instant::now() }),
@@ -604,7 +619,7 @@ impl Inner {
         let path = j.path.clone();
         let l = tokio::task::spawn_blocking(move || list(&path)).await.map_err(|_| Error::msg("this archive could not be unpacked"))??;
         let archive_name = j.path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let plan = match choose_entry(&l, &j.console, &archive_name, &j.entry) {
+        let plan = match in_library(j.library, || choose_entry(&l, &j.console, &archive_name, &j.entry)) {
             Err(Error::NoGame) => return Err(Error::msg(format!("this archive holds no game for {}", j.console.name))),
             r => r?,
         };

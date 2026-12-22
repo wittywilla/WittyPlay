@@ -54,13 +54,13 @@ async fn games_libraries(host: &HostClient) -> Result<Vec<Library>, Fail> {
 }
 
 /// The games library a route names, as the server has it: its id, or the refusal.
-async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
+pub async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
     let known = games_libraries(host).await?.iter().any(|l| l.id == id.to_string());
     if known { Ok(id) } else { Err(Fail::not_found("library not found")) }
 }
 
 /// Asks the server to scan a library again, after someone said what a file is.
-async fn rescan(host: &HostClient, library: i64) {
+pub async fn rescan(host: &HostClient, library: i64) {
     if let Err(p) = host.rescan_library(&library.to_string()).await {
         tracing::warn!(cat = "games", library, err = %p, "asking the server to scan a games library");
     }
@@ -225,10 +225,10 @@ async fn versions_inside(app: &App, host: &HostClient, it: &Game, p: &str) -> Op
     if files.len() < 2 {
         return None;
     }
-    // Which one plays goes by the server's order of regions.
+    // Which one plays goes by the library's order of regions.
     crate::api::games::archive_settings(app, host).await;
     let pinned = crate::api::games::item_entry(app, it);
-    let plays = match wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned) {
+    let plays = match wittyplay_archive::in_library(it.library, || wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned)) {
         Ok(plan) if plan.want.len() == 1 => plan.want[0].name.clone(),
         Ok(plan) => plan.entry,
         Err(_) => String::new(),
@@ -389,55 +389,55 @@ async fn review(
     Path(id): Path<String>,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_review(&app, cx.host(), &who, lib, first(&q, "kind").unwrap_or(""), int(&q, "limit", 200), int(&q, "offset", 0)).await))
 }
 
 async fn review_apply(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_review_apply(&app, cx.host(), &who, lib, &raw).await))
 }
 
 async fn import(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_import(&app, cx.host(), cx.host_as_module(), &who, lib).await))
 }
 
 async fn scan_cancel(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_scan_cancel(&app, cx.host(), &who, lib).await))
 }
 
 async fn versions(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_versions(&app, cx.host(), id).await))
 }
 
 async fn version_pick(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_version_pick(&app, cx.host(), &who, id, &raw).await))
 }
 
 async fn split(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_split(&app, cx.host(), &who, id).await))
 }
 
 async fn console_fix(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_console_fix(&app, cx.host(), &who, id, &raw).await))
 }
 
 async fn not_a_game(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_not_a_game(&app, cx.host(), &who, id).await))
 }
@@ -461,7 +461,7 @@ pub async fn do_scanning(app: &App, host: &HostClient, module: &HostClient) -> D
 }
 
 async fn scanning(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_scanning(&app, cx.host(), cx.host_as_module()).await))
 }
 

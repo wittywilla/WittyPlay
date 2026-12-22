@@ -67,6 +67,9 @@ fn play_files<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     }
     let sheets: Vec<&str> = files.iter().filter(|p| matches!(ext(p).as_str(), "cue" | "gdi" | "ccd" | "toc")).map(|p| dir(p)).collect();
     files.retain(|p| !(sheets.contains(&dir(p)) && TRACKS.contains(&ext(p).as_str())));
+    // A split archive is opened by its first part.
+    let all = files.clone();
+    files.retain(|p| !all.iter().any(|f| dir(f) == dir(p) && wittyplay_archive::is_volume_of(path_base(p), path_base(f))));
     files.into_iter().map(str::to_string).collect()
 }
 

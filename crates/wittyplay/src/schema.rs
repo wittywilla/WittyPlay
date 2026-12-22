@@ -11,6 +11,10 @@ const TABLES: &str = "
 -- What the module keeps for itself.
 CREATE TABLE wittyplay_config (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
 
+-- The people of the server this module has met. The server's id is any text of up to 128 characters; `id` is this
+-- module's own number for it, which the other tables and the folders of saves go by. A number is never used again.
+CREATE TABLE wittyplay_people (id INTEGER PRIMARY KEY AUTOINCREMENT, person TEXT NOT NULL UNIQUE);
+
 -- Controls, controller profiles and the controller screen's background.
 CREATE TABLE wittyplay_controls (
   user_id INTEGER NOT NULL, console TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL,

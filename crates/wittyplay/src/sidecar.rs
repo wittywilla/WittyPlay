@@ -436,7 +436,7 @@ pub mod kit {
                 all.insert(0, name);
                 for (i, n) in all.into_iter().enumerate() {
                     let size = std::fs::metadata(self.dir.join(&n)).unwrap().len() as i64;
-                    it.files.push(ItemFile { index: i as i64, name: n.clone(), path: n, size, mime: None });
+                    it.files.push(ItemFile { index: i as i64, name: n.clone(), path: n, size, mime: None, ..Default::default() });
                 }
             }
             it

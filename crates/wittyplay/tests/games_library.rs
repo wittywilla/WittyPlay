@@ -82,7 +82,15 @@ async fn a_library_is_scanned_and_written_beside() {
     // What the game is.
     let process = h.process("").unwrap().acquire().await.unwrap();
     let module = process.client(&h.asked(None, "main", Duration::from_secs(30))).unwrap();
-    let d = module.scan_describe(&Describe { item: "901".into(), library: LIBRARY.into(), kind: "games".into() }).await.unwrap();
+    let d = module
+        .scan_describe(&Describe {
+            item: "901".into(),
+            library: LIBRARY.into(),
+            kind: "games".into(),
+            path: "SNES/Made Up Quest (USA).sfc".into(),
+        })
+        .await
+        .unwrap();
     assert_eq!(d.fields["console"], "snes");
     h.scan_finished(LIBRARY).unwrap();
     until("the scan ends", async || !call(&h, "GET", "/games/scanning", "").await.1.to_string().contains("snes")).await;
@@ -106,5 +114,51 @@ async fn a_library_is_scanned_and_written_beside() {
         "{doctor:?}"
     );
     drop((module, process));
+    h.stop().await;
+}
+
+/// A folder of games, of which a scan is sent only the kinds of file witty.json names: archives of every kind, archives
+/// in parts and discs of several files are each one game, with every part of it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_of_archives_and_discs_becomes_its_games() {
+    let mut files: Vec<(String, Vec<u8>)> = vec![];
+    let packed =
+        |name: &str| std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../wittyplay-archive/testdata").join(name)).unwrap();
+    files.push(("PS1/Disc/Disc.bin".into(), fixture::raw(&fixture::ps1("SLUS_123.45"))));
+    let sheet = b"FILE \"Disc.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+    files.push(("PS1/Disc/Disc.cue".into(), sheet.to_vec()));
+    files.push(("SNES/A Game (USA).tar.bz2".into(), packed("cart.tar.bz2")));
+    files.push(("SNES/B Game (Europe).rar".into(), packed("cart.rar")));
+    for n in 1..=3 {
+        files.push((format!("SNES/G Split.part{n}.rar"), packed(&format!("split.part{n}.rar"))));
+    }
+    for n in 1..=3 {
+        files.push((format!("SNES/H Split.7z.00{n}"), packed(&format!("split7.7z.00{n}"))));
+    }
+    files.push(("SNES/readme.txt".into(), b"not a game".to_vec()));
+
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+    let project = witty_manifest::check(&repo, None);
+    let manifest = project.manifest.unwrap();
+    let endings = manifest.extends.scan.as_ref().unwrap().extensions.clone();
+    files.retain(|(p, _)| endings.iter().any(|e| p.to_lowercase().ends_with(e.as_str())));
+    assert_eq!(files.len(), 10, "every file but the readme is sent");
+    let commands = BTreeMap::from([("main".to_string(), vec![env!("CARGO_BIN_EXE_wittyplay").to_string()])]);
+    let o = Options::new(&repo, manifest, project.routes, commands).item_files("900", LIBRARY, "games", "Nothing", vec![]);
+    let h = WittyHost::start(o).unwrap();
+    h.scan_started(LIBRARY).unwrap();
+    let sent: Vec<(&str, &[u8])> = files.iter().map(|(p, b)| (p.as_str(), b.as_slice())).collect();
+    let got = h.scan_identify(LIBRARY, "games", &sent).await.unwrap();
+    let games: Vec<(&str, Vec<&str>)> =
+        sent.iter().zip(&got).filter(|(_, r)| r.claim).map(|((p, _), r)| (*p, r.files.iter().map(String::as_str).collect())).collect();
+    let want = [
+        ("PS1/Disc/Disc.cue", vec!["PS1/Disc/Disc.bin"]),
+        ("SNES/A Game (USA).tar.bz2", vec![]),
+        ("SNES/B Game (Europe).rar", vec![]),
+        ("SNES/G Split.part1.rar", vec!["SNES/G Split.part2.rar", "SNES/G Split.part3.rar"]),
+        ("SNES/H Split.7z.001", vec!["SNES/H Split.7z.002", "SNES/H Split.7z.003"]),
+    ];
+    assert_eq!(games, want);
+    h.scan_finished(LIBRARY).unwrap();
     h.stop().await;
 }

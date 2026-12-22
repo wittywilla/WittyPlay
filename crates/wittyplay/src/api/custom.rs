@@ -78,7 +78,8 @@ async fn custom_on(app: &App, host: &HostClient, who: &Who) -> Result<(), Fail> 
 }
 
 /// An account's name, for "added by"; "" when the server doesn't say.
-async fn user_name(host: &HostClient, id: i64) -> String {
+async fn user_name(app: &App, host: &HostClient, id: i64) -> String {
+    let id = app.person_id(id);
     host.list_users().await.ok().and_then(|u| u.users.into_iter().find(|u| u.id == id)).map(|u| u.name).unwrap_or_default()
 }
 
@@ -548,7 +549,7 @@ pub async fn do_approve(app: &App, host: &HostClient, who: &Who, token: &str, ra
     let mut c = existing.unwrap_or_else(|| CustomCore { id: id.clone(), added_at: when, consoles: Vec::new(), ..CustomCore::default() });
     (c.name, c.version, c.sha256, c.size, c.report) =
         (report.name.clone(), report.version.clone(), st.sha256.clone(), i64::try_from(st.size).unwrap_or(0), report);
-    (c.source, c.source_url, c.added_by) = (st.source.clone(), st.source_url.clone(), user_name(host, who.id).await);
+    (c.source, c.source_url, c.added_by) = (st.source.clone(), st.source_url.clone(), user_name(app, host, who.id).await);
     c.report.id = id.clone();
     apply_core_settings(&mut c, &b.settings, st.info.as_ref()).map_err(Fail::bad)?;
     // Nothing past this point can be cancelled by a second approval.
@@ -941,17 +942,17 @@ pub async fn do_console_delete(app: &App, host: &HostClient, who: &Who, id: &str
 // ---- the handlers ----
 
 async fn custom_get(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_get(&app, cx.host(), &who).await.map(|(s, v)| (s, drop_false_lock(v)))))
 }
 
 async fn custom_enable(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_enable(&app, cx.host(), &who, &raw).await))
 }
 
 async fn stage_upload(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let r = do_stage_upload(
         &app,
         cx.host(),
@@ -966,42 +967,42 @@ async fn stage_upload(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String,
 }
 
 async fn stage_url(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_stage_url(&app, cx.host(), &who, &raw).await))
 }
 
 async fn stage_placed(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_stage_placed(&app, cx.host(), &who, &raw).await))
 }
 
 async fn stage_approve(State(app): AppState, cx: Cx, Path(token): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_approve(&app, cx.host(), &who, &token, &raw).await))
 }
 
 async fn stage_cancel(State(app): AppState, cx: Cx, Path(token): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_stage_cancel(&app, &who, &token)))
 }
 
 async fn core_put(State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_core_put(&app, cx.host(), &who, &id, &raw).await))
 }
 
 async fn core_delete(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_core_delete(&app, cx.host(), &who, &id).await))
 }
 
 async fn core_reapprove(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_reapprove(&app, cx.host(), &who, &id).await))
 }
 
 async fn core_rollback(State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_rollback(&app, cx.host(), &who, &id, &raw).await))
 }
 
@@ -1012,22 +1013,22 @@ async fn core_files(
     Query(q): Query<Vec<(String, String)>>,
     raw: Bytes,
 ) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_files(&app, cx.host(), &who, &id, first(&q, "name").unwrap_or(""), raw).await))
 }
 
 async fn console_post(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_console_post(&app, cx.host(), &who, &raw).await))
 }
 
 async fn console_put(State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_console_put(&app, cx.host(), &who, &id, &raw).await))
 }
 
 async fn console_delete(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_console_delete(&app, cx.host(), &who, &id).await))
 }
 

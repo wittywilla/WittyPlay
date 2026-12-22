@@ -64,6 +64,7 @@ pub const NAMES: &[&str] = &[
     "game.favourite",
     "game.version",
     "background.use",
+    "background.upload",
     "background.fit",
     "background.dim",
     "background.remove",
@@ -85,7 +86,9 @@ pub fn register(m: Module, app: &Arc<App>) -> Module {
 
 async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) -> Result<Answer, Problem> {
     let who = caller(&app, &cx)?;
-    Ok(run(&app, cx.host(), &who, name, &req).await?)
+    // An upload is given to the module, which reads it as itself.
+    let host = if name == "background.upload" { cx.host_as_module() } else { cx.host() };
+    Ok(run(&app, host, &who, name, &req).await?)
 }
 
 /// Runs one command for a person (the part the tests call with their own host).
@@ -110,7 +113,13 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
         "setup.later" => refreshed(setup::do_setup(app, who, br#"{"skip":true}"#)),
         "library.refresh" => {
             let lib = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such library"))?;
-            refreshed(library::details::do_library_refresh(app, who, lib).await)
+            let (_, v) = library::details::do_library_refresh(app, who, lib).await?;
+            let a = Answer::refresh();
+            Ok(if v["started"] == true {
+                a
+            } else {
+                a.with_message(format!("Still refreshing. {}", library::details::refresh_words(&v)), "info")
+            })
         }
         "game.refresh" => {
             let id = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such game"))?;
@@ -198,6 +207,11 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
             background::do_upload(app, who, &shot)?;
             Ok(Answer::refresh().with_message("This is now behind your controller screen", "success"))
         }
+        "background.upload" => {
+            let picture = uploaded(host, &text(r, "upload"), background::MAX_BACKGROUND_BYTES).await?;
+            background::do_upload(app, who, &picture)?;
+            Ok(Answer::refresh().with_message("Your picture is now behind your controller screen", "success"))
+        }
         "background.fit" => {
             let mut b = background::get_background(app, who.id)?;
             b.fit = text(r, "value");
@@ -214,6 +228,30 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
         }
         other => Err(Fail::not_found(format!("WittyPlay has no command {other}"))),
     }
+}
+
+/// The file a person uploaded for a command, of at most `most` bytes: a longer one is refused without reading the rest.
+async fn uploaded(host: &HostClient, id: &str, most: usize) -> Result<Vec<u8>, Fail> {
+    if id.is_empty() {
+        return Err(Fail::bad("choose a picture first"));
+    }
+    let too_big = || Fail::new(413, "PLAY413", "the picture must be 10 MB or smaller");
+    let mut file = host.upload(id).await.map_err(|e| match Fail::from(e) {
+        f if f.status == 404 => Fail::not_found("That upload is gone. Choose the picture again."),
+        f => f,
+    })?;
+    if file.length.is_some_and(|n| n > most as u64) {
+        return Err(too_big());
+    }
+    let mut out = vec![];
+    while let Some(piece) = file.next().await {
+        let piece = piece?;
+        if out.len() + piece.len() > most {
+            return Err(too_big());
+        }
+        out.extend_from_slice(&piece);
+    }
+    Ok(out)
 }
 
 /// The item the command is about, which every command that needs one is given.

@@ -11,6 +11,7 @@ pub mod logos;
 pub mod meta;
 pub mod photos;
 pub mod pictures;
+pub mod regions;
 pub mod review;
 
 use crate::app::App;
@@ -25,6 +26,7 @@ pub fn routes() -> Router<Arc<App>> {
         .merge(pictures::routes())
         .merge(details::routes())
         .merge(review::routes())
+        .merge(regions::routes())
         .merge(photos::routes())
 }
 

@@ -159,7 +159,7 @@ export default function CorePicker({ scope, onClose, playing, onPicked }: {
     }
     void poll()
     try {
-      await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`)
+      await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`, {})
       polling = false
       toast(`${c.name} installed`)
       if (alive.current) setConfirm('')

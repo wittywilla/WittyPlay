@@ -8,7 +8,7 @@ import { api, type Library, type User } from './api'
 import { AskHost } from './ui/Overlay'
 import { toast as showToast, ToastHost, type ToastOptions } from './ui/Toast'
 
-export type Hello = { person?: Partial<User> & { admin?: boolean; role?: string }; params?: Record<string, unknown>; [k: string]: unknown }
+export type Hello = { person?: Omit<Partial<User>, 'id'> & { id?: string | number; admin?: boolean; role?: string }; params?: Record<string, unknown>; [k: string]: unknown }
 
 export type AppState = {
   user: User | null

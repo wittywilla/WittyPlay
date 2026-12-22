@@ -7,7 +7,7 @@ import { PromptBar, useInputKind, type Prompt } from './prompts'
 import { api, upload, fmtDateTime, type ArtCandidate, type Item } from '../../host/api'
 import { useItemImage } from '../../pictures'
 import { Cover, ModulePicture, SaveThumb } from '../../shell/ItemPicture'
-import { saveBinaryFile } from '../../shell/saveFile'
+import { saveRoute } from '../../host/download'
 import type { GameDetailsInfo } from '../../gameTypes'
 import ArtworkPicker, { ART_SOURCE } from '../../host/components/ArtworkPicker'
 import { Placeholder, Spinner } from '../../host/components/common'
@@ -30,6 +30,7 @@ import './games-ui.css'
 import { Achievements, SHOT_WORDS, ShotViewer, useCheevos } from '../../sdui/render/GameBio'
 import { CorePlatforms, runsOnWords } from './platforms'
 import type { CorePickerScope } from './CorePicker'
+import { GameName } from './GameName'
 
 // A game's page: what it is, a big button to play it, where you left off, and everything
 // else about it below. Whatever's stopping a game from starting says so here, with the
@@ -136,9 +137,17 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   const startsResumed = !!auto && resumeMode === 'always'
   const offerResume = !!auto && resumeMode === 'ask'
   // The Play button is where the eye and the controller land, once it's there, and again if
-  // it changes to Resume under the focus. Not if someone's already somewhere else on the page.
+  // it changes to Resume under the focus. Not if someone's already somewhere else on the page: on Save states
+  // with nothing pressed yet is where the page's own first focus lands when Play is slow to arrive.
+  const pressed = useRef(false)
+  useEffect(() => {
+    const press = () => { pressed.current = true }
+    window.addEventListener('keydown', press, true)
+    window.addEventListener('pointerdown', press, true)
+    return () => { window.removeEventListener('keydown', press, true); window.removeEventListener('pointerdown', press, true) }
+  }, [])
   const resumes = offerResume || startsResumed
-  useEffect(() => { if (input.kind !== 'pointer' && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const at = document.activeElement; if ((input.kind !== 'pointer' && (!at || at === document.body)) || (at === savesButton.current && !pressed.current)) document.querySelector<HTMLElement>('.wpg-actions .primary, .gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
   const played = it.progress?.positionSec || 0
   const lib = libraries.find((l) => l.id === it.libraryId)
   const back = useItemImage(it.backdrop ? it.id : null, 'backdrop', 1280)
@@ -168,6 +177,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       endRename()
     } catch (e: any) { toast(e.message) }
   }
+  const keep = (name: string, path: string) => saveRoute(name, 'application/octet-stream', path).catch((e: any) => toast(e.message))
   const battery = async () => {
     const f = await pickSaveFile('.srm,.sav,.ram')
     if (!f) return
@@ -286,7 +296,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       {user?.isAdmin && <div className="wide"><dt>Path</dt><dd><code>{it.path}</code></dd></div>}
     </dl>
     <div className="gm-panel-actions">
-      {mine?.hasBattery && <button type="button" className="btn sm ghost" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/battery`, `${it.title}.srm`)}>Download battery save</button>}
+      {mine?.hasBattery && <button type="button" className="btn sm ghost" onClick={() => void keep(`${it.title}.srm`, `/modules/wittyplay/games/${it.id}/battery`)}>Download battery save</button>}
       <button type="button" className="btn sm ghost" onClick={() => void battery()}>{mine?.hasBattery ? 'Replace battery save…' : 'Import a battery save…'}</button>
     </div>
     {user?.isAdmin && (tv
@@ -343,7 +353,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
           </div>
           <div className="wpg-head">
             {logo && <ModulePicture className="wpg-logo" url={logo.url} onError={(e) => { e.currentTarget.hidden = true }} />}
-            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}>{it.title}</h1>
+            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}><GameName item={it} /></h1>
             <ul className="wpg-chips" aria-label="About this game">
               {c && <li className="wpg-chip console">{c.short}</li>}
               {(meta?.released || it.year) && <li className="wpg-chip">{meta?.released ? meta.released.slice(0, 4) : it.year}</li>}
@@ -428,7 +438,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                       </Link>
                       <div className="wpg-save-tools" data-nav-group data-nav-entry=":scope > :first-child">
                         {s.slot > 0 && s.slot < 100 && <button type="button" className="wpg-mini" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`}><IconEdit size={18} /></button>}
-                        <button type="button" className="wpg-mini" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`, `${it.title} ${saveLabel(s)}.state`)} aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></button>
+                        <button type="button" className="wpg-mini" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></button>
                         <button type="button" className="wpg-mini" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`}><IconTrash size={18} /></button>
                       </div>
                     </li>
@@ -464,7 +474,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             {lib && c && <span aria-hidden="true"> / </span>}
             {c && <Link to={links.library(it.libraryId, 'console=' + encodeURIComponent(c.id))}>{c.short}</Link>}
           </nav>
-          <h1>{it.title}</h1>
+          <h1><GameName item={it} /></h1>
           {it.tagline && <div className="tagline">{it.tagline}</div>}
           <div className="meta">
             {c && <span>{c.name}</span>}
@@ -558,7 +568,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                 <div className="gm-save-text"><b>{saveLabel(s)}</b><small><time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{fmtAgo(s.updatedAt)}</time></small></div>
                 <div className="gm-save-tools">
                   {s.slot > 0 && s.slot < 100 && <button type="button" className="btn sm ghost square" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`} title="Rename"><IconEdit size={16} /></button>}
-                  <button type="button" className="btn sm ghost square" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`, `${it.title} ${saveLabel(s)}.state`)} aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></button>
+                  <button type="button" className="btn sm ghost square" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></button>
                   <button type="button" className="btn sm ghost square" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`} title="Delete"><IconTrash size={16} /></button>
                 </div>
               </li>

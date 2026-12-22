@@ -30,7 +30,7 @@ pub async fn do_core_fixes(app: &App, host: &HostClient, who: &Who) -> Done {
 }
 
 async fn core_fixes(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_core_fixes(&app, cx.host(), &who).await))
 }
 

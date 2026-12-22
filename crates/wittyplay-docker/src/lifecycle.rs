@@ -379,24 +379,36 @@ impl Lifecycle {
             } else if now.saturating_duration_since(last) > self.idle() {
                 tracing::info!(session = c.session_id, "docker: stopping an unattended container");
                 let _ = self.stop_inner(&c.session_id, "idle").await;
-            } else if let Ok(info) = self.rt.inspect(&c.id).await
-                && !info.running
-            {
-                tracing::info!(session = c.session_id, state = info.state, "docker: a container ended by itself");
-                // What it said last is the only clue to why, and it goes with the container.
-                if let Ok(mut out) = self.rt.logs(&c.id, 40).await {
-                    if out.len() > 4096 {
-                        let mut at = out.len() - 4096;
-                        while !out.is_char_boundary(at) {
-                            at += 1;
-                        }
-                        out = out[at..].to_string();
-                    }
-                    c.lock().last_log = redact_keys(&out);
-                }
-                let _ = self.stop_inner(&c.session_id, "exited").await;
+            } else {
+                self.look(&c).await;
             }
         }
+    }
+
+    /// Looks now whether a session's container has ended by itself, and forgets it when it has, for something of its
+    /// that just closed: the background loop would be seconds away.
+    pub async fn check(&self, session: &str) {
+        let c = self.state().sessions.get(session).cloned();
+        if let Some(c) = c {
+            self.look(&c).await;
+        }
+    }
+
+    async fn look(&self, c: &Container) {
+        let Some(info) = self.rt.inspect(&c.id).await.ok().filter(|i| !i.running) else { return };
+        tracing::info!(session = c.session_id, state = info.state, "docker: a container ended by itself");
+        // What it said last is the only clue to why, and it goes with the container.
+        if let Ok(mut out) = self.rt.logs(&c.id, 40).await {
+            if out.len() > 4096 {
+                let mut at = out.len() - 4096;
+                while !out.is_char_boundary(at) {
+                    at += 1;
+                }
+                out = out[at..].to_string();
+            }
+            c.lock().last_log = redact_keys(&out);
+        }
+        let _ = self.stop_inner(&c.session_id, "exited").await;
     }
 
     /// Reaps until `cancel` is triggered. It's started once, however often it's called.

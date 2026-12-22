@@ -68,7 +68,7 @@ impl Fake {
     fn items(&self) -> Vec<Item> {
         let who = self.who.load(Ordering::SeqCst);
         let mut seven = game(7, "Star Tide", "snes", 1993);
-        seven.watched = vec![ItemWatched { person: 2, done: false, position: Some(3.0 * 3600.0 + 12.0 * 60.0), at: None }];
+        seven.watched = vec![ItemWatched { person: "2".into(), done: false, position: Some(3.0 * 3600.0 + 12.0 * 60.0), at: None }];
         let all = vec![seven, game(12, "Grown-up game", "snes", 1994), game(13, "Moth Racer", "nes", 1987)];
         all.into_iter().filter(|i| !(i.id == "12" && who == 4)).collect()
     }
@@ -88,7 +88,7 @@ impl HostApi for Fake {
         Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
-        let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
+        let u = |id: i64, name: &str, admin| User { id: id.to_string(), name: name.into(), admin, avatar: None };
         Ok(Users { users: vec![u(1, "owner", true), u(2, "alex", false), u(3, "sam", false), u(4, "kit", false), u(6, "gus", false)] })
     }
 }

@@ -59,6 +59,8 @@ export default function Games() {
   const libs = useGameLibraries()
   // Games turned off for this profile: its game libraries aren't listed, and that is why.
   const off = featureOff(useMyLimits(), 'games')
+  const { loading } = useApp()
+  if (loading && libs.length === 0) return <Spinner />
   if (libs.length === 0) {
     return (
       <div className="tvm-page">
@@ -85,6 +87,9 @@ export default function Games() {
 export function GamesLibraryScreen() {
   const { id } = useParams()
   const lib = useGameLibraries().find((l) => String(l.id) === id)
+  // Opened at this address, the libraries may still be on their way: only then is one not there.
+  const { loading } = useApp()
+  if (!lib && loading) return <Spinner />
   if (!lib) return <Navigate to="/games" replace />
   return <GameLinksContext.Provider value={links}><GamesLibrary key={lib.id} lib={lib} /></GameLinksContext.Provider>
 }

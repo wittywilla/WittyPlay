@@ -16,7 +16,7 @@ pub fn only_looks(who: &Who) -> bool {
 
 /// Who is asking, noting what kind of profile they are for the friends lists (see [`super::profiles`]).
 pub fn caller(app: &crate::app::App, cx: &witty::Cx) -> Result<Who, Fail> {
-    let who = Who::of(cx)?;
+    let who = Who::of(app, cx)?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     app.play.profiles.note(&who, now);
     Ok(who)

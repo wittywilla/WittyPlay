@@ -196,17 +196,17 @@ pub fn do_image(app: &App, who: &Who) -> Result<Response, Fail> {
 }
 
 async fn get_one(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_get(&app, &Who::of(&cx)?)))
+    Ok(done(do_get(&app, &Who::of(&app, &cx)?)))
 }
 async fn put_one(witty::web::State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_put(&app, &Who::of(&cx)?, &body)))
+    Ok(done(do_put(&app, &Who::of(&app, &cx)?, &body)))
 }
 async fn delete_one(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_delete(&app, &Who::of(&cx)?)))
+    Ok(done(do_delete(&app, &Who::of(&app, &cx)?)))
 }
 async fn image(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(do_image(&app, &Who::of(&cx)?).unwrap_or_else(IntoResponse::into_response))
+    Ok(do_image(&app, &Who::of(&app, &cx)?).unwrap_or_else(IntoResponse::into_response))
 }
 async fn upload(witty::web::State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_upload(&app, &Who::of(&cx)?, &body)))
+    Ok(done(do_upload(&app, &Who::of(&app, &cx)?, &body)))
 }

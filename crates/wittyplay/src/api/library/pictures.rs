@@ -359,17 +359,17 @@ pub async fn do_picture_put(app: &App, host: &HostClient, who: &Who, id: i64, ra
 }
 
 async fn pictures(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_pictures(&app, cx.host()).await))
 }
 
 async fn pictures_put(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_pictures_put(&app, cx.host_as_module(), &who, &raw).await))
 }
 
 async fn pictures_file(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(match do_pictures_file(&app, cx.host_as_module(), &who).await {
         Ok(b) => (
             StatusCode::OK,
@@ -385,13 +385,13 @@ async fn pictures_file(witty::web::State(app): AppState, cx: Cx) -> Result<Respo
     })
 }
 
-async fn check(witty::web::State(_app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+async fn check(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
+    Who::of(&app, &cx)?;
     Ok(done(do_pictures_check(cx.host(), cx.host_as_module(), &raw).await))
 }
 
 async fn picture_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(id) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("game not found")))) };
     Ok(done(do_picture_put(&app, cx.host(), &who, id, &raw).await))
 }

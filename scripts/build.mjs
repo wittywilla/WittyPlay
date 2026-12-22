@@ -41,10 +41,11 @@ const page = (title) => `<!doctype html>
 
 /** Builds every view into `<out>/<view>/`. */
 export async function buildViews(out = join(root, 'web/dist'), only = Object.keys(views)) {
-  rmSync(out, { recursive: true, force: true })
+  if (only.length === Object.keys(views).length) rmSync(out, { recursive: true, force: true })
   for (const name of only) {
     const v = views[name]
     const dir = join(out, name)
+    rmSync(dir, { recursive: true, force: true })
     mkdirSync(dir, { recursive: true })
     await build({
       entryPoints: { app: join(root, v.entry) },

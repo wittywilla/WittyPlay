@@ -122,7 +122,7 @@ pub async fn do_emulators(app: &App, host: &HostClient, id: &str) -> Done {
 }
 
 async fn consoles(witty::web::State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     Ok(done(do_consoles(&app, cx.host(), &who, first(&q, "library")).await))
 }
 
@@ -132,13 +132,13 @@ async fn modes(
     headers: HeaderMap,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     let reached = headers.get(wittyplay_stream::wsv2::REACHED_HEADER).and_then(|v| v.to_str().ok()).unwrap_or_default();
     Ok(done(do_modes(&app, first(&q, "client").unwrap_or_default(), reached)))
 }
 
 async fn emulators(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_emulators(&app, cx.host(), &id).await))
 }
 

@@ -29,6 +29,7 @@ use witty::host::{HostClient, ReadScanFileParams};
 use witty::module::{Artwork, Describe, Described, Identified, IdentifiedBatch, IdentifyBatch};
 use witty::web::HeaderMap;
 use witty::{Cx, Problem};
+use wittyplay_archive::in_library;
 use wittyplay_gamefiles::{Beside, GAMELIST, MAX_GAMELIST, Names};
 use wittyplay_scan::{MOST_FILES, PIECE, Scan, ScanFile, ScanLibrary, Source, store};
 
@@ -193,8 +194,8 @@ fn identify_folder(
         return Ok(IdentifiedBatch { results });
     }
     let Some(scan) = at.scan.as_mut() else { return Ok(IdentifiedBatch { results }) };
-    let claims = scan
-        .folder(source, &folder, &files)
+    // Which version of a game comes first goes by the library's own order of regions.
+    let claims = in_library(library, || scan.folder(source, &folder, &files))
         .map_err(|e| Problem::new(500, "PLAY500", "WittyPlay couldn't look through a folder", e.to_string()))?;
 
     let names: Vec<&str> = files.iter().map(|f| path_base(&f.path)).collect();
@@ -270,7 +271,7 @@ pub async fn finish(app: &Arc<App>, data: &serde_json::Value) {
     let Some(at) = lock(&app.hooks.open).remove(&library) else { return };
     let done = aside(move || {
         let scan = lock(&at).scan.take();
-        scan.map(|s| s.finish(!stopped))
+        scan.map(|s| in_library(library, || s.finish(!stopped)))
     });
     match done.await {
         Ok(Some(Ok(games))) => tracing::info!(cat = "games", library, games, "a games library was scanned"),
@@ -465,10 +466,10 @@ mod tests {
             for (i, p) in std::iter::once(path).chain(r.files.iter().map(String::as_str)).enumerate() {
                 let size = std::fs::metadata(self.server.root.join(p)).unwrap().len() as i64;
                 let name = path_base(p).to_string();
-                it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None });
+                it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None, ..Default::default() });
             }
             lock(&self.server.items).insert(it.id.clone(), it);
-            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into() };
+            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into() };
             describe(&self.app, &self.host, &d).await.unwrap()
         }
 
@@ -546,6 +547,32 @@ mod tests {
         assert_eq!(d.title.as_deref(), Some("By the list"));
         assert_eq!(d.fields.get("wittyplay.genres"), Some(&json!(["Puzzle"])));
         f.finish().await;
+    }
+
+    /// PLAY-561: which version of a game leads its tile goes by the library's own order of regions, and by the server's
+    /// for a library without one.
+    #[tokio::test]
+    async fn a_scan_puts_versions_in_the_librarys_order() {
+        if !crate::testhost::alone() {
+            return;
+        }
+        let f = fixture(false).await;
+        for (region, inside) in [("USA", "QUEST U"), ("Japan", "QUEST J"), ("Europe", "QUEST E")] {
+            f.put(&format!("A/Made Up Quest ({region}).sfc"), &fixture::snes(inside));
+        }
+        wittyplay_archive::set_region_order("europe");
+        for (own, leads) in [(Some("japan"), "Japan"), (Some("usa"), "USA"), (None, "Europe")] {
+            wittyplay_archive::set_library_orders(own.map(|o| (1, o.to_string())));
+            let db = f.app.db().unwrap();
+            store::regions_changed(&db, 1).unwrap();
+            f.send("A").await;
+            f.finish().await;
+            for region in ["USA", "Japan", "Europe"] {
+                let g = store::listed_game(&db, 1, &format!("A/Made Up Quest ({region}).sfc")).unwrap();
+                assert_eq!(g.version_of.is_empty(), region == leads, "{own:?}: {region} {g:?}");
+            }
+        }
+        wittyplay_archive::set_region_order("");
     }
 
     /// Firmware in a BIOS folder is no game, and is put where its core looks.

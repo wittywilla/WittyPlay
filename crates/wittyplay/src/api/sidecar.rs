@@ -379,10 +379,10 @@ pub async fn write_out_beside(
 }
 
 async fn get_one(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_get(&app, cx.host(), &Who::of(&cx)?, &id).await))
+    Ok(done(do_get(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 async fn put_one(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_put(&app, cx.host(), &Who::of(&cx)?, &id, &body).await))
+    Ok(done(do_put(&app, cx.host(), &Who::of(&app, &cx)?, &id, &body).await))
 }
 async fn picture(
     State(app): AppState,
@@ -391,10 +391,10 @@ async fn picture(
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
     let name = first(&q, "name").unwrap_or_default();
-    Ok(do_picture(&app, cx.host(), &Who::of(&cx)?, &id, name).await.unwrap_or_else(IntoResponse::into_response))
+    Ok(do_picture(&app, cx.host(), &Who::of(&app, &cx)?, &id, name).await.unwrap_or_else(IntoResponse::into_response))
 }
 async fn download(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(do_download(&app, cx.host(), &Who::of(&cx)?, &id).await.unwrap_or_else(IntoResponse::into_response))
+    Ok(do_download(&app, cx.host(), &Who::of(&app, &cx)?, &id).await.unwrap_or_else(IntoResponse::into_response))
 }
 async fn import(
     State(app): AppState,
@@ -403,10 +403,10 @@ async fn import(
     Query(q): Query<Vec<(String, String)>>,
     body: Bytes,
 ) -> Result<Response, Problem> {
-    Ok(done(do_import(&app, cx.host(), &Who::of(&cx)?, &id, &q, &body).await))
+    Ok(done(do_import(&app, cx.host(), &Who::of(&app, &cx)?, &id, &q, &body).await))
 }
 async fn writeout(State(app): AppState, cx: Cx, Path(id): Path<String>, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_writeout(&app, cx.host(), &Who::of(&cx)?, &id, &body).await))
+    Ok(done(do_writeout(&app, cx.host(), &Who::of(&app, &cx)?, &id, &body).await))
 }
 
 #[cfg(test)]

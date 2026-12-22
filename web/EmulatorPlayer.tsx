@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
-import { canPause, desktopSrc, firstState, isGone, nextState, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type EmulatorHost, type EmulatorSession } from './emulator'
+import { canPause, DESKTOP_AGAIN_MS, firstState, isGone, nextState, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type EmulatorHost, type EmulatorSession } from './emulator'
+import type { Desktop } from './desktop'
 import { deviceId, InputManager } from './input'
+import { Pads, padsOnly } from './pads'
 import { screenNow } from './refresh'
 import { ProblemScreen } from './Screens'
 import { make, type Hello, type PlayEvent, type Signal, type Transport } from './transport'
@@ -12,10 +14,12 @@ import './emulator.css'
 // The player for a standalone emulator's game: its picture and sound, the controllers, and a
 // slim bar to pause, stop or leave. There are no save states, cheats or core options here, as
 // the emulator keeps its own. A stream arrives as a core's game does (transport.ts, input.ts);
-// an emulator that can't be streamed that way is shown through its own desktop instead.
+// an emulator that can't be streamed that way is shown through its own desktop instead (desktop.ts),
+// which takes the keyboard, the pointer and touches itself, with the controllers beside it (pads.ts).
 
 const BAR_MS = 3000 // how long the bar stays after the pointer last moved
 const NOTICE_MS = 12000
+const touch = window.matchMedia?.('(any-pointer: coarse)').matches ?? false
 
 type Props = { host: EmulatorHost; session: EmulatorSession; title: string; onExit: () => void }
 
@@ -42,6 +46,10 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
   const [notices, setNotices] = useState<string[]>(() => (session.notices || []).filter(Boolean))
   const [toast, setToast] = useState('')
   const closing = useRef(false)
+  const desktop = useRef<Desktop | null>(null)
+  const typing = useRef<HTMLTextAreaElement>(null)
+  // Set once the game is known to have stopped, so that leaving doesn't stop it a second time.
+  const stopped = useRef(false)
   const askId = useId()
 
   const say = useCallback((text: string) => setToast(text), [])
@@ -59,12 +67,14 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
 
   // ---- controllers ----
 
-  const input = useMemo(() => new InputManager(usualControls()), [])
+  const input = useMemo(() => new InputManager(showing === 'desktop' ? padsOnly(usualControls()) : usualControls()), [showing])
   useEffect(() => {
-    if (showing !== 'stream') return
+    if (showing === 'none') return
     let live = true
+    const pads = showing === 'desktop' ? new Pads(() => host.pads()) : null
+    if (pads) input.setSender((msg) => pads.send(msg))
     // The console's own controller and the list of known pads are a help, not a need.
-    host.controls?.(deviceId()).then((c) => { if (live && c) input.setControls(c) }).catch(() => {})
+    host.controls?.(deviceId()).then((c) => { if (live && c) input.setControls(pads ? padsOnly(c) : c) }).catch(() => {})
     // An emulator takes as many players as it said; anyone beyond that presses nothing.
     input.filter = (port, mask) => (port < players ? mask : 0)
     let held = ''
@@ -77,7 +87,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     }
     input.onMenu = () => openBar()
     input.start()
-    return () => { live = false; input.stop() }
+    return () => { live = false; input.stop(); pads?.close() }
   }, [host, input, players, showing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the stream ----
@@ -86,6 +96,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     if (e.type === 'message' && e.text) say(e.text)
     else if (e.type === 'ended' || e.type === 'shutdown') {
       closing.current = true
+      stopped.current = true
       dispatch({ type: 'ended', message: e.text })
     }
   }, [say])
@@ -138,6 +149,65 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     return () => { stale = true; if (!taken) t.close() }
   }, [state.attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- the desktop ----
+
+  useEffect(() => {
+    if (showing !== 'desktop' || (state.phase !== 'connecting' && state.phase !== 'reconnecting')) return
+    const again = state.phase === 'reconnecting'
+    let stale = false, wait = 0
+    const connect = async (tries: number[]): Promise<void> => {
+      await new Promise((r) => { wait = window.setTimeout(r, tries[0]) })
+      if (stale || !pic.current) return
+      try {
+        const { Desktop } = await import('./desktop')
+        const ws = await host.desktop()
+        if (stale || !pic.current) { ws.close(); return }
+        const d = await Desktop.open(ws, pic.current, `${title}, in ${session.name}`)
+        if (stale || closing.current) { d.close(); return }
+        desktop.current = d
+        d.onGone = (why) => {
+          if (closing.current || desktop.current !== d) return
+          if (isGone(why)) { stopped.current = true; dispatch({ type: 'ended', message: why.message }); return }
+          host.report?.('warn', 'The connection to the emulator’s desktop was lost')
+          if (pausedRef.current) { lostWhilePaused.current = true; return }
+          dispatch({ type: 'lost' })
+        }
+        dispatch({ type: 'connected' })
+        if (!bar.current?.contains(document.activeElement)) d.focus()
+      } catch (e: any) {
+        if (stale || closing.current) return
+        const over = isGone(e)
+        if (!over && tries.length > 1) return connect(tries.slice(1))
+        const message = e?.message || ''
+        if (over) stopped.current = true
+        host.report?.(over ? 'warn' : 'error', over ? 'The emulator was no longer running on the server' : `The emulator’s desktop could not connect: ${message}`)
+        dispatch({ type: 'error', gone: over, message })
+      }
+    }
+    void connect(again ? DESKTOP_AGAIN_MS : [0])
+    return () => { stale = true; window.clearTimeout(wait) }
+  }, [state.attempt]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leaving a game shown this way ends it, however the page is left, as leaving a core's game does. A page that goes
+  // without a word (a closed tab) is noticed by the server.
+  useEffect(() => () => {
+    desktop.current?.close()
+    desktop.current = null
+    if (showing === 'desktop' && !stopped.current) { stopped.current = true; void host.stop().catch(() => {}) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // An on-screen keyboard writes into a field of its own, and each letter is pressed on the desktop.
+  const typed = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const ev = e.nativeEvent as InputEvent
+    if (ev.isComposing) return
+    const d = desktop.current
+    if (ev.inputType.startsWith('delete')) d?.erase()
+    else d?.type(e.currentTarget.value.slice(1))
+    fresh(e.currentTarget)
+  }
+  // One letter stays in the field, for a keyboard that says nothing when there's nothing to take away.
+  const fresh = (el: HTMLTextAreaElement) => { el.value = ' '; el.setSelectionRange(1, 1) }
+
   // The picture goes on the page whole, with bars beside it where the shapes differ.
   useEffect(() => {
     const el = transport?.element, box = pic.current
@@ -167,9 +237,19 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
   }, [])
   useEffect(() => { peek(); return () => window.clearTimeout(hideTimer.current) }, [peek])
   const openBar = useCallback(() => { bar.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus() }, [])
-  const closeBar = useCallback(() => { root.current?.focus({ preventScroll: true }) }, [])
-  // A desktop takes the pointer and the keys for itself, so its bar stays where it is.
-  const barOn = showing !== 'stream' || !playing || paused || barFocus || barPeek || asking
+  const closeBar = useCallback(() => {
+    if (desktop.current) desktop.current.focus()
+    else root.current?.focus({ preventScroll: true })
+  }, [])
+  // A desktop has the bar above it, out of the way of what is on it. In full screen it comes when the pointer is at the
+  // very top.
+  const [edge, setEdge] = useState(false)
+  const atEdge = (e: React.PointerEvent) => {
+    if (showing !== 'desktop' || !full) return
+    const at = e.clientY <= (e.pointerType === 'touch' ? 24 : 2)
+    if (at !== edge && (at || !bar.current?.contains(e.target as Node))) setEdge(at)
+  }
+  const barOn = !playing || paused || barFocus || asking || (showing === 'stream' ? barPeek : !full || edge)
 
   useEffect(() => { root.current?.focus({ preventScroll: true }) }, [])
   useEffect(() => {
@@ -191,6 +271,18 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     else if (barFocus) closeBar()
     else openBar()
   }
+  useEffect(() => {
+    if (showing !== 'desktop') return
+    // The desktop has every key, Escape and Tab too, so one of its own brings the bar, before the desktop hears it.
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyM' || !e.ctrlKey || !e.altKey) return
+      e.preventDefault()
+      e.stopPropagation()
+      openBar()
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [showing, openBar])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || input.isBound(e.code)) return
@@ -216,7 +308,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
         setPaused(true)
       }
     } catch (e: any) {
-      if (isGone(e)) { closing.current = true; dispatch({ type: 'ended' }) } else say(e?.message || 'That didn’t work')
+      if (isGone(e)) { closing.current = true; stopped.current = true; dispatch({ type: 'ended' }) } else say(e?.message || 'That didn’t work')
     } finally { setBusy(false) }
   }
   const stop = async () => {
@@ -229,9 +321,11 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
       if (!isGone(e)) { say(e?.message || 'The game couldn’t be stopped'); setBusy(false); setAsking(false); return }
     }
     closing.current = true
+    stopped.current = true
     transportRef.current?.close()
     onExit()
   }
+  const back = () => { if (showing === 'desktop') setAsking(true); else onExit() }
   // A press with a mouse or a finger gives the keys back to the game; one made from the
   // keyboard leaves the focus where it is, for the next.
   const pressed = (e: React.MouseEvent, f: () => void) => { f(); if (e.detail > 0) closeBar() }
@@ -259,21 +353,21 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
     point(e, 'down')
   }
 
-  const problem = problemOf(showing === 'none' ? 'none' : state.phase, state.message, session.name)
-  const status = over || paused || showing !== 'stream' ? '' : state.phase === 'connecting' ? 'Connecting…' : state.phase === 'reconnecting' ? 'Reconnecting…' : stalled ? 'Waiting for the picture…' : ''
-  const src = showing === 'desktop' && host.mediaUrl ? desktopSrc(session.kasmUrl, host.mediaUrl) : ''
+  const problem = problemOf(showing === 'none' ? 'none' : state.phase, state.message, session.name, showing)
+  const status = over || paused ? '' : state.phase === 'connecting' ? 'Connecting…' : state.phase === 'reconnecting' ? 'Reconnecting…' : stalled ? 'Waiting for the picture…' : ''
 
   return (
-    <div ref={root} tabIndex={-1} className={`wp-root wp-emu wp-emu-${showing}${barOn ? ' wp-emu-bar-on' : ''}${playing && !paused ? ' wp-playing' : ''}`} onPointerMove={peek} onPointerDown={peek}>
+    <div ref={root} tabIndex={-1} className={`wp-root wp-emu wp-emu-${showing}${barOn ? ' wp-emu-bar-on' : ''}${playing && !paused ? ' wp-playing' : ''}`} onPointerMove={(e) => { peek(); atEdge(e) }} onPointerDown={(e) => { peek(); atEdge(e) }}>
       {!over && (
         <div ref={bar} className="wp-emu-bar" role="toolbar" aria-label="Game controls"
           onFocus={() => setBarFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setBarFocus(false) }}>
-          <button type="button" className="wp-btn" onClick={() => onExit()}><span aria-hidden="true">×</span> Back</button>
+          <button type="button" className="wp-btn" onClick={back}><span aria-hidden="true">×</span> Back</button>
           <div className="wp-emu-names">
             <strong>{title}</strong>
             <span>{session.name}</span>
           </div>
-          {canPause(session) && <button type="button" className="wp-btn" disabled={busy || (showing === 'stream' && !transport)} aria-pressed={paused} onClick={(e) => pressed(e, () => void togglePause())}>{paused ? 'Resume' : 'Pause'}</button>}
+          {canPause(session) && <button type="button" className="wp-btn" disabled={busy || (showing === 'stream' ? !transport : !playing && !paused)} aria-pressed={paused} onClick={(e) => pressed(e, () => void togglePause())}>{paused ? 'Resume' : 'Pause'}</button>}
+          {showing === 'desktop' && touch && <button type="button" className="wp-btn" onClick={() => typing.current?.focus()}>Keyboard</button>}
           <button type="button" className="wp-btn" aria-pressed={full} onClick={(e) => pressed(e, fullscreen)}>{full ? 'Leave full screen' : 'Full screen'}</button>
           <button type="button" className="wp-btn danger" disabled={busy} onClick={() => setAsking(true)}>Stop</button>
         </div>
@@ -281,11 +375,10 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
 
       {showing === 'desktop' && !over && (
         <>
-          <p className="wp-emu-note">{session.name} is shown through its own desktop. Click inside it to use the keyboard and mouse.</p>
-          {src
-            ? <iframe className="wp-emu-frame" title={`${title}, in ${session.name}`} src={src} sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad; autoplay" />
-            : <div className="wp-error" role="alert"><p>{host.mediaUrl ? 'The server gave no address for this emulator’s desktop.' : 'This page can’t show an emulator’s own desktop yet. Stop this game, and play it from the app’s own player.'}</p><button type="button" className="wp-btn primary" onClick={() => onExit()}>Back</button></div>}
-          {paused && <div className="wp-status" role="status">Paused</div>}
+          <p className="wp-emu-note">{session.name} is shown through its own desktop, without sound. Its keyboard and mouse are yours here. Press Ctrl+Alt+M to come back to these controls.</p>
+          <div ref={pic} className="wp-emu-desk" />
+          <textarea ref={typing} className="wp-emu-typing" aria-label={`Type into ${session.name}`} tabIndex={-1} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false}
+            defaultValue=" " onFocus={(e) => fresh(e.currentTarget)} onInput={typed} onCompositionEnd={(e) => { desktop.current?.type(e.data); fresh(e.currentTarget) }} />
         </>
       )}
 
@@ -303,7 +396,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
       )}
 
       {status && <div className="wp-status" role="status"><span className="wp-spinner" aria-hidden="true" />{status}</div>}
-      {showing === 'stream' && paused && !over && (
+      {paused && !over && (
         <div className="wp-error wp-emu-paused" role="status">
           <p>Paused</p>
           <button type="button" className="wp-btn primary" disabled={busy} onClick={(e) => pressed(e, () => void togglePause())}>Resume</button>

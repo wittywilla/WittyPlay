@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
+import { WebLink } from '../components/WebLink'
 import { useId, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Field, Input, Select, Switch, Textarea } from '../ui/Field'
@@ -123,7 +124,7 @@ function Row({ r, live, onAction, choice }: { r: SpecRow; live: boolean; onActio
     )
   }
   const cur = r.on && !choice ? { 'aria-current': 'true' as const } : {}
-  if (live && r.href && safeHref(r.href)) return <a href={r.href} target="_blank" rel="noopener noreferrer" className={cls} {...cur}>{body}</a>
+  if (live && r.href && safeHref(r.href)) return <WebLink href={r.href} className={cls} {...cur}>{body}</WebLink>
   if (live && r.to) return <Link to={r.to} className={cls} {...cur}>{body}</Link>
   if (live && choice) return <button type="button" role="radio" aria-checked={!!r.on} tabIndex={r.on ? 0 : -1} className={cls} onClick={() => r.id && onAction?.(r.id)}>{body}</button>
   if (live) return <button type="button" className={cls} onClick={() => r.id && onAction?.(r.id)} {...cur}>{body}</button>
@@ -132,7 +133,7 @@ function Row({ r, live, onAction, choice }: { r: SpecRow; live: boolean; onActio
 
 function Chip({ c, live, onAction }: { c: SpecChip; live: boolean; onAction?: (id: string) => void }) {
   const cls = 'spec-chip' + (c.on ? ' on' : '')
-  if (live && c.href && safeHref(c.href)) return <a href={c.href} target="_blank" rel="noopener noreferrer" className={cls} aria-label={c.label}>{c.title}</a>
+  if (live && c.href && safeHref(c.href)) return <WebLink href={c.href} className={cls} aria-label={c.label}>{c.title}</WebLink>
   if (live && c.to) return <Link to={c.to} className={cls} aria-label={c.label} aria-current={c.on ? 'true' : undefined}>{c.title}</Link>
   if (live) return <button type="button" className={cls} aria-label={c.label} aria-pressed={!!c.on} onClick={() => c.id && onAction?.(c.id)}>{c.title}</button>
   return <span className={cls} aria-current={c.on ? 'true' : undefined}>{c.title}</span>

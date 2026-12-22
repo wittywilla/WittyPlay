@@ -145,10 +145,12 @@ async fn unpacked_games_may_take_the_administrators_gigabytes_and_16_unless_said
     assert_eq!(limit().await, 3 << 30);
 }
 
-/// The server's region order says which of an archive's versions plays. The order is the whole process's, and other
-/// tests start games, which set it as their own server says: so it is set again until the choice was made under it.
+/// The server's region order says which of an archive's versions plays.
 #[tokio::test]
 async fn the_region_order_chooses_which_version_of_a_game_plays() {
+    if !crate::testhost::alone() {
+        return;
+    }
     let s = server().await;
     crate::play::testkit::archive_worker();
     let dir = tempfile::tempdir().unwrap();
@@ -158,15 +160,41 @@ async fn the_region_order_chooses_which_version_of_a_game_plays() {
     let console = wittyplay_core::consoles::by_id("snes").unwrap();
     for (order, plays) in [("japan,europe,usa", "Game (Japan).sfc"), ("europe,usa", "Game (Europe).sfc"), ("usa", "Game (USA).sfc")] {
         assert_eq!(s.save("gamingRegionOrder", order).await, 200);
-        let mut chosen = String::new();
-        for _ in 0..50 {
-            s.app.settings.forget();
-            archive_settings(&s.app, &s.host).await;
-            chosen = wittyplay_archive::choose(&list, &console, "Game.zip").unwrap().want[0].name.clone();
-            if chosen == plays {
-                break;
-            }
-        }
-        assert_eq!(chosen, plays, "{order}");
+        s.app.settings.forget();
+        archive_settings(&s.app, &s.host).await;
+        let plan = wittyplay_archive::choose(&list, &console, "Game.zip").unwrap();
+        assert_eq!(plan.want[0].name, plays, "{order}");
     }
+}
+
+/// PLAY-561: the same archive plays the version its library puts first, and the server's where the library has no
+/// order of its own; a new order plays the new first one although the old one is still unpacked.
+#[tokio::test]
+async fn a_librarys_region_order_chooses_what_plays_in_it() {
+    if !crate::testhost::alone() {
+        return;
+    }
+    use crate::play::prepare::{Held, prepare_rom};
+    let s = server().await;
+    crate::play::testkit::archive_worker();
+    let dir = tempfile::tempdir().unwrap();
+    let zip = dir.path().join("Game.zip");
+    crate::play::testkit::write_zip_of(&zip, &["Game (USA).sfc", "Game (Japan).sfc", "Game (Europe).sfc"]);
+    let console = wittyplay_core::consoles::by_id("snes").unwrap();
+    let plays = async |library: i64| {
+        archive_settings(&s.app, &s.host).await;
+        let held = Held::default();
+        let rom = prepare_rom(&s.app, &Default::default(), zip.to_str().unwrap(), &console, "", library, &held).await.unwrap();
+        // Each file of the archive holds its own name.
+        let what = std::fs::read_to_string(rom).unwrap();
+        held.finish();
+        what
+    };
+    assert_eq!(s.save("gamingRegionOrder", "europe").await, 200);
+    s.app.set_config("libraryRegions", Some(&json!({"4": ["japan"]}))).unwrap();
+    assert_eq!((plays(4).await.as_str(), plays(5).await.as_str()), ("Game (Japan).sfc", "Game (Europe).sfc"));
+    s.app.set_config("libraryRegions", Some(&json!({"4": ["usa"]}))).unwrap();
+    assert_eq!((plays(4).await.as_str(), plays(5).await.as_str()), ("Game (USA).sfc", "Game (Europe).sfc"));
+    s.app.set_config("libraryRegions", Some(&json!({}))).unwrap();
+    assert_eq!(plays(4).await, "Game (Europe).sfc");
 }

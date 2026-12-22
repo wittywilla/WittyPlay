@@ -169,7 +169,7 @@ export default function CouchMode() {
   const atTop = /^\/big(\/library\/\d+)?\/?$/.test(loc.pathname) && !loc.search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || document.querySelector('.modal, [role=menu]')) return
+      if (e.defaultPrevented || document.querySelector('.modal, [role=menu]') || (e.target as Element | null)?.closest?.('[data-back-closes]')) return
       if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') {
         e.preventDefault()
         e.stopImmediatePropagation()
