@@ -1,0 +1,50 @@
+/* The window around the views. The look is fixed, so it is the same on every system. */
+:root {
+  color-scheme: dark;
+  --surface: #101114;
+  --surface-raised: #1a1c21;
+  --text: #f2f3f5;
+  --text-muted: #a3a7b0;
+  --accent: #6c8cff;
+  --on-accent: #0b0d12;
+  --border: #2b2e36;
+  --field: #15171c;
+  --danger: #ff6b6b;
+  --focus: #9db4ff;
+  --radius: 8px;
+  --font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--surface); color: var(--text); font: 15px/1.4 var(--font); }
+#stage { position: fixed; inset: 0; }
+#stage iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--surface); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+.gear { position: fixed; top: 8px; right: 8px; z-index: 5; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-raised); color: var(--text-muted); opacity: .45; cursor: pointer; }
+.gear:hover, .gear:focus-visible { opacity: 1; color: var(--text); }
+.gear[hidden] { display: none; }
+.toasts { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; display: grid; gap: 8px; width: min(90vw, 480px); pointer-events: none; }
+.toast { background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .45); }
+.toast.error { border-color: var(--danger); }
+.loading { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; background: var(--surface); }
+.loading[hidden] { display: none; }
+.folders { width: min(92vw, 640px); max-height: 88vh; padding: 0; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.5); background: var(--surface-raised); color: var(--text); }
+.folders::backdrop { background: rgb(0 0 0 / .6); }
+.folders .body { padding: 20px 22px; display: grid; gap: 14px; max-height: 88vh; overflow: auto; }
+.folders h2 { margin: 0; font-size: 20px; }
+.folders p { margin: 0; color: var(--text-muted); }
+.folders ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.row { display: flex; align-items: center; gap: 8px; justify-content: space-between; min-height: 44px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--field); }
+.row .path { overflow-wrap: anywhere; }
+.btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--field); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.picker { display: grid; gap: 8px; }
+.picker .here { font-weight: 600; overflow-wrap: anywhere; }
+.picker ul { max-height: 240px; overflow: auto; }
+.picker .entry { width: 100%; text-align: left; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--field); cursor: pointer; overflow-wrap: anywhere; }
+.picker .entry:hover { border-color: var(--accent); }
+.err { color: var(--danger); }
+details summary { cursor: pointer; color: var(--text-muted); min-height: 32px; }
