@@ -172,16 +172,12 @@ async fn an_install_says_how_far_it_is_and_is_given_up_after_its_time() {
 /// held; once the game has ended, its copy can go too.
 #[tokio::test(flavor = "multi_thread")]
 async fn emptying_the_unpacked_games_keeps_only_what_is_being_played() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let rom = tempfile::tempdir().unwrap();
     let zip = rom.path().join("Game.zip");
     write_zip(&zip, "Game.wittytest", b"a test game");
     let (_data, _sock, app, host, _live) = setup(vec![game(7, "wittytest", &zip.to_string_lossy())]).await;
-    if !run_games(&app) {
-        return;
-    }
+    run_games(&app);
     let app = Arc::new(app);
     let sam = who(3, "sam", "adult");
     let (status, info) = do_play_game(&app, &host, &host, &sam, "7", b"{}", &Req::default()).await.unwrap();
@@ -201,9 +197,7 @@ async fn emptying_the_unpacked_games_keeps_only_what_is_being_played() {
 /// folder made for a game on several discs is gone when the game ends.
 #[tokio::test(flavor = "multi_thread")]
 async fn temporary_copies_go_at_start_and_when_the_game_ends() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let roms = tempfile::tempdir().unwrap();
     let discs: Vec<String> = (1..=2)
         .map(|n| {

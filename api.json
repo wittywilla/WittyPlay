@@ -5021,6 +5021,39 @@
         }
       }
     },
+    "/libraries/{id}/games/scan": {
+      "delete": {
+        "operationId": "cancelGamesScan",
+        "summary": "Stops the scan of a games library at its next file.",
+        "x-witty-auth": "admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/versions": {
       "get": {
         "operationId": "listGameVersions",
@@ -5458,7 +5491,7 @@
       "get": {
         "operationId": "listGameLibraries",
         "summary": "The games libraries this person may open.",
-        "description": "An array of {id, name, type: games, paths, createdAt, lastScanAt, scanning, itemCount}: itemCount is how many games the person may see in it. The module cannot see where a library's files are or when it was made, so paths is empty and createdAt 0, and scanning is false here.",
+        "description": "An array of {id, name, type: games, paths, createdAt, lastScanAt, scanning, itemCount}: itemCount is how many games the person may see in it. Where a library's files are is the server's to say, so paths is empty.",
         "x-witty-auth": "user",
         "responses": {
           "200": {

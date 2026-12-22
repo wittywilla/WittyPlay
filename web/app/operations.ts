@@ -138,6 +138,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["GET","/libraries/{id}/games/review","reviewGamesLibrary"],
   ["POST","/libraries/{id}/games/review/apply","applyGamesReview"],
   ["GET","/libraries/{id}/games/import","getGamesImport"],
+  ["DELETE","/libraries/{id}/games/scan","cancelGamesScan"],
   ["GET","/games/{id}/versions","listGameVersions"],
   ["PUT","/games/{id}/version","pickGameVersion"],
   ["POST","/games/{id}/split","splitGame"],

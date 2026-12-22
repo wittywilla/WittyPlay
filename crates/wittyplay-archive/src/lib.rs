@@ -37,7 +37,7 @@ pub use error::{
     Result,
 };
 pub use list::{Entry, Listing, MAX_ENTRIES, MAX_RATIO, MAX_UNPACKED, RATIO_FLOOR};
-pub use names::{base_name, is_archive, is_later_volume};
+pub use names::{base_name, is_archive, is_later_volume, is_volume_of};
 pub use peek::PEEK_SIZE;
 pub use plan::{Plan, Want, altered, choose, choose_entry, holds_game, score};
 pub use region::{

@@ -195,6 +195,8 @@ const DESKTOP_CHUNK: usize = 512 << 10;
 const DESKTOP_ANSWER: Duration = Duration::from_secs(10);
 /// How long a desktop that closed may take to have ended, so the page hears that rather than a lost connection.
 const DESKTOP_ENDING: Duration = Duration::from_secs(5);
+/// How often its container is looked at meanwhile.
+const DESKTOP_LOOK: Duration = Duration::from_millis(500);
 
 async fn say(socket: &Socket, kind: &str, code: &str, text: &str) {
     let _ = socket.send(json!({"type": kind, "code": code, "text": text}).to_string()).await;
@@ -282,7 +284,17 @@ pub async fn kasm_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(
             }
         }
     };
-    if closed_there && tokio::time::timeout(DESKTOP_ENDING, session.done()).await.is_ok() {
+    let ending = async {
+        // The desktop goes a moment before its container does.
+        let mut every = tokio::time::interval(DESKTOP_LOOK);
+        loop {
+            tokio::select! {
+                () = session.done() => return,
+                _ = every.tick() => docker.check(&sid).await,
+            }
+        }
+    };
+    if closed_there && tokio::time::timeout(DESKTOP_ENDING, ending).await.is_ok() {
         say(&socket, "ended", "no-session", session.ended()).await;
     }
     let _ = up_tx.close().await;

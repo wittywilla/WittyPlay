@@ -64,8 +64,8 @@ pub(crate) fn list(p: &Path, l: &mut Collector) -> Result<()> {
     let mut archive = first.clone();
     let mut index = 0usize;
     loop {
-        for m in archive.members() {
-            let m = &m.meta;
+        for member in archive.members() {
+            let m = &member.meta;
             if m.is_split_before {
                 continue; // the rest of a file the last volume began
             }
@@ -76,7 +76,9 @@ pub(crate) fn list(p: &Path, l: &mut Collector) -> Result<()> {
                 continue;
             }
             let size = if unknown_size(m) { -1 } else { m.unpacked_size as i64 };
-            l.add(&name_of(m), size)?;
+            // A file that goes on in the next volume has the checksum of this piece here.
+            let crc = if m.is_split_after { 0 } else { member.crc32().unwrap_or(0) };
+            l.add_crc(&name_of(m), size, crc)?;
         }
         if archive.has_next_volume() != Some(true) {
             return Ok(());

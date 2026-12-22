@@ -41,12 +41,13 @@ impl Settings {
     }
 }
 
-/// A setting's value as Go's configText reads it, or None for anything else.
+/// A setting's value as text: a list is its members with commas between, and a value of any other shape is None.
 pub fn as_text(v: Option<&Value>) -> Option<String> {
     match v? {
         Value::String(s) => Some(s.clone()),
         Value::Bool(b) => Some(if *b { "1" } else { "0" }.to_string()),
         Value::Number(n) => Some(n.to_string()),
+        Value::Array(list) => list.iter().map(Value::as_str).collect::<Option<Vec<_>>>().map(|l| l.join(",")),
         _ => None,
     }
 }
@@ -66,6 +67,7 @@ mod tests {
         assert_eq!(as_text(Some(&json!(true))).as_deref(), Some("1"));
         assert_eq!(as_text(Some(&json!(false))).as_deref(), Some("0"));
         assert_eq!(as_text(Some(&json!(12.5))).as_deref(), Some("12.5"));
+        assert_eq!(as_text(Some(&json!(["japan", "usa"]))).as_deref(), Some("japan,usa"));
         assert_eq!(as_text(Some(&json!(null))), None);
         assert_eq!(as_text(None), None);
     }

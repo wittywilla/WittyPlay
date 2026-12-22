@@ -1,5 +1,4 @@
 use std::path::Path;
-use std::sync::{Arc, Mutex};
 
 use rusqlite::params;
 use wittyplay_gameid::fixture;
@@ -27,9 +26,7 @@ fn disc_zip(root: &Path, rel: &str) {
 
 #[test]
 fn discover_games_in_every_kind_of_archive() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     copy_archive("cart.tar.bz2", &root.join("Super Nintendo (SNES)/A Game (USA).tar.bz2"));
@@ -46,18 +43,20 @@ fn discover_games_in_every_kind_of_archive() {
     copy_archive("split7.7z.002", &root.join("SNES/H Split.7z.002"));
     copy_archive("split7.7z.003", &root.join("SNES/H Split.7z.003"));
     write_files(root, &["SNES/backup.001"]); // not an archive, whatever folder it's in
-    let got = discover_games(root, "auto");
+    let (got, notes) = discovered(root, "auto");
     assert_eq!(
-        names(&got, root),
+        got,
         strs(&[
             "Playstation (PSX)/C Game.zip=ps1",
             "SNES/B Game (Europe).rar=snes",
             "SNES/G Split.part1.rar=snes",
             "SNES/H Split.7z.001=snes",
             "Super Nintendo (SNES)/A Game (USA).tar.bz2=snes",
-            "Unsorted/D Game.7z=snes",
         ])
     );
+    // Known for what it is by what's inside, and so for the same game as another archive holds.
+    let copy = &notes["Unsorted/D Game.7z"];
+    assert_eq!((copy.kind.as_str(), copy.console.as_str()), (REVIEW_DUPLICATE, "snes"), "{copy:?}");
     let skipped = skipped_game_files(root, "auto");
     // E Game holds only a .cue and .bin, which say nothing without a folder to go by, and the same
     // disc beside the PlayStation games doesn't have what a PlayStation disc has.
@@ -65,14 +64,12 @@ fn discover_games_in_every_kind_of_archive() {
 
     // A library of one console: anything in it holding a game for that console.
     let got = discover_games(&root.join("Playstation (PSX)"), "ps1");
-    assert_eq!(got.len(), 1, "one console: {:?}", names(&got, root));
+    assert_eq!(got.len(), 1, "one console: {:?}", names(&got));
     // In a library set to a console, a game for another one wants a look. It isn't quietly left
     // out, and it isn't quietly listed.
-    let mut ix = ArchiveIndex::new(None, 0);
-    let got = ix.discover(&root.join("Playstation (PSX)"), "snes").unwrap();
+    let (got, notes) = discovered(&root.join("Playstation (PSX)"), "snes");
     assert!(got.is_empty(), "a disc isn't a Super Nintendo game");
-    assert!(!ix.notes.is_empty(), "nothing was said about it");
-    ix.close();
+    assert!(!notes.is_empty(), "nothing was said about it");
 }
 
 #[test]
@@ -98,9 +95,7 @@ fn archive_titles_keep_their_tags() {
 /// Scanning an unchanged archive doesn't open it.
 #[test]
 fn scan_remembers_what_archives_hold() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let (_d, db) = test_db();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -110,34 +105,25 @@ fn scan_remembers_what_archives_hold() {
     let gone = root.join("Gone.rar");
     copy_archive("cart.rar", &gone);
     std::fs::write(root.join("Rubbish.7z"), b"not an archive").unwrap();
-    // How many games were found, and whether anything had to be read to find them: a lister only
-    // exists once something did.
+    // How many games were found, and which archives were opened to find them.
     let scan = || {
-        let mut ix = ArchiveIndex::new(Some(db.clone()), LIB);
-        let c = ix.discover(root, "snes").unwrap();
-        ix.save(true);
-        let read = ix.has_read();
-        ix.close();
-        (c.len(), read)
+        let mut s = Scan::new(Some(db.clone()), library(LIB, "snes"));
+        let n = feed(&mut s, root).len();
+        let opened = std::mem::take(&mut s.opened);
+        s.finish(true).unwrap();
+        (n, opened)
     };
-    assert_eq!(scan(), (2, true), "first scan");
-    // The scan's progress hears about each archive it really opens, and only those.
-    let mut ix = ArchiveIndex::new(Some(db.clone()), LIB);
-    let told: Arc<Mutex<Vec<String>>> = Arc::default();
-    let t2 = told.clone();
-    ix.reading = Some(Arc::new(move |p: &str| t2.lock().unwrap().push(crate::gopath::file_base(p))));
+    assert_eq!(scan(), (1, strs(&["Game (USA).7z", "Gone.rar", "Rubbish.7z"])), "first scan: both hold the same game");
     let fresh = root.join("Fresh.7z");
     copy_archive("cart.7z", &fresh);
-    ix.discover(root, "snes").unwrap();
-    ix.close();
-    assert_eq!(*told.lock().unwrap(), vec!["Fresh.7z".to_string()]);
+    assert_eq!(scan().1, strs(&["Fresh.7z"]));
     std::fs::remove_file(&fresh).unwrap();
-    assert_eq!(scan(), (2, false), "second scan");
+    assert_eq!(scan(), (1, vec![]), "second scan");
     let future = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
     std::fs::File::options().write(true).open(&game).unwrap().set_modified(future).unwrap();
-    assert_eq!(scan(), (2, true), "a changed file wasn't read");
+    assert_eq!(scan().1, strs(&["Game (USA).7z"]), "a changed file wasn't read");
     std::fs::remove_file(&gone).unwrap();
-    assert_eq!(scan(), (1, false), "after removing one");
+    assert_eq!(scan(), (1, vec![]), "after removing one");
     let rows: i64 = db.lock().query_row("SELECT COUNT(*) FROM game_files WHERE library = ?", params![LIB], |r| r.get(0)).unwrap();
     assert_eq!(rows, 2, "Game (USA).7z, and that Rubbish.7z is rubbish");
 }

@@ -381,6 +381,14 @@ impl Docker {
         lock(&self.st).sessions.get(id).cloned()
     }
 
+    /// Looks now whether a game's emulator has closed by itself.
+    pub async fn check(&self, id: &str) {
+        let lc = lock(&self.st).lc.clone();
+        if let Some(lc) = lc {
+            lc.check(id).await;
+        }
+    }
+
     /// Notes someone playing, which holds off the idle limit.
     pub fn touch(&self, id: &str) {
         let lc = lock(&self.st).lc.clone();

@@ -125,28 +125,23 @@ pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String
         }
     };
     let (public_ips, stun) = (list("gamingPublicIp").await, list("gamingStun").await);
-    // What FFmpeg can encode with: asked once for each program, and told to nobody's face but the log's.
-    let probed = if ffmpeg.is_empty() {
-        None
-    } else {
-        let program = ffmpeg.clone();
-        tokio::task::spawn_blocking(move || encoders::probe(&program)).await.ok()
+    // What a picture can be made with. Without an answer the stream keeps to what it had.
+    let encoders = match encoders::encoders(app, host).await {
+        Ok(e) => {
+            tracing::info!(
+                cat = "games",
+                hardware = %e.on_the_card().join(","),
+                switched_on = %e.switched_on().join(","),
+                software = %e.software.iter().cloned().collect::<Vec<_>>().join(","),
+                "game encoders"
+            );
+            Some(e)
+        }
+        Err(e) => {
+            tracing::warn!(cat = "games", err = %e, "the server's encoders couldn't be asked");
+            None
+        }
     };
-    let switched = {
-        let setting = app.settings.text(host, "hwEncoders", encoders::HW_ENCODERS_AUTO).await;
-        let found = probed.as_ref().map(|p| p.hardware.clone()).unwrap_or_default();
-        encoders::switched_on(&setting, &found)
-    };
-    if let Some(p) = &probed {
-        tracing::info!(
-            cat = "games",
-            hardware = %switched.1.join(","),
-            switched_on = %switched.0.join(","),
-            not_working = %switched.2.join("; "),
-            software = %encoders::software_encoders(&p.have),
-            "game encoders"
-        );
-    }
     app.play.manager.configure(|c| {
         if !runner.is_empty() {
             (c.runner, c.runner_args) = (runner, args);
@@ -157,9 +152,9 @@ pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String
         (c.max_sessions, c.max_gpu) = (max_sessions, max_gpu);
         c.udp_ports = (port != 0).then_some((port, port));
         (c.frames_on_card, c.public_ips, c.stun) = (frames_on_card, public_ips, stun);
-        if let Some(p) = probed {
-            (c.hw_encoders, c.gpu_encoders) = (switched.0, switched.1);
-            c.have_encoder = std::sync::Arc::new(move |n| p.have.contains(n));
+        if let Some(e) = encoders {
+            (c.hw_encoders, c.gpu_encoders) = (e.switched_on(), e.on_the_card());
+            c.have_encoder = std::sync::Arc::new(move |n| e.has(n));
         }
     });
     if wittyplay_stream::net::behind_bridge() && port == 0 {
@@ -188,15 +183,6 @@ impl Planner for ConsolePlanner {
             };
             if c.id == TEST_CONSOLE {
                 return Ok(p);
-            }
-            // BIOS files left in a folder beside the games are fetched first, for every core that might use one.
-            let path = Path::new(game.path());
-            app.find_bios_near(path);
-            for want in &c.cores {
-                if let Err(e) = wittyplay_core::bios::collect_bios(&c, &want.id, path, &p.system_dir) {
-                    // File names only, never what is in them.
-                    tracing::warn!(cat = "games", console = %c.id, core = %want.id, err = %e, "copying a BIOS");
-                }
             }
             let pick = pick_core(app, host, &c, game.id).await;
             if !pick.no_gpu.is_empty() {
@@ -230,7 +216,7 @@ impl Planner for ConsolePlanner {
                 && !rule.option.is_empty()
             {
                 let current = p.core_options.get(rule.option).cloned().unwrap_or_default();
-                let bios = region_bios_for(app, game.library, game.path(), rule.folder, &current);
+                let bios = region_bios_for(app, game.library, &crate::beside::scan_path(app, game), rule.folder, &current);
                 if !bios.is_empty() {
                     p.core_options = over_options(&p.core_options, &[(rule.option.to_string(), bios)].into());
                 }
@@ -280,7 +266,7 @@ impl Planner for ConsolePlanner {
                 let core = e.cores.all_for_console(&c, wittyplay_core::satellaview::SATELLAVIEW_CORE);
                 let problem = if !plan.system_dir.join(wittyplay_core::satellaview::SATELLAVIEW_BIOS).exists() {
                     format!(
-                        "This is a Satellaview broadcast game, which needs the receiver's cartridge. Put a copy of yours named {} in a folder named {} beside your {} games, and it will be found when you play. BIOS files are never downloaded for you.",
+                        "This is a Satellaview broadcast game, which needs the receiver's cartridge. Put a copy of yours named {} in a folder named {} beside your {} games, and it will be found when the library is scanned. BIOS files are never downloaded for you.",
                         wittyplay_core::satellaview::SATELLAVIEW_BIOS,
                         wittyplay_core::bios::BIOS_FOLDER_NAME,
                         c.name
@@ -471,7 +457,7 @@ mod tests {
         assert_eq!(no.body["needBios"], json!(true), "{no:?}");
         assert!(no.body["file"].as_str().is_some_and(|f| !f.is_empty()), "{no:?}");
         // A BIOS left in a folder beside the game, under a name its core takes, is found when it's played.
-        let bios = d.path().join(wittyplay_core::bios::BIOS_FOLDER_NAME).join("SCPH-39001_USA.BIN");
+        let bios = app.system_dir().unwrap().join("pcsx2/bios/SCPH-39001_USA.BIN");
         std::fs::create_dir_all(bios.parent().unwrap()).unwrap();
         std::fs::write(&bios, vec![0u8; 4 << 20]).unwrap();
         let p = plan_game(&app, &host, &ps2).await.unwrap_or_else(|r| panic!("with a BIOS beside it: {r:?}"));
@@ -501,9 +487,9 @@ mod tests {
         assert_eq!((no.status, &no.body["file"]), (409, &json!("BS-X.bin")), "{no:?}");
         assert!(no.body["error"].as_str().unwrap().contains("named BS-X.bin in a folder named BIOS"), "{no:?}");
 
-        let bios = d.path().join(wittyplay_core::bios::BIOS_FOLDER_NAME).join("BS-X.bin");
-        std::fs::create_dir_all(bios.parent().unwrap()).unwrap();
-        std::fs::write(&bios, vec![0u8; 1 << 20]).unwrap();
+        // Where a scan puts the BIOS files it finds.
+        std::fs::create_dir_all(app.system_dir().unwrap()).unwrap();
+        std::fs::write(app.system_dir().unwrap().join("BS-X.bin"), vec![0u8; 1 << 20]).unwrap();
         let mut p = plan_game(&app, &host, &game).await.unwrap();
         let no = adjust(&mut p).await.unwrap_err();
         assert!(no.body["error"].as_str().unwrap().contains("only plays on Mesen-S"), "{no:?}");

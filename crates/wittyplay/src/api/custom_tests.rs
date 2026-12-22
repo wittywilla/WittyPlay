@@ -20,17 +20,9 @@ use std::sync::{Arc, Mutex};
 use witty::host::HostClient;
 use wittyplay_cores::{Fetch, FetchError, FetchRequest, Fetched};
 
-/// Where cargo put the fake core: beside the test program or in `deps` above it.
+/// The fake core's library.
 fn fake_core() -> Vec<u8> {
-    let exe = std::env::current_exe().unwrap();
-    let name = format!("{}wittyplay_fakecore{}", std::env::consts::DLL_PREFIX, std::env::consts::DLL_SUFFIX);
-    let at: PathBuf = exe
-        .ancestors()
-        .skip(1)
-        .flat_map(|d| [d.join(&name), d.join("deps").join(&name)])
-        .find(|p| p.exists())
-        .unwrap_or_else(|| panic!("the fake core isn't built above {}", exe.display()));
-    std::fs::read(at).unwrap()
+    std::fs::read(wittyplay_testbins::library("wittyplay-fakecore", "wittyplay_fakecore")).unwrap()
 }
 
 /// The fake core with a little more on its end: the same program under another checksum.
@@ -68,15 +60,9 @@ fn admin() -> Who {
     Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
 }
 
-/// Custom cores on, the real runner for test loads. `None`, with a word, where it isn't built.
-async fn server() -> Option<Server> {
-    let runner = match crate::play::testkit::runner() {
-        Ok(r) => r.clone(),
-        Err(e) => {
-            eprintln!("SKIPPED: no runner: {e}");
-            return None;
-        }
-    };
+/// Custom cores on, the real runner for test loads.
+async fn server() -> Server {
+    let runner = crate::play::testkit::runner();
     let data = tempfile::tempdir().unwrap();
     let games = Games::of(vec![]);
     let (sock, host) = serve(games.clone()).await;
@@ -87,7 +73,7 @@ async fn server() -> Option<Server> {
     app.options.fetch = Some(Arc::new(Net(net.clone())));
     let (s, _) = do_enable(&app, &host, &admin(), br#"{"enabled":true}"#).await.unwrap();
     assert_eq!(s, 200);
-    Some(Server { _data: data, _sock: sock, app, host, net, games })
+    Server { _data: data, _sock: sock, app, host, net, games }
 }
 
 impl Server {
@@ -122,7 +108,7 @@ impl Server {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_uploaded_core_is_test_loaded_then_approved_or_cancelled() {
     let _turn = crate::custom::CONSOLES_TURN.lock().await; // approving publishes the consoles
-    let Some(s) = server().await else { return };
+    let s = server().await;
     let core = version(1);
     let token = s.upload(&core, "").await;
 
@@ -160,7 +146,7 @@ async fn an_uploaded_core_is_test_loaded_then_approved_or_cancelled() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_core_fetched_from_an_address_replaces_one_which_can_be_rolled_back_and_approved_again() {
     let _turn = crate::custom::CONSOLES_TURN.lock().await; // approving publishes the consoles
-    let Some(s) = server().await else { return };
+    let s = server().await;
     let (first, second) = (version(1), version(2));
     let token = s.upload(&first, "").await;
     s.approve(&token, json!({"id": "mine", "acknowledged": true, "consoles": ["nes"]})).await;
@@ -198,7 +184,7 @@ async fn a_core_fetched_from_an_address_replaces_one_which_can_be_rolled_back_an
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_put_in_the_servers_folder_is_staged_and_approved() {
     let _turn = crate::custom::CONSOLES_TURN.lock().await; // approving publishes the consoles
-    let Some(s) = server().await else { return };
+    let s = server().await;
     let core = version(4);
     let folder = s.app.engine().unwrap().cores.dir.clone();
     std::fs::create_dir_all(&folder).unwrap();

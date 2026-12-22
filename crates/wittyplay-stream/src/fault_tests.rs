@@ -31,7 +31,7 @@ fn counter() -> (Arc<AtomicUsize>, Arc<dyn Fn() + Send + Sync>) {
 
 #[tokio::test]
 async fn a_crash_while_loading_says_so_plainly() {
-    let Some(m) = fake_manager("crash-loading") else { return };
+    let m = fake_manager("crash-loading");
     let err = m.start(fake_options("fake")).await.err().expect("a crash while loading must fail the start");
     let text = err.to_string();
     assert!(text.contains("emulator crashed") && !text.contains("0xc0000005"), "message: {text:?}");
@@ -40,7 +40,7 @@ async fn a_crash_while_loading_says_so_plainly() {
 
 #[tokio::test]
 async fn a_crash_while_playing_tells_the_viewer() {
-    let Some(m) = fake_manager("crash-playing") else { return };
+    let m = fake_manager("crash-playing");
     let s = m.start(fake_options("fake")).await.expect("it starts");
     let mut c = dial(&s, "jpeg", "pcm");
     let e = c.event("ended").await;
@@ -50,7 +50,7 @@ async fn a_crash_while_playing_tells_the_viewer() {
 
 #[tokio::test]
 async fn a_game_that_wont_load_tries_the_next_core() {
-    let Some(m) = fake_manager("crash-on-bad") else { return };
+    let m = fake_manager("crash-on-bad");
     let (cleaned, cleanup) = counter();
     let s = m
         .start(Options {
@@ -71,7 +71,7 @@ async fn a_game_that_wont_load_tries_the_next_core() {
 
 #[tokio::test]
 async fn every_core_failing_says_so_and_cleans_up() {
-    let Some(m) = fake_manager("crash-loading") else { return };
+    let m = fake_manager("crash-loading");
     let (cleaned, cleanup) = counter();
     let err = m
         .start(Options {
@@ -106,7 +106,7 @@ fn describe_exit_cases() {
 
 #[tokio::test]
 async fn a_refused_core_steps_aside_for_a_fallback_and_says_why_alone() {
-    let Some(m) = fake_manager("crash-on-bad") else { return };
+    let m = fake_manager("crash-on-bad");
     let dir = tempfile::tempdir().unwrap();
     let rom = dir.path().join("game.bin");
     std::fs::write(&rom, b"ps2 disc data").unwrap();
@@ -153,7 +153,7 @@ async fn a_refused_core_steps_aside_for_a_fallback_and_says_why_alone() {
 
 #[tokio::test]
 async fn saying_ready_twice_cant_hold_up_stopping() {
-    let Some(m) = fake_manager("repeats-ready") else { return };
+    let m = fake_manager("repeats-ready");
     let s = m.start(fake_options("fake")).await.expect("it starts");
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(stops_within(&s, Duration::from_secs(10)).await, "stop hung, holding {} sessions", m.count());
@@ -164,7 +164,7 @@ async fn saying_ready_twice_cant_hold_up_stopping() {
 #[cfg(unix)]
 #[tokio::test]
 async fn a_child_cant_hold_up_stopping() {
-    let Some(m) = fake_manager("forks") else { return };
+    let m = fake_manager("forks");
     crate::session::PIPES_GRACE_MS.store(1000, Ordering::Relaxed);
     let s = m.start(fake_options("fake")).await.expect("it starts");
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -180,7 +180,7 @@ async fn a_child_cant_hold_up_stopping() {
 /// on that pipe, holding it, until the runner is ended.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_runner_not_reading_cant_hold_up_stopping() {
-    let Some(m) = fake_manager("plain") else { return };
+    let m = fake_manager("plain");
     let s = m.start(fake_options("fake")).await.expect("it starts");
     let holder = {
         let s = s.clone();
@@ -206,7 +206,7 @@ async fn a_runner_not_reading_cant_hold_up_stopping() {
 
 #[tokio::test]
 async fn leaving_while_loading_doesnt_start_the_next_core() {
-    let Some(m) = fake_manager("plain") else { return };
+    let m = fake_manager("plain");
     let (cleaned, cleanup) = counter();
     let a = Options {
         fallbacks: vec![CoreChoice { core: "fast".into(), ..CoreChoice::default() }],
@@ -231,7 +231,7 @@ async fn leaving_while_loading_doesnt_start_the_next_core() {
 
 #[tokio::test]
 async fn a_next_core_brings_its_own_settings() {
-    let Some(m) = fake_manager("plain") else { return };
+    let m = fake_manager("plain");
     let s = m
         .start(Options {
             core_id: "first".into(),
@@ -254,7 +254,7 @@ async fn a_next_core_brings_its_own_settings() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn two_starts_at_once_end_cleanly() {
-    let Some(m) = fake_manager("plain") else { return };
+    let m = fake_manager("plain");
     let mut all = Vec::new();
     for _ in 0..40 {
         let m = m.clone();
@@ -288,7 +288,7 @@ async fn stopping_with_no_runner() {
 
 #[tokio::test]
 async fn a_resume_that_fails_keeps_the_save() {
-    let Some(m) = fake_manager("saves-on-quit") else { return };
+    let m = fake_manager("saves-on-quit");
     let o = Options { resume: true, ..fake_options("fake") };
     let save = std::path::PathBuf::from(&o.save_dir);
     std::fs::write(save.join("auto.state"), b"hours of progress").unwrap();
@@ -321,7 +321,7 @@ async fn loading_isnt_being_left_alone() {
 /// Nobody has anything to watch until it's loaded, however long that took.
 #[tokio::test]
 async fn the_wait_for_a_viewer_starts_when_its_loaded() {
-    let Some(m) = fake_manager("plain") else { return };
+    let m = fake_manager("plain");
     let s = m.start(fake_options("fake")).await.expect("it starts");
     let since = s.view().no_viewer_since.elapsed();
     assert!(

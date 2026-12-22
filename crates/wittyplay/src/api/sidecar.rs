@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A game's own `.wittyplay`, for the editor and for sharing (Go's api/wittyplay_edit.go). Only an administrator may
-//! use these: saving writes in the owner's games folder.
+//! A game's own `.wittyplay`, for the editor and for sharing . Only an administrator may use these: saving
+//! writes in the owner's games folder.
 //!
 //! | route | |
 //! |---|---|
@@ -17,21 +17,17 @@ use super::AppState;
 use crate::api::library::image_type;
 use crate::api::library::pictures::{PICTURE_BY_FILE, set_game_picture};
 use crate::app::App;
+use crate::beside::Shelf;
 use crate::common::read_json;
-use crate::gameitem::{game_number, game_of};
-use crate::sidecar::{
-    ConvertGame, SidecarState, find_sidecar, identity_for, library_doc, module_version, problems_of, read_sidecar, state_of, verdict_of,
-    write_sidecar_file,
-};
+use crate::gameitem::{game_number, visible_item};
+use crate::sidecar::{ConvertGame, SidecarState, identity_for, library_doc, module_version, problems_of, state_of, verdict_of};
 use crate::web::{Done, Fail, Who, done, first, reply};
-use crate::worker::game_base_name;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::path::Path as FsPath;
 use std::sync::Arc;
 use std::time::SystemTime;
 use witty::host::HostClient;
@@ -41,7 +37,7 @@ use wittyplay_file::{
     ARCHIVE_MEDIA_TYPE, ARTWORK_ROLES, DEVICES, Doc, EXT, HOTKEY_ACTIONS, MAX_FILE, MAX_IMAGE, MAX_PICTURES_PER_ROLE,
     Problem as FileProblem, TARGETS, VERSION, Verdict,
 };
-use wittyplay_gamefiles::{Found, Options, gather, sidecar_path, write_out};
+use wittyplay_gamefiles::{Found, GAMELIST, Options, gather, update_gamelist, write_out};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -53,13 +49,30 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/games/{id}/wittyplay/writeout", post(writeout))
 }
 
-/// The game a route names, with its file.
-pub async fn sidecar_game(app: &App, host: &HostClient, id: &str) -> Result<ConvertGame, Fail> {
+/// The game a route names, with what is beside it.
+pub async fn sidecar_game(app: &App, host: &HostClient, id: &str) -> Result<(ConvertGame, Shelf), Fail> {
     let n = game_number(id).ok_or_else(|| Fail::not_found("game not found"))?;
-    let g = game_of(host, n, "game not found").await?;
-    let row = app.game_row(g.id)?.filter(|r| !r.path.is_empty());
-    let Some(r) = row else { return Err(Fail::not_found("this game's file isn't known yet: scan its library first")) };
-    Ok(ConvertGame { id: g.id, library: r.library_id, console: r.console, title: r.title, path: r.path.into() })
+    let it = visible_item(host, n).await.map_err(|_| Fail::not_found("game not found"))?;
+    let shelf = Shelf::of(app, &it);
+    let row = app.game_row(n)?.filter(|r| !r.path.is_empty());
+    let (Some(r), Some(shelf)) = (row, shelf) else {
+        return Err(Fail::not_found("this game's file isn't known yet: scan its library first"));
+    };
+    Ok((ConvertGame { id: n, console: r.console, title: r.title }, shelf))
+}
+
+/// What the standard files beside a game say, with their pictures.
+pub async fn gathered(host: &HostClient, shelf: &Shelf) -> Result<(Option<Doc>, Found), wittyplay_file::Error> {
+    let files = shelf.standard(host, true).await;
+    gather(&shelf.base, &shelf.beside(), shelf.entry.as_deref(), &files)
+}
+
+/// The game's `.wittyplay`, or a draft of one.
+async fn read_or_draft(app: &App, host: &HostClient, g: &ConvertGame, shelf: &Shelf) -> Result<Doc, wittyplay_file::Error> {
+    match shelf.sidecar(host).await {
+        Some(d) => d,
+        None => Ok(library_doc(app, g, gathered(host, shelf).await.unwrap_or_default().0)),
+    }
 }
 
 /// What the editor gets.
@@ -89,17 +102,13 @@ struct View {
     newer: bool,
 }
 
-fn file_name(p: &FsPath) -> String {
-    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-}
-
 /// GET /games/{id}/wittyplay: the game's `.wittyplay`, or a draft gathered from beside the game, as the editor shows it.
 pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
+    let (g, shelf) = sidecar_game(app, host, id).await?;
     let mut v = View {
         exists: false,
-        name: file_name(&sidecar_path(&g.path)),
+        name: shelf.sidecar_name(),
         draft: false,
         found: None,
         state: state_of(app, g.id),
@@ -112,22 +121,23 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
         version: VERSION,
         newer: false,
     };
-    let d = if let Some(p) = find_sidecar(&g.path) {
-        v.exists = true;
-        v.name = file_name(&p);
-        match read_sidecar(&p) {
-            Ok(d) => d,
-            Err(e) => return Ok((422, json!({"error": e.to_string(), "problems": problems_of(&e), "view": v}))),
+    let d = match shelf.sidecar(host).await {
+        Some(read) => {
+            v.exists = true;
+            match read {
+                Ok(d) => d,
+                Err(e) => return Ok((422, json!({"error": e.to_string(), "problems": problems_of(&e), "view": v}))),
+            }
         }
-    } else {
-        let (gathered, found) = gather(&g.path).unwrap_or_else(|_| (None, Found::default()));
-        v.draft = true;
-        v.found = Some(found);
-        library_doc(app, &g, gathered)
+        None => {
+            let (doc, found) = gathered(host, &shelf).await.unwrap_or_default();
+            (v.draft, v.found) = (true, Some(found));
+            library_doc(app, &g, doc)
+        }
     };
     v.newer = d.newer();
     if d.game.is_some() {
-        v.verdict = verdict_of(app, &d, g.id, &g.path).as_str().into();
+        v.verdict = verdict_of(app, host, &d, &shelf).await.as_str().into();
     }
     v.doc = d.to_value();
     for (name, b) in &d.files {
@@ -144,9 +154,9 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
 /// GET /games/{id}/wittyplay/picture?name=: one picture of the file.
 pub async fn do_picture(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Result<Response, Fail> {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
-    let Some(p) = find_sidecar(&g.path) else { return Err(Fail::not_found("no .wittyplay")) };
-    let d = read_sidecar(&p).map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
+    let (_, shelf) = sidecar_game(app, host, id).await?;
+    let Some(read) = shelf.sidecar(host).await else { return Err(Fail::not_found("no .wittyplay")) };
+    let d = read.map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
     let b = d.files.get(name).filter(|b| image_type(b).is_some()).ok_or_else(|| Fail::not_found("no such picture"))?;
     let h = [
         (header::CONTENT_TYPE, image_type(b).unwrap_or("application/octet-stream")),
@@ -184,21 +194,15 @@ fn picture_refused(where_: &str, role: &str, what: &str) -> Done {
 /// written, and the problems come back together.
 pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, body: &[u8]) -> Done {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
+    let (g, shelf) = sidecar_game(app, host, id).await?;
     let b: PutBody = read_json(body, MAX_FILE * 4 / 3 + (1 << 20), "this can't be read: is it too large?")?;
     let raw = serde_json::to_vec(&b.doc).map_err(|e| Fail::bad(e.to_string()))?;
     let mut d = match Doc::parse_manifest(&raw) {
         Ok(d) => d,
         Err(e) => return Ok((400, json!({"error": e.to_string(), "problems": problems_of(&e)}))),
     };
-    d.files = match find_sidecar(&g.path) {
-        Some(p) => read_sidecar(&p).map(|old| old.files).unwrap_or_default(),
-        // A draft's pictures came from beside the game (or WittyPlay's own): gather them again.
-        None => {
-            let (gathered, _) = gather(&g.path).unwrap_or_else(|_| (None, Found::default()));
-            library_doc(app, &g, gathered).files
-        }
-    };
+    // A draft's pictures came from beside the game (or WittyPlay's own): gather them again.
+    d.files = read_or_draft(app, host, &g, &shelf).await.map(|old| old.files).unwrap_or_default();
     for (role, data) in &b.images {
         let r = STANDARD
             .decode(strip_data_url(data))
@@ -228,55 +232,44 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, id: &str, body: &[u
             return picture_refused("game.screenshots", "", &e);
         }
     }
-    save_sidecar(app, &g, d)
+    save_sidecar(app, host, &g, shelf, d).await
 }
 
 /// Writes a document as the game's `.wittyplay`, and takes its look for the game.
-fn save_sidecar(app: &App, g: &ConvertGame, mut d: Doc) -> Done {
+async fn save_sidecar(app: &App, host: &HostClient, g: &ConvertGame, mut shelf: Shelf, mut d: Doc) -> Done {
     d.stamp("", "WittyPlay", module_version(), SystemTime::now());
     let out = match d.encode_any() {
         Ok(o) => o,
         Err(e) => return Ok((400, json!({"error": e.to_string(), "problems": problems_of(&e)}))),
     };
-    let p = find_sidecar(&g.path).unwrap_or_else(|| sidecar_path(&g.path));
-    write_sidecar_file(&p, &out).map_err(|e| Fail::new(409, "PLAY409", e))?;
+    let (name, size) = (shelf.sidecar_name(), out.len());
+    shelf.write(app, host, &name, out).await.map_err(|e| Fail::new(409, "PLAY409", e))?;
     // The look is the game's at once; details, pictures and the core come with the next scan.
-    let _ = set_game_picture(app, g.id, PICTURE_BY_FILE, d.for_game(0, &g.console, &file_name(&g.path), &g.title));
-    let verdict = if d.game.is_some() { verdict_of(app, &d, g.id, &g.path) } else { Verdict::Unknown };
-    crate::sidecar::set_state(
-        app,
-        g.id,
-        Some(&SidecarState { path: p.to_string_lossy().into_owned(), verdict: verdict.as_str().into(), ..Default::default() }),
-    );
-    Ok((200, json!({"saved": file_name(&p), "size": out.len(), "verdict": verdict.as_str()})))
+    let _ = set_game_picture(app, g.id, PICTURE_BY_FILE, d.for_game(0, &g.console, &shelf.file, &g.title));
+    let verdict = if d.game.is_some() { verdict_of(app, host, &d, &shelf).await } else { Verdict::Unknown };
+    let state = SidecarState { path: name.clone(), verdict: verdict.as_str().into(), ..Default::default() };
+    crate::sidecar::set_state(app, g.id, Some(&state), d.controls.as_ref().filter(|_| verdict != Verdict::Other));
+    Ok((200, json!({"saved": name, "size": size, "verdict": verdict.as_str()})))
 }
 
 /// GET /games/{id}/wittyplay/download: the game's `.wittyplay` as an archive, pictures and all, to share. A game without
 /// one gets a draft gathered from beside it.
 pub async fn do_download(app: &App, host: &HostClient, who: &Who, id: &str) -> Result<Response, Fail> {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
-    let mut d = if let Some(p) = find_sidecar(&g.path) {
-        read_sidecar(&p).map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?
-    } else {
-        let (gathered, _) = gather(&g.path).unwrap_or_else(|_| (None, Found::default()));
-        let mut d = library_doc(app, &g, gathered);
-        if let Some(game) = d.game.as_mut()
-            && game.identity.is_none()
-        {
-            game.identity = Some(identity_for(app, &g, None));
+    let (g, shelf) = sidecar_game(app, host, id).await?;
+    let has = shelf.beside().wittyplay.is_some();
+    let mut d = read_or_draft(app, host, &g, &shelf).await.map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
+    if !has {
+        if let Some(game) = d.game.as_mut().filter(|game| game.identity.is_none()) {
+            game.identity = Some(identity_for(app, host, &shelf, None).await);
         }
         d.stamp("", "WittyPlay", module_version(), SystemTime::now());
-        d
-    };
+    }
     let b = match d.encode_archive() {
         Ok(b) => b,
         Err(e) => return Ok(reply(422, &json!({"error": e.to_string(), "problems": problems_of(&e)}))),
     };
-    let name: String = game_base_name(&file_name(&g.path))
-        .chars()
-        .map(|c| if (c as u32) < 0x20 || matches!(c, '"' | '\\' | '/') { '_' } else { c })
-        .collect();
+    let name: String = shelf.base.chars().map(|c| if (c as u32) < 0x20 || matches!(c, '"' | '\\' | '/') { '_' } else { c }).collect();
     let disposition = format!("attachment; filename=\"{name}{EXT}\"");
     let h = [
         (header::CONTENT_TYPE, ARCHIVE_MEDIA_TYPE.to_string()),
@@ -290,14 +283,14 @@ pub async fn do_download(app: &App, host: &HostClient, who: &Who, id: &str) -> R
 /// game's file: one made for another dump answers 409 and is kept only with `force`.
 pub async fn do_import(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(String, String)], body: &[u8]) -> Done {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
+    let (g, shelf) = sidecar_game(app, host, id).await?;
     let b = &body[..body.len().min(MAX_FILE + 1)];
     let d = match Doc::parse(b) {
         Ok(d) => d,
         Err(e) => return Ok((400, json!({"error": e.to_string(), "problems": problems_of(&e)}))),
     };
     if d.game.is_some() {
-        let v = verdict_of(app, &d, g.id, &g.path);
+        let v = verdict_of(app, host, &d, &shelf).await;
         if v == Verdict::Other && first(q, "force") != Some("1") {
             return Ok((
                 409,
@@ -305,7 +298,7 @@ pub async fn do_import(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(
             ));
         }
     }
-    save_sidecar(app, &g, d)
+    save_sidecar(app, host, &g, shelf, d).await
 }
 
 /// What the write-out route takes.
@@ -318,14 +311,71 @@ struct WriteoutBody {
 /// POST /games/{id}/wittyplay/writeout {overwrite}: the game's `.wittyplay` out to the standard files.
 pub async fn do_writeout(app: &App, host: &HostClient, who: &Who, id: &str, body: &[u8]) -> Done {
     who.admin_only()?;
-    let g = sidecar_game(app, host, id).await?;
+    let (g, shelf) = sidecar_game(app, host, id).await?;
     let b: WriteoutBody = read_json(body, 1 << 10, "").unwrap_or_default();
-    let Some(p) = find_sidecar(&g.path) else { return Err(Fail::not_found("this game has no .wittyplay to write out")) };
-    let d = read_sidecar(&p).map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
-    match write_out(&g.path, Some(&d), &g.console, &Options { overwrite: b.overwrite, ..Default::default() }) {
-        Ok(out) => Ok((200, serde_json::to_value(&out).map_err(|e| Fail::failed("the answer could not be written", e))?)),
-        Err(e) => Ok((409, json!({"error": e, "written": wittyplay_gamefiles::Written::default()}))),
+    let Some(read) = shelf.sidecar(host).await else { return Err(Fail::not_found("this game has no .wittyplay to write out")) };
+    let d = read.map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
+    let mut shelf = shelf;
+    match write_out_beside(app, host, &mut shelf, &d, &g.console, b.overwrite).await {
+        Ok(out) => Ok((200, json!(out))),
+        Err(e) => Ok((409, json!({"error": e, "written": Written::default()}))),
     }
+}
+
+/// What writing a game's `.wittyplay` out did.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Written {
+    /// The files written.
+    pub files: Vec<String>,
+    /// Files left as they were, as they were there already.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<String>,
+    /// What couldn't be written.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub problem: String,
+}
+
+/// Writes a `.wittyplay` out to the standard files beside its game. `overwrite` replaces files WittyPlay wrote
+/// earlier; a person's own always stay.
+pub async fn write_out_beside(
+    app: &App,
+    host: &HostClient,
+    shelf: &mut Shelf,
+    d: &Doc,
+    console: &str,
+    overwrite: bool,
+) -> Result<Written, String> {
+    // The lines a remap or input file has already are kept.
+    let old = shelf.standard(host, false).await;
+    let parts = write_out(&shelf.base, d, console, &Options::default(), |n| old.get(n).cloned())?;
+    let mut out = Written::default();
+    let mut problems = Vec::new();
+    let mut pictures = BTreeMap::new();
+    for p in parts {
+        if !p.role.is_empty() {
+            pictures.insert(p.role.clone(), p.name.clone());
+        }
+        if shelf.has(&p.name) && !p.merged && !overwrite {
+            out.kept.push(p.name);
+            continue;
+        }
+        match shelf.write(app, host, &p.name, p.data).await {
+            Ok(()) => out.files.push(p.name),
+            Err(e) => problems.push(e),
+        }
+    }
+    if d.game.is_some() {
+        let file = shelf.file.clone();
+        match shelf.update_gamelist(app, host, |old| update_gamelist(old, &file, d, &pictures)).await {
+            Ok(()) => out.files.push(GAMELIST.into()),
+            Err(e) => problems.push(e),
+        }
+    }
+    if out.files.is_empty() && !problems.is_empty() {
+        return Err(problems.join(". "));
+    }
+    out.problem = problems.join(". ");
+    Ok(out)
 }
 
 async fn get_one(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
@@ -418,7 +468,7 @@ mod tests {
         let reorder = put_body(json!({"doc": {"wittyplay": 2, "game": {"details": {"title": "Edited"},
             "artwork": {"boxfront": ["images/boxfront-3.png", "images/boxfront-2.png"]}}}}));
         assert_eq!(ok(do_put(&f.app, &f.host, &admin(), "7", &reorder).await).0, 200, "reorder");
-        let d = read_sidecar(&find_sidecar(&p).unwrap()).unwrap();
+        let d = f.shelf(7).sidecar(&f.host).await.unwrap().unwrap();
         let art = &d.game.as_ref().unwrap().artwork;
         assert!(
             art.0["boxfront"].len() == 2
@@ -457,12 +507,14 @@ mod tests {
         assert_eq!(ok(do_import(&f.app, &f.host, &admin(), "7", &forced, &ob).await).0, 200, "forced");
         let (status, w) = ok(do_writeout(&f.app, &f.host, &admin(), "7", b"{}").await);
         assert!(status == 200 && w.to_string().contains("gamelist.xml"), "writeout: {status} {w}");
-        let leftovers: Vec<_> = std::fs::read_dir(p.parent().unwrap())
-            .unwrap()
-            .flatten()
-            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
-            .collect();
-        assert!(leftovers.is_empty(), "a temporary file was left behind");
+        let xml = std::fs::read_to_string(p.with_file_name("gamelist.xml")).unwrap();
+        assert!(xml.contains("Made Up Quest (USA).sfc"), "{xml}");
+        // A file someone else put there is theirs: nothing takes its place, and the answer says so.
+        std::fs::write(p.with_extension("nfo"), "<game><title>Mine</title></game>").unwrap();
+        f.fake.ours.lock().unwrap().remove(&("7".to_string(), "Made Up Quest (USA).nfo".to_string()));
+        let (status, w) = ok(do_writeout(&f.app, &f.host, &admin(), "7", br#"{"overwrite":true}"#).await);
+        assert!(status == 200 && w["problem"].as_str().unwrap().contains("isn't WittyPlay's"), "{w}");
+        assert!(std::fs::read_to_string(p.with_extension("nfo")).unwrap().contains("Mine"), "a person's own file was replaced");
     }
 
     /// Only an administrator edits, and a game that isn't known or has no file says so (Go's adminRoute and sidecarGame).

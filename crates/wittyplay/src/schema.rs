@@ -108,10 +108,26 @@ CREATE TABLE wittyplay_console_photos (
   console TEXT PRIMARY KEY, none INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, file TEXT NOT NULL DEFAULT '',
   credit TEXT NOT NULL DEFAULT '', license TEXT NOT NULL DEFAULT '', license_url TEXT NOT NULL DEFAULT '', page_url TEXT NOT NULL DEFAULT '');
 
--- What each scan found of a game's own .wittyplay file.
+-- What each scan found of a game's own .wittyplay file, with its controls, so a game starts without reading it again.
 CREATE TABLE wittyplay_sidecars (
   item_id INTEGER PRIMARY KEY, path TEXT NOT NULL DEFAULT '', verdict TEXT NOT NULL DEFAULT '',
-  problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0);
+  problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0, controls TEXT NOT NULL DEFAULT '');
+
+-- The files WittyPlay wrote beside games, which are the only ones it may replace.
+CREATE TABLE wittyplay_beside (
+  item_id INTEGER NOT NULL, name TEXT NOT NULL, library_id INTEGER NOT NULL, folder TEXT NOT NULL,
+  PRIMARY KEY(item_id, name)) WITHOUT ROWID;
+CREATE INDEX wittyplay_beside_folder ON wittyplay_beside(library_id, folder, name);
+CREATE TABLE wittyplay_beside_has (
+  item_id INTEGER PRIMARY KEY, wittyplay INTEGER NOT NULL DEFAULT 0, standard INTEGER NOT NULL DEFAULT 0);
+
+-- What each folder's shared gamelist.xml says, an entry for each game.
+CREATE TABLE wittyplay_gamelists (
+  library_id INTEGER NOT NULL, folder TEXT NOT NULL, stamp TEXT NOT NULL, PRIMARY KEY(library_id, folder)) WITHOUT ROWID;
+CREATE TABLE wittyplay_gamelist_games (
+  library_id INTEGER NOT NULL, path TEXT NOT NULL COLLATE NOCASE, folder TEXT NOT NULL, entry TEXT NOT NULL,
+  PRIMARY KEY(library_id, path)) WITHOUT ROWID;
+CREATE INDEX wittyplay_gamelist_folder ON wittyplay_gamelist_games(library_id, folder);
 
 -- The games index: what a listing sorts, filters and searches by. It is made again from the host.
 CREATE TABLE wittyplay_game_index (

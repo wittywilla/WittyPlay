@@ -17,15 +17,17 @@
 //! handle, so nothing here runs on the server's request threads.
 
 use crate::app::App;
-use crate::details::{DONE, GameRow, PENDING, TEST_CONSOLE, format_crcs, image_name, list_of, pending_where};
+use crate::details::{DONE, GameRow, PENDING, TEST_CONSOLE, image_name, list_of, pending_where};
 use crate::gameitem::{Game, clip_text, path_base};
 use crate::meta_sources::{ACHIEVEMENT_KEYS, Builder, GAME_SOURCE_KEYS, SourceSet, build_set, read_keys, saved_source_order};
+use crate::tasks::Task;
 use crate::web::Fail;
 use rusqlite::params;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
+use tokio_util::sync::CancellationToken;
 use witty::host::{HostClient, ItemPatch};
 use wittyplay_archive::in_library;
 use wittyplay_meta::http::{Http, Request};
@@ -61,8 +63,66 @@ struct State {
     paused: BTreeMap<String, (SystemTime, String)>,
     gates: BTreeMap<String, Instant>,
     prune_at: Option<Instant>,
+    /// The round of work going on, as its row in the server's Tasks shows it.
+    round: Option<Arc<Round>>,
+    /// An administrator cancelled the last round: what still waits stays until something new comes.
+    held: bool,
     /// The achievements source, for the key it was made with.
     achievements: Option<(String, Arc<RetroAchievements>)>,
+}
+
+/// One round of work, from finding something to do to having done it all.
+struct Round {
+    task: Task,
+    stop: CancellationToken,
+    /// Of this phase: its words, how many games are done, and of how many.
+    at: Mutex<(&'static str, usize, usize)>,
+}
+
+/// The three parts of a round, in order: what WittyPlay can say by itself, what the sources say,
+/// and their pictures.
+#[derive(Clone, Copy)]
+enum Phase {
+    Identify,
+    Details,
+    Pictures,
+}
+
+impl Phase {
+    /// The word `status` answers with.
+    fn id(self) -> &'static str {
+        match self {
+            Phase::Identify => "identify",
+            Phase::Details => "details",
+            Phase::Pictures => "pictures",
+        }
+    }
+
+    /// What the row in Tasks says.
+    fn words(self) -> &'static str {
+        match self {
+            Phase::Identify => "Identifying games",
+            Phase::Details => "Finding details",
+            Phase::Pictures => "Fetching pictures",
+        }
+    }
+
+    /// Which games wait for it now.
+    fn waiting(self) -> String {
+        match self {
+            Phase::Identify => unasked_locally(),
+            Phase::Details => format!("{} AND next_try <= {}", pending_where(), unix_now()),
+            Phase::Pictures => format!("art_wanted = 1 AND art_next <= {}", unix_now()),
+        }
+    }
+}
+
+/// Games the list of known games on this server hasn't been asked about.
+fn unasked_locally() -> String {
+    format!(
+        "{} AND NOT EXISTS (SELECT 1 FROM wittyplay_game_answers s WHERE s.item_id = d.item_id AND s.source = 'libretro')",
+        pending_where()
+    )
 }
 
 /// Runs the background work for one `App`.
@@ -259,6 +319,7 @@ impl Worker {
         self.start();
         let mut s = lock(&self.state);
         s.kicked = true;
+        s.held = false;
         self.cv.notify_all();
     }
 
@@ -299,10 +360,79 @@ impl Worker {
         self.cv.notify_all();
     }
 
-    fn set_phase(&self, running: bool, phase: &str) {
+    fn rest(&self) {
         let mut s = lock(&self.state);
-        s.running = running;
-        s.phase = phase.to_string();
+        s.running = false;
+        s.phase.clear();
+    }
+
+    /// Whether to leave off: the module is stopping, or an administrator cancelled this round.
+    fn halted(&self) -> bool {
+        let s = lock(&self.state);
+        s.stop || s.round.as_ref().is_some_and(|r| r.stop.is_cancelled())
+    }
+
+    fn count(&self, waiting: &str) -> usize {
+        let Ok(db) = self.app.db() else { return 0 };
+        let c = db.lock();
+        c.query_row(&format!("SELECT COUNT(*) FROM wittyplay_game_details d WHERE {waiting}"), [], |r| r.get::<_, i64>(0)).unwrap_or(0)
+            as usize
+    }
+
+    /// Starts a part of the round, making the round's row when this is the first with anything to
+    /// do.
+    fn begin(&self, phase: Phase) {
+        let total = self.count(&phase.waiting());
+        let round = {
+            let mut s = lock(&self.state);
+            s.running = true;
+            s.phase = phase.id().to_string();
+            s.round.clone()
+        };
+        if total == 0 {
+            return;
+        }
+        let round = round.unwrap_or_else(|| {
+            let stop = CancellationToken::new();
+            let task = self.block(self.app.tasks.start(&self.host, "Finding out about games", stop.clone()));
+            let r = Arc::new(Round { task, stop, at: Mutex::default() });
+            lock(&self.state).round = Some(r.clone());
+            r
+        });
+        *lock(&round.at) = (phase.words(), 0, total);
+        self.block(round.task.progress(0, total, phase.words()));
+    }
+
+    /// Counts one game of the part of the round going on.
+    fn step(&self) {
+        let Some(r) = lock(&self.state).round.clone() else { return };
+        let (words, done, total) = {
+            let mut at = lock(&r.at);
+            at.1 = (at.1 + 1).min(at.2);
+            *at
+        };
+        self.block(r.task.progress(done, total, words));
+    }
+
+    /// Ends the round's row. When the module is stopping the server ends it itself.
+    fn finish(&self) {
+        let (round, stopping) = {
+            let mut s = lock(&self.state);
+            let r = s.round.take();
+            if let Some(r) = &r {
+                s.held = r.stop.is_cancelled();
+            }
+            (r, s.stop)
+        };
+        let Some(r) = round.filter(|_| !stopping) else { return };
+        let result = if r.stop.is_cancelled() {
+            "Stopped. The games still waiting are looked up after the next scan, or when their details are asked for."
+        } else {
+            "Everything that could be found out now was."
+        };
+        if let Some(r) = Arc::into_inner(r) {
+            self.block(r.task.done(result));
+        }
     }
 
     /// When something is next due without anyone asking: a game's retry, a picture's retry, or the
@@ -311,7 +441,8 @@ impl Worker {
         let now = unix_now();
         let mut due: Option<i64> = None;
         let db = self.app.db().ok()?;
-        {
+        let held = lock(&self.state).held;
+        if !held {
             let c = db.lock();
             let q = |sql: &str| -> Option<i64> { c.query_row(sql, [now], |r| r.get::<_, Option<i64>>(0)).ok().flatten() };
             for t in [
@@ -330,7 +461,7 @@ impl Worker {
             let w = p.saturating_duration_since(Instant::now());
             wait = Some(wait.map_or(w, |d| d.min(w)));
         }
-        for (until, _) in s.paused.values() {
+        for (until, _) in s.paused.values().filter(|_| !held) {
             let w = until.duration_since(SystemTime::now()).unwrap_or(Duration::from_secs(1));
             wait = Some(wait.map_or(w, |d| d.min(w)));
         }
@@ -360,6 +491,7 @@ impl Worker {
                 }
                 s.kicked = false;
             }
+            let held = lock(&self.state).held;
             let pruning = {
                 let mut s = lock(&self.state);
                 match s.prune_at {
@@ -375,12 +507,15 @@ impl Worker {
                 if pruning {
                     me.prune_games();
                 }
-                me.work();
+                if !held {
+                    me.work();
+                }
             }));
             if r.is_err() {
                 tracing::error!(cat = "games", "wittyplay: finding out about games stopped");
             }
-            self.set_phase(false, "");
+            self.finish();
+            self.rest();
         }
     }
 
@@ -389,12 +524,14 @@ impl Worker {
     /// What WittyPlay can work out by itself comes first, for every game: a library of thousands has
     /// its names and box art within a minute or two. After that, online sources go, then pictures.
     pub fn work(&self) {
+        self.go();
+        self.finish();
+    }
+
+    fn go(&self) {
         self.read_keys();
-        loop {
-            if lock(&self.state).stop {
-                return;
-            }
-            self.set_phase(true, "details");
+        self.begin(Phase::Identify);
+        while !self.halted() {
             match self.local_batch() {
                 Ok(0) => break,
                 Ok(_) => {}
@@ -404,11 +541,8 @@ impl Worker {
                 }
             }
         }
-        loop {
-            if lock(&self.state).stop {
-                return;
-            }
-            self.set_phase(true, "details");
+        self.begin(Phase::Details);
+        while !self.halted() {
             self.read_keys(); // a key given meanwhile is used from the next batch
             match self.details_batch() {
                 Ok(0) => break,
@@ -419,11 +553,8 @@ impl Worker {
                 }
             }
         }
-        self.set_phase(true, "pictures");
-        loop {
-            if lock(&self.state).stop {
-                return;
-            }
+        self.begin(Phase::Pictures);
+        while !self.halted() {
             match self.pictures_batch() {
                 Ok(0) => break,
                 Ok(_) => {}
@@ -436,7 +567,9 @@ impl Worker {
         if let Err(e) = crate::api::library::details::refreshes_done(&self.app) {
             tracing::warn!(cat = "games", err = %e.message, "a library's refresh could not be marked as done");
         }
-        if let Ok(l) = self.app.logos() {
+        if !self.halted()
+            && let Ok(l) = self.app.logos()
+        {
             l.kick();
         }
     }
@@ -537,19 +670,16 @@ impl Worker {
         if !set.all.contains_key("libretro") || !set.is_on("libretro") {
             return Ok(0);
         }
-        let unasked = format!(
-            "{} AND NOT EXISTS (SELECT 1 FROM wittyplay_game_answers s WHERE s.item_id = d.item_id AND s.source = 'libretro')",
-            pending_where()
-        );
-        let mut jobs = self.next_jobs(&unasked, 4 * BATCH, &[])?;
+        let mut jobs = self.next_jobs(&unasked_locally(), 4 * BATCH, &[])?;
         if jobs.is_empty() {
             return Ok(0);
         }
         let mut done = 0;
         for j in jobs.iter_mut() {
-            if lock(&self.state).stop {
+            if self.halted() {
                 return Ok(done);
             }
+            self.step();
             let ok = self.describe_local(j, &set, true)?;
             if !ok {
                 // The list can't be had just now, or it doesn't know this game.
@@ -614,12 +744,13 @@ impl Worker {
             }
         }
         for j in jobs.iter() {
-            if lock(&self.state).stop {
+            if self.halted() {
                 break;
             }
             if let Err(e) = self.lookup(j, &set, &order) {
                 tracing::warn!(cat = "games", item = j.meta.item_id, err = %e.message, "game details");
             }
+            self.step();
         }
         Ok(jobs.len())
     }
@@ -653,11 +784,8 @@ impl Worker {
         (j.lookup.clone(), true)
     }
 
-    /// Works out what's needed to ask about a game.
-    ///
-    /// A module is given no path to open, so what Go read from the file itself (checksums and the
-    /// serial in its header) is not read here: a game is asked about by its title, the tags and
-    /// serial in its name, and anything identification kept (`noteGameFile`).
+    /// Works out what's needed to ask about a game: its title and the tags in its name, and what the
+    /// scan read of its file (checksums, its serial and what its header calls it).
     pub fn identify(&self, j: &mut Job) {
         let r = &mut j.meta;
         let (title, tags) = game_title_of(r);
@@ -681,7 +809,6 @@ impl Worker {
             header_title: r.header_title.clone(),
             alt_crcs: r.alt_crcs.clone(),
         };
-        let _ = format_crcs(&r.crcs);
     }
 
     /// Asks the sources that haven't answered about this game yet, then merges.
@@ -1072,10 +1199,11 @@ impl Worker {
             &[&unix_now(), &(BATCH as i64)],
         )?;
         for id in &ids {
-            if lock(&self.state).stop {
+            if self.halted() {
                 return Ok(0);
             }
             self.item_pictures(*id);
+            self.step();
         }
         Ok(ids.len())
     }

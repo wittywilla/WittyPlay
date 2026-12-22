@@ -163,7 +163,7 @@ async fn host_sidecar(app: &App, game: i64, console: &str) -> Option<ControlSet>
     if game == 0 {
         return None;
     }
-    crate::sidecar::controls(app, game, console).await
+    crate::sidecar::controls(app, game, console)
 }
 
 #[derive(Deserialize, Default)]

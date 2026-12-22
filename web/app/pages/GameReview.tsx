@@ -26,6 +26,12 @@ const leftCount = (c: Record<string, number>) => Object.entries(c).reduce((n, [k
 export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onChanged: () => void }) {
   const [st, setSt] = useState<GameImport | null>(null)
   const [said, setSaid] = useState('')
+  const [stopping, setStopping] = useState(false)
+  // The bar goes when the server says the scan has ended.
+  const stopScan = async () => {
+    setStopping(true)
+    try { await api.del(`/modules/wittyplay/libraries/${libraryId}/games/scan`) } catch (e) { toast((e as Error).message) } finally { setStopping(false) }
+  }
   const stage = useRef('')
   const changed = useRef(onChanged)
   changed.current = onChanged
@@ -66,9 +72,7 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
   let line = ''
   let value: number | undefined
   if (st.scanning && scan) {
-    const total = scan.found
-    line = scan.phase === 'indexing' ? `Adding games: ${scan.done.toLocaleString()} of ${total.toLocaleString()}` : total ? `Checking files: ${scan.done.toLocaleString()} of ${total.toLocaleString()}` : 'Looking through the folders…'
-    value = total ? scan.done / total : undefined
+    line = scan.files > 0 ? `Scanning: ${scan.files.toLocaleString()} files looked at, ${scan.found.toLocaleString()} ${scan.found === 1 ? 'game' : 'games'} found` : 'Looking through the folders…'
   } else if (lookup && lookup.pending > 0) {
     const asked = lookup.total - lookup.pending
     line = lookup.matched > asked
@@ -83,6 +87,7 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
     <div className="gr-import">
       {live}
       <span className="gr-import-line">{line}</span>
+      {st.scanning && <Button size="sm" variant="ghost" disabled={stopping} onClick={() => void stopScan()}>{stopping ? 'Stopping…' : 'Stop the scan'}</Button>}
       {value !== undefined && <Progress value={value} max={1} label="How far the import has got" />}
       <span className="gr-import-note">It carries on by itself in the background, and picks up where it left off after a restart.</span>
     </div>

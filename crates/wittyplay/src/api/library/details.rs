@@ -259,6 +259,10 @@ pub async fn do_library_refresh(app: &App, who: &Who, library: i64) -> Done {
     let _one = REFRESHING.lock().unwrap_or_else(|e| e.into_inner());
     let mut state = library_refresh_state(app, library)?;
     if state["running"] == true && state["since"] != 0 {
+        // One an administrator cancelled goes on from where it was.
+        if let Some(w) = app.worker() {
+            w.kick();
+        }
         state["started"] = json!(false);
         return Ok((200, state));
     }

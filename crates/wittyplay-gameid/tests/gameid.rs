@@ -356,7 +356,7 @@ fn what_a_sheet_names_stays_in_its_folder() {
                     input[k] = b"./\\\" \n-a"[rng.below(8)];
                 }
             }
-            let s = parse_sheet(ext, &format!("game{ext}"), &input[..], &root, &|_| true).unwrap();
+            let s = parse_sheet(ext, &format!("game{ext}"), &input[..], &root, &|p| Some(p.to_path_buf())).unwrap();
             for p in &s.files {
                 // Compared by components, so Windows' backslashes match the root's slashes.
                 assert!(p.starts_with(&root), "{text:?} leads to {}", p.display());

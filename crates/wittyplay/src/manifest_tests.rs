@@ -288,3 +288,21 @@ fn every_rows_ability_is_declared() {
         .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// Every kind of file a console plays, every archive and the sheets that describe a disc are named to
+/// the server, so a scan is sent them whatever it goes by.
+#[test]
+fn every_kind_of_game_file_is_sent_to_a_scan() {
+    let d = docs();
+    let listed: std::collections::BTreeSet<&str> = strings(&d.witty["extends"]["scan"]["extensions"]).into_iter().collect();
+    let mut wanted: std::collections::BTreeSet<String> = wittyplay_core::consoles::CONSOLES
+        .iter()
+        .filter(|c| !c.hidden)
+        .flat_map(|c| c.extensions.iter().chain(&c.shared).cloned())
+        .collect();
+    let archives = [".7z", ".001", ".zip", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".tbz", ".xz", ".txz", ".zst", ".tzst"];
+    let sheets = [".cue", ".gdi", ".m3u", ".ccd", ".toc"];
+    wanted.extend(archives.iter().chain(&sheets).map(|s| (*s).to_string()));
+    let missing: Vec<&String> = wanted.iter().filter(|x| !listed.contains(x.as_str())).collect();
+    assert!(missing.is_empty(), "witty.json's extends.scan.extensions lacks {}", json!(missing));
+}

@@ -40,7 +40,7 @@ fn own_orders(app: &App) -> Result<Orders, Fail> {
 
 /// Makes the orders kept now the ones in use.
 pub async fn use_orders(app: &App, host: &HostClient) {
-    set_region_order(&crate::api::gaming_settings::setting_text(app, host, SETTING).await);
+    set_region_order(&app.settings.text(host, SETTING, "").await);
     if let Ok(o) = own_orders(app) {
         set_library_orders(o.iter().map(|(id, order)| (*id, order.join(","))));
     }
@@ -82,7 +82,7 @@ pub fn forget_library(app: &App, library: i64) {
 pub async fn do_get(app: &App, host: &HostClient, who: &Who, library: i64) -> Done {
     who.admin_only()?;
     let id = games_library(host, library).await?;
-    let server = crate::api::gaming_settings::setting_text(app, host, SETTING).await;
+    let server = app.settings.text(host, SETTING, "").await;
     let server = crate::api::gaming_settings::split_non_empty(&server);
     Ok((200, json!({"order": own_orders(app)?.get(&id), "server": server})))
 }

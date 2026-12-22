@@ -443,12 +443,18 @@ pub mod coretest {
             ids.sort();
             ids.dedup();
             Ok(Libraries {
-                libraries: ids.into_iter().map(|id| Library { name: format!("Library {id}"), id, kind: "games".into() }).collect(),
+                libraries: ids
+                    .into_iter()
+                    .map(|id| Library { name: format!("Library {id}"), id, kind: "games".into(), ..Library::default() })
+                    .collect(),
             })
         }
         async fn list_items(&self, (): (), q: witty::host::ListItemsParams) -> Result<ItemPage, witty::Problem> {
             let items = self.0.iter().filter(|i| q.library.as_ref().is_none_or(|l| *l == i.library)).cloned().collect();
             Ok(ItemPage { items, next: None })
+        }
+        async fn get_encoders(&self, (): ()) -> Result<witty::host::EncoderList, witty::Problem> {
+            Ok(witty::host::EncoderList { encoders: crate::encoders::tests::list() })
         }
         async fn add_audit(&self, (): (), body: witty::host::AuditEntry) -> Result<(), witty::Problem> {
             self.1.lock().unwrap().push(body.action);

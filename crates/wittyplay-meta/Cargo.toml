@@ -29,6 +29,7 @@ wittyplay-store = { path = "../wittyplay-store" }
 rusqlite = { workspace = true }
 
 [dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
 tempfile = { workspace = true }
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 

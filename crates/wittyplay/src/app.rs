@@ -25,6 +25,12 @@ pub struct App {
     pub play: crate::play::Play,
     /// The conversion of a library to and from `.wittyplay` files that is running or ran last.
     pub convert: crate::api::convert::Converter,
+    /// The scans of games libraries going on now.
+    pub scans: crate::scans::Scans,
+    /// What the scans going on have found so far.
+    pub hooks: crate::scan_hooks::ScanHooks,
+    /// The rows of long work in the server's Tasks.
+    pub tasks: Arc<crate::tasks::Tasks>,
     /// What is known of the games in each games library, for listings (see `gameindex`).
     pub index: crate::gameindex::GameIndex,
     db: Mutex<Option<Arc<Db>>>,
@@ -43,6 +49,9 @@ impl App {
             engine: Mutex::new(None),
             play: Default::default(),
             convert: Default::default(),
+            scans: Default::default(),
+            hooks: Default::default(),
+            tasks: Default::default(),
             index: Default::default(),
             db: Mutex::new(None),
             logos: Default::default(),

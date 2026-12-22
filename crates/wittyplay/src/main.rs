@@ -7,6 +7,7 @@
 
 mod api;
 mod app;
+mod beside;
 mod bios;
 mod brand;
 mod check;
@@ -33,12 +34,14 @@ mod planner;
 mod platforms;
 mod play;
 mod scan_hooks;
+mod scans;
 mod schema;
 mod settings;
 mod sidecar;
 mod sources;
 mod standalone;
 mod stderr_log;
+mod tasks;
 #[cfg(test)]
 mod testhost;
 mod web;
@@ -57,7 +60,6 @@ async fn main() -> std::process::ExitCode {
     // Started again with the archive worker's argument, this program is the worker and never gets further.
     wittyplay_archive::worker_main();
     stderr_log::init();
-    sidecar::init();
     let mut app = App::new(witty::data());
     app.options.fetch = Some(net::shared());
     let app = Arc::new(app);
@@ -65,11 +67,15 @@ async fn main() -> std::process::ExitCode {
     let busy = app.clone();
     let on_settings = app.clone();
     let on_scan = app.clone();
+    let scan_began = app.clone();
+    let scan_moved = app.clone();
+    let task_cancelled = app.clone();
     let on_library = app.clone();
     let on_item = app.clone();
     let added = app.clone();
     let changed = app.clone();
     let describing = app.clone();
+    let scanning = app.clone();
     let stopped = app.clone();
     let deleted = app.clone();
     let socket = app.clone();
@@ -88,10 +94,8 @@ async fn main() -> std::process::ExitCode {
     let code = api::commands::register(sources::register(Module::new(), &app), &app)
         .routes(api::router(app))
         .start(move |cx| {
-            // Console names, and every games library's BIOS folders (Go's server.started). Custom
-            // consoles are known from the start: the scanner asks the table about them.
+            // Custom consoles are known from the start: the scanner asks the table about them.
             consoles::refresh_console_names(&started);
-            started.sweep_bios(true);
             custom::publish_custom_consoles(&started);
             let app = started.clone();
             let host = cx.host().clone();
@@ -108,11 +112,12 @@ async fn main() -> std::process::ExitCode {
                 Ok(())
             }
         })
-        .identify(|_, i| async move { Ok(scan_hooks::identify(&i)) })
+        .scan_identify_batch(move |cx, b| scan_hooks::on_batch(scanning.clone(), cx, b))
         .describe(move |cx, d| scan_hooks::on_describe(describing.clone(), cx, d))
         .busy(move || {
-            // A game being played, by a core or in a container, or the details worker at work.
+            // A game being played, by a core or in a container, a scan, or the details worker at work.
             busy.worker().is_some_and(|w| w.busy())
+                || busy.hooks.busy()
                 || busy.play.manager.count() > 0
                 || busy.play.docker_if_made().is_some_and(|d| d.count() > 0)
         })
@@ -127,15 +132,30 @@ async fn main() -> std::process::ExitCode {
                 Ok(())
             }
         })
-        .event(events::LIBRARY_SCAN_FINISHED, move |_, e| {
-            gameindex::on_scan_finished(&on_scan, &e.data); // the games index is read whole again when next needed
-            // Every games library's BIOS folders are looked through again (Go's scan.finished).
-            on_scan.sweep_bios(true);
-            if let Some(w) = on_scan.worker() {
-                w.prune_soon();
-                w.kick();
-            }
+        .event(events::LIBRARY_SCAN_STARTED, move |_, e| {
+            scan_began.scans.on_progress(&e.data);
             async { Ok(()) }
+        })
+        .event(events::LIBRARY_SCAN_PROGRESS, move |_, e| {
+            scan_moved.scans.on_progress(&e.data);
+            async { Ok(()) }
+        })
+        .event(events::TASK_CANCELLED, move |_, e| {
+            task_cancelled.tasks.on_cancelled(&e.data);
+            async { Ok(()) }
+        })
+        .event(events::LIBRARY_SCAN_FINISHED, move |_, e| {
+            on_scan.scans.on_finished(&e.data);
+            gameindex::on_scan_finished(&on_scan, &e.data); // the games index is read whole again when next needed
+            let app = on_scan.clone();
+            async move {
+                scan_hooks::finish(&app, &e.data).await;
+                if let Some(w) = app.worker() {
+                    w.prune_soon();
+                    w.kick();
+                }
+                Ok(())
+            }
         })
         .event(events::LIBRARY_REMOVED, move |_, e| {
             gameindex::on_library_removed(&on_library, &e.data);
@@ -176,15 +196,9 @@ async fn main() -> std::process::ExitCode {
             lifecycle::user_deleted(&deleted, &e.data);
             async { Ok(()) }
         })
-        .check("host", move |_| {
+        .doctor(move |_| {
             let app = checking.clone();
-            async move {
-                let found = match app.play.docker(&app) {
-                    Ok(d) => d.doctor().await,
-                    Err(_) => Vec::new(),
-                };
-                Ok(play::docker::status::check_result(found))
-            }
+            async move { Ok(play::docker::status::doctor(&app).await) }
         })
         .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
         .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))

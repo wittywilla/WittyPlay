@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use wittyplay_gameid::{self as gameid, Finding, Kind, fixture};
 
 use super::*;
-use crate::detect::{REVIEW_DUPLICATE, REVIEW_IGNORED, judge_file, proven};
+use crate::detect::{REVIEW_DUPLICATE, REVIEW_IGNORED, proven};
 use crate::store;
 
 fn bios_fixture() -> Vec<u8> {
@@ -128,9 +128,7 @@ fn console_comes_from_the_bytes() {
 /// it, however small: a readme.md made it a Mega Drive game.
 #[test]
 fn archives_are_not_sorted_by_small_files() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let readme = b"# Read me\n".to_vec();
@@ -147,9 +145,7 @@ fn archives_are_not_sorted_by_small_files() {
 
 #[test]
 fn sets_of_cartridges() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let snes = |rel: &str, names: &[&str]| {
@@ -232,38 +228,32 @@ fn needs_a_look_flow() {
     let (_d, db) = test_db();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let lib = ScanLibrary { id: 7, facet: "auto".into(), paths: vec![s(root)] };
-    let headerless = s(&put(root, "NES/Odd Dump (USA).nes", &vec![0; 64 << 10]));
+    let headerless = "NES/Odd Dump (USA).nes";
+    put(root, headerless, &vec![0; 64 << 10]);
     put(root, "NES/Good (USA).nes", &game_bytes("Good.nes"));
-    let bios = s(&put(root, "NES/Made Up BIOS.nes", &game_bytes("Bios.nes")));
-    let listed =
-        || -> HashMap<String, crate::ScanItem> { scan_library(&db, &lib).items.into_iter().map(|it| (it.files[0].clone(), it)).collect() };
+    let bios = "NES/Made Up BIOS.nes";
+    put(root, bios, &game_bytes("Bios.nes"));
+    let listed = || -> HashMap<String, Claim> { scan_library(&db, 7, "auto", root).0.into_iter().map(|g| (g.path, g.claim)).collect() };
     listed();
-    let r = store::review_list(&db, lib.id, &lib.paths, "", 100, 0).unwrap();
+    let r = store::review_list(&db, 7, "", 100, 0).unwrap();
     assert!(r.counts.get(REVIEW_NEEDS) == Some(&1) && r.counts.get(Kind::Bios.as_str()) == Some(&1), "counts: {:?}", r.counts);
     let needs = r.items.iter().find(|i| i.kind == REVIEW_NEEDS).expect("a line that needs a look");
-    assert!(
-        needs.path == "NES/Odd Dump (USA).nes"
-            && !needs.reason.is_empty()
-            && !needs.suggest.is_empty()
-            && needs.suggest[0].console == "nes",
-        "{needs:?}"
-    );
+    assert!(needs.path == headerless && !needs.reason.is_empty() && needs.suggest[0].console == "nes", "{needs:?}");
     // One click: it's a NES game.
-    store::decide_reviewed(&db, lib.id, needs.id, "add", "nes").unwrap();
+    store::decide_reviewed(&db, 7, needs.id, "add", "nes").unwrap();
     let l = listed();
-    let it = l.get(&headerless).expect("listed after the click");
-    assert!(it.facets.get("console").map(String::as_str) == Some("nes") && it.title == "Odd Dump", "{it:?}");
-    let r = store::review_list(&db, lib.id, &lib.paths, REVIEW_NEEDS, 100, 0).unwrap();
+    let it = l.get(headerless).expect("listed after the click");
+    assert_eq!((it.console.as_str(), it.title.as_str()), ("nes", "Odd Dump"));
+    let r = store::review_list(&db, 7, REVIEW_NEEDS, 100, 0).unwrap();
     assert_eq!(r.total, 0, "it should have left the list: {:?}", r.items);
     // And a person can say a game isn't one: ignored, and it stays that way.
-    let r = store::review_list(&db, lib.id, &lib.paths, "left", 100, 0).unwrap();
+    let r = store::review_list(&db, 7, "left", 100, 0).unwrap();
     assert_eq!(r.total, 1, "left out: {r:?}");
-    store::decide_reviewed(&db, lib.id, r.items[0].id, "add", "nes").unwrap();
-    assert!(listed().contains_key(&bios), "overruled a left-out file, and it isn't listed");
-    store::decide(&db, lib.id, &bios, "ignore", "").unwrap();
-    assert!(!listed().contains_key(&bios), "ignored, and still listed");
-    let r = store::review_list(&db, lib.id, &lib.paths, REVIEW_IGNORED, 100, 0).unwrap();
+    store::decide_reviewed(&db, 7, r.items[0].id, "add", "nes").unwrap();
+    assert!(listed().contains_key(bios), "overruled a left-out file, and it isn't listed");
+    store::decide(&db, 7, bios, "ignore", "").unwrap();
+    assert!(!listed().contains_key(bios), "ignored, and still listed");
+    let r = store::review_list(&db, 7, REVIEW_IGNORED, 100, 0).unwrap();
     assert_eq!(r.total, 1, "ignored list: {r:?}");
 }
 
@@ -271,9 +261,7 @@ fn needs_a_look_flow() {
 /// isn't listed twice, and its checksums prove it.
 #[test]
 fn discs_and_duplicates() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let disc = |serial: &str| fixture::raw(&fixture::ps1(serial));
@@ -303,19 +291,29 @@ fn discs_and_duplicates() {
     put(root, "NES/Game (USA).nes", &game_bytes("Game (USA).nes"));
     put(root, "NES/Favourites/Game Copy.nes", &game_bytes("Game (USA).nes"));
 
-    let mut ix = ArchiveIndex::new(None, 0);
-    let found = ix.discover(root, "auto").unwrap();
-    let by_name: HashMap<String, &crate::sets::Candidate> = found.iter().map(|c| (crate::gopath::file_base(&c.path), c)).collect();
-    assert_eq!(found.len(), 3, "got {:?}", names(&found, root));
-    let set = by_name["Made Up Game Disc 1.cue"];
-    assert!(set.discs.len() == 3 && set.discs[0].disc == 1 && set.discs[2].disc == 3, "discs: {:?}", set.discs);
-    assert_eq!(by_name["game.bin"].discs.len(), 2, "discs in folders");
-    let dups: Vec<&GameFileNote> = ix.notes.iter().filter(|n| n.kind == REVIEW_DUPLICATE).collect();
-    for n in &dups {
-        assert!(n.reason.contains("checksums"), "why? {:?}", n.reason);
+    let (_d, db) = test_db();
+    let mut scan = Scan::new(Some(db.clone()), library(1, "auto"));
+    let found = feed(&mut scan, root);
+    let mut groups: HashMap<String, Vec<&str>> = HashMap::new();
+    for g in &found {
+        groups.entry(g.claim.group.clone().unwrap_or_else(|| g.path.clone())).or_default().push(&g.path);
     }
-    assert_eq!(dups.len(), 2, "{} duplicates: {:?}", dups.len(), ix.notes);
-    ix.close();
+    assert_eq!(groups.len(), 3, "got {found:?}");
+    let set = |first: &str| groups.values().find(|g| g.contains(&first)).unwrap().len();
+    assert_eq!(set("PS1/Made Up Game Disc 1.cue"), 3);
+    assert_eq!(set("PS1/Other Game/Disc 1/game.bin"), 2, "discs in folders");
+    let dups: Vec<&Note> = scan.notes.iter().filter(|n| n.kind == REVIEW_DUPLICATE).collect();
+    assert!(dups.len() == 2 && dups.iter().all(|n| n.reason.contains("checksums")), "{dups:?}");
+    assert_eq!(scan.finish(true).unwrap(), 3);
+    for (head, n) in [("PS1/Made Up Game Disc 1.cue", 3), ("PS1/Other Game/Disc 1/game.bin", 2), ("NES/Game (USA).nes", 0)] {
+        let l = store::listed_game(&db, 1, head).unwrap();
+        assert_eq!(l.discs.len(), n, "{l:?}");
+        assert!(l.discs.iter().enumerate().all(|(i, d)| d.disc == i as i32 + 1), "{l:?}");
+    }
+    assert!(store::listed_game(&db, 1, "PS1/Other Game/Disc 2/game.bin").is_err(), "a second disc is no game of its own");
+    // Again, with nothing changed: the same games.
+    let (again, n) = scan_library(&db, 1, "auto", root);
+    assert_eq!((names(&again), n), (names(&found), 3));
 }
 
 #[test]
@@ -325,7 +323,6 @@ fn versions_of_one_game_share_a_tile() {
     let (_d, db) = test_db();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let lib = ScanLibrary { id: 3, facet: "nes".into(), paths: vec![s(root)] };
     for name in [
         "Mega Game (Japan).nes",
         "Mega Game (USA).nes",
@@ -335,40 +332,23 @@ fn versions_of_one_game_share_a_tile() {
     ] {
         put(root, name, &game_bytes(name));
     }
-    // tiles are the games standing on their own; under, the versions under each, by path.
-    let scan = || {
-        let mut tiles = Vec::new();
-        let mut under: HashMap<String, Vec<crate::ScanItem>> = HashMap::new();
-        for it in scan_library(&db, &lib).items {
-            if it.version_of.is_empty() {
-                tiles.push(it);
-            } else {
-                under.entry(it.version_of.clone()).or_default().push(it);
-            }
-        }
-        (tiles, under)
-    };
-    let (tiles, under) = scan();
-    assert_eq!(tiles.len(), 2, "got {} tiles", tiles.len());
-    let head = tiles.iter().find(|t| t.title == "Mega Game").unwrap().clone();
-    assert_eq!(head.tagline, "USA, Rev 1", "the best version should head them: {head:?}");
-    assert_eq!(under[&head.files[0]].len(), 3, "versions");
-    for v in &under[&head.files[0]] {
-        assert!(!v.version_label.is_empty(), "a version with nothing to say which: {v:?}");
-    }
+    let tiles = || scan_library(&db, 3, "nes", root).1;
+    let under = |head: &str| store::versions_of(&db, 3, head).unwrap();
+    assert_eq!(tiles(), 2);
+    let head = "Mega Game (USA) (Rev 1).nes"; // the best version
+    assert_eq!(store::listed_game(&db, 3, head).unwrap().tagline, "USA, Rev 1");
+    assert_eq!(under(head).len(), 3, "versions");
+    assert!(under(head).iter().all(|v| !v.label.is_empty()), "a version with nothing to say which: {:?}", under(head));
     // The same version stays at the head, as saves belong to it, even if a better one arrives.
     put(root, "Mega Game (World) (Rev 2).nes", &game_bytes("newer.nes"));
-    let (tiles, under) = scan();
-    assert!(tiles.len() == 2 && under[&head.files[0]].len() == 4, "the head changed: {} tiles, {under:?}", tiles.len());
+    assert_eq!((tiles(), under(head).len()), (2, 4), "the head changed");
     // Someone splits one off: it stays split.
-    let japan = s(&root.join("Mega Game (Japan).nes"));
-    store::decide(&db, lib.id, &japan, "own", "").unwrap();
-    assert_eq!(scan().0.len(), 3, "after a split");
+    store::decide(&db, 3, "Mega Game (Japan).nes", "own", "").unwrap();
+    assert_eq!(tiles(), 3, "after a split");
     // What the routes read back.
-    let l = store::listed_game(&db, lib.id, &japan).unwrap();
+    let l = store::listed_game(&db, 3, "Mega Game (Japan).nes").unwrap();
     assert!(l.version_of.is_empty(), "a split came back: {l:?}");
-    let vs = store::versions_of(&db, lib.id, &head.files[0]).unwrap();
-    assert_eq!(vs.len(), 3, "versions kept: {vs:?}");
+    assert_eq!(under(head).len(), 3);
 }
 
 /// The owner's order of regions decides which version leads a game, once the scan is told the
@@ -387,19 +367,20 @@ fn the_owners_region_order_decides_what_comes_first() {
     let (_d, db) = test_db();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let lib = ScanLibrary { id: 4, facet: "nes".into(), paths: vec![s(root)] };
     for name in ["Mega Game (Japan).nes", "Mega Game (USA).nes", "Other Game (Japan).nes", "Other Game (USA).nes"] {
         put(root, name, &game_bytes(name));
     }
     let heads = || -> HashMap<String, String> {
-        scan_library(&db, &lib).items.into_iter().filter(|it| it.version_of.is_empty()).map(|it| (it.title, it.tagline)).collect()
+        let games = scan_library(&db, 4, "nes", root).0;
+        let listed = games.into_iter().map(|g| (g.claim.title, store::listed_game(&db, 4, &g.path).unwrap()));
+        listed.filter(|(_, l)| l.version_of.is_empty()).map(|(t, l)| (t, l.tagline)).collect()
     };
     let first = heads();
     assert!(first.len() == 2 && first["Mega Game"] == "USA" && first["Other Game"] == "USA", "usual order: {first:?}");
     wittyplay_archive::set_region_order("japan");
     let after = heads();
     assert_eq!(after["Mega Game"], "USA", "a head keeps its place until the order is said to have changed: {after:?}");
-    store::regions_changed(&db, lib.id).unwrap();
+    store::regions_changed(&db, 4).unwrap();
     let after = heads();
     assert!(after.len() == 2 && after["Mega Game"] == "Japan" && after["Other Game"] == "Japan", "the new order: {after:?}");
 }
@@ -424,12 +405,11 @@ fn switch2_by_folder() {
     for rel in ["Switch 2/game.nsp", "Switch/game.nsp"] {
         put(root, rel, &nsp);
     }
-    let size = nsp.len() as i64;
-    let v = judge_file(&s(&root.join("Switch 2/game.nsp")), "Switch 2/game.nsp", wittyplay_core::AUTO, size);
+    let v = judge_file(root, "Switch 2/game.nsp", wittyplay_core::AUTO);
     assert!(verdict_ok(&v, "switch2"), "in a Switch 2 folder: {v:?}");
-    let v = judge_file(&s(&root.join("Switch 2/game.nsp")), "Switch 2/game.nsp", "switch2", size);
+    let v = judge_file(root, "Switch 2/game.nsp", "switch2");
     assert!(verdict_ok(&v, "switch2"), "in a Switch 2 library: {v:?}");
-    let v = judge_file(&s(&root.join("Switch/game.nsp")), "Switch/game.nsp", wittyplay_core::AUTO, size);
+    let v = judge_file(root, "Switch/game.nsp", wittyplay_core::AUTO);
     assert_eq!(v.console, "switch", "in a Switch folder: {v:?}");
     let _ = gameid::SWITCH;
 }

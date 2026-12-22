@@ -1,0 +1,11 @@
+[package]
+name = "wittyplay-testbins"
+description = "For tests: finds the programs of this workspace a test needs, and builds one that isn't there."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
