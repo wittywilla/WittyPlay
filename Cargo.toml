@@ -40,11 +40,11 @@ crc32fast = "1"
 base64 = "0.23"
 bytes = "1"
 libc = "0.2"
-witty = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "af44a503d4bc50f1914f150595861bd0048685af" }
-witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "af44a503d4bc50f1914f150595861bd0048685af" }
-witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "af44a503d4bc50f1914f150595861bd0048685af" }
-witty-manifest = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "af44a503d4bc50f1914f150595861bd0048685af" }
-witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "af44a503d4bc50f1914f150595861bd0048685af" }
+witty = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
+witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
+witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
+witty-manifest = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
+witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
 
 # Built for speed: games run and stream in real time. Size is measured, never a limit.
 [profile.release]
