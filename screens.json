@@ -5403,6 +5403,15 @@
               }
             },
             {
+              "id": "back",
+              "component": "Button",
+              "props": {
+                "label": "Back to Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            },
+            {
               "id": "dock",
               "component": "Dock",
               "props": {
