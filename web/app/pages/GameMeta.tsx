@@ -6,6 +6,7 @@ import { host } from '../bridge'
 import type { GameMetaStatus, GameSource } from '../gameTypes'
 import { IconCheck, IconDown, IconRefresh, IconUp } from '../host/icons'
 import { toast } from '../host/state'
+import { LoadError, Spinner } from '../host/components/common'
 import { ask } from '../host/ui/index'
 import { Row, Section, Switch } from '../host/pages/settings/ui'
 import { WebLink } from '../host/components/WebLink'
@@ -60,7 +61,8 @@ export function GameSourcesSettings() {
   const [sources, setSources] = useState<GameSource[] | null>(null)
   const [status, setStatus] = useState<GameMetaStatus | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const load = () => api.get<{ sources: GameSource[] }>('/modules/wittyplay/gamemeta/sources').then((r) => setSources(r.sources)).catch((e) => toast(e.message))
+  const [failed, setFailed] = useState(false)
+  const load = () => api.get<{ sources: GameSource[] }>('/modules/wittyplay/gamemeta/sources').then((r) => { setSources(r.sources); setFailed(false) }).catch((e) => { toast(e.message); setFailed(true) })
   useEffect(() => { load(); api.get<GameMetaStatus>('/modules/wittyplay/gamemeta/status').then(setStatus).catch(() => {}) }, [])
   const store = async (list: GameSource[]) => {
     setSources(list)
@@ -78,7 +80,7 @@ export function GameSourcesSettings() {
   return (
     <Section id="games" title="Video games" desc="Sources run in the background, batched and at each source's own pace. Your game files never leave this server: only their names, checksums or sizes are looked up, as each source says below. Higher in the list is believed first."
       actions={<button className="btn sm ghost" onClick={refetch}><IconRefresh /> Look up all again</button>}>
-      {sources === null ? <div className="spinner" /> : (
+      {sources === null ? (failed ? <LoadError what="The sources" onRetry={() => { setFailed(false); void load() }} /> : <Spinner />) : sources.length === 0 ? <p className="muted">There are no sources to choose from.</p> : (
         <ol className="gm-sources">
           {sources.map((s, i) => {
             const needsKey = s.fields.length > 0

@@ -29,8 +29,14 @@ export const getConsoles = (fresh = false): Promise<GameConsole[]> => {
 
 export const knownConsoles = new Map<string, string>()
 
+/** The consoles: `list` is null until they arrive, `error` says why they didn't, and `retry` asks again. */
 export function useConsoles() {
-  const [list, setList] = useState<GameConsole[]>([])
-  useEffect(() => { getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short); setList(l) }).catch(() => {}) }, [])
-  return list
+  const [list, setList] = useState<GameConsole[] | null>(null)
+  const [error, setError] = useState('')
+  const [asked, setAsked] = useState(0)
+  useEffect(() => {
+    setError('')
+    getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short); setList(l) }).catch((e) => setError(e?.message || 'The server didn’t say why.'))
+  }, [asked])
+  return { list, error, retry: () => setAsked((n) => n + 1) }
 }

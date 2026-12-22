@@ -182,6 +182,7 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
   const [sel, setSel] = useState<string>(controls[0]?.key || '')
   const [grabbed, setGrabbed] = useState(false)
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
   const [tucked, setTucked] = useState(false) // the panel out of the way, to see all of the layout
   const drag = useRef<{ id: number; key: string; dx: number; dy: number } | null>(null)
   const scaleFrom = useRef<Layout | null>(null)
@@ -190,7 +191,8 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
   const change = (k: string, patch: Partial<Layout[string]>) => setLayout((l) => ({ ...l, [k]: { ...l[k], ...patch } }))
   const name = (k: string) => controls.find((c) => c.key === k)?.label || k
   const finish = async () => {
-    try { await onSave(layout); onClose() } catch (e: any) { setNote(e?.message || 'That couldn’t be saved') }
+    setSaving(true)
+    try { await onSave(layout); onClose() } catch (e: any) { setNote(e?.message || 'That couldn’t be saved'); setSaving(false) }
   }
   const reset = () => { setLayout(data.defaults.touch[orientation]); setNote('Back to the default layout') }
   const unit = Math.min(size.w, size.h)
@@ -284,7 +286,7 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
           <button type="button" className="wp-btn" onClick={reset}>Reset</button>
           <span className="wp-grow" />
           <button type="button" className="wp-btn" onClick={onClose}>Cancel</button>
-          <button type="button" className="wp-btn primary" onClick={finish}>Save</button>
+          <button type="button" className="wp-btn primary" disabled={saving} aria-busy={saving} onClick={finish}>{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
     </div>

@@ -25,6 +25,10 @@ export async function boot(first: string, view: (hello: Awaited<ReturnType<typeo
   try {
     const h = await start()
     applyTheme(h.hello.theme)
+    // The person's language, and which way it is written.
+    const lang = h.hello.locale || 'en'
+    document.documentElement.lang = lang
+    document.documentElement.dir = /^(ar|dv|fa|he|ps|ur|yi)\b/i.test(lang) ? 'rtl' : 'ltr'
     h.on('theme.changed', (p: unknown) => applyTheme(((p as { theme?: Theme } | undefined)?.theme ?? p) as Theme))
     // What the person chose, before anything is drawn with it. A host that can't give it leaves the defaults.
     await openChoices(h.storage, h.hello.device, (e) => toast(`That choice is kept for this visit only: ${why(e)}`)).catch(() => {})
@@ -36,6 +40,6 @@ export async function boot(first: string, view: (hello: Awaited<ReturnType<typeo
       </MemoryRouter>,
     )
   } catch (e) {
-    root.render(<div className="wp-empty" role="alert"><h2>This page needs the app around it</h2><p className="muted">{why(e)}</p></div>)
+    root.render(<div className="wp-empty" role="alert"><h2>This page needs the app around it</h2><p className="muted">{why(e)}</p><button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button></div>)
   }
 }
