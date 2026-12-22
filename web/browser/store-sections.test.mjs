@@ -22,7 +22,7 @@ const emptyEmulators = {
   getDockerStatus: { enabled: false, runtime: 'docker', available: false, host: '', local: { available: false }, containers: 0 },
   getDockerDiagnostics: { host: { os: 'linux', arch: 'amd64', cpus: 4, memoryMB: 8192 }, checks: [] },
   getDockerSettings: { settings: {}, schema: [], backends: [] },
-  listDockerEmulators: [], getDockerOwn: { own: [], max: 32 }, listDockerSessions: [], listGameUsers: [],
+  listDockerEmulators: [], getDockerOwn: { own: [], max: 32 }, listDockerSessions: [],
 }
 const routes = () => ({ ...gamingRoutes(), ...emptyEmulators, getConsolePhotos: { enabled: false, cutout: true, notice: 'A test notice.', wikidata: true } })
 

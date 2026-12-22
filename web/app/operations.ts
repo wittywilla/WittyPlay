@@ -191,4 +191,9 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["PUT","/console-photos/{id}/variant","putConsolePhotoVariant"],
   ["GET","/items/{id}/achievements","getItemAchievements"],
   ["GET","/items/{id}/achievements/badge/{badge}","getItemAchievementBadge"],
+  ["GET","/libraries/{id}/scan","getGamesLibraryScan"],
+  ["POST","/libraries/{id}/scan","startGamesLibraryScan"],
+  ["PUT","/items/{id}","putGame"],
+  ["GET","/items/{id}/artwork","listGameArtwork"],
+  ["GET","/items/{id}/artwork/file","getGameArtworkFile"],
 ]

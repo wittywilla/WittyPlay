@@ -99,6 +99,8 @@ export class Session {
     this.asked = []
     /** What broke a rule: a console error, a blocked request, a fixture off its schema, a route with no fixture. */
     this.errors = []
+    // A fixture for a route the module hasn't got would answer what a real server never does.
+    for (const op of [...Object.keys(routes), ...Object.keys(sockets)]) if (!known(op)) this.errors.push(`a fixture for ${op}, which is not an operation of api.json`)
     this.pending = 0
   }
 
@@ -115,6 +117,7 @@ export class Session {
     }
     if (method === 'image') return { result: { url: `${this.origin}/api/items/${params.item}/image?w=${params.width || 0}&kind=${params.kind || 'poster'}` } }
     if (method === 'socket') {
+      if (!known(params.operationId)) this.errors.push(`${params.operationId} is not an operation of api.json`)
       if (!this.sockets[params.operationId]) this.errors.push(`a socket with no fixture: ${params.operationId}`)
       return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operationId}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}` } }
     }

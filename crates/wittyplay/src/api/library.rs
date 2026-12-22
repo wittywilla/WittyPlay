@@ -7,6 +7,7 @@
 //! gamerefresh.go and games_review.go).
 
 pub mod details;
+pub mod edit;
 pub mod logos;
 pub mod meta;
 pub mod photos;
@@ -25,6 +26,7 @@ pub fn routes() -> Router<Arc<App>> {
         .merge(logos::routes())
         .merge(pictures::routes())
         .merge(details::routes())
+        .merge(edit::routes())
         .merge(review::routes())
         .merge(regions::routes())
         .merge(photos::routes())
@@ -50,7 +52,12 @@ pub fn image_type(b: &[u8]) -> Option<&'static str> {
 pub fn serve_picture(file: &std::path::Path, cache: &str) -> Response {
     let no = || crate::web::Fail::not_found("no such picture").into_response_();
     let Ok(b) = std::fs::read(file) else { return no() };
-    let Some(ct) = image_type(&b) else { return no() };
+    serve_bytes(b, cache)
+}
+
+/// [`serve_picture`] for a picture already read.
+pub fn serve_bytes(b: Vec<u8>, cache: &str) -> Response {
+    let Some(ct) = image_type(&b) else { return crate::web::Fail::not_found("no such picture").into_response_() };
     let len = b.len().to_string();
     (
         StatusCode::OK,

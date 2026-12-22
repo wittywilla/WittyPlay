@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { api } from '../../api'
-import { fmtDateTime, profileName, type UserView } from '../../host/api'
+import { fmtDateTime } from '../../host/api'
 import { LoadError, Spinner } from '../../host/components/common'
 import { WebLink } from '../../host/components/WebLink'
 import { IconCheck, IconInfo, IconRefresh } from '../../host/icons'
@@ -350,15 +349,12 @@ function Sessions() {
   const visible = useVisible(box)
   const [rows, setRows] = useState<RunningSession[] | null>(null)
   const [error, setError] = useState('')
-  const [names, setNames] = useState<Map<string, string>>(new Map())
   const [stopping, setStopping] = useState('')
   const load = useCallback(() => emulatorsApi.sessions().then((r) => { setRows(r || []); setError('') }).catch((e) => { setError(e?.message || 'The list couldn’t be loaded.') }), [])
   useEffect(() => { void load() }, [load])
   usePoll(load, SESSIONS_MS, visible)
-  // Whose game it is, by name. Without the list of people, it says no name.
-  useEffect(() => { api.get<UserView[]>('/users').then((us) => setNames(new Map(us.map((u) => [String(u.id), profileName(u)])))).catch(() => {}) }, [])
   const stop = async (s: RunningSession) => {
-    const whose = s.mine ? 'your' : `${names.get(s.userId) || 'someone'}’s`
+    const whose = s.mine ? 'your' : `${s.userName || 'someone'}’s`
     if (!await ask({ title: `Stop ${s.title}?`, body: `This ends ${whose} game in ${s.name}. Anything the game hasn’t saved itself is lost.`, confirm: 'Stop the game', danger: true })) return
     setStopping(s.id)
     try { await emulatorsApi.stop(s.id); toast('Stopped') } catch (e: any) { toast(e?.message || 'It couldn’t be stopped') } finally { setStopping(''); void load() }
@@ -376,7 +372,7 @@ function Sessions() {
               <li key={s.id}>
                 <span className="emu-session-what">
                   <b>{s.title}</b>
-                  <small>{s.mine ? 'You' : names.get(s.userId) || 'Someone'} · {s.name} · {s.backend}</small>
+                  <small>{s.mine ? 'You' : s.userName || 'Someone'} · {s.name} · {s.backend}</small>
                   <small>Started {fmtDateTime(s.started)} ({sinceWords(s.started, now)}) · {s.viewers === 1 ? '1 device watching' : `${s.viewers} devices watching`}</small>
                 </span>
                 <span className="emu-session-side">

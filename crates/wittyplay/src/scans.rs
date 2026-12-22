@@ -36,6 +36,8 @@ pub struct Scan {
 #[derive(Default)]
 pub struct Scans {
     now: Mutex<BTreeMap<String, Scan>>,
+    /// The libraries whose scan was asked for as a full one.
+    full: Mutex<std::collections::BTreeSet<String>>,
     /// The server has been asked about scans that began before the module did.
     asked: AtomicBool,
 }
@@ -76,6 +78,17 @@ impl Scans {
     /// Lets go of a library's scan.
     pub fn forget(&self, library: &str) {
         self.lock().remove(library);
+        self.full.lock().unwrap_or_else(PoisonError::into_inner).remove(library);
+    }
+
+    /// Notes that the scan asked for is a full one.
+    pub fn note_full(&self, library: &str) {
+        self.full.lock().unwrap_or_else(PoisonError::into_inner).insert(library.to_string());
+    }
+
+    /// Whether the scan going on was asked for as a full one.
+    pub fn is_full(&self, library: &str) -> bool {
+        self.full.lock().unwrap_or_else(PoisonError::into_inner).contains(library)
     }
 
     /// Counts games found in the files of a library's scan.

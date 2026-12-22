@@ -70,7 +70,7 @@ export type EmulatorSettingsView = {
 }
 
 export type RunningSession = {
-  id: string; emulator: string; name: string; backend: string; userId: string; mine: boolean; itemId: number; title: string
+  id: string; emulator: string; name: string; backend: string; userId: string; userName?: string; mine: boolean; itemId: number; title: string
   started: string; state: 'running' | 'paused'; viewers: number
 }
 

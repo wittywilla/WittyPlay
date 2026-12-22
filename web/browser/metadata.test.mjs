@@ -8,7 +8,6 @@ import { metaStatus, sources } from './fixtures/admin.mjs'
 /** The routes, over the list of sources as the module keeps it. */
 function world(more = {}) {
   let list = sources()
-  const secrets = {}
   return {
     view: 'metadata',
     routes: {
@@ -19,14 +18,7 @@ function world(more = {}) {
         list = body.sources.map((s) => ({ ...list.find((x) => x.id === s.id), on: s.on }))
         return { sources: list }
       },
-      putGameSecret: ({ path, body }) => {
-        secrets[path.name] = body.value
-        list = list.map((s) => (s.fields.some((f) => f.setting === path.name)
-          ? { ...s, saved: s.fields.map((f) => f.setting).filter((n) => secrets[n] ?? s.saved.includes(n)).filter((n) => secrets[n] !== '') }
-          : s)).map((s) => ({ ...s, ready: s.fields.every((f) => f.hint || s.saved.includes(f.setting)) }))
-        return {}
-      },
-      testGameMetaSource: ({ body }) => (body.fields.tgdbKey === 'wrong' ? { ok: false, error: "The service didn't accept these details." } : { ok: true, message: 'It works.' }),
+      testGameMetaSource: { ok: true, message: 'It works.' },
       refetchGameMeta: {},
       ...more,
     },
@@ -90,59 +82,37 @@ scenario('a change the server refuses is said and the list is read again', () =>
   await page.until('the order as the server has it', async () => (await rowNames(page))[2] === 'libretro database')
 })
 
-scenario('a key is typed, tested, saved through the secrets route and never shown again', () => world(), async (page) => {
+const SETTINGS = { page: 'settings', params: { module: 'wittyplay', section: 'game-metadata' } }
+const keyFields = (page) => page.eval("document.querySelectorAll('.gm-key input').length")
+
+scenario('keys are typed on the server’s Settings page, never on this one', () => world(), async (page) => {
   await page.click('button', 'Add a key', { nth: 0 })
   await page.see('Sign in.')
   await page.see('Register an application.')
   assert.equal(await page.eval("[...document.querySelectorAll('.gm-key a')].map((a) => a.textContent).join()"), 'Get a key')
   assert.equal(await page.eval("document.querySelector('.gm-key a').href"), 'https://example.org/keys/igdb')
-  assert.equal((await page.find('button', 'Test')).disabled, true)
-  assert.equal((await page.find('button', 'Save key')).disabled, true)
-  await page.type('textbox', 'Client ID', 'my-id')
-  assert.equal((await page.find('button', 'Test')).disabled, true, 'both are needed to test')
-  assert.equal(await page.eval("document.querySelectorAll('.gm-key input')[1].type"), 'password')
-  await page.eval("(() => { const i = document.querySelectorAll('.gm-key input')[1]; i.focus() })()")
-  await page.b.send('Input.insertText', { text: ' my-secret ' }, page.frame)
+  await page.see('Client ID: not saved')
+  assert.equal(await keyFields(page), 0, 'no field for a key to pass through')
+  assert.equal((await page.find('button', 'Test')).disabled, true, 'there is nothing saved to try')
+  await page.none('button', 'Save key')
+  await page.click('button', 'Enter keys in Settings')
+  assert.deepEqual(await page.askedFor('navigate'), SETTINGS)
+})
+
+scenario('a saved key is said to be saved and can be tested', () => world(), async (page) => {
+  await page.click('button', 'Change key')
+  await page.see('API key: saved')
+  assert.equal(await keyFields(page), 0)
   await page.click('button', 'Test')
   const t = await page.called('testGameMetaSource')
-  assert.deepEqual([t.path, t.body], [{ id: 'igdb' }, { fields: { igdbClientId: 'my-id', igdbClientSecret: 'my-secret' } }])
+  assert.deepEqual([t.path, t.body], [{ id: 'rawg' }, { fields: {} }])
   await page.see('It works.')
-  assert.equal(page.calls.filter((c) => c.op === 'putGameSecret').length, 0, 'a test saves nothing')
-  await page.click('button', 'Save key')
-  await page.called('putGameSecret', { nth: 1 })
-  assert.deepEqual(page.calls.filter((c) => c.op === 'putGameSecret').map((c) => [c.path.name, c.body]), [['igdbClientId', { value: 'my-id' }], ['igdbClientSecret', { value: 'my-secret' }]])
-  await page.askedFor('notify')
-  await page.called('getGameMetaSources', { nth: 1 })
-  await page.until('the row to say it is saved', async () => /Key saved/.test(await row(page, 'IGDB')))
-  // Fields come back empty, saying only that something is saved.
-  assert.deepEqual(await page.eval("[...document.querySelectorAll('.gm-key input')].map((i) => [i.value, i.placeholder])"), [['', 'Saved. Type to replace it'], ['', 'Saved. Type to replace it']])
-  assert.ok(!(await page.text()).includes('my-secret'))
-  await page.see('Change key')
 })
 
-scenario('a key that does not work is said to be wrong, and typing again clears the answer', () => world(), async (page) => {
-  await page.click('button', 'Add a key', { nth: 2 })
-  await page.type('textbox', 'API key', 'wrong')
+scenario('a saved key that does not work is said to be wrong', () => world({ testGameMetaSource: { ok: false, error: "The service didn't accept these details." } }), async (page) => {
+  await page.click('button', 'Change key')
   await page.click('button', 'Test')
   await page.see("The service didn't accept these details.")
-  await page.type('textbox', 'API key', 'wrong2')
-  await page.gone("The service didn't accept")
-})
-
-scenario('a saved key is removed, and each of its fields is emptied', () => world(), async (page) => {
-  await page.click('button', 'Change key')
-  assert.equal(await page.eval("document.querySelector('.gm-key input').placeholder"), 'Saved. Type to replace it')
-  // A saved key can be tested without typing it again.
-  await page.click('button', 'Test')
-  assert.deepEqual((await page.called('testGameMetaSource')).body, { fields: {} })
-  // The answer is drawn above the button, which moves it.
-  await page.settled()
-  await page.click('button', 'Remove key')
-  const c = await page.called('putGameSecret')
-  assert.deepEqual([c.path.name, c.body], ['rawgKey', { value: '' }])
-  await page.askedFor('notify')
-  await page.until('the row to need a key', async () => /Needs a key/.test(await row(page, 'RAWG')))
-  await page.none('button', 'Remove key')
 })
 
 scenario('looking every game up again asks first', () => world(), async (page) => {
