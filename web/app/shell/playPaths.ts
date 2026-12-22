@@ -14,6 +14,8 @@ export const isPlayPath = (path: string) => path === PLAY_HOME || path === '/pag
 
 // WittyPlay's Settings: every games page of the app's Settings, in WittyPlay's frame (pages/PlaySettings.tsx).
 export const PLAY_SETTINGS = '/wittyplay/settings'
+// How games are pictured (cases, cartridges, box art, brand logos): WittyPlay's own page (pages/PlayPictures.tsx).
+export const PLAY_PICTURES = '/wittyplay/pictures'
 
 // The status bar and dock when a page brings none (WittyPlay's Settings, the games library): the same as WittyPlay Online's own.
 export const PLAY_STATUS = [{ id: 'me', kind: 'profile' as const, text: 'WittyPlay Online' }, { id: 'server', kind: 'server' as const }]
@@ -23,6 +25,7 @@ export const PLAY_DOCK = [
   { id: 'together', label: 'Together', icon: 'users', route: PLAY_HOME + '?tab=together' },
   { id: 'controllers', label: 'Controllers', icon: 'devices', route: '/page/wittyplay-controllers' },
   { id: 'memories', label: 'Memories', icon: 'photo', route: PLAY_HOME + '?tab=memories' },
+  { id: 'pictures', label: 'Game pictures', icon: 'photo', route: PLAY_PICTURES },
   { id: 'settings', label: 'Settings', icon: 'settings', route: PLAY_SETTINGS },
 ]
 // The dock's Settings opens WittyPlay's whole Settings (its privacy page is one of them). The dock always starts with WittyPlay's
@@ -182,3 +185,39 @@ export const PHONE_QUERY = '(max-width: 599px)'
 export const openOn = (open: PlayOpen, phone: boolean): PlayOpen => (phone ? 'play' : open)
 // Outside WittyPlay a game's card always opens its WittyPlay page: playing, saves and settings are there.
 export const mainGameRoute = (to: string): string => cardRoute(to, 'info')
+
+// ---- what opens the player view (hello params) ----
+
+/** What the player view is told when it opens: the game, and how to start it (witty.json view `player`, its hello params). */
+export type PlayStart = { item: number; resume?: boolean; slot?: number; safe?: boolean; emulator?: string; join?: string; invite?: string }
+
+/** The start of the player from a view's hello params: `item` is a game's id (a number or its digits); the rest are optional. */
+export function startOf(params: Record<string, unknown> | undefined): PlayStart | null {
+  const p = params || {}
+  const item = Number(p.item)
+  if (!Number.isInteger(item) || item <= 0) return null
+  const flag = (v: unknown) => v === true || v === 1 || v === '1' || v === 'true'
+  const word = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? v : undefined)
+  const slot = Number(p.slot)
+  return {
+    item,
+    ...(flag(p.resume) && { resume: true }),
+    ...(Number.isInteger(slot) && slot > 0 && { slot }),
+    ...(flag(p.safe) && { safe: true }),
+    ...(word(p.emulator) && { emulator: word(p.emulator) }),
+    ...(word(p.join) && { join: word(p.join) }),
+    ...(word(p.invite) && { invite: word(p.invite) }),
+  }
+}
+
+/** The same start as the old address's query (?resume=1&slot=3), which joinedGame reads. */
+export const startQuery = (s: PlayStart): URLSearchParams => {
+  const q = new URLSearchParams()
+  if (s.resume) q.set('resume', '1')
+  if (s.slot) q.set('slot', String(s.slot))
+  if (s.safe) q.set('safe', '1')
+  if (s.emulator) q.set('emulator', s.emulator)
+  if (s.join) q.set('join', s.join)
+  if (s.invite) q.set('invite', s.invite)
+  return q
+}

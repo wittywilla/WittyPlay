@@ -1,0 +1,31 @@
+[package]
+name = "wittyplay-emuschema"
+description = "Developer tool: reads each standalone emulator's settings out of its own source and writes the schema files wittyplay-emulators holds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "wittyplay_emuschema"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wittyplay-emuschema"
+path = "src/main.rs"
+
+[dependencies]
+wittyplay-emulators = { path = "../wittyplay-emulators" }
+serde_json.workspace = true
+regex = "1"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+# The one TLS provider is ring (no aws-lc), as in the wittyplay crate.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[dev-dependencies]
+tempfile.workspace = true

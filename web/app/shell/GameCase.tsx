@@ -8,6 +8,7 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { styleDef, type CaseStyle, type LabelPick } from './gamePictures'
 import { Defs, SHAPES, type Box, type Shape } from './gameCaseShapes'
+import { BrandLogoPicture, type BrandRef } from './ItemPicture'
 import './gameCase.css'
 
 // Colours by console, where its cases or cartridges came in one: plain shades, never a maker's mark.
@@ -45,8 +46,8 @@ function Label({ art, logo, title, label }: { art: string; logo?: string; title:
   return <FitArt src={src} onFail={() => setFailed(src)} />
 }
 
-// One game in its case. consoleId picks the colour; brand is a downloaded console logo's address, or nothing.
-export function GameCase({ style, consoleId, art, logo, title, label, brand }: { style: CaseStyle; consoleId?: string; art: string; logo?: string; title: string; label: LabelPick; brand?: string | null }) {
+// One game in its case. consoleId picks the colour; brand is a downloaded console logo, or nothing.
+export function GameCase({ style, consoleId, art, logo, title, label, brand }: { style: CaseStyle; consoleId?: string; art: string; logo?: string; title: string; label: LabelPick; brand?: BrandRef | null }) {
   const def = styleDef(style) || styleDef('generic-box')!
   const s = SHAPES[def.draw] || SHAPES['generic-box']
   const tint = consoleId ? TINT[consoleId] : undefined
@@ -60,7 +61,7 @@ export function GameCase({ style, consoleId, art, logo, title, label, brand }: {
         <span className="gcase-label" style={{ ...place(s.label, s), borderRadius: s.round ? '50%' : s.r ? pct(s.r, s.w) : undefined }}><Label art={art} logo={logo} title={title} label={label} /></span>
         {s.over && <svg className="gcase-over" viewBox={`0 0 ${s.w} ${s.h}`} aria-hidden="true" focusable="false">{s.over(k)}</svg>}
         {def.angled && s.thick && <span className="gcase-edge" style={{ left: '100%', top: pct(s.thick.t || 0, s.h), bottom: pct(s.thick.b || 0, s.h), width: pct(s.thick.d, s.w) }} />}
-        {brand && s.brand && <span className="gcase-brand" style={place(s.brand, s)}><img src={brand} alt="" loading="lazy" decoding="async" /></span>}
+        {brand && s.brand && <span className="gcase-brand" style={place(s.brand, s)}><BrandLogoPicture logo={brand} loading="lazy" decoding="async" /></span>}
       </span>
     </span>
   )

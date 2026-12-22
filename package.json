@@ -1,33 +1,30 @@
 {
   "name": "@wittywilla/wittyplay",
-  "version": "0.8.2",
-  "description": "The browser half of WittyPlay: a game player for streamed libretro games, with gamepad, keyboard and touch controls, a remap screen and a touch layout editor.",
+  "version": "0.10.0-alpha",
+  "description": "The pages of WittyPlay: the game player, games library, controllers, couch mode and settings, as views of module API 7.",
   "license": "AGPL-3.0-or-later",
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",
-  "main": "./web/index.ts",
-  "exports": {
-    ".": "./web/index.ts"
-  },
   "scripts": {
-    "build:bundle": "node ${WITTYMODULE:-../WittyModule}/kit/web/build-bundle.mjs .",
-    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/pointerChoose.test.mjs web/libraryFor.test.mjs web/playPaths.test.mjs web/saves.test.mjs && node scripts/test-web.mjs"
+    "build": "node scripts/build.mjs",
+    "ops": "node scripts/gen-ops.mjs",
+    "pretest": "npm run build",
+    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/pointerChoose.test.mjs web/libraryFor.test.mjs web/playPaths.test.mjs web/saves.test.mjs && node --experimental-strip-types --test scripts/test-web.mjs && node scripts/test-units.mjs",
+    "browser": "npm run build && node --test \"web/browser/*.test.mjs\""
   },
-  "files": [
-    "web",
-    "LICENSE",
-    "NOTICE"
-  ],
   "repository": "github:wittywilla/WittyPlay",
-  "peerDependencies": {
-    "react": ">=18",
-    "react-dom": ">=18"
-  },
+  "private": true,
   "devDependencies": {
-    "esbuild": "^0.27.7",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@novnc/novnc": "1.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.6",
-    "vite": "^8.3.8"
+    "react-router-dom": "^7.18.6"
   }
 }

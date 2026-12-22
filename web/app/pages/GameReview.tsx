@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { HelpLink } from '@wms/app/components/HelpLink'
-import { api, type Item } from '@wms/app/api'
+import { HelpLink } from '../host/components/HelpLink'
+import { api, type Item } from '../host/api'
 import type { GameConsole, GameDetailsInfo, GameImport, GameReview, GameReviewItem, GameVersions } from '../gameTypes'
-import { Button, Dialog, EmptyState, Notice, Progress, Spinner, Tabs, toast } from '@wms/app/ui/index'
-import { isBackKey } from '@wms/app/ui/spatial'
-import SpecPage from '@wms/app/spec/SpecPage'
-import { fixGameSpec, versionLinksSpec } from '../spec/specs/fixgame'
-import { reviewSpec } from '../spec/specs/gameReview'
+import { Button, Dialog, EmptyState, Notice, Progress, Spinner, Tabs, toast } from '../host/ui/index'
+import { isBackKey } from '../host/ui/spatial'
+import SpecPage from '../host/spec/SpecPage'
+import { fixGameSpec, versionLinksSpec } from './games/specs/fixgame'
+import { reviewSpec } from './games/specs/gameReview'
 import './gamereview.css'
 
 // Putting a games library right. A scan lists what it can prove and asks about the rest:
@@ -26,6 +26,12 @@ const leftCount = (c: Record<string, number>) => Object.entries(c).reduce((n, [k
 export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onChanged: () => void }) {
   const [st, setSt] = useState<GameImport | null>(null)
   const [said, setSaid] = useState('')
+  const [stopping, setStopping] = useState(false)
+  // The bar goes when the server says the scan has ended.
+  const stopScan = async () => {
+    setStopping(true)
+    try { await api.del(`/modules/wittyplay/libraries/${libraryId}/games/scan`) } catch (e) { toast((e as Error).message) } finally { setStopping(false) }
+  }
   const stage = useRef('')
   const changed = useRef(onChanged)
   changed.current = onChanged
@@ -42,15 +48,15 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
       const mark = `${r.scanning}|${JSON.stringify(r.review)}`
       if (was && mark !== was) changed.current()
       was = mark
-      const moving = r.scanning || r.lookup.running
-      if (moving || r.lookup.pending + r.lookup.pictures > 0) timer = window.setTimeout(tick, moving ? 3000 : 30000)
+      const moving = r.scanning || !!r.lookup?.running
+      if (moving || (r.lookup?.pending ?? 0) + (r.lookup?.pictures ?? 0) > 0) timer = window.setTimeout(tick, moving ? 3000 : 30000)
     }
     void tick()
     return () => { stop = true; clearTimeout(timer) }
   }, [libraryId])
   // A screen reader hears when the stage changes. Numbers that change every few seconds
   // would never let it say anything else.
-  const stageNow = !st ? '' : st.scanning ? 'scan' : st.lookup.pending > 0 ? 'details' : st.lookup.pictures > 0 ? 'pictures' : ''
+  const stageNow = !st ? '' : st.scanning ? 'scan' : (st.lookup?.pending ?? 0) > 0 ? 'details' : (st.lookup?.pictures ?? 0) > 0 ? 'pictures' : ''
   useEffect(() => {
     if (stageNow === stage.current) return
     const was = stage.current
@@ -66,16 +72,14 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
   let line = ''
   let value: number | undefined
   if (st.scanning && scan) {
-    const total = scan.found
-    line = scan.phase === 'indexing' ? `Adding games: ${scan.done.toLocaleString()} of ${total.toLocaleString()}` : total ? `Checking files: ${scan.done.toLocaleString()} of ${total.toLocaleString()}` : 'Looking through the folders…'
-    value = total ? scan.done / total : undefined
-  } else if (lookup.pending > 0) {
+    line = scan.files > 0 ? `Scanning: ${scan.files.toLocaleString()} files looked at, ${scan.found.toLocaleString()} ${scan.found === 1 ? 'game' : 'games'} found` : 'Looking through the folders…'
+  } else if (lookup && lookup.pending > 0) {
     const asked = lookup.total - lookup.pending
     line = lookup.matched > asked
       ? `${lookup.matched.toLocaleString()} of ${lookup.total.toLocaleString()} games recognised. Asking online sources for more about them: ${asked.toLocaleString()} done`
       : `Finding details: ${asked.toLocaleString()} of ${lookup.total.toLocaleString()} games`
     value = lookup.total ? asked / lookup.total : undefined
-  } else if (lookup.pictures > 0) {
+  } else if (lookup && lookup.pictures > 0) {
     line = `Fetching pictures: ${lookup.pictures.toLocaleString()} ${lookup.pictures === 1 ? 'game' : 'games'} to go`
   }
   if (!line) return live
@@ -83,6 +87,7 @@ export function GameImportBar({ libraryId, onChanged }: { libraryId: number; onC
     <div className="gr-import">
       {live}
       <span className="gr-import-line">{line}</span>
+      {st.scanning && <Button size="sm" variant="ghost" disabled={stopping} onClick={() => void stopScan()}>{stopping ? 'Stopping…' : 'Stop the scan'}</Button>}
       {value !== undefined && <Progress value={value} max={1} label="How far the import has got" />}
       <span className="gr-import-note">It carries on by itself in the background, and picks up where it left off after a restart.</span>
     </div>
@@ -194,7 +199,7 @@ function ReviewList({ tab, items, consoles, busy, onAct }: { tab: Tab; items: Ga
     else if (verb === 'pick') { const c = consoles.find((x) => x.id === b); setChoosing(null); if (c) onAct([it.id], 'add', c.id, `Added ${it.name} as a ${c.name} game.`) }
   }
   return (
-    <div ref={box} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
+    <div ref={box} data-back-closes={choosing != null || undefined} data-owns-escape={choosing != null || undefined} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
       <SpecPage bare page={page} handled={ids} onAction={act} />
     </div>
   )
@@ -207,7 +212,7 @@ function ConsolePicker({ consoles, disabled, onPick, onClose, label }: { console
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector('button')?.focus() }, [])
   return (
-    <div className="gr-picker" ref={box} role="group" aria-label={label}
+    <div className="gr-picker" ref={box} role="group" aria-label={label} data-back-closes data-owns-escape
       onKeyDown={(e) => { if (e.key === 'Escape' || isBackKey(e.nativeEvent)) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
       {consoles.map((c) => <Button key={c.id} size="sm" variant="ghost" disabled={disabled} onClick={() => onPick(c.id, c.name)}>{c.name}</Button>)}
     </div>

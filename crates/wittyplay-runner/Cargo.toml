@@ -1,0 +1,34 @@
+[package]
+name = "wittyplay-runner"
+description = "The game runner: plays one game and speaks the protocol with the module"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "wittyplay_runner"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wittyplay-game-runner"
+path = "src/main.rs"
+
+[dependencies]
+crc32fast.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wittyplay-engine = { path = "../wittyplay-engine" }
+wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+wittyplay-libretro = { path = "../wittyplay-libretro" }
+
+[dev-dependencies]
+tempfile.workspace = true
+wittyplay-core = { path = "../wittyplay-core" }
+
+[lints]
+workspace = true

@@ -115,7 +115,7 @@ Firmware each looks for, in the server's BIOS folder (never downloaded): PCSX2 a
 
 Every emulator has every one of its options in **Emulator settings**: on a game's page, for yourself or that game, and in Settings for everyone. They come from the emulator's own configuration:
 
-1. `cmd/wittyplay-emuschema` reads the emulator's source at the pinned version, where each option is declared with its file, section, type, default and choices (Dolphin's `Config/*Settings.cpp`, PCSX2's `Pcsx2Config.cpp`, PPSSPP's `Config.cpp`, melonDS's `Config.cpp`, Flycast's `option.h`, xemu's `config_spec.yml`, Cemu's `CemuConfig`, RPCS3's `system_config.h`), and writes `emulators/schemas/<id>.json`.
+1. `cargo run -p wittyplay-emuschema` reads the emulator's source at the pinned version, where each option is declared with its file, section, type, default and choices (Dolphin's `Config/*Settings.cpp`, PCSX2's `Pcsx2Config.cpp`, PPSSPP's `Config.cpp`, melonDS's `Config.cpp`, Flycast's `option.h`, xemu's `config_spec.yml`, Cemu's `CemuConfig`, RPCS3's `system_config.h`), and writes `crates/wittyplay-emulators/data/schemas/<id>.json`.
 2. When someone opens the form, keys found in their own settings file that the schema doesn't know are offered too, so a newer emulator's options appear.
 3. Anything that names a folder, a file, a network address, an updater, achievements or telemetry is never offered: those are written by WittyPlay, or left alone.
 

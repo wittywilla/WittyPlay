@@ -1,0 +1,2817 @@
+{
+  "settingsFiles": [
+    {
+      "src": "{\n  \"wittyplay\": 1,\n  \"name\": \"My NES\",\n  \"settings\": {\"display.scanlines\": 0.4, \"display.rotate\": 90, \"osd.on\": true},\n  \"coreOptions\": {\"fceumm_sndquality\": \"High\", \"fceumm_nospritelimit\": true},\n  \"controls\": [\n    {\"label\": \"Sound\", \"type\": \"choice\", \"option\": \"fceumm_sndquality\", \"choices\": [\"Low\", {\"value\": \"High\", \"label\": \"Hi-fi\"}]},\n    {\"label\": \"Sprites\", \"type\": \"toggle\", \"option\": \"fceumm_nospritelimit\"},\n    {\"label\": \"Volume\", \"type\": \"slider\", \"option\": \"fceumm_sndquality\", \"min\": 0, \"max\": 10, \"step\": 2}\n  ],\n  \"presets\": [{\"name\": \"Crisp\", \"settings\": {\"display.scaling\": \"pixel\"}, \"coreOptions\": {\"fceumm_sndquality\": \"Low\"}}]\n}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "settings": {
+            "display.rotate": "90",
+            "display.scanlines": 0.4,
+            "osd.on": true
+          },
+          "coreOptions": {
+            "fceumm_nospritelimit": "enabled",
+            "fceumm_sndquality": "High"
+          },
+          "controls": [
+            {
+              "label": "Sound",
+              "type": "choice",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "Low",
+                  "label": "Low"
+                },
+                {
+                  "value": "High",
+                  "label": "Hi-fi"
+                }
+              ]
+            },
+            {
+              "label": "Sprites",
+              "type": "toggle",
+              "option": "fceumm_nospritelimit",
+              "on": "enabled",
+              "off": "disabled"
+            },
+            {
+              "label": "Volume",
+              "type": "slider",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "4",
+                  "label": "4"
+                },
+                {
+                  "value": "6",
+                  "label": "6"
+                },
+                {
+                  "value": "8",
+                  "label": "8"
+                },
+                {
+                  "value": "10",
+                  "label": "10"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "Crisp",
+              "settings": {
+                "display.scaling": "pixel"
+              },
+              "coreOptions": {
+                "fceumm_sndquality": "Low"
+              }
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.rotate": "90",
+            "display.scanlines": 0.4,
+            "osd.on": true
+          },
+          "coreOptions": {
+            "fceumm_nospritelimit": "enabled",
+            "fceumm_sndquality": "High"
+          },
+          "controls": [
+            {
+              "label": "Sound",
+              "type": "choice",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "Low",
+                  "label": "Low"
+                },
+                {
+                  "value": "High",
+                  "label": "Hi-fi"
+                }
+              ]
+            },
+            {
+              "label": "Sprites",
+              "type": "toggle",
+              "option": "fceumm_nospritelimit",
+              "on": "enabled",
+              "off": "disabled"
+            },
+            {
+              "label": "Volume",
+              "type": "slider",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "4",
+                  "label": "4"
+                },
+                {
+                  "value": "6",
+                  "label": "6"
+                },
+                {
+                  "value": "8",
+                  "label": "8"
+                },
+                {
+                  "value": "10",
+                  "label": "10"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "Crisp",
+              "settings": {
+                "display.scaling": "pixel"
+              },
+              "coreOptions": {
+                "fceumm_sndquality": "Low"
+              }
+            }
+          ]
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "settings": {
+            "display.rotate": "90",
+            "display.scanlines": 0.4,
+            "osd.on": true
+          },
+          "coreOptions": {
+            "fceumm_nospritelimit": "enabled",
+            "fceumm_sndquality": "High"
+          },
+          "controls": [
+            {
+              "label": "Sound",
+              "type": "choice",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "Low",
+                  "label": "Low"
+                },
+                {
+                  "value": "High",
+                  "label": "Hi-fi"
+                }
+              ]
+            },
+            {
+              "label": "Sprites",
+              "type": "toggle",
+              "option": "fceumm_nospritelimit",
+              "on": "enabled",
+              "off": "disabled"
+            },
+            {
+              "label": "Volume",
+              "type": "slider",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "4",
+                  "label": "4"
+                },
+                {
+                  "value": "6",
+                  "label": "6"
+                },
+                {
+                  "value": "8",
+                  "label": "8"
+                },
+                {
+                  "value": "10",
+                  "label": "10"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "Crisp",
+              "settings": {
+                "display.scaling": "pixel"
+              },
+              "coreOptions": {
+                "fceumm_sndquality": "Low"
+              }
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.rotate": "90",
+            "display.scanlines": 0.4,
+            "osd.on": true
+          },
+          "coreOptions": {
+            "fceumm_nospritelimit": "enabled",
+            "fceumm_sndquality": "High"
+          },
+          "controls": [
+            {
+              "label": "Sound",
+              "type": "choice",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "Low",
+                  "label": "Low"
+                },
+                {
+                  "value": "High",
+                  "label": "Hi-fi"
+                }
+              ]
+            },
+            {
+              "label": "Sprites",
+              "type": "toggle",
+              "option": "fceumm_nospritelimit",
+              "on": "enabled",
+              "off": "disabled"
+            },
+            {
+              "label": "Volume",
+              "type": "slider",
+              "option": "fceumm_sndquality",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "4",
+                  "label": "4"
+                },
+                {
+                  "value": "6",
+                  "label": "6"
+                },
+                {
+                  "value": "8",
+                  "label": "8"
+                },
+                {
+                  "value": "10",
+                  "label": "10"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "Crisp",
+              "settings": {
+                "display.scaling": "pixel"
+              },
+              "coreOptions": {
+                "fceumm_sndquality": "Low"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "src": "{\"wittyplay\":1,\"settings\":{\"display.curve\":0.25},\"coreOptions\":{\"a\":\"b\"},\"controls\":[{\"label\":\"X\",\"type\":\"toggle\",\"option\":\"a\",\"on\":\"b\",\"off\":\"c\"}],\"presets\":[{\"name\":\"P\",\"settings\":{\"osd.on\":true}}]}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "settings": {
+            "display.curve": 0.25
+          },
+          "coreOptions": {
+            "a": "b"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "a",
+              "on": "b",
+              "off": "c"
+            }
+          ],
+          "presets": [
+            {
+              "name": "P",
+              "settings": {
+                "osd.on": true
+              }
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.curve": 0.25
+          },
+          "coreOptions": {
+            "a": "b"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "a",
+              "on": "b",
+              "off": "c"
+            }
+          ],
+          "presets": [
+            {
+              "name": "P",
+              "settings": {
+                "osd.on": true
+              }
+            }
+          ]
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 65,
+            "path": "coreOptions.a",
+            "message": "This core has no such option, so it will be ignored."
+          },
+          {
+            "line": 1,
+            "column": 86,
+            "path": "controls[0].option",
+            "message": "This core has no option \"a\", so this control won't show for it."
+          }
+        ],
+        "layer": {
+          "settings": {
+            "display.curve": 0.25
+          },
+          "coreOptions": {
+            "a": "b"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "a",
+              "on": "b",
+              "off": "c"
+            }
+          ],
+          "presets": [
+            {
+              "name": "P",
+              "settings": {
+                "osd.on": true
+              }
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.curve": 0.25
+          },
+          "coreOptions": {
+            "a": "b"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "a",
+              "on": "b",
+              "off": "c"
+            }
+          ],
+          "presets": [
+            {
+              "name": "P",
+              "settings": {
+                "osd.on": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n    \"display.scanlines\": 5\n  }\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.display.scanlines",
+            "message": "Scanlines must be from 0 to 1."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.display.scanlines",
+            "message": "Scanlines must be from 0 to 1."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n    \"osd.on\": \"yes\"\n  }\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.osd.on",
+            "message": "Show numbers while playing must be true or false."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.osd.on",
+            "message": "Show numbers while playing must be true or false."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n\n\n  \"settings\": {\"display.scaling\": \"wobbly\"}\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 4,
+            "column": 16,
+            "path": "settings.display.scaling",
+            "message": "Scaling must be one of \"sharp\", \"pixel\", \"smooth\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 4,
+            "column": 16,
+            "path": "settings.display.scaling",
+            "message": "Scaling must be one of \"sharp\", \"pixel\", \"smooth\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"coreOptions\": {\n \"../../etc/passwd\": \"x\"\n}}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 2,
+            "path": "coreOptions.../../etc/passwd",
+            "message": "A core option's name is letters, numbers, _ . : and - only."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 2,
+            "path": "coreOptions.../../etc/passwd",
+            "message": "A core option's name is letters, numbers, _ . : and - only."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\": [\n  {\"label\": \"X\", \"option\": \"a\"}\n]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 3,
+            "path": "controls[0].type",
+            "message": "This control needs a \"type\": \"toggle\", \"choice\" or \"slider\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 3,
+            "path": "controls[0].type",
+            "message": "This control needs a \"type\": \"toggle\", \"choice\" or \"slider\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\": [\n {\"label\":\"X\",\"option\":\"a\",\n \"type\":\"script\"}\n]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 2,
+            "path": "controls[0].type",
+            "message": "The type is \"toggle\", \"choice\" or \"slider\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 2,
+            "path": "controls[0].type",
+            "message": "The type is \"toggle\", \"choice\" or \"slider\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {},\n  \"settings\": {}\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 3,
+            "message": "\"settings\" appears twice here"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 3,
+            "message": "\"settings\" appears twice here"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n \"wittyplay\": 2\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 2,
+            "path": "wittyplay",
+            "message": "The only version so far is \"wittyplay\": 1."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 2,
+            "path": "wittyplay",
+            "message": "The only version so far is \"wittyplay\": 1."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n    \"osd.on\": tru\n  }\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 15,
+            "message": "This isn't valid JSON here: unexpected word."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 3,
+            "column": 15,
+            "message": "This isn't valid JSON here: unexpected word."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"a\": 1\n  \"b\": 2\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 9,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 9,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {},\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 17,
+            "message": "This isn't valid JSON here: trailing commas are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 17,
+            "message": "This isn't valid JSON here: trailing commas are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 15,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 15,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{}\n{}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 1,
+            "message": "There's something after the end of the settings."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 2,
+            "column": 1,
+            "message": "There's something after the end of the settings."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "[1]",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "A settings file is one { … } object."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "A settings file is one { … } object."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "   ",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file is empty. Write {} for one with nothing in it."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file is empty. Write {} for one with nothing in it."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file is empty. Write {} for one with nothing in it."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file is empty. Write {} for one with nothing in it."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"settings\":{\"display.curve\":1e99999}}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "message": "this number is out of range"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "message": "this number is out of range"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"a\":\"\u0000\"}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: a control character."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: a control character."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"name\":\"a\u0007b\"}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 11,
+            "message": "This isn't valid JSON here: a control character."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 11,
+            "message": "This isn't valid JSON here: a control character."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"wittyplay\":1,",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 1,
+            "message": "The file ends before this is closed. Is a closing bracket missing?"
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"settings\":{\"osd.on\":true,\"__proto__\":1,\"constructor\":{\"prototype\":{}}},\"coreOptions\":{\"ok\":\"1\"},\"script\":\"alert(1)\",\"file\":\"/etc/passwd\",\"url\":\"http://x\"}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 28,
+            "path": "settings.__proto__",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 42,
+            "path": "settings.constructor",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 99,
+            "path": "script",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 119,
+            "path": "file",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 140,
+            "path": "url",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          }
+        ],
+        "layer": {
+          "settings": {
+            "osd.on": true
+          },
+          "coreOptions": {
+            "ok": "1"
+          }
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "osd.on": true
+          },
+          "coreOptions": {
+            "ok": "1"
+          }
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 28,
+            "path": "settings.__proto__",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 42,
+            "path": "settings.constructor",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 99,
+            "path": "script",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 119,
+            "path": "file",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 140,
+            "path": "url",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 1,
+            "column": 89,
+            "path": "coreOptions.ok",
+            "message": "This core has no such option, so it will be ignored."
+          }
+        ],
+        "layer": {
+          "settings": {
+            "osd.on": true
+          },
+          "coreOptions": {
+            "ok": "1"
+          }
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "osd.on": true
+          },
+          "coreOptions": {
+            "ok": "1"
+          }
+        }
+      }
+    },
+    {
+      "src": "{\n  \"settings\": {\n    \"display.nope\": 1\n  },\n  \"exec\": \"rm -rf /\",\n  \"coreOptions\": {\n    \"made_up\": \"1\",\n    \"fceumm_sndquality\": \"Ultra\"\n  },\n  \"controls\": [\n    {\"label\":\"X\",\"type\":\"toggle\",\"option\":\"no_such\",\"run\":\"x\"}\n  ]\n}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.display.nope",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 5,
+            "column": 3,
+            "path": "exec",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 11,
+            "column": 53,
+            "path": "controls[0].run",
+            "message": "A control has no such part, so it's ignored."
+          }
+        ],
+        "layer": {
+          "coreOptions": {
+            "fceumm_sndquality": "Ultra",
+            "made_up": "1"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "no_such",
+              "on": "enabled",
+              "off": "disabled"
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "coreOptions": {
+            "fceumm_sndquality": "Ultra",
+            "made_up": "1"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "no_such",
+              "on": "enabled",
+              "off": "disabled"
+            }
+          ]
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 3,
+            "column": 5,
+            "path": "settings.display.nope",
+            "message": "There's no setting with this name, so it's ignored."
+          },
+          {
+            "line": 5,
+            "column": 3,
+            "path": "exec",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          },
+          {
+            "line": 11,
+            "column": 53,
+            "path": "controls[0].run",
+            "message": "A control has no such part, so it's ignored."
+          },
+          {
+            "line": 8,
+            "column": 5,
+            "path": "coreOptions.fceumm_sndquality",
+            "message": "\"Ultra\" isn't one of this option's values, so it will be ignored."
+          },
+          {
+            "line": 7,
+            "column": 5,
+            "path": "coreOptions.made_up",
+            "message": "This core has no such option, so it will be ignored."
+          },
+          {
+            "line": 11,
+            "column": 5,
+            "path": "controls[0].option",
+            "message": "This core has no option \"no_such\", so this control won't show for it."
+          }
+        ],
+        "layer": {
+          "coreOptions": {
+            "fceumm_sndquality": "Ultra",
+            "made_up": "1"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "no_such",
+              "on": "enabled",
+              "off": "disabled"
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "coreOptions": {
+            "fceumm_sndquality": "Ultra",
+            "made_up": "1"
+          },
+          "controls": [
+            {
+              "label": "X",
+              "type": "toggle",
+              "option": "no_such",
+              "on": "enabled",
+              "off": "disabled"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "src": "{\"presets\":[{\"name\":\"A\"},{\"name\":\"A\"}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 26,
+            "path": "presets[1]",
+            "message": "There are two presets named \"A\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 26,
+            "path": "presets[1]",
+            "message": "There are two presets named \"A\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"presets\":[{\"settings\":{}}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 13,
+            "path": "presets[0]",
+            "message": "This preset needs a \"name\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 13,
+            "path": "presets[0]",
+            "message": "This preset needs a \"name\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":1e15,\"step\":0.001}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0]",
+            "message": "From min to max by step has to come to 256 values at most."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0]",
+            "message": "From min to max by step has to come to 256 values at most."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":10,\"step\":0}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 73,
+            "path": "controls[0].step",
+            "message": "The step is a number above 0."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 73,
+            "path": "controls[0].step",
+            "message": "The step is a number above 0."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":10,\"max\":0}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0]",
+            "message": "From min to max by step has to come to 256 values at most."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0]",
+            "message": "From min to max by step has to come to 256 values at most."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"x\",\"type\":\"toggle\",\"option\":\"C:\\\\Windows\\\\system32\"}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 43,
+            "path": "controls[0].option",
+            "message": "This control needs an \"option\": the name of the core option it sets."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 43,
+            "path": "controls[0].option",
+            "message": "This control needs an \"option\": the name of the core option it sets."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"a\\u0007b\",\"type\":\"toggle\",\"option\":\"a\"}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 15,
+            "path": "controls[0].label",
+            "message": "This has characters that can't be shown."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 15,
+            "path": "controls[0].label",
+            "message": "This has characters that can't be shown."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"coreOptions\":{\"a\":\"b\\nc\"}}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 17,
+            "path": "coreOptions.a",
+            "message": "A core option's value is short text, a number, or true or false."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 17,
+            "path": "coreOptions.a",
+            "message": "A core option's value is short text, a number, or true or false."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"v\",\"type\":\"slider\",\"option\":\"a\",\"values\":[1,2,{\"value\":3,\"label\":\"three\"}]}]}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "controls": [
+            {
+              "label": "v",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "1"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "3",
+                  "label": "three"
+                }
+              ]
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "controls": [
+            {
+              "label": "v",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "1"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "3",
+                  "label": "three"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0].option",
+            "message": "This core has no option \"a\", so this control won't show for it."
+          }
+        ],
+        "layer": {
+          "controls": [
+            {
+              "label": "v",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "1"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "3",
+                  "label": "three"
+                }
+              ]
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "controls": [
+            {
+              "label": "v",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "1",
+                  "label": "1"
+                },
+                {
+                  "value": "2",
+                  "label": "2"
+                },
+                {
+                  "value": "3",
+                  "label": "three"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"v\",\"type\":\"choice\",\"option\":\"a\"}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0].choices",
+            "message": "This control needs a list of values."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0].choices",
+            "message": "This control needs a list of values."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"v\",\"type\":\"choice\",\"option\":\"a\",\"choices\":[]}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 56,
+            "path": "controls[0].choices",
+            "message": "This should be a [ … ] of 1 to 256 values."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 56,
+            "path": "controls[0].choices",
+            "message": "This should be a [ … ] of 1 to 256 values."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"v\",\"type\":\"toggle\",\"option\":\"a\",\"on\":[1]}]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 56,
+            "path": "controls[0].on",
+            "message": "This should be the option's value when on."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 56,
+            "path": "controls[0].on",
+            "message": "This should be the option's value when on."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"name\": 5, \"description\": true}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 2,
+            "path": "name",
+            "message": "This should be text."
+          },
+          {
+            "line": 1,
+            "column": 13,
+            "path": "description",
+            "message": "This should be text."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 2,
+            "path": "name",
+            "message": "This should be text."
+          },
+          {
+            "line": 1,
+            "column": 13,
+            "path": "description",
+            "message": "This should be text."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"a\": [1,2,{\"b\":null}]}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 2,
+            "path": "a",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          }
+        ],
+        "layer": {},
+        "document": {
+          "wittyplay": 1
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 2,
+            "path": "a",
+            "message": "This isn't something a settings file can set, so it's ignored."
+          }
+        ],
+        "layer": {},
+        "document": {
+          "wittyplay": 1
+        }
+      }
+    },
+    {
+      "src": "{\"x\": -}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected digit following negative sign."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected digit following negative sign."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\": 1.}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: leading or trailing decimal points on numbers are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: leading or trailing decimal points on numbers are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\": 1e}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 9,
+            "message": "This isn't valid JSON here: expected plus, minus, or digit in number literal."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 9,
+            "message": "This isn't valid JSON here: expected plus, minus, or digit in number literal."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\": \"a\\q\"}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 9,
+            "message": "This isn't valid JSON here: invalid escape."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 9,
+            "message": "This isn't valid JSON here: invalid escape."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\": \"a\nb\"}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: a text that isn't closed on its line."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 7,
+            "message": "This isn't valid JSON here: a text that isn't closed on its line."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\": 01}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\":1,,}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: unexpected token in object."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: unexpected token in object."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\":}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 6,
+            "message": "This isn't valid JSON here: unexpected close brace."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 6,
+            "message": "This isn't valid JSON here: unexpected close brace."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"x\" 1}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 6,
+            "message": "This isn't valid JSON here: expected colon after the string or word in object property."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 6,
+            "message": "This isn't valid JSON here: expected colon after the string or word in object property."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{1:2}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 2,
+            "message": "This isn't valid JSON here: expected string for object property."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 2,
+            "message": "This isn't valid JSON here: expected string for object property."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"a\":[1 2]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: expected comma."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"a\":[1,]}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: trailing commas are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 8,
+            "message": "This isn't valid JSON here: trailing commas are not allowed."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"settings\":{\"display.aspectCustom\":1.5,\"display.bezelImage\":3,\"display.bezelColor\":\"#aabbcc\",\"hotkeys.key.pause\":\"KeyZ\",\"hotkeys.pad.menu\":\"none\"}}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "settings": {
+            "display.aspectCustom": 1.5,
+            "display.bezelColor": "#aabbcc",
+            "display.bezelImage": 3.0,
+            "hotkeys.key.pause": "KeyZ",
+            "hotkeys.pad.menu": "none"
+          }
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.aspectCustom": 1.5,
+            "display.bezelColor": "#aabbcc",
+            "display.bezelImage": 3.0,
+            "hotkeys.key.pause": "KeyZ",
+            "hotkeys.pad.menu": "none"
+          }
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "settings": {
+            "display.aspectCustom": 1.5,
+            "display.bezelColor": "#aabbcc",
+            "display.bezelImage": 3.0,
+            "hotkeys.key.pause": "KeyZ",
+            "hotkeys.pad.menu": "none"
+          }
+        },
+        "document": {
+          "wittyplay": 1,
+          "settings": {
+            "display.aspectCustom": 1.5,
+            "display.bezelColor": "#aabbcc",
+            "display.bezelImage": 3.0,
+            "hotkeys.key.pause": "KeyZ",
+            "hotkeys.pad.menu": "none"
+          }
+        }
+      }
+    },
+    {
+      "src": "﻿{\"wittyplay\":1}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {},
+        "document": {
+          "wittyplay": 1
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {},
+        "document": {
+          "wittyplay": 1
+        }
+      }
+    },
+    {
+      "src": "{\"wittyplay\":1}  x",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 18,
+            "message": "There's something after the end of the settings."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 18,
+            "message": "There's something after the end of the settings."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"coreOptions\":{\"n\":1.50,\"b\":false,\"z\":null}}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 36,
+            "path": "coreOptions.z",
+            "message": "A core option's value is short text, a number, or true or false."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 36,
+            "path": "coreOptions.z",
+            "message": "A core option's value is short text, a number, or true or false."
+          }
+        ],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 26,
+            "path": "coreOptions.b",
+            "message": "This core has no such option, so it will be ignored."
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "path": "coreOptions.n",
+            "message": "This core has no such option, so it will be ignored."
+          }
+        ],
+        "layer": null,
+        "document": null
+      }
+    },
+    {
+      "src": "{\"controls\":[{\"label\":\"x\",\"type\":\"slider\",\"option\":\"a\",\"min\":0,\"max\":1,\"step\":0.25}]}",
+      "anyCore": {
+        "errors": [],
+        "ignored": [],
+        "layer": {
+          "controls": [
+            {
+              "label": "x",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "0.25",
+                  "label": "0.25"
+                },
+                {
+                  "value": "0.5",
+                  "label": "0.5"
+                },
+                {
+                  "value": "0.75",
+                  "label": "0.75"
+                },
+                {
+                  "value": "1",
+                  "label": "1"
+                }
+              ]
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "controls": [
+            {
+              "label": "x",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "0.25",
+                  "label": "0.25"
+                },
+                {
+                  "value": "0.5",
+                  "label": "0.5"
+                },
+                {
+                  "value": "0.75",
+                  "label": "0.75"
+                },
+                {
+                  "value": "1",
+                  "label": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "thisCore": {
+        "errors": [],
+        "ignored": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "controls[0].option",
+            "message": "This core has no option \"a\", so this control won't show for it."
+          }
+        ],
+        "layer": {
+          "controls": [
+            {
+              "label": "x",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "0.25",
+                  "label": "0.25"
+                },
+                {
+                  "value": "0.5",
+                  "label": "0.5"
+                },
+                {
+                  "value": "0.75",
+                  "label": "0.75"
+                },
+                {
+                  "value": "1",
+                  "label": "1"
+                }
+              ]
+            }
+          ]
+        },
+        "document": {
+          "wittyplay": 1,
+          "controls": [
+            {
+              "label": "x",
+              "type": "slider",
+              "option": "a",
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "0"
+                },
+                {
+                  "value": "0.25",
+                  "label": "0.25"
+                },
+                {
+                  "value": "0.5",
+                  "label": "0.5"
+                },
+                {
+                  "value": "0.75",
+                  "label": "0.75"
+                },
+                {
+                  "value": "1",
+                  "label": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "src": "{\"settings\":{\"display.rotate\":90.5, \"display.scaling\": 3}}",
+      "anyCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "settings.display.rotate",
+            "message": "Rotate must be one of \"0\", \"90\", \"180\", \"270\"."
+          },
+          {
+            "line": 1,
+            "column": 37,
+            "path": "settings.display.scaling",
+            "message": "Scaling must be one of \"sharp\", \"pixel\", \"smooth\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      },
+      "thisCore": {
+        "errors": [
+          {
+            "line": 1,
+            "column": 14,
+            "path": "settings.display.rotate",
+            "message": "Rotate must be one of \"0\", \"90\", \"180\", \"270\"."
+          },
+          {
+            "line": 1,
+            "column": 37,
+            "path": "settings.display.scaling",
+            "message": "Scaling must be one of \"sharp\", \"pixel\", \"smooth\"."
+          }
+        ],
+        "ignored": [],
+        "layer": null,
+        "document": null
+      }
+    }
+  ],
+  "consoles": [
+    {
+      "src": "{\"name\":\"Fantasy Box\",\"short\":\"FBox\",\"extensions\":[\"fbx\",\".FBX2\",\".sfc\"],\"aliases\":[\"Fantasy-Box 3000\"],\"bios\":[{\"file\":\"boot/fbx.rom\",\"for\":\"start-up\",\"required\":true}],\"padLike\":\"snes\"}",
+      "console": {
+        "id": "custom-fbox",
+        "name": "Fantasy Box",
+        "short": "FBox",
+        "extensions": [
+          ".fbx",
+          ".fbx2"
+        ],
+        "shared": [
+          ".sfc"
+        ],
+        "cores": [],
+        "bios": [
+          {
+            "file": "boot/fbx.rom",
+            "for": "start-up",
+            "required": true
+          }
+        ],
+        "padLike": "snes"
+      },
+      "aliases": [
+        "fantasybox",
+        "fantasybox3000",
+        "fbox"
+      ]
+    },
+    {
+      "src": "{",
+      "error": "this isn't a console as JSON: EOF while parsing an object at line 1 column 1"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"core\":\"x\"}",
+      "error": "this isn't a console as JSON: unknown field `core`, expected one of `id`, `name`, `short`, `extensions`, `aliases`, `bios`, `padLike`, `cores` at line 1 column 50"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}{\"name\":\"B\"}",
+      "error": "this holds more than one console; add them one at a time"
+    },
+    {
+      "src": "{\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "the name is empty"
+    },
+    {
+      "src": "{\"name\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "the short name is empty"
+    },
+    {
+      "src": "{\"name\":\"A\\u0007B\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "the name has characters that can't be used"
+    },
+    {
+      "src": "{\"name\":\"A\\u202eB\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "the name has characters that can't be used"
+    },
+    {
+      "src": "{\"name\":\"<img>\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "the name has characters that can't be used"
+    },
+    {
+      "src": "{\"name\":\"!!!\",\"short\":\"???\",\"extensions\":[\".a\"]}",
+      "error": "a console's name needs some letters or numbers"
+    },
+    {
+      "src": "{\"name\":\"Super Nintendo\",\"short\":\"X\",\"extensions\":[\".a\"]}",
+      "error": "\"Super Nintendo\" is already a console here"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[]}",
+      "error": "list at least one file extension, such as .abc"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\"../../etc\"]}",
+      "error": "\"../../etc\" isn't a file extension: use letters and numbers, like .abc"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\". a\"]}",
+      "error": "\". a\" isn't a file extension: use letters and numbers, like .abc"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".zip\"]}",
+      "error": ".zip is an archive, which game libraries open anyway; list what's inside"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"aliases\":[\"SNES\"]}",
+      "error": "the folder name \"SNES\" already means Super Nintendo"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"aliases\":[\"---\"]}",
+      "error": "the folder name \"---\" needs some letters or numbers"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"../../secret\",\"for\":\"x\"}]}",
+      "error": "\"../../secret\" can't be a BIOS file name: it has to be a plain name inside the BIOS folder"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"C:\\\\Windows\\\\x\",\"for\":\"x\"}]}",
+      "error": "\"C:\\\\Windows\\\\x\" can't be a BIOS file name: it has to be a plain name inside the BIOS folder"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"/etc/passwd\",\"for\":\"x\"}]}",
+      "error": "\"/etc/passwd\" can't be a BIOS file name: it has to be a plain name inside the BIOS folder"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"a/..\",\"for\":\"x\"}]}",
+      "error": "\"a/..\" can't be a BIOS file name: it has to be a plain name inside the BIOS folder"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"dc/boot.bin\"}]}",
+      "console": {
+        "id": "custom-a",
+        "name": "A",
+        "short": "A",
+        "extensions": [
+          ".a"
+        ],
+        "cores": [],
+        "bios": [
+          {
+            "file": "dc/boot.bin",
+            "for": "",
+            "required": false
+          }
+        ]
+      },
+      "aliases": [
+        "a"
+      ]
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":[{\"file\":\"a/b.\",\"for\":\"x\"}]}",
+      "error": "\"a/b.\" can't be a BIOS file name: it has to be a plain name inside the BIOS folder"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"padLike\":\"nope\"}",
+      "error": "\"nope\" isn't a console whose controller can be copied"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"padLike\":\"wittytest\"}",
+      "error": "\"wittytest\" isn't a console whose controller can be copied"
+    },
+    {
+      "src": "{\"id\":\"snes\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "a custom console's ID must look like custom-name"
+    },
+    {
+      "src": "{\"id\":\"custom-../x\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "error": "a custom console's ID must look like custom-name"
+    },
+    {
+      "src": "{\"id\":\"custom-mine\",\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"]}",
+      "console": {
+        "id": "custom-mine",
+        "name": "A",
+        "short": "A",
+        "extensions": [
+          ".a"
+        ],
+        "cores": []
+      },
+      "aliases": [
+        "a"
+      ]
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"cores\":[\"../evil\"]}",
+      "error": "\"../evil\" isn't the name of a core"
+    },
+    {
+      "src": "{\"name\":\"  Zed  \",\"short\":\"Z  Z\",\"extensions\":[\"A\",\"a\",\".b\"],\"aliases\":[\"Zed Zone\",\"zedzone\"],\"cores\":[\"fceumm\"]}",
+      "console": {
+        "id": "custom-z-z",
+        "name": "Zed",
+        "short": "Z  Z",
+        "extensions": [
+          ".a",
+          ".b"
+        ],
+        "cores": []
+      },
+      "aliases": [
+        "zed",
+        "zedzone",
+        "zz"
+      ]
+    },
+    {
+      "src": "{\"name\":\"Ünï Box\",\"short\":\"Ünï\",\"extensions\":[\".u\"]}",
+      "console": {
+        "id": "custom-n",
+        "name": "Ünï Box",
+        "short": "Ünï",
+        "extensions": [
+          ".u"
+        ],
+        "cores": []
+      },
+      "aliases": [
+        "n",
+        "nbox"
+      ]
+    },
+    {
+      "src": "null",
+      "error": "this isn't a console as JSON: it should start with {"
+    },
+    {
+      "src": "[]",
+      "error": "this isn't a console as JSON: it should start with {"
+    },
+    {
+      "src": "{\"name\":\"A\",\"short\":\"A\",\"extensions\":[\".a\"],\"bios\":null}",
+      "error": "this isn't a console as JSON: invalid type: null, expected a sequence at line 1 column 55"
+    }
+  ],
+  "controls": [
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"8\":{\"b\":5},\"4\":{\"a\":1,\"d\":-1}}",
+      "kept": {
+        "4": {
+          "a": 1,
+          "d": -1
+        },
+        "8": {
+          "b": 5
+        }
+      }
+    },
+    {
+      "console": "snes",
+      "kind": "keyboard",
+      "src": "{\"8\":\"KeyK\"}",
+      "kept": {
+        "8": "KeyK"
+      }
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"dpad\":{\"x\":0.5,\"y\":0.5,\"size\":0.3,\"opacity\":0.5},\"b8\":{\"x\":1,\"y\":0,\"size\":0.1,\"opacity\":1,\"hidden\":true}}",
+      "kept": {
+        "b8": {
+          "x": 1.0,
+          "y": 0.0,
+          "size": 0.1,
+          "opacity": 1.0,
+          "hidden": true
+        },
+        "dpad": {
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.3,
+          "opacity": 0.5
+        }
+      }
+    },
+    {
+      "console": "snes",
+      "kind": "wheel",
+      "src": "{}",
+      "error": "unknown kind of layout"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{",
+      "error": "this gamepad layout can't be read"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"99\":{\"b\":1}}",
+      "error": "99 is not a RetroPad button"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"8\":{\"b\":1,\"a\":1,\"d\":1}}",
+      "error": "a gamepad binding must be one button, or one axis or hat and its direction"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"8\":{}}",
+      "error": "a gamepad binding must be one button, or one axis or hat and its direction"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"8\":{\"a\":1}}",
+      "error": "a gamepad binding must be one button, or one axis or hat and its direction"
+    },
+    {
+      "console": "snes",
+      "kind": "gamepad",
+      "src": "{\"8\":{\"b\":100000}}",
+      "error": "a gamepad binding must be one button, or one axis or hat and its direction"
+    },
+    {
+      "console": "snes",
+      "kind": "keyboard",
+      "src": "{\"8\":\"a\\u0007\"}",
+      "error": "a key name must be plain text"
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"b99\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":1}}",
+      "error": "this console has no control \"b99\""
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"dpad\":{\"x\":2,\"y\":0,\"size\":0.1,\"opacity\":1}}",
+      "error": "dpad is out of range"
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"dpad\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":0}}",
+      "error": "dpad is out of range"
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"dpad\":{\"x\":0.5,\"y\":0.5,\"size\":0.3,\"opacity\":0.5,\"evil\":\"<script>\"}}",
+      "kept": {
+        "dpad": {
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.3,
+          "opacity": 0.5
+        }
+      }
+    },
+    {
+      "console": "ps1",
+      "kind": "gamepad",
+      "src": "{\"3\":{\"h\":2,\"d\":3},\"12\":{\"a\":1,\"d\":1,\"r\":-1},\"0\":{\"b\":0},\"20\":{\"a\":2,\"d\":-1}}",
+      "kept": {
+        "0": {
+          "b": 0
+        },
+        "12": {
+          "a": 1,
+          "d": 1,
+          "r": -1
+        },
+        "20": {
+          "a": 2,
+          "d": -1
+        },
+        "3": {
+          "h": 2,
+          "d": 3
+        }
+      }
+    },
+    {
+      "console": "ps1",
+      "kind": "keyboard",
+      "src": "{\"10\":\"KeyA\",\"2\":\"Enter\"}",
+      "kept": {
+        "10": "KeyA",
+        "2": "Enter"
+      }
+    },
+    {
+      "console": "snes",
+      "kind": "touch",
+      "src": "{\"lstick\":{\"x\":0,\"y\":0,\"size\":0.1,\"opacity\":1}}",
+      "error": "this console has no control \"lstick\""
+    },
+    {
+      "console": "ps1",
+      "kind": "touch",
+      "src": "{\"lstick\":{\"x\":0.123456789,\"y\":0.5,\"size\":0.1,\"opacity\":1}}",
+      "kept": {
+        "lstick": {
+          "x": 0.123456789,
+          "y": 0.5,
+          "size": 0.1,
+          "opacity": 1.0
+        }
+      }
+    }
+  ]
+}

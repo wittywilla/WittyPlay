@@ -4,10 +4,10 @@
 // (GET/PUT /gaming/profiles). Settings set by hand still win, and one console's core is changed on top of it in My game
 // settings (Everyone, that console). In the setup wizard's Games step (as cards) and WittyPlay's Consoles & cores settings.
 import { useEffect, useId, useState } from 'react'
-import { api } from '@wms/app/api'
-import { useApp } from '@wms/app/state'
-import { Link } from 'react-router-dom'
-import { ChoiceCards } from '@wms/app/pages/setup/parts'
+import { api } from '../../api'
+import { useApp } from '../../host/state'
+import { OpenLink } from './OpenLink'
+import { ChoiceCards } from '../../host/pages/setup/parts'
 
 type Profile = { id: string; label: string; for: string; examples: string; does: string; settings: Record<string, string> }
 export type ProfilesState = { chosen: string; inUse: string; recommended: string; why: string; profiles: Profile[] }
@@ -25,7 +25,7 @@ export function PerformanceSetting({ cards = false, onChange }: { cards?: boolea
   const choose = async (p: string) => {
     setErr(''); setSaid('')
     try {
-      const now = await api.put<ProfilesState>(`${path}/${p}`)
+      const now = await api.put<ProfilesState>(`${path}/${p}`, {})
       setS(now)
       onChange?.(now)
       setSaid(`${now.profiles.find((x) => x.id === now.inUse)?.label ?? 'It'} is what every emulator starts with now.`)
@@ -37,7 +37,7 @@ export function PerformanceSetting({ cards = false, onChange }: { cards?: boolea
   return (
     <section className="wplay-perf" aria-labelledby={id}>
       <Heading id={id} className={cards ? 'oobe-sub' : undefined}>How strong is this server?</Heading>
-      <p className="muted oobe-hint">Every emulator starts from this one standard: its resolution, run-ahead, rewind, picture quality and how many games play at once. Set it first. To change one console’s core on top of it, use <Link to="/settings/games">My game settings</Link> afterwards: choose <b>Everyone</b> and that console. Anything set by hand below still wins.</p>
+      <p className="muted oobe-hint">Every emulator starts from this one standard: its resolution, run-ahead, rewind, picture quality and how many games play at once. Set it first. To change one console’s core on top of it, use <OpenLink to={{ view: 'preferences' }}>My game settings</OpenLink> afterwards: choose <b>Everyone</b> and that console. Anything set by hand below still wins.</p>
       {s && rec && <p className="muted oobe-hint">Suggested for this server: <b>{rec.label}</b>. {s.why}</p>}
       {s && (cards
         ? <ChoiceCards label="Performance profile" value={value} onChange={(v) => void choose(v)} small

@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { api } from '@wms/app/api'
+import { api, ApiError } from '../../api'
 import type { GameConsole, GameCore } from '../../gameTypes'
-import { LoadError, Spinner } from '@wms/app/components/common'
-import { IconCheck, IconGamepad, IconInfo } from '@wms/app/icons'
-import { toast } from '@wms/app/state'
-import { Dialog } from '@wms/app/ui/index'
+import { LoadError, Spinner } from '../../host/components/common'
+import { IconCheck, IconGamepad, IconInfo } from '../../host/icons'
+import { toast } from '../../host/state'
+import { Dialog } from '../../host/ui/index'
 import { getConsoles } from '../games/consoles'
 import CustomCoresSection, { licenseText } from './GamingCustom'
 import { TvPart } from '../../shell/tvLevels'
 import RegionOrder from './RegionOrder'
+import { SwitchRow } from './SwitchRow'
+import { OpenLink } from './OpenLink'
 import { PerformanceSetting, type ProfilesState } from './Performance'
-import { PageHead, Section } from '@wms/app/pages/settings/ui'
-import LegalNote from '@wms/app/components/LegalNote'
+import { PageHead, Section } from '../../host/pages/settings/ui'
+import LegalNote from '../../host/components/LegalNote'
 import '../games/games-ui.css'
 import { CorePlatforms, type CoreAlternative } from '../games/platforms'
 import type { CorePickerScope } from '../games/CorePicker'
@@ -30,8 +31,10 @@ const CorePicker = lazy(() => import('../games/CorePicker'))
 
 type BiosFile = { file: string; from?: string; region?: string; using?: boolean }
 type ConsoleRow = GameConsole & { biosFound?: string[]; biosFiles?: BiosFile[]; blocked?: string; totalGames?: number }
+// A hardware encoder that works on this server, and whether games may use it (the hwEncoders setting).
+type Encoder = { name: string; label: string; on: boolean }
 type Status = {
-  runner: string; encoders: string[]; consoles: ConsoleRow[]; cores: GameCore[]; canDownload: boolean
+  runner: string; encoders: Encoder[] | null; consoles: ConsoleRow[]; cores: GameCore[]; canDownload: boolean
   coresDir: string; systemDir: string; running: number; unpackedBytes?: number; biosFolder: string; gpu?: { name?: string; error?: string; checking?: boolean }
 }
 
@@ -59,6 +62,23 @@ const STANDING_WORDS: Record<Standing, string> = { ready: 'Ready to play', core:
 
 function StandingPill({ s }: { s: Standing }) {
   return <span className={'gm-pill ' + (s === 'ready' ? 'ok' : s === 'none' ? 'off' : 'warn')}>{s === 'ready' ? <IconCheck size={14} /> : <IconInfo size={14} />} {STANDING_WORDS[s]}</span>
+}
+
+// Which of this server's hardware encoders games may use. All of them is "auto", so one added later is used too.
+function Encoders({ list, onChoose }: { list: Encoder[] | null; onChoose: (setting: string) => void }) {
+  const toggle = (name: string, on: boolean) => {
+    const next = (list || []).filter((e) => (e.name === name ? on : e.on)).map((e) => e.name)
+    onChoose(next.length === (list || []).length ? 'auto' : next.join(',') || 'none')
+  }
+  return (
+    <div role="group" aria-label="Hardware encoders">
+      Hardware encoders
+      {(list || []).map((e) => <SwitchRow key={e.name} name={e.label} checked={e.on} onChange={(on) => toggle(e.name, on)} />)}
+      <small className="muted">{!list ? 'The server couldn’t say which it has.'
+        : list.length ? 'They make a game’s picture for the stream, and leave the processor to the game. With all of them off, the processor does both. A game drawn on the graphics card uses them either way.'
+          : 'None works on this server, so its processor makes the picture for the stream.'}</small>
+    </div>
+  )
 }
 
 // only: one console's card alone (its core, its other cores and its BIOS files), as WittyPlay's console page shows it.
@@ -102,13 +122,15 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
     for (const c of list) {
       setBusy(c.id)
       try {
-        await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`)
+        await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`, {})
         toast(`${c.name} installed`)
       } catch (e: any) {
         // Not every core is built for every system (Beetle Supafaust has no build for a Mac with
         // Apple silicon): offer the console's next one, with its licence in view as always.
-        const alt = e?.data?.alternative as CoreAlternative | undefined
-        const next = alt ? st?.consoles.flatMap((x) => x.cores).find((x) => x.id === alt.id) : /404/.test(String(e.message)) ? nextCore(c.id) : undefined
+        // The server answers 409 for a core with no build here and 502 when the download server doesn't have it (it says
+        // which in its words; the bridge carries no more than those), and 404 for one it doesn't offer.
+        const notThere = e instanceof ApiError && (e.status === 404 || /isn['’]t (published for|on the download server)/.test(e.message))
+        const next = notThere ? nextCore(c.id) : undefined
         if (next) {
           toast(`${c.name} isn’t built for this server. ${next.name} is the next choice.`)
           if (!instead.some((x) => x.id === next.id)) instead.push(next)
@@ -133,6 +155,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
     setBusy(id)
     try { await api.del(`/modules/wittyplay/gaming/cores/${id}`); toast(`${name} removed`); await refresh() } catch (e: any) { toast(e.message) } finally { setBusy('') }
   }
+  const leave = (key: string, value: string, shown = settings?.[key] || '') => { if (value !== shown) void put({ [key]: value }) }
   const put = async (patch: Record<string, string>) => {
     try { setSettings(await api.put<Record<string, string>>('/modules/wittyplay/gaming/settings', patch)); toast('Saved') } catch (e: any) { toast(e.message) }
   }
@@ -260,7 +283,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
         actions={uniqueMissing.length > 1 ? <button type="button" className="btn primary" disabled={!!busy} onClick={() => setConfirm(uniqueMissing)}>{busy ? 'Installing…' : `Install all ${uniqueMissing.length} recommended cores`}</button> : undefined}>
         {withGames.length > 0
           ? <div className="gm-setups">{withGames.map(card)}</div>
-          : <p className="muted"><IconGamepad size={16} /> Add a games library in <Link to="/settings/libraries">Libraries</Link>, and this page will show what it needs.</p>}
+          : <p className="muted"><IconGamepad size={16} /> Add a games library in <OpenLink to={{ page: 'libraries' }}>Libraries</OpenLink>, and this page will show what it needs.</p>}
         <details className="gm-adv">
           <summary>Every other console ({others.length})</summary>
           <div className="gm-setups">{others.map(card)}</div>
@@ -294,7 +317,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
               <small className="muted">Each game takes one CPU core or more. Two is a safe start.</small>
             </label>
           </div>
-          <p><Link to="/settings/games">Open My game settings</Link>. To set a picture or shortcuts as the starting point for everyone, choose <b>Everyone</b> at the top of a panel there.</p>
+          <p><OpenLink to={{ view: 'preferences' }}>Open My game settings</OpenLink>. To set a picture or shortcuts as the starting point for everyone, choose <b>Everyone</b> at the top of a panel there.</p>
           <details className="gm-adv">
             <summary>Advanced</summary>
             <div className="set-form gaming-form">
@@ -309,6 +332,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
                 </select>
                 <small className="muted">For games drawn with Vulkan. Turn it off only to compare, or if colours look wrong.</small>
               </label>
+              <Encoders list={st.encoders} onChoose={(v) => put({ hwEncoders: v }).then(load)} />
               <label>Core fixes
                 <select className="select" value={settings.gamingCoreFixes || '1'} onChange={(e) => put({ gamingCoreFixes: e.target.value })}>
                   <option value="1">On: this server corrects what some cores get, as they run</option>
@@ -351,24 +375,24 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
                 </select>
               </label>
               <label>Space for unpacked games (GB)
-                <input className="input" type="number" min={1} max={100000} defaultValue={settings.gamingUnpackGB || '16'} onBlur={(e) => put({ gamingUnpackGB: e.target.value })} />
+                <input className="input" type="number" min={1} max={100000} defaultValue={settings.gamingUnpackGB || '16'} onBlur={(e) => leave('gamingUnpackGB', e.target.value, settings.gamingUnpackGB || '16')} />
                 <small className="muted">Games in archives are unpacked here when played, and kept for next time. The longest unplayed go first when it fills up.{st.unpackedBytes ? ` In use now: ${(st.unpackedBytes / 1073741824).toFixed(1)} GB.` : ''}</small>
                 {!!st.unpackedBytes && <button type="button" className="btn sm" disabled={busy === 'unpacked'} onClick={emptyUnpacked}>Empty it now</button>}
               </label>
               <label>UDP port for WebRTC
-                <input className="input" type="number" min={0} max={65535} defaultValue={settings.gamingUdpPort || ''} placeholder="Any free port" onBlur={(e) => put({ gamingUdpPort: e.target.value })} />
+                <input className="input" type="number" min={0} max={65535} defaultValue={settings.gamingUdpPort || ''} placeholder="Any free port" onBlur={(e) => leave('gamingUdpPort', e.target.value)} />
                 <small className="muted">Most homes need nothing here. Open a port when playing from outside your network, or from a container.</small>
               </label>
               <label>Public IP addresses
-                <input className="input" defaultValue={settings.gamingPublicIp || ''} placeholder="Only when behind port forwarding" onBlur={(e) => put({ gamingPublicIp: e.target.value })} />
+                <input className="input" defaultValue={settings.gamingPublicIp || ''} placeholder="Only when behind port forwarding" onBlur={(e) => leave('gamingPublicIp', e.target.value)} />
               </label>
               <label>STUN servers
-                <input className="input" defaultValue={settings.gamingStun || ''} placeholder="stun:stun.example.org:3478" onBlur={(e) => put({ gamingStun: e.target.value })} />
+                <input className="input" defaultValue={settings.gamingStun || ''} placeholder="stun:stun.example.org:3478" onBlur={(e) => leave('gamingStun', e.target.value)} />
               </label>
             </div>
             <dl className="gaming-facts">
-              <dt>Game runner</dt><dd>{st.runner || <><b>Missing from this install</b><br /><span className="muted">Games can’t start without it. It ships with the release downloads; if you built this server yourself, build the runner too (see <Link to="/help/games#cores">the games guide</Link>).</span></>}</dd>
-              <dt>Encoders</dt><dd>{st.encoders.join(', ') || 'None found'}</dd>
+              <dt>Game runner</dt><dd>{st.runner || <><b>Missing from this install</b><br /><span className="muted">Games can’t start without it. It ships with the release downloads; if you built this server yourself, build the runner too (see the games guide).</span></>}</dd>
+              <dt>Encoders</dt><dd>{(st.encoders || []).filter((e) => e.on).map((e) => e.label).join(', ') || 'The processor'}</dd>
               <dt>Graphics card</dt><dd>{st.gpu?.name || (checking && !st.gpu?.error ? 'Checking…' : <><b>None this server can use</b><br /><span className="muted">{st.gpu?.error ? `${st.gpu.error}. ` : ''}Consoles that draw with a graphics card won’t start. Older consoles still play.</span></>)}</dd>
               <dt>Games running</dt><dd>{st.running}</dd>
               <dt>Cores folder</dt><dd><code>{st.coresDir}</code></dd>

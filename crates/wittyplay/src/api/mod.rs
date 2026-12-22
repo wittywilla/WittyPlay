@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+
+//! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
+//! `routes()` that this file merges, so groups can be ported side by side.
+
+mod achievements;
+pub mod background;
+pub mod bezels;
+mod cheats;
+pub mod commands;
+mod consoles;
+mod controls;
+pub mod convert;
+pub mod cores;
+mod custom;
+pub mod docker;
+pub mod emulators;
+pub mod games;
+pub mod gaming;
+mod gaming_settings;
+mod home;
+mod invites;
+pub mod library;
+pub mod listing;
+pub mod online;
+pub mod options;
+pub mod patches;
+pub mod performance;
+pub mod play;
+mod profiles;
+pub mod saves;
+mod seats;
+mod setup;
+pub mod shots;
+mod sidecar;
+
+use crate::app::App;
+use std::sync::Arc;
+use witty::web::{IntoResponse, Response, Router, StatusCode};
+
+/// What a route of this module is given.
+pub type AppState = witty::web::State<Arc<App>>;
+
+/// Answers a path no route has. Tests tell it from a route's own 404 by its header.
+async fn no_route() -> Response {
+    (StatusCode::NOT_FOUND, [("x-wittyplay-no-route", "1")], "no such route").into_response()
+}
+
+/// Every route, over the module's state.
+pub fn router(app: Arc<App>) -> Router {
+    Router::new()
+        .merge(consoles::routes())
+        .merge(cores::routes())
+        .merge(custom::routes())
+        .merge(performance::routes())
+        .merge(gaming::routes())
+        .merge(gaming_settings::routes())
+        .merge(play::routes())
+        .merge(shots::routes())
+        .merge(games::routes())
+        .merge(saves::routes())
+        .merge(seats::routes())
+        .merge(online::routes())
+        .merge(invites::routes())
+        .merge(docker::routes())
+        .merge(emulators::routes())
+        .merge(profiles::routes())
+        .merge(controls::routes())
+        .merge(background::routes())
+        .merge(achievements::routes())
+        .merge(home::routes())
+        .merge(bezels::routes())
+        .merge(cheats::routes())
+        .merge(options::routes())
+        .merge(patches::routes())
+        .merge(setup::routes())
+        .merge(library::routes())
+        .merge(listing::routes())
+        .merge(convert::routes())
+        .merge(sidecar::routes())
+        .fallback(no_route)
+        .with_state(app)
+}
+
+/// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
+/// `main.rs` rather than in [`router`].
+#[cfg(test)]
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket", "desktopSoundSocket", "desktopInputSocket"];
+
+/// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
+/// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
+/// and it is empty when the port is done.
+#[cfg(test)]
+pub const PENDING: &[(&str, &str, &str)] = &[];
+
+#[cfg(test)]
+mod core_tests;
+#[cfg(test)]
+mod custom_tests;
+#[cfg(test)]
+mod limits_tests;
+#[cfg(test)]
+mod log_tests;
+#[cfg(test)]
+mod pages_tests;
+#[cfg(test)]
+mod review_tests;
+#[cfg(test)]
+mod route_tests;
+#[cfg(test)]
+mod tests;

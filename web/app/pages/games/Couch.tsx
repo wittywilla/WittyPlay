@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PromptBar } from './prompts'
-import { api, type Item } from '@wms/app/api'
+import { api, type Item } from '../../host/api'
 import type { GameConsole } from '../../gameTypes'
-import { EmptyState, LoadError, Spinner } from '@wms/app/components/common'
-import LegalNote from '@wms/app/components/LegalNote'
-import { IconBack, IconGamepad, IconHome, IconLibrary, IconSearch, IconSettings } from '@wms/app/icons'
-import { useApp } from '@wms/app/state'
-import { Dialog } from '@wms/app/ui/index'
+import { EmptyState, LoadError, Spinner } from '../../host/components/common'
+import LegalNote from '../../host/components/LegalNote'
+import { IconBack, IconGamepad, IconHome, IconLibrary, IconSearch, IconSettings } from '../../host/icons'
+import { useApp } from '../../host/state'
+import { Dialog } from '../../host/ui/index'
 import { GameSettingsPage } from './consoles'
 import { ConsoleMark, useConsoleLogos } from './ConsoleMark'
 import { consoleMap, GameLinksContext, setCouchOn, type GameLinks } from './data'
@@ -64,7 +64,7 @@ function CouchGame() {
   const { id } = useParams()
   const [it, setIt] = useState<Item | null>(null)
   const [failed, setFailed] = useState(false)
-  const load = useCallback(() => api.get<Item>(`/items/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
+  const load = useCallback(() => api.get<Item>(`/games/${id}`).then((i) => { setIt(i); setFailed(false) }).catch(() => setFailed(true)), [id])
   useEffect(() => { void load() }, [load])
   if (failed) return <LoadError what="This game" onRetry={() => { void load() }} />
   if (!it || String(it.id) !== id) return <Spinner />
@@ -115,7 +115,7 @@ function CouchSearch() {
   useEffect(() => { const t = setTimeout(() => setQ(typed.trim()), 250); return () => clearTimeout(t) }, [typed])
   useEffect(() => { if (lib) api.get<GameConsole[]>(`/modules/wittyplay/games/consoles?library=${lib}`).then(setConsoles).catch(() => {}) }, [lib])
   const byId = useMemo(() => consoleMap(consoles), [consoles])
-  const query = `library=${lib}&kind=game&sort=title&desc=0&search=${encodeURIComponent(q)}`
+  const query = `library=${lib}&sort=title&q=${encodeURIComponent(q)}`
   return (
     <div className="gm-page">
       <div className="toolbar"><h1>Search</h1></div>
@@ -169,7 +169,7 @@ export default function CouchMode() {
   const atTop = /^\/big(\/library\/\d+)?\/?$/.test(loc.pathname) && !loc.search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || document.querySelector('.modal, [role=menu]')) return
+      if (e.defaultPrevented || document.querySelector('.modal, [role=menu]') || (e.target as Element | null)?.closest?.('[data-back-closes]')) return
       if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') {
         e.preventDefault()
         e.stopImmediatePropagation()

@@ -1,0 +1,31 @@
+[package]
+name = "wittyplay-scan"
+description = "What a scan of a games library finds: which files are games, for which console, and which files are one game."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+crc32fast = { workspace = true }
+tempfile = { workspace = true }
+unicode-general-category = "1"
+rusqlite = { workspace = true }
+wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-archive = { path = "../wittyplay-archive" }
+wittyplay-gameid = { path = "../wittyplay-gameid" }
+wittyplay-meta = { path = "../wittyplay-meta" }
+wittyplay-store = { path = "../wittyplay-store" }
+
+[dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
+zip = { version = "4", default-features = false }
+wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
+
+[lints]
+workspace = true

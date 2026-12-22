@@ -41,7 +41,7 @@ describe('a virtual gamepad playing an NES game', () => {
   const fire = (name: string, e: unknown = {}) => { for (const f of [...(events.get(name) || [])]) f(e) }
   const frame = () => { const f = frames; frames = []; for (const cb of f) cb() }
   const was: Record<string, PropertyDescriptor | undefined> = {}
-  const stubbed = ['navigator', 'window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'localStorage']
+  const stubbed = ['navigator', 'window', 'document', 'addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia']
 
   before(async () => {
     const g = globalThis as any
@@ -57,7 +57,6 @@ describe('a virtual gamepad playing an NES game', () => {
     g.requestAnimationFrame = (cb: () => void) => { frames.push(cb); return frames.length }
     g.cancelAnimationFrame = () => { frames = [] }
     g.matchMedia = () => ({ matches: false })
-    g.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     InputManager = (await import('../input')).InputManager
   })
   after(() => {

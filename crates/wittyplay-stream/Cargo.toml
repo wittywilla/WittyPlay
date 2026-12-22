@@ -1,0 +1,45 @@
+[package]
+name = "wittyplay-stream"
+description = "Game sessions: the runner process, FFmpeg encoders and WebRTC or WebSocket viewers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+tempfile.workspace = true
+getrandom = "0.3"
+if-addrs = "0.15"
+jpeg-encoder = "0.6"
+png = "0.18"
+wittyplay-core = { path = "../wittyplay-core" }
+wittyplay-engine = { path = "../wittyplay-engine" }
+wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+
+[dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
+tokio-tungstenite = "0.29"
+futures-util = "0.3"
+jpeg-decoder = "0.3"
+wittyplay-fakecore = { path = "../wittyplay-fakecore" }
+
+[lints]
+workspace = true
+
+# A stand-in for the game runner that fails in the ways a real one might (a crash while loading or
+# playing, a core that dies or never finishes loading, a child that keeps the pipes open). Only the
+# tests start it: they build it with `cargo build --bin wittyplay-fake-runner`.
+[[bin]]
+name = "wittyplay-fake-runner"
+path = "src/bin/fake_runner.rs"
+test = false
+doc = false

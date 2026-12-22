@@ -15,6 +15,8 @@
 .wp-emu-bar .wp-btn { flex: none; min-height: 36px; padding: 0 12px; background: rgba(255, 255, 255, .12); color: #f2f4f8; white-space: nowrap; }
 .wp-emu-bar .wp-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .22); }
 .wp-emu-bar .wp-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wp-emu-bar .wp-btn[aria-pressed=true] { background: #f2f4f8; color: #0a0c12; }
+.wp-emu-bar .wp-slider { flex: 0 1 11rem; min-width: 7rem; }
 .wp-emu-bar .wp-btn.danger { border-color: rgba(255, 255, 255, .55); }
 @media (pointer: coarse) { .wp-emu-bar .wp-btn { min-height: 44px; } }
 .wp-emu-names { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
@@ -22,10 +24,16 @@
 .wp-emu-names span { color: #aab1c0; font-size: 12.5px; }
 @media (max-width: 520px) { .wp-emu-bar { flex-wrap: wrap; } .wp-emu-names { order: -1; flex-basis: 100%; } }
 
-/* A desktop keeps the pointer and the keys to itself, so the bar stays, above it. */
+/* A desktop takes the pointer and the keys, so the bar stays, above it, and lies over it only in full screen. */
 .wp-emu-desktop .wp-emu-bar { position: static; flex: none; }
+.wp-emu-desktop:fullscreen .wp-emu-bar { position: absolute; }
+.wp-emu-desktop:fullscreen .wp-emu-note { display: none; }
 .wp-emu-note { flex: none; margin: 0; padding: 4px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); background: rgba(10, 12, 18, .86); color: #aab1c0; font-size: 12.5px; user-select: text; -webkit-user-select: text; }
-.wp-emu-frame { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: #000; }
+.wp-emu-desk { position: relative; flex: 1 1 auto; min-height: 0; background: #000; touch-action: none; }
+.wp-emu-screen { position: absolute; inset: 0; }
+.wp-emu-waiting { visibility: hidden; }
+.wp-emu-desk canvas:focus-visible { outline: 2px solid rgba(255, 255, 255, .5) !important; outline-offset: -2px; }
+.wp-emu-typing { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
 
 .wp-emu-notices { position: absolute; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: flex-start; gap: 12px; width: max-content; max-width: min(92vw, 560px); padding: 10px 12px; border-radius: 10px; background: rgba(10, 12, 18, .88); color: #f2f4f8; user-select: text; -webkit-user-select: text; }
 .wp-emu-notices ul { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; overflow-wrap: anywhere; }

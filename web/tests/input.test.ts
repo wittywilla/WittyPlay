@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
+import { forDevice, setUserPref } from '../app/host/ui/userPrefs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { afterEach, before, beforeEach, describe, test } from 'node:test'
@@ -452,11 +453,10 @@ describe('InputManager', () => {
     g.requestAnimationFrame = (cb: () => void) => { frames.push(cb); return frames.length }
     g.cancelAnimationFrame = () => { frames = [] }
     g.matchMedia = () => ({ matches: false })
-    g.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     events = new Map()
     InputManager = (await import('../input')).InputManager
   })
-  beforeEach(() => { pads = []; frames = []; sent = []; events = new Map(); (globalThis as any).document.hidden = false })
+  beforeEach(() => { pads = []; frames = []; sent = []; events = new Map(); (globalThis as any).document.hidden = false; void setUserPref(forDevice('player.seats'), null) })
 
   test('with no pad connected, no frames are asked for', () => {
     const m = make()

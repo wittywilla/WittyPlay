@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ImgHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
-import { api, mediaUrlQ, type Item } from '@wms/app/api'
+import { api } from '../../host/api'
+import type { Item } from '../../host/api'
+import { itemImage } from '../../pictures'
+import { Cover as CoverPicture, ItemPicture, SaveThumb } from '../../shell/ItemPicture'
 import type { GameConsole, GamePlaying, GameShelfShape } from '../../gameTypes'
-import { Placeholder } from '@wms/app/components/common'
-import { useApp } from '@wms/app/state'
-import { Chip } from '@wms/app/ui/index'
-import { IconGamepad, IconInfo, IconPlay, IconRight, IconSettings, IconStar, IconTune } from '@wms/app/icons'
-import { cardCover, crispIfSmall, fmtAgo, fmtPlayed, saveThumb, useGameLinks, type GameContinue } from './data'
+import { Placeholder } from '../../host/components/common'
+import { useApp } from '../../host/state'
+import { Chip } from '../../host/ui/index'
+import { useUserPref } from '../../host/ui/userPrefs'
+import { IconGamepad, IconInfo, IconPlay, IconRight, IconSettings, IconStar, IconTune } from '../../host/icons'
+import { crispIfSmall, fmtAgo, fmtPlayed, useGameLinks, type GameContinue } from './data'
 import { GameName, useGameName } from './GameName'
 import { gameTitle, gameTitleLabel, titleLang } from './titles'
 import { useGameTitlePref } from './useGameTitles'
@@ -79,7 +83,9 @@ function sample(it: Item): Promise<void> {
       done()
     }
     img.onerror = () => { tints.set(it.id, null); done() }
-    img.src = `${cardCover(it).replace(/([?&])w=\d+/, '$1w=48')}`
+    // A picture with no address, or one that can't be read back (a host's picture addresses can't), leaves the game with the colour of its title.
+    if (!it.poster) { tints.set(it.id, null); done(); return }
+    itemImage(it.id, 'poster', 48).then((u) => { img.src = u }, () => { tints.set(it.id, null); done() })
   })
   asking.set(it.id, p)
   return p
@@ -132,14 +138,11 @@ export type ShelfView = 'cases' | 'carts' | 'spines'
 const VIEW_KEY = 'wms.gm.shelfView'
 export const SHELF_VIEWS: { id: ShelfView; label: string }[] = [{ id: 'cases', label: 'Cases' }, { id: 'carts', label: 'Cartridges' }, { id: 'spines', label: 'Shelf' }]
 
-// The view is this device's choice, kept here only.
+// The view is the person's choice, kept with their other choices (a view has no storage of its own).
 export function useShelfView(): [ShelfView, (v: ShelfView) => void] {
-  const [view, setView] = useState<ShelfView>(() => {
-    try { const v = localStorage.getItem(VIEW_KEY); if (v === 'carts' || v === 'spines') return v } catch { /* the default, then */ }
-    return 'cases'
-  })
-  const set = (v: ShelfView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* for this visit only */ } }
-  return [view, set]
+  const [saved, save] = useUserPref<string>(VIEW_KEY, 'cases')
+  const view: ShelfView = saved === 'carts' || saved === 'spines' ? saved : 'cases'
+  return [view, (v) => { void save(v).catch(() => {}) }]
 }
 
 export function ViewSwitch({ view, onView }: { view: ShelfView; onView: (v: ShelfView) => void }) {
@@ -157,7 +160,7 @@ const cartOf = (c?: GameConsole): GameShelfShape => c?.shelf?.cart || (c?.media 
 
 function Cover({ it, c }: { it: Item; c?: GameConsole }) {
   const { name } = useGameName(it)
-  return it.poster ? <img src={cardCover(it)} alt="" decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />
+  return it.poster ? <CoverPicture item={it} decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />
 }
 
 // A game in its case, cover showing.
@@ -218,7 +221,7 @@ function FaceOut({ it, c, ribbon, shelf, pulled, onPull, from }: { it: Item; c?:
       aria-label={`${label}${c ? ', ' + c.short : ''}${stateSpoken(c)}${ribbon ? ', in progress' : ''}${isPulled ? ', chosen' : ''}`} aria-expanded={isPulled}
       onClick={() => onPull(isPulled ? null : key)}>
       <span className="gm-faceout-art">
-        {it.poster ? <img src={cardCover(it)} alt="" decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />}
+        {it.poster ? <CoverPicture item={it} decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />}
       </span>
       {ribbon && <i className="gm-ribbon" aria-hidden="true" />}
     </button>
@@ -306,17 +309,23 @@ const initial = (t: string) => { const l = t.trim().charAt(0).toUpperCase(); ret
 
 // ---------------------------------------------------------------- where you left off
 
+// What a game in progress shows: its last save's picture, else its cover.
+function ContinuePicture({ e, ...img }: { e: GameContinue } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'>) {
+  const it = e.item
+  return e.save?.hasThumb ? <SaveThumb game={it.id} save={e.save.slot} version={e.save.updatedAt} {...img} /> : <CoverPicture item={it} {...img} />
+}
+
 export function ResumeCard({ e, c }: { e: GameContinue; c?: GameConsole }) {
   const links = useGameLinks()
   const it = e.item
   const played = it.progress?.positionSec || 0
-  const pic = e.save?.hasThumb ? saveThumb(it.id, e.save.slot, e.save.updatedAt) : it.poster ? cardCover(it) : ''
+  const hasPic = !!(e.save?.hasThumb || it.poster)
   const ready = c?.ready ?? true
   const { name, label } = useGameName(it)
   return (
     <Link className="gm-resume-card" to={ready ? links.play(it.id, e.save ? 'resume=1' : '') : links.item(it.id)} data-gm-item={it.id} data-gm-section
       aria-label={`${ready ? (e.save ? 'Resume ' : 'Play ') : ''}${label}${c ? ', ' + c.short : ''}${stateSpoken(c)}, last played ${fmtAgo(e.lastPlayed)}`}>
-      <span className="gm-resume-pic">{pic ? <img src={pic} alt="" decoding="async" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />}</span>
+      <span className="gm-resume-pic">{hasPic ? <ContinuePicture e={e} decoding="async" onLoad={crispIfSmall} /> : <Placeholder title={name} label={c?.short} />}</span>
       {e.save && <i className="gm-ribbon" aria-hidden="true" />}
       <span className="gm-resume-text">
         <small>Where you left off</small>
@@ -339,12 +348,12 @@ export function OnTheGo({ list, consoles }: { list: GameContinue[]; consoles: Ma
     <section className="gm-onthego gm-section" data-gm-section data-nav-row aria-label="Continue playing">
       {list.map((e) => {
         const it = e.item, c = consoles.get(it.console || '')
-        const pic = e.save?.hasThumb ? saveThumb(it.id, e.save.slot, e.save.updatedAt) : it.poster ? cardCover(it) : ''
+        const hasPic = !!(e.save?.hasThumb || it.poster)
         const played = it.progress?.positionSec || 0
         return (
           <Link key={it.id} className="gm-otg" to={c?.ready === false ? links.item(it.id) : links.play(it.id, e.save ? 'resume=1' : '')} data-gm-item={it.id}
             aria-label={`${c?.ready === false ? '' : e.save ? 'Resume ' : 'Play '}${gameTitleLabel(it, titlePref)}${stateSpoken(c)}, last played ${fmtAgo(e.lastPlayed)}`}>
-            <span className="gm-otg-pic">{pic ? <img src={pic} alt="" decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={gameTitle(it, titlePref)} label={c?.short} />}</span>
+            <span className="gm-otg-pic">{hasPic ? <ContinuePicture e={e} decoding="async" loading="lazy" onLoad={crispIfSmall} /> : <Placeholder title={gameTitle(it, titlePref)} label={c?.short} />}</span>
             {e.save && <i className="gm-ribbon" aria-hidden="true" />}
             <b><GameName item={it} /></b>
             <small>{[played > 60 ? fmtPlayed(played) : '', fmtAgo(e.lastPlayed)].filter(Boolean).join(' · ')}</small>
@@ -396,10 +405,9 @@ export function GamesDock() {
     return () => { on = false; window.clearInterval(t) }
   }, [])
   if (!playing) return null
-  const pic = mediaUrlQ(`/api/items/${playing.itemId}/poster`, 'w=96')
   return (
     <div className="gm-dock" role="region" aria-label={`${playing.title} is playing${playing.device ? ' on ' + playing.device : ''}`}>
-      <img src={pic} alt="" />
+      <ItemPicture item={playing.itemId} width={96} />
       <span className="gm-dock-text"><b>{playing.title}</b><small><i aria-hidden="true" />{playing.device || 'Another device'}</small></span>
       <Link className="btn sm pill" to={links.play(playing.itemId, 'resume=1')}>Continue here</Link>
     </div>

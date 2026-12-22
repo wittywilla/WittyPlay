@@ -1,0 +1,23 @@
+[package]
+name = "wittyplay-core"
+description = "WittyPlay's consoles, settings, controls, profiles, traits and file checks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jsonc-parser = "0.34.2"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+wittyplay-ipc = { path = "../wittyplay-ipc" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

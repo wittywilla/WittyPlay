@@ -3,7 +3,7 @@
 // A standalone emulator's game: what the app hands the player, and the parts of the player with
 // no browser in them, so they can be tested on their own (tests/emulator.test.ts). The emulator
 // runs in a container or a sandbox on the server (docs/DOCKER-BACKEND.md) and is streamed here
-// as a core's game is, or shown through its own desktop.
+// as a core's game is, or shown through its own desktop (desktop.ts).
 
 import type { ControlsData } from './consoles'
 import type { ControllerData } from './mapping'
@@ -15,7 +15,7 @@ export type EmulatorBackend = 'docker+webrtc' | 'docker+kasmvnc' | 'local+webrtc
 // What starting a game with an emulator answers (POST /api/v1/modules/wittyplay/games/{id}/play/emulator).
 export type EmulatorSession = {
   id: string; emulator: string; name: string; backend: EmulatorBackend | string
-  connect?: string; kasmUrl?: string; stop: string; pause?: string; resume?: string
+  connect?: string; desktop?: string; stop: string; pause?: string; resume?: string
   width: number; height: number; fps: number; players: number; notices?: string[]
 }
 
@@ -32,18 +32,26 @@ export interface EmulatorHost {
   // The console's controller, as for a core's game. Without it the usual layout is used.
   controls?(device: string): Promise<ControlsData>
   controllers?(): Promise<ControllerData>
-  // A server address made ready for an <iframe>, where the app has to add anything to it.
-  mediaUrl?(path: string): string
+  // For a game shown through the emulator's own desktop: its picture, keys and pointer, and its controllers beside them.
+  desktop(): Promise<WebSocket>
+  // That game's sound, which the server encodes only while this is open.
+  sound(as: 'opus' | 'pcm'): Promise<WebSocket>
+  pads(): Promise<WebSocket>
+  // How loud the person plays their games, kept for all of them.
+  loudness?(): Promise<Loudness>
+  keepLoudness?(l: Loudness): Promise<void>
   report?(level: 'error' | 'warn', message: string): void
 }
 
+export type Loudness = { volume: number; muted: boolean }
+
 // How a session reaches the screen: as a stream, or through the emulator's own desktop.
 export type Showing = 'stream' | 'desktop' | 'none'
-export function showingOf(s: Pick<EmulatorSession, 'backend' | 'connect' | 'kasmUrl'>): Showing {
-  if (s.backend === 'docker+kasmvnc') return s.kasmUrl ? 'desktop' : 'none'
+export function showingOf(s: Pick<EmulatorSession, 'backend' | 'connect' | 'desktop'>): Showing {
+  if (s.backend === 'docker+kasmvnc') return s.desktop ? 'desktop' : 'none'
   if (s.backend.endsWith('+webrtc')) return s.connect ? 'stream' : 'none'
   // A backend from after this player was written: go by what it gave.
-  return s.connect ? 'stream' : s.kasmUrl ? 'desktop' : 'none'
+  return s.connect ? 'stream' : s.desktop ? 'desktop' : 'none'
 }
 
 // Pause is offered only where the session has both halves of it.
@@ -92,9 +100,12 @@ export function nextState(s: StreamState, e: StreamEvent): StreamState {
 }
 
 // problemOf is what to say when there's no game to show, and whether trying again can help.
-export function problemOf(phase: Phase | 'none', message: string, name: string): Explained | null {
+export function problemOf(phase: Phase | 'none', message: string, name: string, showing: Showing = 'stream'): Explained | null {
   if (phase === 'none') return { title: 'This game can’t be shown here', body: `The server started ${name} in a way this player doesn’t know. A newer WittyPlay may.` }
   if (phase === 'ended') return { title: 'This game has ended', body: message || `${name} has stopped on the server. It can be started again from the game’s page.` }
+  if (phase === 'failed' && showing === 'desktop') {
+    return { title: 'The connection to the game was lost', body: `${message ? message + ' ' : ''}${name} may still be running. Check this device’s connection to the server, then try again.`, retry: true }
+  }
   if (phase === 'failed') {
     return { title: 'The game is running, but its picture can’t reach this device', body: `${message ? message + ' ' : ''}This is usually a firewall or a network that blocks the connection. Trying again may get through.`, retry: true }
   }
@@ -127,13 +138,9 @@ export function pointOnPicture(el: Box, picW: number, picH: number, clientX: num
 
 // ---- the emulator's desktop ----
 
-// The same server's own pages only: a session's desktop address is a path on this server, and
-// anything else is not put in a frame.
-export function desktopSrc(kasmUrl: string | undefined, mediaUrl?: (path: string) => string): string {
-  const path = (kasmUrl || '').trim()
-  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return ''
-  return mediaUrl ? mediaUrl(path) : path
-}
+// How long to wait before each try at a desktop's connection that dropped: a moment's trouble with the network passes
+// without anyone having to press anything.
+export const DESKTOP_AGAIN_MS = [0, 1000, 2000, 4000, 8000]
 
 // ---- controls ----
 

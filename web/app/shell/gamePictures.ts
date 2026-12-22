@@ -2,8 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // How WittyPlay pictures each game (gamePictures.test.mjs): the box art fitted into its tile over a blurred copy of itself, the box art
 // filling the tile, or the game drawn in a cartridge or case like the ones its console used (GameCase.tsx). Chosen for every game, per
-// console and per game, by the person (their /me/ui, key PLAY_PICTURES_KEY) and by the server (an administrator's choices and .wittyplay
-// files beside games, GET /api/modules/wittyplay/games/pictures). The words are the .wittyplay format's (docs/specs/wittyplay-file.md), so the person's
+// console and per game, by the person (their kept choices, key PLAY_PICTURES_KEY) and by the server (an administrator's choices and .wittyplay
+// files beside games, GET /api/v2/modules/wittyplay/games/pictures). The words are the .wittyplay format's (docs/specs/wittyplay-file.md), so the person's
 // choices export as a .wittyplay file and import from one.
 
 export type PicturePick = 'fitted' | 'filled' | 'case'
@@ -14,7 +14,7 @@ export type Look = { picture?: PicturePick; case?: string; label?: LabelPick; ca
 // The person's own choices, as kept in /me/ui: compact, games by this server's id.
 export type PicturesPref = { default?: Look; consoles?: Record<string, Look>; games?: Record<string, Look> }
 export const PLAY_PICTURES_KEY = 'wittyplayPictures'
-// /me/ui holds 16 KB in all, so a person keeps their own look for at most this many games (the oldest choice goes first).
+// One kept value holds 64 KB, so a person keeps their own look for at most this many games (the oldest choice goes first).
 export const MAX_PREF_GAMES = 150
 
 export const PICTURES: { id: PicturePick; label: string; note: string }[] = [
@@ -361,7 +361,7 @@ export function readDoc(text: string): { doc: WittyplayDoc } | { error: string }
 }
 
 // A file's choices added to the person's own: its default and consoles replace theirs where it sets them, and each of its games goes to
-// the games here it matched (matches: for each game in the file, this server's ids, from POST /api/modules/wittyplay/games/pictures/check).
+// the games here it matched (matches: for each game in the file, this server's ids, from POST /api/v2/modules/wittyplay/games/pictures/check).
 export function importDoc(pref: PicturesPref, doc: WittyplayDoc, matches: number[][]): { pref: PicturesPref; games: number; unmatched: number } {
   let next: PicturesPref = { ...pref }
   if (!emptyLook(doc.default)) next = withLook(next, {}, { ...cleanLook(pref.default), ...cleanLook(doc.default) })

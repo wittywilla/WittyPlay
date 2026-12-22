@@ -21,7 +21,7 @@ export type GameDetailsInfo = {
 export type GameReviewItem = { id: number; path: string; name: string; size: number; kind: string; reason: string; suggest: { console: string; name: string; short: string }[]; itemId?: number }
 export type GameReview = { items: GameReviewItem[]; counts: Record<string, number>; total: number }
 export type GameImport = {
-  scanning: boolean; scan: { phase: string; current: string; found: number; done: number } | null; lookup: GameMetaStatus
+  scanning: boolean; scan: { files: number; items: number; found: number; consoles: Record<string, number> } | null; lookup: GameMetaStatus
   review: Record<string, number>; games: Record<string, number>
 }
 export type GameVersion = { id?: number; entry?: string; label: string; current?: boolean; altered?: boolean }
