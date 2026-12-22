@@ -171,7 +171,6 @@ impl NativeVerify for Place {
 fn manager(dir: &Path, system: &str, net: Arc<Net>) -> Manager {
     let mut m = Manager::new(dir);
     m.data = Some(dir.join(".install"));
-    m.extra = Some(Vec::new());
     m.system = (!system.is_empty()).then(|| PathBuf::from(system));
     m.fetch = Some(net);
     m.native = Some(Arc::new(Place { dir: dir.to_path_buf() }));
