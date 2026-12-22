@@ -5,14 +5,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { scenario } from './driver.mjs'
+import { playing } from './fixtures/player.mjs'
 import { everyView } from './fixtures/views.mjs'
 
 const { views } = JSON.parse(readFileSync(new URL('../../witty.json', import.meta.url), 'utf8'))
 
 for (const name of Object.keys(views)) {
-  // The player starts a game by itself and needs a game to stream: player.test.mjs opens it.
-  if (name === 'player') continue
-  scenario(`the ${name} view opens under its content rules`, () => everyView(name), async (page) => {
+  // The player starts a game by itself, so it is given one to stream.
+  scenario(`the ${name} view opens under its content rules`, () => (name === 'player' ? playing() : everyView(name)), async (page) => {
     await page.until('something drawn', async () => (await page.text()).trim().length > 0)
     await page.settled()
     assert.equal(await page.eval('origin'), 'null', 'a view has no origin')
@@ -25,3 +25,12 @@ for (const name of Object.keys(views)) {
     page.session.errors.length = 0
   })
 }
+
+scenario('a first launch asks which buttons to show, and Continue closes it', () => ({ ...everyView('games'), params: {}, firstLaunch: true }), async (page) => {
+  await page.see('Which buttons should we show?')
+  await page.click('radio', /^Keyboard/)
+  await page.click('button', /Continue$/)
+  await page.gone('Which buttons should we show?')
+  await page.click('button', /Got it$/)
+  await page.none('dialog')
+})

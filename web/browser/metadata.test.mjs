@@ -135,6 +135,8 @@ scenario('a saved key is removed, and each of its fields is emptied', () => worl
   // A saved key can be tested without typing it again.
   await page.click('button', 'Test')
   assert.deepEqual((await page.called('testGameMetaSource')).body, { fields: {} })
+  // The answer is drawn above the button, which moves it.
+  await page.settled()
   await page.click('button', 'Remove key')
   const c = await page.called('putGameSecret')
   assert.deepEqual([c.path.name, c.body], ['rawgKey', { value: '' }])

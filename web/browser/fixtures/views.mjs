@@ -37,6 +37,6 @@ const routes = {
   listGameFacets: {},
 }
 
-const params = { games: { library: '7' }, player: { item: '301' }, store: { section: 'games-support' } }
+const params = { games: { library: '7' }, store: { section: 'games-support' } }
 
 export const everyView = (view) => ({ view, params: params[view] ?? {}, routes })

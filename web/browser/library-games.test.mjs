@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { scenario } from './driver.mjs'
 import { everyView } from './fixtures/views.mjs'
-import { CONSOLES, GAMES, LIBRARIES, closeTip, drawn, facets, game, gamePage, home, listGames, routes } from './fixtures/library.mjs'
+import { CONSOLES, GAMES, LIBRARIES, drawn, facets, game, gamePage, home, listGames, routes } from './fixtures/library.mjs'
 
 const all = (more = {}) => ({ ...everyView('games').routes, ...routes(), ...gamePage, ...more })
 const plain = (more = {}, extra = {}) => () => ({ view: 'games', params: { library: '7' }, routes: all(more), ...extra })
@@ -145,7 +145,6 @@ const playing = [
 ]
 
 scenario('the Games page has where you left off, a shelf for each console and the server’s shelves', tv('/games', { getGamesHome: home({ continue: playing }) }), async (page) => {
-  await closeTip(page)
   await openHome(page)
   assert.deepEqual(await shelves(page), ['A', 'B', 'C', 'D', 'Made for two', 'Favourites', 'Recently added', 'Most played', 'Test saga', 'Racing'])
   for (const [query, id] of [['console', 'nes'], ['console', 'gb'], ['players', '2']]) await page.called('listGames', { where: (c) => c.query[query] === id && c.query.limit === '24' && c.query.sort === 'rating' })
@@ -164,7 +163,6 @@ scenario('the Games page has where you left off, a shelf for each console and th
 })
 
 scenario('resuming from where you left off asks the host to play that game', tv('/games', { getGamesHome: home({ continue: playing }) }), async (page) => {
-  await closeTip(page)
   await openHome(page)
   await page.click('link', /^Resume Test game Cedar/)
   assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&item=303' })
@@ -172,7 +170,6 @@ scenario('resuming from where you left off asks the host to play that game', tv(
 
 for (const [shelf, query] of [['A', { console: 'nes' }], ['Recently added', { sort: 'added' }], ['Made for two', { players: '2' }], ['Racing', { genre: 'Racing' }], ['Test saga', { series: 'Test saga' }]]) {
   scenario(`All on the ${shelf} shelf opens those games of the library`, tv(), async (page) => {
-    await closeTip(page)
     await openHome(page)
     await page.click('link', `All of ${shelf}`)
     await gridQuery(page, shelf, (q) => Object.entries(query).every(([k, v]) => q[k] === v))
@@ -182,7 +179,6 @@ for (const [shelf, query] of [['A', { console: 'nes' }], ['Recently added', { so
 }
 
 scenario('a games library on the TV screens keeps the TV frame, and its games open their pages', tv('/games/library/7?console=nes'), async (page) => {
-  await closeTip(page)
   await page.find('button', 'Return To Server')
   await page.find('navigation', 'System')
   await page.see('2 games')
@@ -195,7 +191,6 @@ scenario('a games library on the TV screens keeps the TV frame, and its games op
 })
 
 scenario('a games library that is not there goes to the Games page', tv('/games/library/99'), async (page) => {
-  await closeTip(page)
   await page.find('heading', 'Test games')
   await openHome(page)
 })
@@ -203,7 +198,6 @@ scenario('a games library that is not there goes to the Games page', tv('/games/
 scenario('with several games libraries, the Games page has a shelf of each and opens one', tv('/games', {
   listGameLibraries: [...LIBRARIES, { ...LIBRARIES[0], id: 8, name: 'Test shelf two' }],
 }), async (page) => {
-  await closeTip(page)
   await page.find('heading', 'Test games')
   await page.find('heading', 'Test shelf two')
   for (const id of ['7', '8']) assert.deepEqual((await page.called('listGames', { where: (c) => c.query.library === id && c.query.limit === '20' })).query, { library: id, sort: 'rating', limit: '20' })
@@ -212,7 +206,6 @@ scenario('with several games libraries, the Games page has a shelf of each and o
 })
 
 scenario('with no games library, the Games page says so', tv('/games', { listGameLibraries: [] }), async (page) => {
-  await closeTip(page)
   await page.see('No games here yet')
   await page.see('This server has no games library.')
 })
@@ -297,7 +290,6 @@ scenario('games stand on the shelves in cases, as cartridges or as spines, as ch
 })
 
 scenario('the chosen look stays while the page is open', tv(), async (page) => {
-  await closeTip(page)
   await openHome(page)
   await page.click('button', 'Cartridges', { within: looks })
   await page.click('link', 'All of A')

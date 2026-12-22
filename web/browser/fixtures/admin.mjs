@@ -194,7 +194,8 @@ export const consolePhotos = (enabled = false) => ({ enabled, cutout: false, not
  * none, so the view otherwise keeps them only while it is open).
  */
 export const deviceChoices = (choices = {}) => `(() => {
-  const kept = new Map(Object.entries(${JSON.stringify(choices)}).map(([k, v]) => ['wittyplay.ui.' + k, JSON.stringify(v)]))
+  // Someone who has choices has been here before: the first-time tip is not due.
+  const kept = new Map(Object.entries(${JSON.stringify({ wittyplayExitTipSeen: true, ...choices })}).map(([k, v]) => ['wittyplay.ui.' + k, JSON.stringify(v)]))
   Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)) }, removeItem: (k) => { kept.delete(k) } } })
 })()`
 

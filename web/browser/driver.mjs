@@ -66,7 +66,7 @@ function browser() {
     assert(chrome, 'Chrome is missing. Set CHROME to its program.')
     const host = await serve()
     const profile = mkdtempSync(join(tmpdir(), 'witty-browser-'))
-    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-breakpad', '--disable-crash-reporter', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
     const address = await new Promise((ok, no) => {
       const late = setTimeout(() => no(new Error('Chrome said no DevTools address')), 60_000)
       createInterface({ input: proc.stderr }).on('line', (l) => {
@@ -100,6 +100,8 @@ function browser() {
         proc.kill('SIGINT')
         await ended
       }
+      // A helper Chrome started may still hold the pipe its messages came over, which would keep this file's tests from ending.
+      proc.stderr.destroy()
       rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     }
     return { host, send, listeners, close }
@@ -116,6 +118,13 @@ const KEYS = {
 }
 
 const matches = (name, want) => (want === undefined ? true : want instanceof RegExp ? want.test(name) : name === want)
+
+// A view's frame has no storage, so WittyPlay's first-time tip opens over every page, at a moment a test cannot know. Unless a
+// test asks for a first launch, the frame remembers that one thing; everything else still fails as it does without storage.
+const TIP_SEEN = `{
+  const none = () => { throw new DOMException('the frame has no storage', 'SecurityError') }
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => (k === 'wittyplay.ui.wittyplayExitTipSeen' ? 'true' : none()), setItem: none, removeItem: none } })
+}`
 
 /** A view that is open, as the person and the host see it. */
 export class Page {
@@ -212,9 +221,27 @@ export class Page {
     }`)
   }
 
-  /** Presses the mouse on an element found before, as a person does. */
-  async press_(id, what) {
-    const { x, y } = await this.until(`${what} to be where it can be pressed`, () => this.point(id))
+  /**
+   * Waits for the view to have had its answers and drawn them, as a person does who does not press on a page that is still
+   * moving. An answer a test holds back for good is waited for only a little while.
+   */
+  async calm() {
+    const end = Date.now() + 2000
+    await this.until('the answers to arrive', () => this.session.pending === 0 || Date.now() > end)
+    await this.eval(SHOWN)
+  }
+
+  /** Presses the mouse, as a person does, on the element `find` gives, once it stands still and nothing covers it. */
+  async press_(find, what) {
+    await this.calm()
+    const { x, y } = await this.until(`${what} to be where it can be pressed`, async () => {
+      const el = await find()
+      if (!el) return null
+      const before = await this.point(el.id)
+      await this.eval(SHOWN)
+      const now = await this.point(el.id)
+      return before && now && before.x === now.x && before.y === now.y ? now : null
+    })
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
       await this.b.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }, this.frame)
     }
@@ -222,11 +249,10 @@ export class Page {
 
   /** Clicks the element with this role and name, once it is there and enabled. */
   async click(role, name, o = {}) {
-    const el = await this.until(`an enabled ${role} named ${name}`, async () => {
+    await this.press_(async () => {
       const e = (await this.all(role, name, o))[o.nth ?? 0]
       return e && !e.disabled ? e : null
-    })
-    await this.press_(el.id, `${role} ${name}`)
+    }, `an enabled ${role} named ${name}`)
   }
 
   /** Types a key: 'Enter', 'Escape', 'F8', 'a', with `{ ctrl, shift, alt }`. */
@@ -240,8 +266,8 @@ export class Page {
 
   /** Clicks into a field and types over what it holds. */
   async type(role, name, value, o) {
+    await this.press_(async () => (await this.all(role, name, o))[o?.nth ?? 0], `${role} ${name}`)
     const el = await this.find(role, name, o)
-    await this.press_(el.id, `${role} ${name}`)
     await this.on(el.id, 'function () { this.focus(); this.select && this.select() }')
     if (value === '') await this.press('Backspace')
     else await this.b.send('Input.insertText', { text: value }, this.frame)
@@ -331,9 +357,10 @@ export function clean(page) {
 /**
  * Opens a view. `options`: view, params, routes ({ operationId: answer | ({ path, query, body, n }) => answer }),
  * sockets ({ operationId: (socket, { path }) => {} }), admin, platform, bridge ({ navigate: (params) => ... }),
- * init (a script run in the view before its own).
+ * init (a script run in the view before its own), firstLaunch (the first-time tip opens, as in a real frame).
  */
-export async function open({ init, ...options }) {
+export async function open({ init, firstLaunch, ...options }) {
+  if (!firstLaunch) init = `${TIP_SEEN};\n${init ?? ''}`
   const b = await browser()
   const session = new Session(options)
   b.host.use(session)
@@ -347,7 +374,9 @@ export async function open({ init, ...options }) {
     const p = m.params
     if (m.method === 'Runtime.exceptionThrown') session.errors.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text)
     if (m.method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'assert')) session.errors.push(p.args.map((a) => a.value ?? a.description).join(' '))
-    if (m.method === 'Log.entryAdded' && p.entry.level === 'error') session.errors.push(`${p.entry.text} ${p.entry.url ?? ''}`)
+    // A frame that moves the focus before the person has pressed anything in it (a remote starts on a button) is noted by
+    // Chrome as an error; it refuses nothing of the view's content rules, and hosts do not turn it off.
+    if (m.method === 'Log.entryAdded' && p.entry.level === 'error' && !p.entry.text.includes('focus-without-user-activation')) session.errors.push(`${p.entry.text} ${p.entry.url ?? ''}`)
     if (m.method === 'Target.attachedToTarget') {
       const s = p.sessionId
       mine.add(s)

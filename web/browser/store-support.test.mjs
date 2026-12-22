@@ -14,7 +14,7 @@ const list = () => {
     { ...a, id: 'ps2', name: 'Test console G', installed: [], standalone: 'testemu', standaloneEmulators: [{ id: 'testemu', name: 'Test emulator', version: '2.0', ready: true }], software: false, notice: '', totalGames: 0 },
     { ...b, biosMissing: 'testbios/b.bin', message: 'Needs a core installed.' },
     { ...d, reason: 'unavailable', message: 'Test console D cannot be played yet.' },
-    { ...d, id: 'wii', name: 'Test console H', reason: 'gpu', message: 'Needs a graphics card this server does not have.' },
+    { ...d, id: 'gg', name: 'Test console H', reason: 'gpu', message: 'Needs a graphics card this server does not have.' },
   ]
 }
 const open = (routes = {}, more = {}) => () => ({ view: 'store', params: { section: 'games-support' }, routes: { ...gamingRoutes(), listGameConsoles: list(), ...routes }, ...more })
