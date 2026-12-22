@@ -145,4 +145,3 @@ async fn versions_inside_an_archive_are_listed_and_chosen() {
     pick("").await.unwrap();
     assert_eq!(plays(&inside().await), "Game (USA).sfc", "back to choosing by itself");
 }
-

@@ -5,7 +5,9 @@
 //! runner test-loads: added by upload, by address and from the server's folder, then approved, cancelled,
 //! replaced, rolled back and approved again after its file changed.
 
-use super::custom::{do_approve, do_enable, do_get, do_reapprove, do_rollback, do_stage_cancel, do_stage_placed, do_stage_upload, do_stage_url};
+use super::custom::{
+    do_approve, do_enable, do_get, do_reapprove, do_rollback, do_stage_cancel, do_stage_placed, do_stage_upload, do_stage_url,
+};
 use crate::app::App;
 use crate::engine::coretest::{Games, test_app};
 use crate::testhost::serve;
@@ -97,13 +99,13 @@ impl Server {
     }
 
     async fn upload(&self, bytes: &[u8], replaces: &str) -> String {
-        let done =
-            do_stage_upload(&self.app, &self.host, &admin(), "mine_libretro.so", replaces, "", Bytes::copy_from_slice(bytes)).await;
+        let done = do_stage_upload(&self.app, &self.host, &admin(), "mine_libretro.so", replaces, "", Bytes::copy_from_slice(bytes)).await;
         Self::staged(done, bytes)
     }
 
     async fn approve(&self, token: &str, body: Value) -> Value {
-        let (s, v) = do_approve(&self.app, &self.host, &admin(), token, body.to_string().as_bytes()).await.unwrap_or_else(|e| panic!("{e:?}"));
+        let (s, v) =
+            do_approve(&self.app, &self.host, &admin(), token, body.to_string().as_bytes()).await.unwrap_or_else(|e| panic!("{e:?}"));
         assert_eq!(s, 200, "{v}");
         v
     }
@@ -136,7 +138,10 @@ async fn an_uploaded_core_is_test_loaded_then_approved_or_cancelled() {
             json!({"id": "mine", "acknowledged": true, "name": "Mine", "license": "MIT", "note": "built here", "consoles": ["nes"], "defaultFor": ["nes"]}),
         )
         .await;
-    assert_eq!((made["id"].as_str(), made["name"].as_str(), made["sha256"].as_str()), (Some("mine"), Some("Mine"), Some(sha(&core).as_str())));
+    assert_eq!(
+        (made["id"].as_str(), made["name"].as_str(), made["sha256"].as_str()),
+        (Some("mine"), Some("Mine"), Some(sha(&core).as_str()))
+    );
     assert_eq!(std::fs::read(s.file("mine", &sha(&core))).unwrap(), core, "kept");
     let v = s.listed().await;
     assert_eq!((v["cores"][0]["state"]["state"].as_str(), &v["cores"][0]["defaultFor"]), (Some("ok"), &json!(["nes"])), "{v}");

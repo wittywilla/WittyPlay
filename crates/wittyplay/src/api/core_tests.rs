@@ -39,7 +39,8 @@ async fn the_install_action_downloads_a_core_and_updates_it() {
     let server = download_server(200, zip_of(&file_name("fceumm"), b"a core's library"));
     let dir = tempfile::tempdir().unwrap();
     let (app, host, _sock) = installer(dir.path(), &server).await;
-    let action = |item: Option<&str>| CommandRequest { screen: "wittyplay-store".into(), item: item.map(str::to_string), ..Default::default() };
+    let action =
+        |item: Option<&str>| CommandRequest { screen: "wittyplay-store".into(), item: item.map(str::to_string), ..Default::default() };
 
     let refused = commands::run(&app, &host, &plain(), "core.install", &action(Some("fceumm"))).await.unwrap_err();
     assert_eq!(refused.status, 403);
@@ -133,7 +134,10 @@ async fn an_install_says_how_far_it_is_and_is_given_up_after_its_time() {
         let server = slow_server(zip.clone());
         let dir = tempfile::tempdir().unwrap();
         let mut app = test_app(dir.path());
-        app.options.builds = Some(Builds::parse(r#"{"builds":[]}"#).unwrap());
+        // The core is listed for this system, with no checksum of its own to hold it to.
+        let (os, arch) = wittyplay_cores::builds::platform().expect("a system with cores");
+        let listed = format!(r#"{{"builds":[{{"name":"fceumm","os":"{os}","arch":"{arch}","kind":"core","sha256":"","size":0}}]}}"#);
+        app.options.builds = Some(Builds::parse(&listed).unwrap());
         app.options.native = Some(dir.path().join("native"));
         app.options.fetch = Some(Arc::new(Streamed(server.at)));
         app.options.install_limit = limit;

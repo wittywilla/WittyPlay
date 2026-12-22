@@ -113,8 +113,7 @@ fn it_listens_where_told_with_the_keys_and_size_given_and_stops_when_asked() {
 fn a_key_map_it_cant_read_is_said_and_its_own_is_used() {
     let tools = stand_in();
     let port = free_port().to_string();
-    let child =
-        agent(tools.path(), &[("WITTYPLAY_INPUT_TOKEN", SECRET), ("WITTYPLAY_INPUT_PORT", &port), ("WITTYPLAY_KEYS", "not json")]);
+    let child = agent(tools.path(), &[("WITTYPLAY_INPUT_TOKEN", SECRET), ("WITTYPLAY_INPUT_PORT", &port), ("WITTYPLAY_KEYS", "not json")]);
     let mut link = until("the port", || TcpStream::connect(format!("127.0.0.1:{port}")).ok());
     writeln!(link, "{SECRET}").unwrap();
     send(&mut link, &holding_a());

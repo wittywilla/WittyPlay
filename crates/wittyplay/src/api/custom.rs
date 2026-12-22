@@ -1039,7 +1039,6 @@ mod tests {
     use crate::testhost::serve;
     use sha2::{Digest, Sha256};
 
-
     fn admin() -> Who {
         Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
     }

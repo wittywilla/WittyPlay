@@ -204,19 +204,25 @@ fn abilities() -> Vec<Ability> {
             },
             json!([true, 1, "saves", true]),
         ),
-        (
-            "PLAY-283",
-            "uninstalling asks whether to keep the module's data",
-            |d| d.witty["data"]["uninstall"].clone(),
-            json!("ask"),
-        ),
+        ("PLAY-283", "uninstalling asks whether to keep the module's data", |d| d.witty["data"]["uninstall"].clone(), json!("ask")),
         (
             "PLAY-284",
             "every game details source's key is one of the server's secrets, and Wikidata can be turned off",
             |d| {
                 let p = &d.settings["properties"];
-                let keys = ["igdbClientId", "igdbClientSecret", "rawgKey", "tgdbKey", "ssUser", "ssPassword", "ssDevId", "ssDevPassword", "retroAchievementsKey"];
-                let open: Vec<&str> = keys.into_iter().filter(|k| p[k]["x-witty-secret"] != true || p[k]["x-witty-scope"] == "person").collect();
+                let keys = [
+                    "igdbClientId",
+                    "igdbClientSecret",
+                    "rawgKey",
+                    "tgdbKey",
+                    "ssUser",
+                    "ssPassword",
+                    "ssDevId",
+                    "ssDevPassword",
+                    "retroAchievementsKey",
+                ];
+                let open: Vec<&str> =
+                    keys.into_iter().filter(|k| p[k]["x-witty-secret"] != true || p[k]["x-witty-scope"] == "person").collect();
                 json!([open, p["wikidata"]["type"], one(&d.witty["permissions"], "secrets").is_null()])
             },
             json!([[], "boolean", false]),

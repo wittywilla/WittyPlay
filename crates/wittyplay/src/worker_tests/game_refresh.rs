@@ -71,7 +71,8 @@ async fn a_games_art_is_fetched_once_and_served_from_the_server() {
     let app = Arc::new(App::new(Some(data.path().to_path_buf())));
     let asked = Arc::default();
     let builder: Builder = Arc::new(|_| -> Built { (vec![], None) });
-    let worker = Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), Arc::new(Timed(Arc::clone(&asked))), Some(builder));
+    let worker =
+        Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), Arc::new(Timed(Arc::clone(&asked))), Some(builder));
     worker.hold();
     app.worker_slot().set(worker).ok();
     queue(&app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
@@ -112,7 +113,9 @@ async fn a_library_larger_than_one_batch_is_refreshed_whole() {
     let pictured = [1, 401, games];
     for id in pictured {
         let reference = format!("https://pictures.example.org/{id}.png");
-        r.app.exec("UPDATE wittyplay_game_details SET status = 'done', tries = 3, poster_ref = ? WHERE item_id = ?", &[&reference, &id]).unwrap();
+        r.app
+            .exec("UPDATE wittyplay_game_details SET status = 'done', tries = 3, poster_ref = ? WHERE item_id = ?", &[&reference, &id])
+            .unwrap();
         std::fs::write(kept.join(crate::details::image_name(&reference, ".png")), png()).unwrap();
     }
     std::fs::write(kept.join("game-other.png"), png()).unwrap();
@@ -128,7 +131,9 @@ async fn a_library_larger_than_one_batch_is_refreshed_whole() {
         .db()
         .unwrap()
         .lock()
-        .query_row("SELECT COUNT(*) FROM wittyplay_game_details WHERE status = 'pending' AND tries = 0 AND poster_ref = ''", [], |x| x.get(0))
+        .query_row("SELECT COUNT(*) FROM wittyplay_game_details WHERE status = 'pending' AND tries = 0 AND poster_ref = ''", [], |x| {
+            x.get(0)
+        })
         .unwrap();
     assert_eq!(fresh, games);
     let left: Vec<_> = std::fs::read_dir(&kept).unwrap().map(|f| f.unwrap().file_name()).collect();

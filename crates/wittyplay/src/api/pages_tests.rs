@@ -834,7 +834,7 @@ async fn deleting_a_bezel_takes_it_out_of_the_settings_that_used_it() {
             .lock()
             .execute(
                 "INSERT INTO wittyplay_settings(user_id, console, item_id, data, updated_at) VALUES(?,?,?,?,0)",
-                rusqlite::params![user, console, item, data.to_string()],
+                rusqlite::params![user, console, item, json!({ "settings": data }).to_string()],
             )
             .unwrap();
     };
@@ -850,7 +850,7 @@ async fn deleting_a_bezel_takes_it_out_of_the_settings_that_used_it() {
     let c = db.lock();
     let mut st = c.prepare("SELECT user_id, console, item_id, data FROM wittyplay_settings").unwrap();
     let rows: Vec<(i64, String, i64, Value)> = st
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default())))
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, serde_json::from_str::<Value>(&r.get::<_, String>(3)?).unwrap_or_default()["settings"].clone())))
         .unwrap()
         .map(Result::unwrap)
         .filter(|(_, _, _, d): &(i64, String, i64, Value)| d.as_object().is_some_and(|o| !o.is_empty()))

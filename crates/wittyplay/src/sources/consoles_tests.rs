@@ -76,6 +76,7 @@ impl World {
 #[tokio::test]
 async fn the_row_of_consoles_goes_when_show_consoles_is_turned_off() {
     let _turn = crate::custom::CONSOLES_TURN.lock().await; // the list must not change under it
+    wittyplay_core::consoles::set_custom_consoles(&[]); // nor hold what an earlier test left
     let w = world().await;
     assert_eq!(w.row("ready", 40).await, (vec!["nes".to_string()], false), "on by default");
     w.set_server("showConsoles", json!(true));
@@ -93,6 +94,7 @@ async fn the_row_of_consoles_goes_when_show_consoles_is_turned_off() {
 #[tokio::test]
 async fn a_profile_that_wants_only_playable_consoles_sees_only_those() {
     let _turn = crate::custom::CONSOLES_TURN.lock().await; // the list must not change under it
+    wittyplay_core::consoles::set_custom_consoles(&[]); // nor hold what an earlier test left
     let w = world().await;
     let (everything, not_yet) = w.row("all", 0).await;
     assert!(everything.len() > 5 && not_yet, "every console, those that don't play marked: {everything:?}");
