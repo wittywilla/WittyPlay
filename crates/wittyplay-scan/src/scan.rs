@@ -164,7 +164,7 @@ impl Scan {
             g.ix.on_file = Some(Arc::new(move |done| r(base + done, all, &sh.sorting_name())));
         }
         let col = self.library_console();
-        let res = g.ix.add(cancel, &col, files);
+        let res = wittyplay_archive::in_library(self.library.id, || g.ix.add(cancel, &col, files));
         g.ix.on_file = None;
         self.received.fetch_add(files.len() as i64, Ordering::SeqCst);
         if let Some(r) = &self.report
@@ -205,7 +205,8 @@ impl Scan {
     /// files stays.
     pub fn finish(&self, cancel: &Cancel, offline: &[String]) -> Result<ScanIdentified, ScanError> {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let r = self.finish_inner(&mut guard.ix, cancel, offline);
+        // Which version leads a game goes by the library's own order of regions.
+        let r = wittyplay_archive::in_library(self.library.id, || self.finish_inner(&mut guard.ix, cancel, offline));
         guard.ix.close();
         r
     }

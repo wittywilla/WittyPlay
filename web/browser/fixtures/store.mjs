@@ -65,6 +65,16 @@ export function settingsRoutes(initial = {}) {
   }
 }
 
+/** GET and PUT /libraries/{id}/region-order, keeping each library's own order as the module does. */
+export function libraryRegionRoutes(own = {}, server = []) {
+  const kept = { ...own }
+  const view = ({ path }) => ({ order: kept[path.id] ?? null, server })
+  return {
+    getLibraryRegionOrder: view,
+    putLibraryRegionOrder: ({ path, body }) => { kept[path.id] = body.order; return view({ path }) },
+  }
+}
+
 const profile = (id, label, for_, settings = {}) => ({ id, label, for: for_, examples: `Test machine ${id}`, does: `What ${label} does.`, settings })
 export const PROFILES = [
   profile('lightest', 'Very light', 'Small computers', { gamingResolution: 'native', gamingRunAhead: '0', gamingRewindMB: '0', gamingQuality: 'low', gamingMaxSessions: '1', gamingMaxGpuSessions: '1', gamingMaxSpeed: '2' }),

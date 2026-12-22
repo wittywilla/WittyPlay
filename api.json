@@ -2426,6 +2426,35 @@
         }
       }
     },
+    "/docker/sessions/{sid}/input": {
+      "get": {
+        "operationId": "desktopInputSocket",
+        "summary": "The controllers of a standalone emulator's game shown through its own desktop, for its player.",
+        "description": "Takes the same pad messages as a streamed game's input. Counts as playing.",
+        "x-witty-auth": "user",
+        "x-witty-plays": true,
+        "x-witty-socket": true,
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "description": "The sid.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection upgrades to a WebSocket."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/docker/sessions/{sid}/pause": {
       "post": {
         "operationId": "pauseDockerSession",
@@ -2554,11 +2583,11 @@
         }
       }
     },
-    "/kasm/{sid}/{ticket}/{rest...}": {
+    "/kasm/{sid}/{ticket}": {
       "get": {
         "operationId": "kasmSocket",
-        "summary": "A standalone emulator's desktop (KasmVNC), through the module's proxy, WebSocket included.",
-        "description": "Served with a sandboxing content policy.",
+        "summary": "A standalone emulator's desktop (KasmVNC), as its own protocol (RFB) on a WebSocket.",
+        "description": "Bytes are the desktop's. Text is the module's: {\"type\":\"ended\"} when the game is over, {\"type\":\"error\"} when the desktop did not answer.",
         "x-witty-auth": "ticket",
         "x-witty-socket": true,
         "parameters": [
@@ -2576,15 +2605,6 @@
             "in": "path",
             "required": true,
             "description": "The ticket.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "rest...",
-            "in": "path",
-            "required": true,
-            "description": "The rest....",
             "schema": {
               "type": "string"
             }
@@ -6604,6 +6624,83 @@
         }
       }
     },
+    "/libraries/{id}/region-order": {
+      "get": {
+        "operationId": "getLibraryRegionOrder",
+        "summary": "Which regions' versions of a game come first in one library.",
+        "description": "order is the library's own list of regions, or null while it goes by the server's; server is the server's list, empty for the usual one.",
+        "x-witty-auth": "admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The library's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putLibraryRegionOrder",
+        "summary": "Gives a library its own order of regions, or the server's again.",
+        "description": "Takes {order}: usa, europe, australia, japan, asia and brazil, each at most once, or null for the server's order. The library is gone over again. Answers as the GET does.",
+        "x-witty-auth": "admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The library's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Object"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 4096,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/libraries/{id}/details/refresh": {
       "get": {
         "operationId": "getLibraryRefresh",
@@ -6641,7 +6738,7 @@
       "post": {
         "operationId": "refreshLibraryDetails",
         "summary": "Looks every game of a library up again.",
-        "description": "May take up to 2m.",
+        "description": "Answers how far it has got, with started true. While one is still going nothing is started, and started is false. May take up to 2m.",
         "x-witty-auth": "admin",
         "x-witty-time-limit": "2m",
         "parameters": [

@@ -26,9 +26,17 @@ use wittyplay_docker::{KasmProxy, Lifecycle, RUNTIME_HOST, RUNTIME_LOCAL, Runtim
 use wittyplay_emulators::{Cancel, Emulator, Fetcher, Installed, Installer, Progress, Store};
 use wittyplay_stream::Manager;
 
-/// A way to reach Docker, for the runtime that isn't this machine's own. The server's module host hands it over
-/// at start (or doesn't, and Docker is unavailable).
+/// A way to reach Docker, for the runtime that isn't this machine's own: [`engine`], or a test's own.
 pub type Connect = Arc<dyn Fn() -> Result<Arc<dyn Runtime>, wittyplay_docker::Error> + Send + Sync>;
+
+/// The daemon `DOCKER_HOST` names, or the system's default socket. Nothing is reached until an administrator has turned
+/// the backend on. A test of the crate has none unless it gives one, so it never finds this machine's daemon.
+fn engine() -> Option<Connect> {
+    if cfg!(test) {
+        return None;
+    }
+    Some(Arc::new(|| wittyplay_docker::engine::Engine::connect().map(|e| Arc::new(e) as Arc<dyn Runtime>)))
+}
 
 /// The downloader the installer uses, which can be replaced (for tests, and when the host's egress is known).
 struct Swap(std::sync::RwLock<Arc<dyn Fetcher>>);
@@ -168,7 +176,7 @@ impl Docker {
         let desktop = launch::Desktop::new(data_dir.as_deref(), &m.mgr);
         let me = Docker {
             data_dir: data_dir.clone(),
-            connect: Mutex::new(None),
+            connect: Mutex::new(engine()),
             mgr: m.mgr,
             proxy: KasmProxy::default(),
             inst,
@@ -371,6 +379,14 @@ impl Docker {
     /// A session by its id.
     pub fn session(&self, id: &str) -> Option<Arc<launch::Session>> {
         lock(&self.st).sessions.get(id).cloned()
+    }
+
+    /// Notes someone playing, which holds off the idle limit.
+    pub fn touch(&self, id: &str) {
+        let lc = lock(&self.st).lc.clone();
+        if let Some(lc) = lc {
+            lc.touch(id);
+        }
     }
 
     /// Stops one session.

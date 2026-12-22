@@ -120,9 +120,9 @@ async fn a_library_larger_than_one_batch_is_refreshed_whole() {
     }
     std::fs::write(kept.join("game-other.png"), png()).unwrap();
 
-    for _ in 0..2 {
+    for status in [202, 200] {
         let (s, v) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
-        assert_eq!((s, v["games"].clone()), (202, json!(games)));
+        assert_eq!((s, v["games"].clone()), (status, json!(games)));
     }
     let st = library_refresh_state(&r.app, 1).unwrap();
     assert_eq!((st["games"].clone(), st["waiting"].clone(), st["running"].clone()), (json!(games), json!(games), json!(true)));
@@ -138,4 +138,37 @@ async fn a_library_larger_than_one_batch_is_refreshed_whole() {
     assert_eq!(fresh, games);
     let left: Vec<_> = std::fs::read_dir(&kept).unwrap().map(|f| f.unwrap().file_name()).collect();
     assert_eq!(left, ["game-other.png"], "the refreshed games' pictures are gone");
+}
+
+/// PLAY-565: a library asked to be refreshed while its refresh is still going answers with how far that has got, and
+/// what has been looked up since stays looked up, after a restart too. Once it is over, asking starts another.
+#[tokio::test]
+async fn a_library_still_being_refreshed_is_not_queued_again() {
+    let r = rig().await;
+    queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
+    queue(&r.app, 6, "Beta Run", "snes/Beta Run.sfc");
+    work(&r).await;
+    let (s, v) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
+    assert_eq!((s, v["started"].clone(), v["waiting"].clone()), (202, json!(true), json!(2)));
+
+    // One of the two is done.
+    r.app.exec("UPDATE wittyplay_game_details SET status = 'done', poster_ref = 'kept' WHERE item_id = 5", &[]).unwrap();
+    let (s, again) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
+    assert_eq!((s, again["started"].clone(), again["running"].clone()), (200, json!(false), json!(true)));
+    assert_eq!((again["games"].clone(), again["waiting"].clone(), again["since"].clone()), (json!(2), json!(1), v["since"].clone()));
+    let first = r.app.game_row(5).unwrap().unwrap();
+    assert_eq!(first.status, "done", "what was looked up is not asked for again");
+
+    // The module that starts next knows of it.
+    let next = crate::app::App::new(r.app.dir.clone());
+    assert_eq!(do_library_refresh(&next, &admin(), 1).await.unwrap().0, 200);
+    // Another library isn't held up by it.
+    assert_eq!(do_library_refresh(&next, &admin(), 2).await.unwrap_err().status, 404);
+
+    // The worker finishes it, and the next ask starts from the beginning.
+    r.app.exec("UPDATE wittyplay_game_details SET poster_ref = '' WHERE item_id = 5", &[]).unwrap();
+    work(&r).await;
+    assert_eq!(library_refresh_state(&r.app, 1).unwrap()["since"], 0);
+    let (s, v) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
+    assert_eq!((s, v["waiting"].clone()), (202, json!(2)));
 }

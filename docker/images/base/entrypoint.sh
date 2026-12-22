@@ -51,36 +51,15 @@ pipe)
 	;;
 kasmvnc)
 	: "${WITTYPLAY_KASM_PORT:?}" "${WITTYPLAY_KASM_TOKEN:?}"
-	mkdir -p "$HOME/.vnc"
 	# The password file; the proxy adds the matching basic auth, the browser never sees it.
 	printf '%s\n%s\n' "$WITTYPLAY_KASM_TOKEN" "$WITTYPLAY_KASM_TOKEN" | kasmvncpasswd -u wittyplay -wo "$HOME/.kasmpasswd" >/dev/null
-	cat >"$HOME/.vnc/kasmvnc.yaml" <<EOF
-network:
-  protocol: http
-  interface: 0.0.0.0
-  websocket_port: ${WITTYPLAY_KASM_PORT}
-  ssl:
-    require_ssl: false
-desktop:
-  resolution:
-    width: ${WITTYPLAY_WIDTH}
-    height: ${WITTYPLAY_HEIGHT}
-  allow_resize: false
-data_loss_prevention:
-  clipboard:
-    server_to_client:
-      enabled: false
-    client_to_server:
-      enabled: false
-  file_transfer:
-    enabled: false
-EOF
-	touch "$HOME/.vnc/.de-was-selected"
 	unset WITTYPLAY_KASM_TOKEN
-	# HTTP basic auth from the password file guards the web client; the VNC protocol inside it
-	# needs nothing more. These flags are KasmVNC's documented ones; they haven't been run against 1.5.2 here (see docs/DOCKER-BACKEND.md, What hasn't been run).
+	# HTTP basic auth from the password file guards the socket; the VNC protocol inside it needs nothing more. The
+	# clipboard stays the player's own. Without an address of its own it would ask servers on the internet for one, for
+	# a way of sending pictures that isn't used here.
 	Xvnc "$DISPLAY" -interface 0.0.0.0 -websocketPort "$WITTYPLAY_KASM_PORT" -KasmPasswordFile "$HOME/.kasmpasswd" \
-		-geometry "${WITTYPLAY_WIDTH}x${WITTYPLAY_HEIGHT}" -depth 24 -SecurityTypes None -nolisten tcp &
+		-geometry "${WITTYPLAY_WIDTH}x${WITTYPLAY_HEIGHT}" -depth 24 -FrameRate "$WITTYPLAY_FPS" -SecurityTypes None -nolisten tcp \
+		-SendCutText 0 -AcceptCutText 0 -publicIP 127.0.0.1 &
 	pids="$pids $!"
 	;;
 *)

@@ -37,7 +37,7 @@ pub use backend::{
 };
 pub use error::Error;
 pub use fake::{Fake, FakeContainer};
-pub use kasmproxy::{Body, KasmProxy, SANDBOX_POLICY, basic_auth_header, loopback_url, new_secret};
+pub use kasmproxy::{KasmProxy, basic_auth_header, loopback_url, new_secret};
 pub use lifecycle::{Container, DEFAULT_IDLE, DEFAULT_LIFETIME, DEFAULT_MAX_CONTAINERS, Lifecycle, NowFn, redact_keys};
 pub use spec::{
     CONTAINER_APP_RUN, CONTAINER_BIOS, CONTAINER_EMU_HOME, CONTAINER_IO, CONTAINER_PROGRAM, CONTAINER_ROM, CONTAINER_SAVES, DEFAULT_APP_MB,

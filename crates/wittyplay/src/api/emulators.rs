@@ -71,6 +71,7 @@ pub async fn do_play_game_emulator(
     if let Err(e) = app.play.planner().configure(app, host).await {
         return Err(Fail::new(503, "PLAY503", e));
     }
+    super::games::archive_settings(app, host).await;
     let docker = docker_for(app, &sys)?;
     let cancel = CancellationToken::new();
     let _gone = cancel.clone().drop_guard();
@@ -165,7 +166,7 @@ pub async fn do_play_game_emulator(
 /// reaches them.
 pub fn emulator_answer(v: &Value) -> Value {
     let mut out = v.clone();
-    for key in ["connect", "kasmUrl", "stop", "pause", "resume"] {
+    for key in ["connect", "stop", "pause", "resume"] {
         if let Some(p) = v.get(key).and_then(Value::as_str) {
             out[key] = json!(if p.starts_with('/') { format!("{ROUTE_BASE}{p}") } else { String::new() });
         }
@@ -188,20 +189,49 @@ pub fn kasm_name(v: &str, least: usize, most: usize) -> bool {
     v.len() >= least && v.len() <= most && v.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// The most of a desktop's bytes in one message to the page: a host takes at most a megabyte.
+const DESKTOP_CHUNK: usize = 512 << 10;
+/// How long a desktop has to answer before the page is told it didn't.
+const DESKTOP_ANSWER: Duration = Duration::from_secs(10);
+/// How long a desktop that closed may take to have ended, so the page hears that rather than a lost connection.
+const DESKTOP_ENDING: Duration = Duration::from_secs(5);
+
+async fn say(socket: &Socket, kind: &str, code: &str, text: &str) {
+    let _ = socket.send(json!({"type": kind, "code": code, "text": text}).to_string()).await;
+}
+
 async fn refuse(socket: &Socket) {
-    let _ = socket.send(json!({"type": "error", "code": "not-found", "text": "not found"}).to_string()).await;
+    say(socket, "ended", "no-session", "").await;
+}
+
+/// Whether a message of the page's is someone pressing, moving or typing (RFB's KeyEvent, PointerEvent, and the
+/// extended key event), rather than the page asking for the next picture.
+fn is_playing(m: &[u8]) -> bool {
+    matches!(m.first(), Some(4 | 5 | 255))
+}
+
+/// The request KasmVNC takes for its socket: its web server refuses one that names no origin or no protocol.
+fn desktop_request(authority: &str, password: &str) -> Option<tokio_tungstenite::tungstenite::handshake::client::Request> {
+    use tokio_tungstenite::tungstenite::{client::IntoClientRequest, http::HeaderValue};
+    let url = format!("ws://{authority}/websockify");
+    let mut request = url.as_str().into_client_request().ok()?;
+    let h = request.headers_mut();
+    h.insert("Authorization", HeaderValue::from_str(&wittyplay_docker::basic_auth_header(password)).ok()?);
+    h.insert("Origin", HeaderValue::from_str(&format!("http://{authority}")).ok()?);
+    h.insert("Sec-WebSocket-Protocol", HeaderValue::from_static("binary"));
+    Some(request)
 }
 
 /// The socket of a desktop an emulator is shown through (`kasmSocket`): what KasmVNC says goes to the person's page
 /// and what the page says goes to KasmVNC, as messages. Who is asking isn't looked at: the session's ticket is the way
-/// in, and the proxy checks it. Every message counts as someone playing, for the idle limit.
+/// in, and the proxy checks it. The module's own words to the page are text, which the desktop's protocol never is:
+/// `{"type":"ended"}` when the game is over, `{"type":"error"}` when the desktop didn't answer.
 pub async fn kasm_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(), Problem> {
     use futures_util::{SinkExt, StreamExt};
-    use tokio_tungstenite::tungstenite::{Message as Ws, client::IntoClientRequest, http::HeaderValue};
+    use tokio_tungstenite::tungstenite::Message as Ws;
     let (Some(sid), Some(ticket)) = (socket.path("sid").map(str::to_string), socket.path("ticket").map(str::to_string)) else {
         return Ok(());
     };
-    let rest = socket.path("rest").unwrap_or("").to_string();
     if !kasm_name(&sid, 8, 64) || !kasm_name(&ticket, 64, 64) {
         refuse(&socket).await;
         return Ok(());
@@ -210,65 +240,79 @@ pub async fn kasm_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(
         refuse(&socket).await;
         return Ok(());
     };
-    let live = docker.session(&sid).is_some_and(|s| s.backend == wittyplay_docker::Backend::DockerKasmVNC);
-    let Some((authority, password)) = docker.proxy.upstream(&sid, &ticket).filter(|_| live && app.play.live.has(&sid)) else {
+    let live = docker.session(&sid).filter(|s| s.backend == wittyplay_docker::Backend::DockerKasmVNC && app.play.live.has(&sid));
+    let (Some(session), Some((authority, password))) = (live, docker.proxy.upstream(&sid, &ticket)) else {
         refuse(&socket).await;
         return Ok(());
     };
-    let touch = {
-        let docker = docker.clone();
-        let sid = sid.clone();
-        move || {
-            let lc = crate::play::docker::lock(&docker.st).lc.clone();
-            if let Some(lc) = lc {
-                lc.touch(&sid);
-            }
-        }
+    let _watching = session.watchers.enter();
+    docker.touch(&sid);
+    let connected = async {
+        let request = desktop_request(&authority, &password)?;
+        let tcp = tokio::net::TcpStream::connect(&authority).await.ok()?;
+        let _ = tcp.set_nodelay(true);
+        tokio_tungstenite::client_async(request, tcp).await.ok()
     };
-    touch();
-    let url = format!("ws://{authority}/{}", rest.trim_start_matches('/'));
-    let Ok(mut request) = url.as_str().into_client_request() else {
-        refuse(&socket).await;
-        return Ok(());
-    };
-    if let Ok(v) = HeaderValue::from_str(&wittyplay_docker::basic_auth_header(&password)) {
-        request.headers_mut().insert("Authorization", v);
-    }
-    let Ok(Ok(tcp)) = tokio::time::timeout(Duration::from_secs(10), tokio::net::TcpStream::connect(&authority)).await else {
-        let _ = socket.send(json!({"type": "error", "code": "bad-gateway", "text": "the desktop didn't answer"}).to_string()).await;
-        return Ok(());
-    };
-    let Ok((upstream, _)) = tokio_tungstenite::client_async(request, tcp).await else {
-        let _ = socket.send(json!({"type": "error", "code": "bad-gateway", "text": "the desktop didn't answer"}).to_string()).await;
+    let Ok(Some((upstream, _))) = tokio::time::timeout(DESKTOP_ANSWER, connected).await else {
+        say(&socket, "error", "bad-gateway", "The emulator's screen didn't answer.").await;
         return Ok(());
     };
     let (mut up_tx, mut up_rx) = upstream.split();
     let down = socket.sender();
+    let closed_there = 'relay: loop {
+        tokio::select! {
+            m = socket.recv() => {
+                let Some(m) = m else { break false };
+                let Message::Binary(b) = m else { continue };
+                if is_playing(&b) {
+                    docker.touch(&sid);
+                }
+                if up_tx.send(Ws::Binary(b.into())).await.is_err() { break true }
+            }
+            m = up_rx.next() => {
+                match m {
+                    Some(Ok(Ws::Binary(b))) => {
+                        for part in b.chunks(DESKTOP_CHUNK) {
+                            if down.send(part).await.is_err() { break 'relay false }
+                        }
+                    }
+                    Some(Ok(Ws::Close(_)) | Err(_)) | None => break true,
+                    Some(Ok(_)) => {}
+                }
+            }
+        }
+    };
+    if closed_there && tokio::time::timeout(DESKTOP_ENDING, session.done()).await.is_ok() {
+        say(&socket, "ended", "no-session", session.ended()).await;
+    }
+    let _ = up_tx.close().await;
+    Ok(())
+}
+
+/// The controllers of a game shown through its desktop (`desktopInputSocket`): the same messages a streamed game's input
+/// takes, for the input agent beside the emulator. Only the player's own; what's held is let go when the page leaves.
+pub async fn desktop_input_socket(app: Arc<App>, cx: Cx, mut socket: Socket) -> Result<(), Problem> {
+    let who = caller(&app, &cx)?;
+    let sid = socket.path("sid").unwrap_or("").to_string();
+    let mine = app.play.docker(&app).ok().and_then(|d| d.session(&sid).map(|s| (d, s)));
+    let Some((docker, session)) = mine.filter(|(_, s)| s.user_id == who.id && s.relay().is_none()) else {
+        refuse(&socket).await;
+        return Ok(());
+    };
     loop {
         tokio::select! {
             m = socket.recv() => {
                 let Some(m) = m else { break };
-                touch();
-                let out = match m {
-                    Message::Text(t) => Ws::Text(t.into()),
-                    Message::Binary(b) => Ws::Binary(b.into()),
-                };
-                if up_tx.send(out).await.is_err() { break }
+                let Message::Binary(p) = m else { continue };
+                // The page says each second or so how things stand; only something pressed is someone playing.
+                if session.input(&p) && p[1..].iter().any(|b| *b != 0) {
+                    docker.touch(&sid);
+                }
             }
-            m = up_rx.next() => {
-                let Some(Ok(m)) = m else { break };
-                touch();
-                let out = match m {
-                    Ws::Text(t) => Message::Text(t.to_string()),
-                    Ws::Binary(b) => Message::Binary(b.to_vec()),
-                    Ws::Close(_) => break,
-                    _ => continue,
-                };
-                if down.send(out).await.is_err() { break }
-            }
+            () = session.done() => break,
         }
     }
-    let _ = up_tx.close().await;
+    session.release_input();
     Ok(())
 }
 
@@ -287,6 +331,18 @@ mod tests {
         }
     }
 
+    /// KasmVNC's web server refuses a socket that names no origin or no protocol, and one without its password.
+    #[test]
+    fn the_desktop_is_asked_the_way_it_takes() {
+        let r = desktop_request("127.0.0.1:6901", &"a".repeat(64)).unwrap();
+        assert_eq!(r.uri().to_string(), "ws://127.0.0.1:6901/websockify");
+        let h = |n: &str| r.headers()[n].to_str().unwrap().to_string();
+        assert_eq!((h("origin").as_str(), h("sec-websocket-protocol").as_str()), ("http://127.0.0.1:6901", "binary"));
+        assert_eq!(h("authorization"), wittyplay_docker::basic_auth_header(&"a".repeat(64)));
+        assert!(is_playing(&[4, 1]) && is_playing(&[5]) && is_playing(&[255, 0]), "keys and the pointer");
+        assert!(!is_playing(&[3, 1]) && !is_playing(&[]), "asking for a picture isn't playing");
+    }
+
     /// A desktop's session and ticket are hexadecimal names of the right length (Go's kasmName).
     #[test]
     fn desktop_names() {
@@ -300,6 +356,6 @@ mod tests {
         let a = emulator_answer(&json!({"id": "x", "stop": "/docker/sessions/x", "connect": "/docker/sessions/x/connect", "notices": []}));
         assert_eq!(a["stop"], format!("{ROUTE_BASE}/docker/sessions/x"));
         assert_eq!(a["connect"], format!("{ROUTE_BASE}/docker/sessions/x/connect"));
-        assert!(a.get("kasmUrl").is_none() && a["notices"] == json!([]));
+        assert!(a.get("desktop").is_none() && a["notices"] == json!([]));
     }
 }

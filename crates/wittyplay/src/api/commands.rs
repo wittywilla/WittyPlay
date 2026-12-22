@@ -91,7 +91,13 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
         "setup.later" => refreshed(setup::do_setup(app, who, br#"{"skip":true}"#)),
         "library.refresh" => {
             let lib = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such library"))?;
-            refreshed(library::details::do_library_refresh(app, who, lib).await)
+            let (_, v) = library::details::do_library_refresh(app, who, lib).await?;
+            let a = Answer::refresh();
+            Ok(if v["started"] == true {
+                a
+            } else {
+                a.with_message(format!("Still refreshing. {}", library::details::refresh_words(&v)), "info")
+            })
         }
         "game.refresh" => {
             let id = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such game"))?;

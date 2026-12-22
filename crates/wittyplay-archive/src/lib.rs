@@ -40,6 +40,6 @@ pub use list::{Entry, Listing, MAX_ENTRIES, MAX_RATIO, MAX_UNPACKED, RATIO_FLOOR
 pub use names::{base_name, is_archive, is_later_volume};
 pub use peek::PEEK_SIZE;
 pub use plan::{Plan, Want, altered, choose, choose_entry, holds_game, score};
-pub use region::{ASIA, AUSTRALIA, BRAZIL, EUROPE, JAPAN, USA, rank_region, set_region_order, valid_region_order};
+pub use region::{ASIA, AUSTRALIA, BRAZIL, EUROPE, JAPAN, USA, in_library, rank_region, set_library_orders, set_region_order, valid_region_order};
 pub use unpack::Written;
 pub use worker::{Lister, SCAN_BUDGET, WORKER_ARG, list, set_worker_program, unpack, worker_main};

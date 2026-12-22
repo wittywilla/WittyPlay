@@ -56,5 +56,5 @@ async fn every_operation_has_a_route() {
 #[test]
 fn concrete_fills_parameters() {
     assert_eq!(concrete("/games/{id}/prepare"), "/games/1/prepare");
-    assert_eq!(concrete("/kasm/{sid}/{ticket}/{rest...}"), "/kasm/1/1/a/b");
+    assert_eq!(concrete("/files/{sid}/{rest...}"), "/files/1/a/b");
 }

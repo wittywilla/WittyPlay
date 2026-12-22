@@ -74,6 +74,7 @@ async fn main() -> std::process::ExitCode {
     let deleted = app.clone();
     let socket = app.clone();
     let kasm = app.clone();
+    let pads = app.clone();
     let ending = app.clone();
     let checking = app.clone();
     // What an earlier run left behind is found and removed once the module is up.
@@ -103,6 +104,7 @@ async fn main() -> std::process::ExitCode {
                     w.kick();
                 }
                 let _ = custom::custom_allowed(&app, &host).await;
+                api::library::regions::use_orders(&app, &host).await;
                 Ok(())
             }
         })
@@ -114,12 +116,16 @@ async fn main() -> std::process::ExitCode {
                 || busy.play.manager.count() > 0
                 || busy.play.docker_if_made().is_some_and(|d| d.count() > 0)
         })
-        .event(events::SETTINGS_CHANGED, move |_, _| {
+        .event(events::SETTINGS_CHANGED, move |cx, _| {
             on_settings.settings.forget();
             if let Some(w) = on_settings.worker() {
                 w.kick(); // a key given meanwhile is read, and games asked again
             }
-            async { Ok(()) }
+            let (app, host) = (on_settings.clone(), cx.host_as_module().clone());
+            async move {
+                api::library::regions::use_orders(&app, &host).await;
+                Ok(())
+            }
         })
         .event(events::LIBRARY_SCAN_FINISHED, move |_, e| {
             gameindex::on_scan_finished(&on_scan, &e.data); // the games index is read whole again when next needed
@@ -133,6 +139,9 @@ async fn main() -> std::process::ExitCode {
         })
         .event(events::LIBRARY_REMOVED, move |_, e| {
             gameindex::on_library_removed(&on_library, &e.data);
+            if let Some(id) = e.data["library"].as_str().and_then(|l| l.parse().ok()) {
+                api::library::regions::forget_library(&on_library, id);
+            }
             if let Some(w) = on_library.worker() {
                 w.prune_soon();
             }
@@ -179,6 +188,7 @@ async fn main() -> std::process::ExitCode {
         })
         .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
         .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))
+        .socket("desktopInputSocket", move |cx, s| api::emulators::desktop_input_socket(pads.clone(), cx, s))
         .run()
         .await;
     ending.play.manager.stop_all().await;

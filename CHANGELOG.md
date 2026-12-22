@@ -3,6 +3,17 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## 0.10.0
+
+### What's new
+
+- **Emulators that show their own desktop play in the browser.** The picture is scaled to the window or the whole screen, with the keyboard, mouse, touch and controllers. **Ctrl+Alt+M** comes back to the player's controls. A connection that drops comes back by itself. There's no sound from these yet.
+- **A library can have its own order of regions.** Under **Which version comes first**, choose a library and turn off **Use the server's order**.
+
+### What's fixed
+
+- **Refreshing a library that is still being refreshed no longer starts again from the first game.** It says how far it has got.
+
 ## 0.8.2
 
 ### What's new

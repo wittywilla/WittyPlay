@@ -13,7 +13,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use wittyplay_docker::{
     Backend, Container, GPU, Lifecycle, NetworkSpec, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Request, Runtime, Settings, Status,
     build, choose, new_secret,
@@ -145,6 +145,46 @@ impl Sender_ {
     }
 }
 
+/// The pages that have a desktop open, and since when there has been none.
+#[derive(Debug)]
+pub struct Watchers(Mutex<(usize, Instant)>);
+
+impl Default for Watchers {
+    fn default() -> Self {
+        Watchers(Mutex::new((0, Instant::now())))
+    }
+}
+
+impl Watchers {
+    /// Counts one more page, until what this answers is dropped.
+    pub fn enter(self: &Arc<Self>) -> Watching {
+        lock(&self.0).0 += 1;
+        Watching(self.clone())
+    }
+
+    /// How many pages there are.
+    pub fn count(&self) -> usize {
+        lock(&self.0).0
+    }
+
+    /// How long there has been no page; zero while there is one.
+    pub fn unwatched(&self) -> Duration {
+        let (n, since) = *lock(&self.0);
+        if n > 0 { Duration::ZERO } else { since.elapsed() }
+    }
+}
+
+/// One page that has the desktop open.
+#[derive(Debug)]
+pub struct Watching(Arc<Watchers>);
+
+impl Drop for Watching {
+    fn drop(&mut self) {
+        let mut g = lock(&self.0.0);
+        *g = (g.0.saturating_sub(1), Instant::now());
+    }
+}
+
 /// One emulator being played.
 pub struct Session {
     /// Its id.
@@ -161,8 +201,8 @@ pub struct Session {
     pub name: String,
     /// How it is shown.
     pub backend: Backend,
-    /// For a desktop: the way in, on the module's routes.
-    pub kasm_url: Mutex<String>,
+    /// For a desktop: the ticket that lets its player in.
+    pub desktop: Mutex<String>,
     /// When it started, in seconds.
     pub started: i64,
     /// The picture's size.
@@ -176,6 +216,8 @@ pub struct Session {
     /// Things to tell the player.
     pub notices: Vec<String>,
     pub(crate) relay: Option<Arc<Relay>>,
+    /// Who has the desktop open, for one shown that way.
+    pub(crate) watchers: Arc<Watchers>,
     fwd: Option<Arc<Sender_>>,
     io_dir: Option<PathBuf>,
     /// The container.
@@ -195,9 +237,9 @@ impl Session {
         if self.relay.is_some() {
             v["connect"] = json!(format!("{base}/connect"));
         }
-        let kasm = lock(&self.kasm_url).clone();
-        if !kasm.is_empty() {
-            v["kasmUrl"] = json!(kasm);
+        let ticket = lock(&self.desktop).clone();
+        if !ticket.is_empty() {
+            v["desktop"] = json!(ticket);
         }
         v
     }
@@ -205,6 +247,47 @@ impl Session {
     /// Waits until the game ends.
     pub async fn done(&self) {
         self.c.done().await;
+    }
+
+    /// How many are connected to it.
+    pub fn viewers(&self) -> usize {
+        self.relay.as_ref().map_or_else(|| self.watchers.count(), |r| r.viewers())
+    }
+
+    /// How long nobody has been connected to it.
+    fn unwatched(&self) -> Duration {
+        self.relay.as_ref().map_or_else(|| self.watchers.unwatched(), |r| r.unwatched())
+    }
+
+    /// Passes a player's controllers on to the emulator. Only a shape the input agent reads goes, and only for a player
+    /// this emulator has; the answer says whether it went.
+    pub fn input(&self, p: &[u8]) -> bool {
+        let ok = wittyplay_ipc::parse_input(p).is_some_and(|i| i.port >= 0 && i.port < self.players);
+        if let Some(f) = self.fwd.as_ref().filter(|_| ok) {
+            f.send(p);
+        }
+        ok
+    }
+
+    /// Lets go of every button, for a page that went away with some held.
+    pub fn release_input(&self) {
+        let Some(f) = &self.fwd else { return };
+        for port in 0..self.players {
+            let mut p = [0u8; wittyplay_ipc::INPUT_SIZE];
+            p[0] = port as u8;
+            f.send(&p);
+        }
+    }
+
+    /// What to tell the person of a game that has ended.
+    pub fn ended(&self) -> &'static str {
+        match self.c.reason().as_str() {
+            "idle" => "This game was stopped after sitting unplayed.",
+            "lifetime" => "This game reached the longest time one may run here.",
+            "exited" => "The emulator closed.",
+            "replaced" => "You started another game, which ended this one.",
+            _ => "",
+        }
     }
 
     /// The relay the game's picture goes through, when it has one.
@@ -317,9 +400,9 @@ impl Docker {
             lock(&self.st).sessions.values().find(|s| s.user_id == o.user_id && s.item_id == o.item_id && s.emulator == e.id).cloned();
         if let Some(s) = existing {
             if s.backend == Backend::DockerKasmVNC
-                && let Some(p) = self.proxy.path(&s.id)
+                && let Some(t) = self.proxy.ticket(&s.id)
             {
-                *lock(&s.kasm_url) = p;
+                *lock(&s.desktop) = t;
             }
             return Ok(s);
         }
@@ -620,7 +703,7 @@ impl Docker {
                 r.allow_from(ip);
             }
         }
-        let mut kasm_url = String::new();
+        let mut desktop = String::new();
         if backend == Backend::DockerKasmVNC {
             let up = if set.publish_loopback {
                 wittyplay_docker::loopback_url(c.info.host_ports.get(&format!("{}/tcp", wittyplay_docker::KASM_PORT)).copied().unwrap_or(0))
@@ -632,7 +715,7 @@ impl Docker {
             };
             let ttl = if set.max_hours > 0 { Duration::from_secs(set.max_hours as u64 * 3600) } else { wittyplay_docker::DEFAULT_LIFETIME };
             match self.proxy.register(&sid, &up, &req.kasm_token, ttl) {
-                Ok(ticket) => kasm_url = format!("/kasm/{sid}/{ticket}/"),
+                Ok(ticket) => desktop = ticket,
                 Err(e) => {
                     let _ = lc.stop(&sid).await;
                     undo(&relay, &fwd_slot, &io_dir);
@@ -649,7 +732,7 @@ impl Docker {
             emulator: emu.id.clone(),
             name: emu.name.clone(),
             backend,
-            kasm_url: Mutex::new(kasm_url),
+            desktop: Mutex::new(desktop),
             started: now_secs(),
             width: w,
             height: h,
@@ -657,6 +740,7 @@ impl Docker {
             players,
             notices,
             relay,
+            watchers: Arc::default(),
             fwd,
             io_dir,
             c,
@@ -691,10 +775,7 @@ impl Docker {
                 () = ds.c.done() => break,
                 () = &mut relay_done => { stop("stopped").await; break }
                 _ = tick.tick() => {
-                    if let Some(r) = &ds.relay
-                        && !ds.c.paused()
-                        && r.unwatched() > UNWATCHED_LIMIT
-                    {
+                    if !ds.c.paused() && ds.unwatched() > UNWATCHED_LIMIT {
                         tracing::info!(cat = "emulators", session = %ds.id, "docker: stopping a game nobody is connected to");
                         stop("unwatched").await;
                         break;
@@ -708,15 +789,13 @@ impl Docker {
             tracing::warn!(cat = "emulators", session = %ds.id, emulator = %ds.emulator, stderr = %ds.c.last_log(), "docker: an emulator ended by itself");
         }
         if let Some(r) = &ds.relay {
-            let (reason, text) = match why.as_str() {
-                "idle" => (END_IDLE, "This game was stopped after sitting unplayed."),
-                "lifetime" => (END_IDLE, "This game reached the longest time one may run here."),
-                "exited" => (END_QUIT, "The emulator closed."),
-                "replaced" => (END_EVICTED, "You started another game, which ended this one."),
-                "unwatched" => (END_IDLE, ""),
-                _ => (END_STOPPED, ""),
+            let reason = match why.as_str() {
+                "idle" | "lifetime" | "unwatched" => END_IDLE,
+                "exited" => END_QUIT,
+                "replaced" => END_EVICTED,
+                _ => END_STOPPED,
             };
-            r.end(reason, text).await;
+            r.end(reason, ds.ended()).await;
         }
         if let Some(f) = &ds.fwd {
             f.close();

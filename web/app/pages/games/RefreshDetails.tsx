@@ -41,8 +41,8 @@ export function RefreshLibraryDetails({ libraryId, className = 'btn ghost' }: { 
     if (!await ask({ title: 'Refresh every game’s details?', body: confirmWords, confirm: 'Refresh game details' })) return
     setBusy(true)
     try {
-      const r = await api.post<{ games: number }>(`/modules/wittyplay/libraries/${libraryId}/details/refresh`, {})
-      toast(`Looking up ${r.games.toLocaleString()} ${r.games === 1 ? 'game' : 'games'} again`)
+      const r = await api.post<RefreshState & { started: boolean }>(`/modules/wittyplay/libraries/${libraryId}/details/refresh`, {})
+      toast(r.started ? `Looking up ${r.games.toLocaleString()} ${r.games === 1 ? 'game' : 'games'} again` : `Still refreshing. ${refreshWords(r)}`)
       await read()
     } catch (e: any) { toast(e.message) } finally { setBusy(false) }
   }

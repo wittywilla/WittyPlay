@@ -63,20 +63,21 @@ pub fn item_discs(g: &Game) -> Vec<Disc> {
 }
 
 /// The file a core should open for `path`: the file itself, or an archive unpacked (or already unpacked), waiting
-/// for that. `held` lets the cache have the space back once the game has ended.
+/// for that. Which file of it goes by the order of regions of the game's library. `held` lets the cache have the space back once the game has ended.
 pub async fn prepare_rom(
     app: &App,
     cancel: &CancellationToken,
     path: &str,
     console: &Console,
     entry: &str,
+    library: i64,
     held: &Held,
 ) -> Result<PathBuf, String> {
     if !is_archive(path) {
         return Ok(PathBuf::from(path));
     }
     let cache = app.play.archives(app)?;
-    let (rom, lease): (PathBuf, Lease) = cache.acquire_entry(cancel, Path::new(path), console, entry).await.map_err(|e| e.to_string())?;
+    let (rom, lease): (PathBuf, Lease) = cache.acquire_entry(cancel, Path::new(path), console, entry, library).await.map_err(|e| e.to_string())?;
     held.then(move || drop(lease));
     Ok(rom)
 }
@@ -93,9 +94,9 @@ pub async fn prepare_game(
 ) -> Result<PathBuf, String> {
     let discs = item_discs(game);
     if discs.len() < 2 || !console.accepts(".m3u") {
-        return prepare_rom(app, cancel, game.path(), console, entry, held).await;
+        return prepare_rom(app, cancel, game.path(), console, entry, game.library, held).await;
     }
-    prepare_discs(app, cancel, &discs, console, held).await
+    prepare_discs(app, cancel, &discs, console, game.library, held).await
 }
 
 /// Makes a folder holding a playlist of a game's discs, and the discs or links to them. A core reads a playlist's
@@ -106,6 +107,7 @@ pub async fn prepare_discs(
     cancel: &CancellationToken,
     discs: &[Disc],
     console: &Console,
+    library: i64,
     held: &Held,
 ) -> Result<PathBuf, String> {
     let tmp_root = app.data_dir().map_err(|f| f.message)?.join("tmp");
@@ -121,7 +123,7 @@ pub async fn prepare_discs(
         });
     }
     // Every disc is made ready at once: unpacking is what takes the time, and the cache unpacks two at a time.
-    let got = futures_util::future::join_all(discs.iter().map(|d| prepare_rom(app, cancel, &d.path, console, "", held))).await;
+    let got = futures_util::future::join_all(discs.iter().map(|d| prepare_rom(app, cancel, &d.path, console, "", library, held))).await;
     let mut list = String::new();
     for (d, one) in discs.iter().zip(got) {
         let one = one?;

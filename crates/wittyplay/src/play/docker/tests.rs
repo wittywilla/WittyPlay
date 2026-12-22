@@ -313,20 +313,14 @@ async fn session_launch() {
     // Cemu streams through KasmVNC.
     r.install_record("cemu", "Cemu-2.6-x86_64.AppImage", &[]);
     let ds = r.launch(5, 1, "wiiu", "cemu", &rom).await.unwrap();
-    let kasm = lock(&ds.kasm_url).clone();
-    assert!(
-        ds.backend == Backend::DockerKasmVNC
-            && kasm.starts_with(&format!("/kasm/{}/", ds.id))
-            && kasm.len() == format!("/kasm/{}/", ds.id).len() + 65,
-        "session: {} {kasm}",
-        ds.id
-    );
+    let ticket = lock(&ds.desktop).clone();
+    assert!(ds.backend == Backend::DockerKasmVNC && ticket.len() == 64, "session: {} {ticket}", ds.id);
     let spec = r.fake.specs().last().cloned().unwrap();
     assert!(spec.tmpfs.contains_key(CONTAINER_APP_RUN), "an AppImage got no {CONTAINER_APP_RUN}");
     wittyplay_docker::check(&spec).unwrap();
     let b = ds.to_json().to_string();
     for want in [
-        r#""kasmUrl""#.to_string(),
+        format!(r#""desktop":"{ticket}""#),
         r#""backend":"docker+kasmvnc""#.into(),
         format!(r#""stop":"/docker/sessions/{}""#, ds.id),
         r#""players":1"#.into(),
@@ -338,7 +332,6 @@ async fn session_launch() {
     let again = r.launch(5, 1, "wiiu", "cemu", &rom).await.unwrap();
     assert!(again.id == ds.id && r.fake.specs().len() == 1, "rejoining made {} specs", r.fake.specs().len());
     // The desktop is reached by the ticket in its address and nothing else.
-    let ticket = kasm.trim_end_matches('/').rsplit('/').next().unwrap().to_string();
     assert!(r.docker.proxy.upstream(&ds.id, &ticket).is_some(), "the desktop with its ticket");
     assert!(
         r.docker.proxy.upstream(&ds.id, &"0".repeat(64)).is_none() && r.docker.proxy.upstream(&ds.id, "").is_none(),

@@ -21,16 +21,16 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 | gamepads,  |<----------| through as the    |---------->|  (RTP -> WebRTC, bitrate  |  UDP  |  PulseAudio) -> H.264 + Opus   |
 | keyboard   |  H.264 +  | person signed in  |           |   follows loss)           |       |                                |
 |            |  Opus     |                   |           | inputagent.Forwarder -----+--TCP->|  wittyplay-input-agent ->      |
-| sandboxed  |           | /kasm/{sid}/      |           | KasmProxy (ticket in the  |       |  xdotool keys and mouse        |
-| <iframe>   |---------->| {ticket}/… public |---------->|  address + per-session    |-HTTP->|  KasmVNC :6901 (desktop only)  |
-| (desktop)  |           | with the ticket   |           |  password)                |       |  the emulator, read-only       |
+| noVNC      | WebSocket | the module's own  |           | kasmSocket (the session's |       |  xdotool keys and mouse        |
+| (desktop)  |<--------->| sockets, for the  |---------->|  ticket, then its secret  |--WS-->|  KasmVNC :6901 (desktop only)  |
+|            |    RFB    | person signed in  |           |  password)                |       |  the emulator, read-only       |
 +------------+           +-------------------+           +---------------------------+       +--------------------------------+
 ```
 
 | Crate | What it does |
 | --- | --- |
 | `wittyplay-emulators` | The built-in list (`manifest.json`), the installer, and settings as data. |
-| `wittyplay-docker` | The `Runtime` interface, the hardened `Build` and `Check`, the `Lifecycle`, the `KasmProxy`, the backend's settings, and a `Fake` for tests. Its `engine` module is the only place that talks to the Docker Engine. |
+| `wittyplay-docker` | The `Runtime` interface, the hardened `Build` and `Check`, the `Lifecycle`, the way in to a desktop (`KasmProxy`), the backend's settings, and a `Fake` for tests. Its `engine` module is the only place that talks to the Docker Engine. |
 | `wittyplay-local` | The same `Runtime` without Docker: bubblewrap under a systemd scope. Linux only. |
 | `wittyplay-inputagent` | The agent beside the emulator: input in, bitrate requests, and for the local sandbox the picture and sound out. |
 | `wittyplay-stream` (`relay`, `ratelad`) | RTP into WebRTC, and the bitrate ladder. |
@@ -44,6 +44,8 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 3. WittyPlay refuses politely, in a sentence the page shows, when: the backend is off, the emulator isn't installed or was turned off, its download was never verified, no image is pinned, the runtime isn't reachable, the machine is too small, firmware is missing, or as many emulators are running as are allowed.
 4. Otherwise it writes this person's settings into the emulator's own files, starts the container, and answers with where to connect, pause, resume and stop.
 5. The player connects the same way it does to a core's game: a WebRTC offer with `input` and `events` data channels to `…/docker/sessions/{sid}/connect`.
+
+An emulator shown through its own desktop (its stream is `kasmvnc` in the list) has no video stream. The answer to 2 carries `desktop`, the session's ticket, and the player draws the desktop with [noVNC](https://github.com/novnc/noVNC), bundled into the page, over the socket `kasmSocket`. Keys, the pointer and touches go the same way. Controllers go beside it, over `desktopInputSocket`, as the pad messages of a streamed game, and the input agent presses the emulator's keys. The module's own words are text on those sockets: `{"type":"ended"}` when the game is over, `{"type":"error"}` when the desktop didn't answer; bytes are the desktop's alone. A connection that drops is tried again by itself for a quarter of a minute. Leaving the player ends the game, after asking, and so does closing the page: a desktop nobody has had open for two minutes is stopped. **It has no sound**: KasmVNC's connection carries none, and what the emulator plays goes to the container's silent output.
 
 Opening the same game again while it's running rejoins it. Starting a different game ends the one before: one game each. A game nobody has been connected to for two minutes is stopped; so is one with no input for `docker.idleMinutes`, and any after `docker.maxHours`. When a game ends, everyone connected gets `{"type":"ended","reason":…,"text":…}` on `events`.
 
@@ -65,7 +67,8 @@ On the module's own service, behind the service token; the server passes them th
 | POST | `/docker/sessions/{sid}/connect` | the player | WebRTC: `{"hello","offer"}` returns `Connected` |
 | POST | `/docker/sessions/{sid}/pause`, `/resume` | the player | Freeze the emulator, and let it go on |
 | DELETE | `/docker/sessions/{sid}` | the player or an admin | Stop |
-| GET | `/kasm/{sid}/{ticket}/…` | whoever holds the ticket | The desktop, for emulators shown that way |
+| GET | `/kasm/{sid}/{ticket}` | whoever holds the ticket | A WebSocket: the desktop (RFB), for emulators shown that way |
+| GET | `/docker/sessions/{sid}/input` | the player | A WebSocket: the controllers of a game shown that way |
 
 Two calls no route reaches directly: `docker.Launch` and `docker.Offers`. Only WittyPlay's own game routes above make them, for a game the server has checked.
 
@@ -164,7 +167,7 @@ Diagnostics says which you have ("Who the daemon runs as"). The socket is never 
 
 **The local sandbox** (`docker.runtime: local`, Linux only). bubblewrap with every namespace unshared (`--unshare-all`): the emulator sees no other process, has no capabilities, and has **no network at all**, only a loopback of its own. Its root is the system's `/usr` and a few folders of `/etc`, read-only, with the same four mounts as a container. A systemd scope (`systemd-run --user --scope`) holds it to the same memory, process and CPU limits, and it dies with the module. The picture, sound and input cross through one Unix socket, guarded by the session's secret. It is **weaker than a container** in two ways: there's no system-call filter, and the emulator runs on this machine's own libraries rather than an image's. It is stronger in one: nothing holds a daemon's socket. It needs `bwrap`, `systemd-run`, `Xvfb`, `xdpyinfo`, `xdotool`, `pulseaudio`, `pactl`, an `ffmpeg` with `x11grab` and `pulse`, and `wittyplay-input-agent` beside the module; Status says which are missing. macOS and Windows run emulators on their own desktop instead, in their own sandboxes: see [STANDALONE-EMULATORS.md](STANDALONE-EMULATORS.md#where-they-run). On FreeBSD the local sandbox runs without bubblewrap, with resource limits only.
 
-**The desktop (KasmVNC).** Its page and scripts come out of the container, so that page must never be one of the server's own: it could read the app's storage and act as whoever is playing. It's shown in a frame sandboxed without `allow-same-origin`, and every answer carries `Content-Security-Policy: … sandbox allow-scripts allow-pointer-lock`, set by WittyPlay and again by the server whatever the container sent. A browser sends no sign-in from such a frame, so the route can't ask for one: the session's random 256-bit ticket, in the address, is the way in. Only the person who started the game is given it; it ends with the game; it's compared in constant time; and a wrong one gets the same "not found" as no session. The proxy adds the container's own password, strips cookies in both directions, and keeps redirects inside the session's address. Reading only.
+**The desktop (KasmVNC).** Nothing a container serves is shown as a page: it could have been taken over. Only the picture comes out of it, as RFB messages that the player's own page draws, in the same strict frame as every view. The way in is the session's random 256-bit ticket. Only the person who started the game is given it, it ends with the game, it's compared in constant time, and a wrong one gets the same answer as no session. The module adds the container's own password, which the browser never learns, and sends nothing of the browser's request on. The clipboard is off both ways, and KasmVNC is given an address so that it doesn't ask servers on the internet for one.
 
 **Downloads.** Only over HTTPS from hosts on a list; redirects elsewhere are refused. Each is held to the size the list gives and its SHA-256 before anything is unpacked, and a download that was cut short is carried on from, with the whole file hashed at the end. An entry without a checked hash can't be installed, and an install recorded as unverified is never run. Unpacking refuses paths that lead out, links that lead out, writing through a link, anything that isn't a file, folder or link, and more than 4 GiB or 100,000 files; nothing is ever setuid.
 
@@ -265,7 +268,7 @@ Then by hand, on Linux with Docker (and again with a rootless daemon, Podman, an
 6. Pause and resume from the player. Stop from **Running now** as an administrator. Close the tab and see the container go after two minutes. Kill the module and start it: the container left behind is removed.
 7. Start a second game as the same person: the first ends with "You started another game". As a second person at the limit: "already running as many …".
 8. Set PCSX2's resolution scale for one game and check `PCSX2.ini` under the module's `docker/saves/<user>/pcsx2/config`.
-9. An emulator shown as a desktop (xemu): the frame shows it; the page's address without its ticket is "not found"; in the browser's tools the frame's origin is `null` and it has no cookies.
+9. An emulator shown as a desktop (xemu): the picture fills the window, keys, the mouse and a controller reach it, Ctrl+Alt+M goes back to the controls, and a dropped connection comes back by itself.
 10. Add packet loss (`tc qdisc add dev <bridge> root netem loss 15%`) and see the bitrate step down in the module's log, and back up after it's removed.
 11. Measure the delay as "Delay" describes, and write the numbers into this page.
 
@@ -274,11 +277,10 @@ Then by hand, on Linux with Docker (and again with a rootless daemon, Podman, an
 Written plainly, so nobody takes a passing test for a played game. On the machine this was finished on there was no Docker and no Linux.
 
 - **No game has been played through this on a real Docker host.** The integration test above has not been run by the people who wrote this version.
-- **The container image has never been built.** The Dockerfile's base images and KasmVNC are pinned by digests read from the registries, but `docker build` hasn't been run, and KasmVNC 1.5.2's command line in the entrypoint is from its documentation.
+- **The container image has never been built.** The Dockerfile's base images and KasmVNC are pinned by digests read from the registries, but `docker build` hasn't been run on it. The entrypoint's desktop half has been: KasmVNC 1.5.2 from the pinned package, started by it in a read-only container without capabilities, drew its desktop in the player's page and took keys and clicks from it.
 - **The entrypoint's FFmpeg command**, the encoder loop, and VA-API encoding have only been checked for shell syntax.
 - **The local sandbox** has unit tests for every flag it passes and for its socket, and has never started bubblewrap. `wittyplay-input-agent` isn't yet among the programs the module ships.
 - **Rootless Docker and Podman** are documented from their own documentation. Podman may not accept every option WittyPlay sets on its network.
-- **KasmVNC inside a sandboxed frame.** The frame has no origin of its own to keep storage in; KasmVNC's page may need a change to work that way. If it doesn't work, it fails closed: nothing is shown, and nothing is exposed.
 - **Each emulator's own settings keys and command-line arguments** are from their source and documentation, not from running them.
 - **Whether the server's sandbox for modules lets this module reach a Docker socket** hasn't been checked on Linux.
 - **Delay** has a budget and a way to measure it, and no measurement.

@@ -123,6 +123,11 @@ pub async fn view(app: &App, host: &HostClient) -> Result<Map<String, Value>, Fa
     Ok(KEYS.iter().map(|k| (k.to_string(), Value::String(text_of(values.get(*k))))).collect())
 }
 
+/// One setting as text ("" when it isn't set or can't be read).
+pub async fn setting_text(app: &App, host: &HostClient, key: &str) -> String {
+    app.settings.values(host).await.map(|v| text_of(v.get(key))).unwrap_or_default()
+}
+
 /// `GET /gaming/settings`.
 pub async fn do_get(app: &App, host: &HostClient, who: &Who) -> Done {
     who.admin_only()?;
@@ -145,8 +150,12 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -> Done
         put.insert(k.clone(), if v.is_empty() { Value::Null } else { typed(kind, v) });
     }
     if !put.is_empty() {
+        let was = setting_text(app, host, "gamingRegionOrder").await;
         host.put_settings(&SettingsPut { values: put }).await.map_err(|e| Fail::failed("the settings could not be kept", e.detail))?;
         app.settings.forget();
+        if setting_text(app, host, "gamingRegionOrder").await != was {
+            crate::api::library::regions::server_order_changed(app, host).await;
+        }
     }
     Ok((200, Value::Object(view(app, host).await?)))
 }

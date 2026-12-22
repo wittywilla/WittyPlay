@@ -6,3 +6,5 @@
 .ro-num { flex: none; width: 1.5em; font-variant-numeric: tabular-nums; color: var(--fg-3); }
 .ro-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ro-row .btn { flex: none; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.ro-for { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.ro-for .select { min-height: 44px; max-width: 100%; }

@@ -3,6 +3,7 @@
 // Standalone emulators: every request the pages make. WittyPlay's own routes are passed on by
 // the server as they are, under /api/v1/modules/wittyplay; the two a game's page uses are the
 // server's own. What comes back is described in emulatorsLogic.ts.
+import { socket } from '../../bridge'
 import { api, ApiError } from '../../host/api'
 import type { Connected, EmulatorHost, EmulatorSession } from '../../../emulator'
 import type { Hello } from '../../../transport'
@@ -78,7 +79,7 @@ export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'contro
     stop: async () => { try { await api.del(at(s.stop, 'stop')) } catch (e) { forPlayer(e) } },
     pause: async () => { try { await api.post(at(s.pause, 'pause'), {}) } catch (e) { forPlayer(e) } },
     resume: async () => { try { await api.post(at(s.resume, 'resume'), {}) } catch (e) { forPlayer(e) } },
-    // No mediaUrl: a view has no address of the server to put in a frame, so an emulator's own desktop
-    // (kasmSocket) isn't shown here.
+    desktop: () => socket('kasmSocket', { path: { sid: s.id, ticket: s.desktop || '' } }),
+    pads: () => socket('desktopInputSocket', { path: { sid: s.id } }),
   }
 }

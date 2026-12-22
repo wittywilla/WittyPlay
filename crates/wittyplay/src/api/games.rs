@@ -53,7 +53,7 @@ pub async fn archive_settings(app: &App, host: &HostClient) {
     let gb: i64 =
         app.settings.text(host, "gamingUnpackGB", "").await.parse().ok().filter(|n| *n >= 1).unwrap_or(crate::play::DEFAULT_UNPACK_GB);
     app.play.unpack_limit.store(gb << 30, std::sync::atomic::Ordering::Relaxed);
-    wittyplay_archive::set_region_order(&app.settings.text(host, "gamingRegionOrder", "").await);
+    crate::api::library::regions::use_orders(app, host).await;
 }
 
 /// POST /games/{id}/prepare: gets a game ready without waiting for it, and says how that's going, so a client can
@@ -76,13 +76,13 @@ pub async fn do_prepare_game(app: &App, host: &HostClient, who: &Who, id: &str) 
     let cache = app.play.archives(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
     let mut st = wittyplay_archive::Status { state: "ready".into(), ..Default::default() };
     if is_archive(game.path()) {
-        st = cache.prepare_entry(FsPath::new(game.path()), c, &item_entry(app, &game));
+        st = cache.prepare_entry(FsPath::new(game.path()), c, &item_entry(app, &game), game.library);
     }
     if discs.len() > 1 && c.accepts(".m3u") {
         // Each disc in an archive has to be there. What's asked about is whichever is furthest behind.
         for d in &discs {
             if is_archive(&d.path) {
-                let one = cache.prepare(FsPath::new(&d.path), c);
+                let one = cache.prepare_entry(FsPath::new(&d.path), c, "", game.library);
                 if one.state != "ready" {
                     st = one;
                     break;

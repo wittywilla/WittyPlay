@@ -478,14 +478,13 @@ pub fn do_list_sessions(app: &App, who: &Who) -> Done {
         if s.user_id != who.id && !who.admin {
             continue;
         }
-        let viewers = s.relay().map_or(0, |r| r.viewers());
         rows.push((
             s.started,
             json!({
                 "id": s.id, "emulator": s.emulator, "name": s.name, "backend": s.backend, "userId": s.user_id,
                 "mine": s.user_id == who.id, "itemId": s.item_id, "title": s.title,
                 "started": wittyplay_docker::rfc3339::format(s.started),
-                "state": if s.c.paused() { "paused" } else { "running" }, "viewers": viewers,
+                "state": if s.c.paused() { "paused" } else { "running" }, "viewers": s.viewers(),
             }),
         ));
     }
