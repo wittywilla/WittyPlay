@@ -67,10 +67,15 @@ pub async fn custom_allowed(app: &App, host: &HostClient) -> bool {
 
 /// Whether cores are boxed in on this system, and why not if they aren't.
 pub fn sandbox_state(app: &App) -> (String, bool) {
-    match app.engine().ok().and_then(|e| e.opts.sandboxed) {
-        Some(v) => (if v { "a test sandbox".into() } else { "nothing here".into() }, v),
-        None => wittyplay_stream::sandbox::sandbox_strength(),
+    if app.engine().is_ok_and(|e| test_wall(&e.opts)) {
+        return ("a test sandbox".into(), true);
     }
+    ("a wall that isn't whole yet: a core somebody added needs a room of its own".into(), false)
+}
+
+/// Only a test says custom cores are walled off; no build a server runs does.
+fn test_wall(opts: &Options) -> bool {
+    cfg!(test) && opts.sandboxed == Some(true)
 }
 
 /// Custom cores are on: boxed in on this system, not locked off, allowed here, and an
@@ -92,8 +97,7 @@ pub fn custom_cores_on_cached(app: &App) -> bool {
 }
 
 fn cores_on_cached(db: &wittyplay_store::Db, opts: &Options, machine: &Machine) -> bool {
-    let sandboxed = opts.sandboxed.unwrap_or_else(|| wittyplay_stream::sandbox::sandbox_strength().1);
-    if !sandboxed || opts.custom_locked.unwrap_or_else(env_locked) {
+    if !test_wall(opts) || opts.custom_locked.unwrap_or_else(env_locked) {
         return false;
     }
     let allowed = opts.native_allowed.unwrap_or_else(|| machine.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|(_, v)| v));

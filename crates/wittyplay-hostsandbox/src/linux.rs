@@ -84,10 +84,9 @@ pub fn confine(l: &Limits) -> Result<(), Error> {
         // What let it make that goes now, and starting again takes the rest.
         let _ = prctl(libc::PR_CAP_AMBIENT, libc::PR_CAP_AMBIENT_CLEAR_ALL as _, 0, 0, 0);
     }
-    let restricted = prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0).is_err() || landlock(l).is_err();
-    if restricted && !private {
-        return Ok(());
-    }
+    // Without this limit nothing else starts.
+    prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)?;
+    landlock(l)?;
     let err = match std::env::current_exe() {
         Ok(exe) => {
             let mut args = std::env::args_os();
@@ -150,7 +149,11 @@ pub fn apply(l: &Limits) -> Result<(), Error> {
 }
 
 fn setrlimit(resource: i32, cur: u64, max: u64) -> io::Result<()> {
-    let r = libc::rlimit { rlim_cur: cur as libc::rlim_t, rlim_max: max as libc::rlim_t };
+    // A limit this account already has that is lower stays; asking for more would be refused.
+    let mut old = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    // SAFETY: old is a valid rlimit to write to.
+    ok_or_errno(unsafe { libc::getrlimit(resource as _, &mut old) })?;
+    let r = libc::rlimit { rlim_cur: (cur as libc::rlim_t).min(old.rlim_max), rlim_max: (max as libc::rlim_t).min(old.rlim_max) };
     // SAFETY: r is a valid rlimit that lives through the call.
     ok_or_errno(unsafe { libc::setrlimit(resource as _, &r) })
 }
