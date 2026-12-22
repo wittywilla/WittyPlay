@@ -25,7 +25,7 @@ export const emulatorsApi = {
   // refuses an install whose licence nobody has seen. An update is the same call.
   install: (emulator: string, license: string) => api.post<InstallJob>(`${M}/emulators/${id(emulator)}/install`, { license }),
   installJob: (emulator: string) => api.get<InstallJob>(`${M}/emulators/${id(emulator)}/install`),
-  cancelInstall: (emulator: string) => api.del<void>(`${M}/emulators/${id(emulator)}/install`),
+  cancelInstall: (emulator: string) => api.del<void>(`${M}/emulators/${id(emulator)}/install`, {}),
   remove: (emulator: string) => api.del<void>(`${M}/emulators/${id(emulator)}`),
 
   // One emulator's settings, for anyone signed in. game adds that game's own level.
@@ -45,8 +45,8 @@ export const emulatorsApi = {
   // Games running now: an administrator sees everyone's, anyone else their own.
   sessions: () => api.get<RunningSession[]>(`${M}/sessions`),
   connect: (sid: string, hello: Hello, offer: string) => api.post<Connected>(`${M}/sessions/${id(sid)}/connect`, { hello, offer }),
-  pause: (sid: string) => api.post<void>(`${M}/sessions/${id(sid)}/pause`),
-  resume: (sid: string) => api.post<void>(`${M}/sessions/${id(sid)}/resume`),
+  pause: (sid: string) => api.post<void>(`${M}/sessions/${id(sid)}/pause`, {}),
+  resume: (sid: string) => api.post<void>(`${M}/sessions/${id(sid)}/resume`, {}),
   stop: (sid: string) => api.del<void>(`${M}/sessions/${id(sid)}`),
 
   // A game's page: which emulators could play it, and starting one.
@@ -76,8 +76,8 @@ export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'contro
     ...more,
     connect: async (hello, offer) => { try { return await api.post<Connected>(at(s.connect, 'connect to'), { hello, offer }) } catch (e) { return forPlayer(e) } },
     stop: async () => { try { await api.del(at(s.stop, 'stop')) } catch (e) { forPlayer(e) } },
-    pause: async () => { try { await api.post(at(s.pause, 'pause')) } catch (e) { forPlayer(e) } },
-    resume: async () => { try { await api.post(at(s.resume, 'resume')) } catch (e) { forPlayer(e) } },
+    pause: async () => { try { await api.post(at(s.pause, 'pause'), {}) } catch (e) { forPlayer(e) } },
+    resume: async () => { try { await api.post(at(s.resume, 'resume'), {}) } catch (e) { forPlayer(e) } },
     // No mediaUrl: a view has no address of the server to put in a frame, so an emulator's own desktop
     // (kasmSocket) isn't shown here.
   }

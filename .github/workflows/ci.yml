@@ -19,3 +19,19 @@ jobs:
     permissions:
       contents: read
     uses: wittywilla/WittyModule/.github/workflows/module-ci.yml@sdk/witty-0.10
+
+  # Every page of the views, used in headless Chrome as a person would (web/browser).
+  browser:
+    permissions:
+      contents: read
+    runs-on: ${{ vars.SELF_HOSTED == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux-box"]') || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run browser

@@ -25,7 +25,7 @@ export function PerformanceSetting({ cards = false, onChange }: { cards?: boolea
   const choose = async (p: string) => {
     setErr(''); setSaid('')
     try {
-      const now = await api.put<ProfilesState>(`${path}/${p}`)
+      const now = await api.put<ProfilesState>(`${path}/${p}`, {})
       setS(now)
       onChange?.(now)
       setSaid(`${now.profiles.find((x) => x.id === now.inUse)?.label ?? 'It'} is what every emulator starts with now.`)

@@ -30,6 +30,7 @@ import './games-ui.css'
 import { Achievements, SHOT_WORDS, ShotViewer, useCheevos } from '../../sdui/render/GameBio'
 import { CorePlatforms, runsOnWords } from './platforms'
 import type { CorePickerScope } from './CorePicker'
+import { GameName } from './GameName'
 
 // A game's page: what it is, a big button to play it, where you left off, and everything
 // else about it below. Whatever's stopping a game from starting says so here, with the
@@ -343,7 +344,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
           </div>
           <div className="wpg-head">
             {logo && <ModulePicture className="wpg-logo" url={logo.url} onError={(e) => { e.currentTarget.hidden = true }} />}
-            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}>{it.title}</h1>
+            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}><GameName item={it} /></h1>
             <ul className="wpg-chips" aria-label="About this game">
               {c && <li className="wpg-chip console">{c.short}</li>}
               {(meta?.released || it.year) && <li className="wpg-chip">{meta?.released ? meta.released.slice(0, 4) : it.year}</li>}
@@ -464,7 +465,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             {lib && c && <span aria-hidden="true"> / </span>}
             {c && <Link to={links.library(it.libraryId, 'console=' + encodeURIComponent(c.id))}>{c.short}</Link>}
           </nav>
-          <h1>{it.title}</h1>
+          <h1><GameName item={it} /></h1>
           {it.tagline && <div className="tagline">{it.tagline}</div>}
           <div className="meta">
             {c && <span>{c.name}</span>}

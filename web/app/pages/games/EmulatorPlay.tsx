@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { api, ApiError, type Item } from '../../host/api'
 import { Spinner } from '../../host/components/common'
 import { reportClient } from '../../host/errorReport'
@@ -45,6 +45,8 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
   const [session, setSession] = useState<EmulatorSession | null>(null)
   const [error, setError] = useState<{ text: string; again: boolean } | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // Gives the start up: Cancel does it at once, since the host may take a moment to take the page away.
+  const giveUp = useRef(() => {})
   useEffect(() => {
     let live = true
     setError(null)
@@ -55,7 +57,8 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
       const status = e instanceof ApiError ? e.status : 0
       setError({ text: e?.message || 'The server didn’t say why.', again: status === 503 || status === 0 || status >= 500 })
     })
-    return () => { live = false; s.release() }
+    giveUp.current = () => { if (live) { live = false; s.release() } }
+    return () => giveUp.current()
   }, [it.id, emulator, attempt])
 
   const host = useMemo<EmulatorHost | null>(() => session && sessionHost(session, {
@@ -80,7 +83,7 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
     return (
       <div className="emu-start" role="status">
         <EmptyState icon={<IconGamepad />} title={`Starting ${it.title}…`} text="The emulator is starting on the server. The first start can take a little while."
-          action={<button type="button" className="btn" onClick={onClose}>Cancel</button>} />
+          action={<button type="button" className="btn" onClick={() => { giveUp.current(); onClose() }}>Cancel</button>} />
       </div>
     )
   }
