@@ -66,7 +66,8 @@ fn blocked_row(c: &Ctx<'_>, game: &Game, check: &Value) -> Row {
         buttons.push(button("setup", "Set up this console", "y", store));
         it = it.actions(buttons);
     } else if fixable {
-        words = format!("{} An administrator can set it up.", words.trim_end());
+        // First, as a list shows only the start of a long text.
+        words = format!("An administrator can set it up. {}", words.trim_start());
     }
     it.sub(words.trim()).done()
 }

@@ -622,7 +622,8 @@ async fn a_game_that_cannot_play_says_what_it_needs() {
     assert_eq!(w.press(&alex(), &install).await.unwrap_err().status, 403);
     let page = w.open(&alex(), "/item/7");
     let need = row(&page, "This game needs a core first");
-    assert!(need.get("action").is_none() && sees(&page, "An administrator can set it up."), "{need:?}");
+    let says = need["props"]["subtitle"].as_str().unwrap();
+    assert!(need.get("action").is_none() && says.starts_with("An administrator can set it up. No core"), "{need:?}");
     labelled(&page, "a game that can't play");
     // With it installed, the game plays.
     crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
