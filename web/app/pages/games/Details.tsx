@@ -137,9 +137,17 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   const startsResumed = !!auto && resumeMode === 'always'
   const offerResume = !!auto && resumeMode === 'ask'
   // The Play button is where the eye and the controller land, once it's there, and again if
-  // it changes to Resume under the focus. Not if someone's already somewhere else on the page.
+  // it changes to Resume under the focus. Not if someone's already somewhere else on the page: on Save states
+  // with nothing pressed yet is where the page's own first focus lands when Play is slow to arrive.
+  const pressed = useRef(false)
+  useEffect(() => {
+    const press = () => { pressed.current = true }
+    window.addEventListener('keydown', press, true)
+    window.addEventListener('pointerdown', press, true)
+    return () => { window.removeEventListener('keydown', press, true); window.removeEventListener('pointerdown', press, true) }
+  }, [])
   const resumes = offerResume || startsResumed
-  useEffect(() => { if (input.kind !== 'pointer' && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const at = document.activeElement; if ((input.kind !== 'pointer' && (!at || at === document.body)) || (at === savesButton.current && !pressed.current)) document.querySelector<HTMLElement>('.wpg-actions .primary, .gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
   const played = it.progress?.positionSec || 0
   const lib = libraries.find((l) => l.id === it.libraryId)
   const back = useItemImage(it.backdrop ? it.id : null, 'backdrop', 1280)

@@ -3,8 +3,8 @@
 // A game's page in the games and couch views, used as a person does (PLAY-615, 623, 626): Play, Resume, saves, settings,
 // emulators, cheats and favourites, and what each asks of the module and of the host.
 import assert from 'node:assert/strict'
-import { problem } from './driver.mjs'
-import { CHECK, ITEM, MINE, SAVES, routes, save, scenario, seen } from './fixtures/game.mjs'
+import { problem, scenario as atOnce } from './driver.mjs'
+import { CHECK, GAME_ROUTES, ITEM, MINE, SAVES, routes, save, scenario, seen } from './fixtures/game.mjs'
 
 const game = (more = {}, o = {}) => seen({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
 const resume = { view: 'player?resume=1&item=301' }
@@ -256,6 +256,18 @@ scenario('on a TV the main button has focus, and OK resumes', tv(), async (page)
   await page.press('Enter')
   assert.deepEqual(await page.askedFor('navigate'), resume)
 })
+
+{
+  let arrive
+  const slow = new Promise((ok) => (arrive = ok))
+  // A console not known to play here: Play waits for the game's own check, so it is the last thing to arrive.
+  const consoles = GAME_ROUTES.listGameConsoles.map((c) => ({ ...c, ready: false }))
+  atOnce('on a TV the main button takes focus even when it is the last to arrive', tv({ checkGame: () => slow, listGameConsoles: consoles }), async (page) => {
+    await page.until('the page to start on the saved states', () => page.eval(`document.activeElement?.textContent.trim().startsWith('Save states')`))
+    arrive(CHECK)
+    await focused(page, 'Resume')
+  })
+}
 
 scenario('on a TV a game with no saves has focus on Play, and OK plays', tv({ listGameSaves: [] }), async (page) => {
   await focused(page, 'Play')
