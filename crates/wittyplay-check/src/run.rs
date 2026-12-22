@@ -48,7 +48,6 @@ pub(crate) fn run(c: &mut Config, args: &[String]) -> Result<(), String> {
     };
     let mut mgr = Manager::new(&c.cores_dir);
     mgr.system = Some(c.system_dir.clone());
-    mgr.extra = Some(Vec::new());
     if c.install {
         mgr.data = Some(c.cores_dir.join("downloads"));
         mgr.fetch = Some(std::sync::Arc::new(Net::new()));

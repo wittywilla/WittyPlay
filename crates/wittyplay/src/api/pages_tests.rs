@@ -43,7 +43,7 @@ fn game(id: i64, title: &str, console: &str, added: i64, library: &str) -> Item 
         kind: "game".into(),
         title: title.into(),
         pictures: Some(witty::host::ItemPictures { poster: Some(id.to_string()), ..Default::default() }),
-        added: jiff::Timestamp::from_second(added).ok(),
+        added: witty::Timestamp::from_second(added).ok(),
         files: vec![ItemFile { index: 0, name: "a.sfc".into(), path: "/games/a.sfc".into(), size: 1, mime: None, ..Default::default() }],
         fields: [("wittyplay.console".to_string(), json!(console))].into(),
         ..Default::default()
