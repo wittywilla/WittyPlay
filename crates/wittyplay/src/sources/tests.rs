@@ -737,3 +737,23 @@ fn the_recent_row_is_drawn_by_device() {
     assert!(!props(phone[0]).contains("focusGrow") && !props(phone[0]).contains("detail"), "the phone's row has no detail panel");
     assert!(props(rest[0]).contains("focusGrow") && props(rest[0]).contains("detail"), "the other row has both");
 }
+
+/// A console's page says, for each BIOS file, what it is for and whether a game starts without it.
+#[tokio::test]
+async fn a_consoles_bios_rows_say_what_each_file_is_for() {
+    let w = world().await;
+    let mut seen = 0;
+    for console in ["nes", "ps1", "gba"] {
+        let c = wittyplay_core::consoles::by_id(console).unwrap();
+        let rows = w.rows(&owner(), "wittyplay.storeConsoles", json!({ "console": console })).await;
+        for b in &c.bios {
+            let row = rows.iter().find(|r| s(r, "id") == format!("bios-{}", b.file)).unwrap_or_else(|| panic!("no row for {}", b.file));
+            assert_eq!(s(row, "title"), format!("BIOS: {}", b.file));
+            assert_eq!(s(row, "subtitle"), format!("Not found yet. {}", b.for_), "{}", b.file);
+            assert!(!b.for_.is_empty(), "{}", b.file);
+            assert_eq!(s(row, "trailing"), if b.required { "Needed" } else { "Optional" }, "{}", b.file);
+            seen += 1;
+        }
+    }
+    assert!(seen > 3, "{seen}");
+}

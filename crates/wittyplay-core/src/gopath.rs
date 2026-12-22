@@ -51,7 +51,7 @@ pub(crate) fn base(p: &str) -> String {
 }
 
 /// Go's `path.Ext`: from the last dot of the last element.
-pub(crate) fn ext(p: &str) -> &str {
+pub fn ext(p: &str) -> &str {
     for (i, c) in p.char_indices().rev() {
         if c == '/' {
             break;

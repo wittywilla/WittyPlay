@@ -9,7 +9,7 @@
 use crate::api::AppState;
 use crate::app::App;
 use crate::consoles::console_known;
-use crate::gameitem::{GAME_KIND, Game, item_console, visible_game};
+use crate::gameitem::{GAME_KIND, Game, item_console, path_base, visible_game};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
 use serde::Deserialize;
@@ -19,6 +19,8 @@ use std::sync::Arc;
 use witty::host::{HostClient, ListItemsParams};
 use witty::web::{Path, Query, Response, Router, get, post, put};
 use witty::{Cx, Problem};
+use wittyplay_archive::Listing;
+use wittyplay_core::Console;
 use wittyplay_scan::ScanError;
 use wittyplay_scan::store as scan;
 
@@ -168,8 +170,62 @@ async fn game_at(app: &App, host: &HostClient, id: i64) -> Result<(Game, String)
     Ok((g, p))
 }
 
-/// GET /games/{id}/versions: its other versions, in files of their own, and its discs. What is
-/// inside a set (the entries of an archive) is not listed: a module can't open a path.
+/// The files an archive holds, read in a worker of their own.
+async fn archive_listing(path: &str) -> Result<Listing, Fail> {
+    let path = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || wittyplay_archive::list(&path))
+        .await
+        .map_err(|e| Fail::failed("the archive couldn't be read", e))?
+        .map_err(|e| Fail::new(422, "PLAY422", e.to_string()))
+}
+
+/// The files of a game's archive its console can play.
+fn playable<'a>(l: &'a Listing, c: &'a Console) -> impl Iterator<Item = &'a wittyplay_archive::Entry> {
+    l.entries.iter().filter(|e| c.accepts(&wittyplay_core::gopath::ext(&e.name).to_lowercase()))
+}
+
+/// The versions inside a set: each file the console can play, with what its name's tags say, whether
+/// it is altered (a hack, a bad dump), and which one plays. None when there is no choice to make.
+async fn versions_inside(app: &App, host: &HostClient, it: &Game, p: &str) -> Option<Vec<Value>> {
+    if !wittyplay_archive::is_archive(p) {
+        return None;
+    }
+    let console = wittyplay_core::by_id(&it.console)?;
+    // A damaged archive has no list to offer; playing it says what is wrong with it.
+    let l = archive_listing(p).await.ok()?;
+    let files: Vec<&wittyplay_archive::Entry> = playable(&l, &console).collect();
+    if files.len() < 2 {
+        return None;
+    }
+    // Which one plays goes by the server's order of regions.
+    crate::api::games::archive_settings(app, host).await;
+    let pinned = crate::api::games::item_entry(app, it);
+    let plays = match wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned) {
+        Ok(plan) if plan.want.len() == 1 => plan.want[0].name.clone(),
+        Ok(plan) => plan.entry,
+        Err(_) => String::new(),
+    };
+    Some(
+        files
+            .iter()
+            .map(|e| {
+                let stem = wittyplay_scan::names::game_base_name(path_base(&e.name));
+                let (title, tags) = wittyplay_scan::names::parse_game_name(&stem);
+                let mut v = json!({"entry": e.name, "label": if tags.is_empty() { title } else { tags }});
+                if wittyplay_archive::altered(&e.name) {
+                    v["altered"] = json!(true);
+                }
+                if e.name == plays {
+                    v["current"] = json!(true);
+                }
+                v
+            })
+            .collect(),
+    )
+}
+
+/// GET /games/{id}/versions: its other versions, in files of their own, the files inside its archive,
+/// and its discs.
 pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
     let (it, p) = game_at(app, host, id).await?;
     let db = app.db()?;
@@ -214,6 +270,9 @@ pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
         versions.push(v);
     }
     let mut out = json!({"versions": versions});
+    if let Some(inside) = versions_inside(app, host, &it, &p).await {
+        out["inside"] = Value::Array(inside);
+    }
     if !listed.discs.is_empty() {
         out["discs"] = serde_json::to_value(&listed.discs).unwrap_or(Value::Null);
     }
@@ -227,14 +286,21 @@ struct EntryBody {
 }
 
 /// PUT /games/{id}/version {entry}: which file in an archive to play. Empty goes back to choosing by
-/// itself. A module can't open the archive to check the name, so only a name that is a file name of
-/// an archive's own kind (no folder tricks) is kept.
+/// itself; anything else has to be a file the archive holds and the game's console can play.
 pub async fn do_version_pick(app: &App, host: &HostClient, who: &Who, id: i64, raw: &[u8]) -> Done {
     who.admin_only()?;
     let (it, p) = game_at(app, host, id).await?;
-    let b: EntryBody = body(raw, 1 << 20)?;
-    if b.entry.contains("..") || b.entry.starts_with('/') || b.entry.contains('\\') || b.entry.len() > 1024 {
-        return Err(Fail::bad("this game's archive has no such file"));
+    let b: EntryBody = body(raw, 8192)?;
+    if !b.entry.is_empty() {
+        let none = || Fail::bad("this game's archive has no such file");
+        if !wittyplay_archive::is_archive(&p) {
+            return Err(none());
+        }
+        let console = wittyplay_core::by_id(&it.console).ok_or_else(none)?;
+        let l = archive_listing(&p).await?;
+        if !playable(&l, &console).any(|e| e.name == b.entry) {
+            return Err(none());
+        }
     }
     let db = app.db()?;
     scan::pin_entry(&db, it.library, &p, &b.entry).map_err(scan_fail)?;
@@ -450,12 +516,12 @@ mod tests {
         assert_eq!(v["versions"][0]["current"], true);
         let (_, i) = do_import(&app, &host, &admin, 1).await.unwrap();
         assert_eq!((i["scanning"].clone(), i["games"]["snes"].clone()), (json!(false), json!(2)));
-        assert_eq!(
-            do_version_pick(&app, &host, &admin, 5, br#"{"entry":"../x"}"#).await.unwrap_err().message,
-            "this game's archive has no such file"
-        );
-        let (_, p) = do_version_pick(&app, &host, &admin, 5, br#"{"entry":"disc/a.sfc"}"#).await.unwrap();
-        assert_eq!(p["entry"], "disc/a.sfc");
+        // A game that isn't an archive has nothing inside to choose.
+        assert!(v.get("inside").is_none(), "{v}");
+        for body in [br#"{"entry":"../x"}"#.as_slice(), br#"{"entry":"disc/a.sfc"}"#] {
+            assert_eq!(do_version_pick(&app, &host, &admin, 5, body).await.unwrap_err().message, "this game's archive has no such file");
+        }
+        assert_eq!(do_version_pick(&app, &host, &admin, 5, br#"{"entry":""}"#).await.unwrap().1["entry"], "");
         assert_eq!(do_scanning().await.unwrap().1, json!({"scanning": []}));
     }
 }

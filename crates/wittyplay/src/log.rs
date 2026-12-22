@@ -15,11 +15,11 @@
 pub const CORE: &str = "core";
 /// How each game runner ended, when it ended normally.
 pub const RUNNER: &str = "runner";
-/// Screenshots and clips.
+/// Frame rate and encoding time while a game is watched.
 pub const CAPTURE: &str = "capture";
 /// Firmware and BIOS files found or missing.
 pub const FIRMWARE: &str = "firmware";
-/// Settings read and saved.
+/// Emulator settings saved, by name.
 pub const SETTINGS: &str = "settings";
 
 /// Every topic, in the order witty.json lists them.

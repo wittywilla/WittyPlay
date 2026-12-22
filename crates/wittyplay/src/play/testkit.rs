@@ -122,7 +122,7 @@ pub async fn setup(items: Vec<Item>) -> (tempfile::TempDir, tempfile::TempDir, A
 }
 
 /// The game runner, built once for the run, or why it couldn't be (the runner program with its built-in test core).
-fn runner() -> &'static Result<String, String> {
+pub(crate) fn runner() -> &'static Result<String, String> {
     static R: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
     R.get_or_init(|| {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -195,6 +195,18 @@ pub fn write_zip(path: &std::path::Path, name: &str, body: &[u8]) {
     let mut z = zip::ZipWriter::new(f);
     z.start_file(name, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).unwrap();
     z.write_all(body).unwrap();
+    z.finish().unwrap();
+}
+
+/// A zip file holding these files, each with a few bytes of its own.
+pub fn write_zip_of(path: &std::path::Path, names: &[&str]) {
+    use std::io::Write;
+    let f = std::fs::File::create(path).unwrap();
+    let mut z = zip::ZipWriter::new(f);
+    for name in names {
+        z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(name.as_bytes()).unwrap();
+    }
     z.finish().unwrap();
 }
 

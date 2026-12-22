@@ -873,3 +873,54 @@ async fn play_with_an_emulator() {
     wait_for(|| !r.app.play.live.has(&id)).await;
     let _ = AtomicBool::new(false).load(Ordering::SeqCst);
 }
+
+/// An administrator's own save of the list of programs is kept, listed back and read by a new start; a list
+/// past the size a save takes is refused, and so is anyone else's.
+#[cfg(unix)]
+#[tokio::test]
+async fn an_administrator_saves_their_own_programs() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = rig().await;
+    let dir = tempfile::tempdir().unwrap();
+    let program = dir.path().join("myemu");
+    std::fs::write(&program, "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let admin = who(1, true);
+    let list = json!([{"name": "My emulator", "systems": ["ps3"], "program": program}]).to_string();
+    let (status, saved) = do_put_own(&r.app, &admin, list.as_bytes()).unwrap();
+    assert_eq!((status, saved["own"][0]["id"].as_str()), (200, Some("own-my-emulator")), "{saved}");
+    let (_, got) = do_get_own(&r.app, &admin).unwrap();
+    assert_eq!(got["own"], saved["own"]);
+    let path = r.docker.own_path().expect("a folder to keep them in");
+    assert!(std::fs::read_to_string(&path).unwrap().contains("own-my-emulator"), "kept on the server");
+
+    assert_eq!(fail(do_put_own(&r.app, &who(2, false), list.as_bytes())).0, 403);
+    let too_large = format!("{list}{}", " ".repeat(64 << 10));
+    assert_eq!(fail(do_put_own(&r.app, &admin, too_large.as_bytes())).0, 400);
+    assert_eq!(do_get_own(&r.app, &admin).unwrap().1["own"], saved["own"], "a refusal changes nothing");
+
+    let (_, none) = do_put_own(&r.app, &admin, b"[]").unwrap();
+    assert_eq!(none["own"], json!([]));
+    wittyplay_emulators::set_own(&[]);
+}
+
+/// Saving the emulators' settings writes which changed (`settings`), and starting one writes which firmware
+/// files it found (`firmware`): names only, under their topics, at the level a module runs at.
+#[tokio::test]
+async fn settings_and_firmware_are_logged_under_their_topics() {
+    let seen = crate::stderr_log::capture();
+    let r = rig().await;
+    r.enable(&format!(r#","docker.images":{{"pcsx2":"{TEST_IMAGE}"}}"#)).await;
+    let of = |topic: &str| seen.lock().unwrap().iter().filter(|l| l["topic"] == topic).cloned().collect::<Vec<_>>();
+    let saved = of(crate::log::SETTINGS);
+    let keys = saved[0]["keys"].as_str().unwrap();
+    assert!(keys.contains("docker.enabled") && keys.contains("docker.images"), "{saved:?}");
+    assert!(!saved[0].to_string().contains("sha256:"), "names, never values: {saved:?}");
+
+    r.install_record("pcsx2", "pcsx2.AppImage", &[]);
+    let held = r.launch(3, 7, "ps2", "pcsx2", &r.rom()).await.unwrap();
+    let found = of(crate::log::FIRMWARE);
+    assert_eq!((found[0]["emulator"].as_str(), found[0]["level"].as_str()), (Some("pcsx2"), Some("DEBUG")), "{found:?}");
+    assert_eq!((found[0]["present"].as_str(), found[0]["missing"].as_str()), (Some("ps2-*.bin"), Some("")), "{found:?}");
+    r.docker.stop(&held.id).await.unwrap();
+}

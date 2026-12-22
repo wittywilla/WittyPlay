@@ -184,6 +184,7 @@ pub fn do_delete(app: &App, who: &Who, bezel: &str) -> Done {
         return Err(Fail::not_found("not found"));
     }
     let _ = std::fs::remove_file(bezel_file(app, who.id, bid)?);
+    super::options::forget_bezel(app, who.id, bid)?;
     Ok((200, json!({"ok": true})))
 }
 

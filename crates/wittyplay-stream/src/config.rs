@@ -47,6 +47,8 @@ pub struct Config {
     pub loopback_only: bool,
     /// Says whether this runs in a container on its own network; `None` finds out.
     pub behind_bridge: Option<bool>,
+    /// How often a watched game's frame rate and encoding time are logged.
+    pub stats_every: Duration,
 }
 
 impl Default for Config {
@@ -68,6 +70,7 @@ impl Default for Config {
             stun: Vec::new(),
             loopback_only: false,
             behind_bridge: None,
+            stats_every: Duration::from_secs(30),
         }
     }
 }

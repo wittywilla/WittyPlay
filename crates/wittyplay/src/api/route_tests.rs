@@ -33,13 +33,13 @@ use witty::host::{HostApi, HostClient, NativeFile, NativePath, User};
 use wittyplay_cores::{Builds, Fetch, FetchError, FetchRequest, Fetched, can_download, file_name};
 use wittyplay_stream::gpu::GpuProbe;
 
-fn ok(d: Done) -> Value {
+pub(super) fn ok(d: Done) -> Value {
     let (s, v) = d.unwrap_or_else(|e| panic!("{e:?}"));
     assert!(s == 200 || s == 201, "{s} {v}");
     v
 }
 
-fn status(d: Done) -> u16 {
+pub(super) fn status(d: Done) -> u16 {
     match d {
         Ok((s, _)) => s,
         Err(e) => e.status,
@@ -54,11 +54,11 @@ fn query(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-fn admin() -> Who {
+pub(super) fn admin() -> Who {
     Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
 }
 
-fn plain() -> Who {
+pub(super) fn plain() -> Who {
     Who { id: 2, profile: "adult".into(), ..Default::default() }
 }
 
@@ -140,6 +140,11 @@ async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
     sess.wait_options().await;
     ok(t.act(&t.sam, &sid, json!({"type": "option", "key": "test_colours", "text": "inverted"})).await);
     wait_for(|| sess.core_options().iter().any(|o| o.key == "test_colours" && o.value == "inverted")).await;
+    // The game's options list says what the running game has, next to what is saved for it.
+    let listed = ok(crate::api::options::do_core_options(&t.app, &t.host, &t.sam, "7").await);
+    assert_eq!(listed["running"]["test_colours"], "inverted", "{listed}");
+    let idle = ok(crate::api::options::do_core_options(&t.app, &t.host, &t.alex, "7").await);
+    assert_eq!(idle["running"], json!({}), "someone who isn't playing it: {idle}");
     for (key, text) in [("test_colours", "sepia"), ("no_such_option", "inverted")] {
         let e = t.act(&t.sam, &sid, json!({"type": "option", "key": key, "text": text})).await.unwrap_err();
         assert!(e.status == 422 && e.message.contains("doesn't offer"), "{key}={text}: {e:?}");
@@ -238,12 +243,12 @@ async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
 
 /// What a core download looks like from the server's side: a program on this machine that answers
 /// every request with one status and body, and notes what was asked for.
-struct Download {
-    at: SocketAddr,
-    asked: Arc<Mutex<Vec<String>>>,
+pub(super) struct Download {
+    pub(super) at: SocketAddr,
+    pub(super) asked: Arc<Mutex<Vec<String>>>,
 }
 
-fn download_server(status: u16, body: Vec<u8>) -> Download {
+pub(super) fn download_server(status: u16, body: Vec<u8>) -> Download {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let at = listener.local_addr().unwrap();
     let asked = Arc::new(Mutex::new(Vec::new()));
@@ -271,7 +276,7 @@ fn download_server(status: u16, body: Vec<u8>) -> Download {
 
 /// Reaches the core download host by way of the server on this machine. It holds to what the real client
 /// holds to: only the download host, over https.
-struct ViaLocal(SocketAddr);
+pub(super) struct ViaLocal(pub(super) SocketAddr);
 
 impl Fetch for ViaLocal {
     fn get(&self, req: &FetchRequest<'_>) -> Result<Fetched, FetchError> {
@@ -298,9 +303,9 @@ impl Fetch for ViaLocal {
 }
 
 /// The host as it places and removes a core: files go from the module's data folder into its native folder.
-struct Places {
-    data: PathBuf,
-    native: PathBuf,
+pub(super) struct Places {
+    pub(super) data: PathBuf,
+    pub(super) native: PathBuf,
 }
 
 impl HostApi for Places {
@@ -320,7 +325,7 @@ impl HostApi for Places {
 }
 
 /// An app that downloads from `server` and a host that places what it downloads.
-async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
+pub(super) async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
     installer_pinned(dir, server, None).await
 }
 

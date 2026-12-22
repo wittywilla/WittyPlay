@@ -299,6 +299,10 @@ impl Engine for TestCore {
         self.audio = vec![0; RATE / FPS * 2];
         self.x = (WIDTH / 2) as i16;
         self.y = (HEIGHT / 2) as i16;
+        // Said as a core says it, at a warning's level, so that tests see what a core says arrive.
+        if let Some(log) = self.h.log.as_mut() {
+            log(2, "test game: loaded");
+        }
         Ok(AvInfo {
             base_width: WIDTH as i32,
             base_height: HEIGHT as i32,

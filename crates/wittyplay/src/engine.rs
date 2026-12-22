@@ -53,6 +53,8 @@ pub struct Options {
     pub native_allowed: Option<bool>,
     /// The pinned builds, in place of the list this crate was built with.
     pub builds: Option<wittyplay_cores::Builds>,
+    /// How long an install may take, in place of five minutes.
+    pub install_limit: Option<Duration>,
 }
 
 /// What is known about the graphics card.

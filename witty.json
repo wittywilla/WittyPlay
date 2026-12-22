@@ -157,6 +157,7 @@
       "title": "Games",
       "fallback": "wittyplay",
       "features": [
+        "fullscreen",
         "gamepad"
       ]
     },
