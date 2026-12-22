@@ -13,8 +13,8 @@
 //!
 //! # Files that aren't UTF-8
 //!
-//! The bytes an edit doesn't touch come back exactly as they were, whatever their encoding, as in
-//! the Go (which worked on bytes). A file with a UTF-16 byte order mark is read as UTF-16 and
+//! The bytes an edit doesn't touch come back exactly as they were, whatever their encoding.
+//! A file with a UTF-16 byte order mark is read as UTF-16 and
 //! written back as UTF-16 with the same mark and byte order. Any other file that isn't valid UTF-8
 //! (Latin-1, a code page) keeps its stray bytes: each one is held as a private-use stand-in
 //! while the file is parsed (see [`Wire`]) and put back as the same byte when it's written, and
@@ -404,7 +404,7 @@ pub(crate) fn plain_text(v: &Value) -> String {
     }
 }
 
-/// Go's `strconv.FormatFloat(f, 'g', -1, 64)`: the shortest text that reads back as `f`, in
+/// Writes a number: the shortest text that reads back as `f`, in
 /// exponent form when the exponent is under -4 or at least 6.
 pub(crate) fn format_g(f: f64) -> String {
     let e = format!("{f:e}"); // shortest digits, like "1.2345e8"
@@ -471,7 +471,7 @@ pub(crate) fn is_composite(v: &Value) -> bool {
     matches!(v, Value::List(_) | Value::Map(_))
 }
 
-/// Go's `strconv.ParseInt(s, 0, 64)`: a sign, then a base prefix (0x, 0o, 0b, or a leading 0 for
+/// Reads a whole number: a sign, then a base prefix (0x, 0o, 0b, or a leading 0 for
 /// octal), then digits. Underscores aren't read; callers take them out first.
 pub(crate) fn parse_int_any_base(s: &str) -> Option<i64> {
     let (neg, rest) = match s.as_bytes().first()? {
@@ -520,7 +520,7 @@ pub(crate) fn parse_int_any_base(s: &str) -> Option<i64> {
     }
 }
 
-/// Go's `strconv.ParseFloat(s, 64)` as far as this module needs it: decimal numbers and the words
+/// Reads a number: decimal numbers and the words
 /// inf, infinity and nan. A number out of range, a hex float or text with an underscore is none.
 pub(crate) fn parse_float(s: &str) -> Option<f64> {
     if s.is_empty() || s.contains('_') {

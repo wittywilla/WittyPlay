@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! A stand-in for the game runner, for tests: it speaks the runner's protocol and misbehaves as its
-//! first argument says (what the Go `TestFakeRunner` and `TestFaultyRunner` did):
+//! first argument says:
 //!
 //! - `plain`: loads (a core named `dies` exits with 3; one named `slow` never finishes loading and
 //!   listens for being told to stop), says it is ready, answers a state it can't read with a

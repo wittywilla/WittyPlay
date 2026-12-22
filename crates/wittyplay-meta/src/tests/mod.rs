@@ -1,4 +1,4 @@
-//! The ported Go tests. Everything here talks to fixtures: no game names, data or art from
+//! Everything here talks to fixtures: no game names, data or art from
 //! anywhere real, and no network.
 
 mod base;

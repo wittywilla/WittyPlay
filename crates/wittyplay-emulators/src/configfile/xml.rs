@@ -134,7 +134,7 @@ fn scan(data: &[u8]) -> Result<Vec<Elem>> {
     Ok(all)
 }
 
-/// Escapes text the way Go's `xml.EscapeText` does.
+/// Escapes text for XML: the five marks, tabs and line ends as numbers, and what XML can't hold as U+FFFD.
 fn escape(s: &str) -> String {
     let mut b = String::with_capacity(s.len());
     for c in s.chars() {

@@ -190,7 +190,7 @@ pub fn is_setting_key(s: &str) -> bool {
     SETTING_KEY.is_match(s)
 }
 
-/// Go's `unicode.IsPrint`, near enough: not a control, a format character, a private-use
+/// Whether a character can be shown: not a control, a format character, a private-use
 /// character or a space other than the ASCII one.
 fn is_print(c: char) -> bool {
     if c == ' ' {
@@ -585,7 +585,7 @@ fn as_type(typ: &str, v: CfValue) -> CfValue {
     v
 }
 
-/// Go's `strconv.ParseBool`.
+/// Reads on or off: `1`, `t`, `true`, `0`, `f`, `false`, in either case.
 fn parse_bool(s: &str) -> Option<bool> {
     match s {
         "1" | "t" | "T" | "TRUE" | "true" | "True" => Some(true),

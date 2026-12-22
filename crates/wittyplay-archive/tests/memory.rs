@@ -4,8 +4,7 @@
 //! A small file must cost little to read, however it was compressed: this runs on servers with very
 //! little memory.
 //!
-//! The Go test counted what the decoder allocated. Here the decoding is done by the worker process,
-//! so the measure is the worker's own peak: the operating system's record of the largest resident
+//! The decoding is done by the worker process, so the measure is the worker's own peak: the operating system's record of the largest resident
 //! set among the children this process has waited for. This test is in a file of its own so that
 //! no other test's worker is among them, and it has a single test for the same reason.
 

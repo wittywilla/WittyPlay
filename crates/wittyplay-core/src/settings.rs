@@ -379,7 +379,7 @@ pub fn setting_for(key: &str) -> Option<&'static Setting> {
 
 static COLOR_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^#[0-9a-fA-F]{6}$").expect("colour pattern"));
 
-/// Go's `strconv.Quote` for the plain text a choice holds.
+/// Puts the plain text a choice holds in quotes, with what needs it escaped.
 pub(crate) fn quote(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {

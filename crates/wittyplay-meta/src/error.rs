@@ -1,4 +1,4 @@
-//! The errors a source gives, with the words the Go gave.
+//! The errors a source gives, with the words a person reads.
 
 use std::fmt;
 use std::time::SystemTime;

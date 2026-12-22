@@ -18,10 +18,8 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new().route("/setup/games", post(setup_games))
 }
 
-/// POST /setup/games {skip}: only an administrator ends it. In Go the module then told the old
-/// host that the step had ended (`POST /setup/games` to the host). Module API 7 has no call for
-/// that: the host ends a step itself when the page it showed (`wittyplay-setup`) is left, so the
-/// module only answers.
+/// POST /setup/games {skip}: only an administrator ends it. The host ends the step itself when the
+/// page it showed (`wittyplay-setup`) is left, so the module only answers.
 pub fn do_setup(app: &App, who: &Who, body: &[u8]) -> Done {
     if !who.admin {
         return Err(Fail::new(403, "PLAY403", "Only an administrator sets up WittyPlay."));

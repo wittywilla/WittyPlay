@@ -73,7 +73,7 @@ pub struct Status {
     /// The daemon's operating system.
     #[serde(rename = "os", default, skip_serializing_if = "String::is_empty")]
     pub os: String,
-    /// The machine containers run on, in Go's names (`amd64`, `arm64`). On Docker Desktop that's the virtual
+    /// The machine containers run on, named as images name it (`amd64`, `arm64`). On Docker Desktop that's the virtual
     /// machine, which is where an emulator's download has to fit.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub arch: String,

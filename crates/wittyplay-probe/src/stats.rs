@@ -23,17 +23,17 @@ pub fn largest(v: &[f64]) -> f64 {
     v.iter().copied().fold(0.0, f64::max)
 }
 
-/// Formats a number as Go prints a float in a list or a map: no decimals when it has none.
+/// Formats a number for a list or a map: no decimals when it has none.
 pub fn go_num(n: f64) -> String {
     format!("{n}")
 }
 
-/// Formats numbers as Go prints a slice: `[1 2.5 3]`.
+/// Formats numbers as a list: `[1 2.5 3]`.
 pub fn go_list(v: &[f64]) -> String {
     format!("[{}]", v.iter().map(|n| go_num(*n)).collect::<Vec<_>>().join(" "))
 }
 
-/// Formats a map as Go prints one, sorted by key: `map[dark:0 read:12]`.
+/// Formats a map, sorted by key: `map[dark:0 read:12]`.
 pub fn go_map(m: &std::collections::BTreeMap<String, f64>) -> String {
     format!("map[{}]", m.iter().map(|(k, v)| format!("{k}:{}", go_num(*v))).collect::<Vec<_>>().join(" "))
 }

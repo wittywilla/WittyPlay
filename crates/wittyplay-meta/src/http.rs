@@ -68,7 +68,7 @@ impl Response {
         self
     }
 
-    /// The status as the Go printed it: `429 Too Many Requests`.
+    /// The status as a line: `429 Too Many Requests`.
     pub fn status_line(&self) -> String {
         format!("{} {}", self.status, reason(self.status))
     }

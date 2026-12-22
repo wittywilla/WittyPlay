@@ -40,12 +40,12 @@ impl Error {
         Error::Other(reason.into())
     }
 
-    /// Whether this says there is no graphics card to use (`ErrNoGPU` in the Go).
+    /// Whether this says there is no graphics card to use.
     pub fn is_no_gpu(&self) -> bool {
         matches!(self, Error::NoGpu(_))
     }
 
-    /// Whether this says Vulkan can't be offered (`ErrNoVulkan` in the Go).
+    /// Whether this says Vulkan can't be offered.
     pub fn is_no_vulkan(&self) -> bool {
         matches!(self, Error::NoVulkan(_))
     }

@@ -1,5 +1,4 @@
-//! Small shared helpers: the hand-written matchers that stand in for the Go's regular expressions,
-//! and serde helpers.
+//! Small shared helpers: hand-written matchers in place of regular expressions, and serde helpers.
 
 use serde::{Deserialize, Deserializer};
 

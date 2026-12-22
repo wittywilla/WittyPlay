@@ -16,16 +16,16 @@ use wittyplay_stream::gpu::{GpuProbe, NO_GPU_TEXT};
 /// `data/corebuilds.txt`: every core and the platforms libretro's build server publishes it for.
 const CORE_BUILDS_TEXT: &str = include_str!("../data/corebuilds.txt");
 
-/// One column of `corebuilds.txt`: how it is named in the API, and Go's names for it.
+/// One column of `corebuilds.txt`: how it is named in the API, and in the build list.
 #[derive(Debug, Clone, Copy)]
 pub struct BuildPlatform {
     /// windows, linux, macos.
     pub os: &'static str,
     /// x64, arm64, arm32.
     pub arch: &'static str,
-    /// Go's name for the system (kept as the table's key).
+    /// The system as the build list names it: `darwin` for macOS.
     pub goos: &'static str,
-    /// Go's name for the processor.
+    /// The processor as the build list names it: `amd64`, `arm64`, `arm`.
     pub goarch: &'static str,
 }
 
@@ -55,7 +55,7 @@ pub fn parse_core_builds(text: &str) -> HashMap<String, Vec<bool>> {
     out
 }
 
-/// Go's name for the system this server runs on.
+/// The system this server runs on, as the build list names it.
 pub fn host_goos() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
@@ -63,7 +63,7 @@ pub fn host_goos() -> &'static str {
     }
 }
 
-/// Go's name for the processor this server runs on.
+/// The processor this server runs on, as the build list names it.
 pub fn host_goarch() -> &'static str {
     match std::env::consts::ARCH {
         "x86_64" => "amd64",

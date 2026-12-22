@@ -162,7 +162,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What the Go worker's `sourceStatus` and `sourceMessage` made of a source's error: the status.
+/// The status a source's error is answered with.
 pub fn source_status(e: &MetaError) -> u16 {
     match e {
         MetaError::NotFound => 404,

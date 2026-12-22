@@ -38,7 +38,7 @@ pub struct Local {
     pub agent: Option<PathBuf>,
     /// Finds a program; the `PATH` search if `None`. For tests.
     pub look: Option<LookFn>,
-    /// Go's name for the system (`linux`, `freebsd`, `darwin`, ...); this system's if `None`. For tests.
+    /// The system's name (`linux`, `freebsd`, `darwin`, ...); this system's if `None`. For tests.
     pub goos: Option<String>,
 
     seq: AtomicU64,

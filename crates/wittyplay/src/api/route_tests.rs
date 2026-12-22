@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Route tests for what the parity list called "partial": the actions of a running game, its
+//! Route tests: the actions of a running game, its
 //! screenshots, accepting an invite to a running game, installing and removing a core, choosing a
 //! console's core, the controller-profile routes and the picture behind the controller screen. Each
 //! test calls the route's own handler over a host reached through a local socket, as the other route

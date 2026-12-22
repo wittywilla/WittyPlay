@@ -286,7 +286,7 @@ pub(crate) fn peek(p: &Path, name: &str, n: usize) -> Result<Vec<u8>> {
         Err(e) => return Err(from_rar(e)),
     }
     if !found.load(Ordering::Relaxed) {
-        // Nothing by that name: the Go reader ran off the end of the archive.
+        // Nothing by that name, though the directory said so.
         return Err(Error::Archive(ERR_DAMAGED));
     }
     let v = buf.lock().unwrap_or_else(|e| e.into_inner()).clone();

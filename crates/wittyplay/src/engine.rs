@@ -35,7 +35,7 @@ pub struct Options {
     pub fetch: Option<Arc<dyn Fetch>>,
     /// The game runner's path, in place of looking for it.
     pub runner: Option<String>,
-    /// The system the server runs on, by Go's name (`darwin`, `linux`, `windows`).
+    /// The system the server runs on, as the build list names it (`darwin`, `linux`, `windows`).
     pub host_os: Option<String>,
     /// The graphics card check.
     pub probe_gpu: Option<ProbeFn>,
@@ -206,8 +206,7 @@ impl Engine {
 }
 
 impl App {
-    /// The engine, built the first time anything asks. As in Go, custom consoles are made known
-    /// then.
+    /// The engine, built the first time anything asks. Custom consoles are made known then.
     pub fn engine(&self) -> Result<Arc<Engine>, Fail> {
         let mut slot = self.engine.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(e) = &*slot {
@@ -216,7 +215,7 @@ impl App {
         let db = self.db()?;
         let Some(dir) = &self.dir else { return Err(Fail::unavailable()) };
         let e = Arc::new(Engine::build(dir, db.clone(), &self.options));
-        // The standalone emulators set up to play a console are the play group's to know.
+        // The standalone emulators set up to play a console are `play`'s to know.
         if let Ok(d) = self.play.docker(self) {
             e.offers.set_source(d);
         }

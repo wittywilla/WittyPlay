@@ -210,7 +210,7 @@ pub fn person_schema(e: &Emulator, user: i64, data_dir: Option<&Path>, settings_
 mod tests {
     use super::*;
 
-    /// The size and the keys are read from settings the way Go's were.
+    /// The size and the keys are read from settings.
     #[test]
     fn stream_values() {
         let mut v = Values::new();

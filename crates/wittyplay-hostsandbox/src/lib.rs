@@ -8,8 +8,8 @@
 //! [`confine`] first thing in `main`, then [`claim_stdout`], then [`apply`] on the thread that
 //! will run the core, and only then load the core.
 //!
-//! This is a security boundary. Every filter rule and limit here is the one the Go package had, and
-//! none may be weakened to make something work.
+//! This is a security boundary. No filter rule or limit here may be weakened to make something
+//! work.
 
 // The system calls that box a process in (seccomp, Landlock, rlimits, handles) can't be made
 // without unsafe code. Every block says why it is sound.

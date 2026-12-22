@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The tool's tests, ported from the Go ones (`extract_test.go`) plus tests for the pieces Rust
-//! adds (the fetch seam, the command line, the file layout). Each extractor is tested on a few
+//! The tool's tests. Each extractor is tested on a few
 //! lines of its emulator's real source (see [`crate::fixtures`]); nothing here touches the
 //! network except the test that is ignored for it.
 

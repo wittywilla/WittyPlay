@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Durations as Go wrote and read them (`90s`, `1m30s`, `250ms`), so a command line from before
-//! the port still works and the report's words are the same.
+//! Lengths of time as words, on the command line and in the report: `90s`, `1m30s`, `250ms`.
 
 use std::time::Duration;
 
@@ -46,7 +45,7 @@ fn trim(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-/// Writes a duration as Go does: `2m0s`, `1m30s`, `500ms`.
+/// Writes a length of time: `2m0s`, `1m30s`, `500ms`.
 pub(crate) fn show(d: Duration) -> String {
     let secs = d.as_secs();
     let frac = d.subsec_nanos();
@@ -69,7 +68,7 @@ pub(crate) fn show(d: Duration) -> String {
     }
 }
 
-/// Rounds to a whole number of `unit`, as Go's `Round` does (halves go up).
+/// Rounds to a whole number of `unit` (halves go up).
 pub(crate) fn round(d: Duration, unit: Duration) -> Duration {
     let u = unit.as_nanos().max(1);
     let n = d.as_nanos();

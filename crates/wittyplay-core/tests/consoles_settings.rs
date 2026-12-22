@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go consoles, controls, corefixes, settings and cheats tests.
+//! Consoles, controls, core fixes, settings and cheats.
 
 use std::collections::BTreeMap;
 

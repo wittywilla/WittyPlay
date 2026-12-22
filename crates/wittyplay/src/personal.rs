@@ -2,8 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What a person keeps about each game: a favourite mark, a note, how often and when they last
-//! played it, and their cheats (the table `wittyplay_game_meta`, Go's api/gamemeta.go). The cheat
-//! routes and the home screen read it; the library group's game routes write the rest of it.
+//! played it, and their cheats (the table `wittyplay_game_meta`). The cheat
+//! routes and the home screen read it; the library's game routes write the rest of it.
 
 use crate::app::App;
 use crate::web::Fail;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `custom_test.go`: settings files.
+//! Settings files.
 
 use serde_json::json;
 use wittyplay_core::custom::*;
@@ -190,7 +190,7 @@ fn presets_are_limited_and_named() {
     assert!(!rep.ok(), "too many presets were accepted");
 }
 
-/// The Go fuzz test, as fixed mutations of its seeds: every result is either ok with a layer or not
+/// Fixed mutations of the seeds: every result is either ok with a layer or not
 /// ok with none, and a layer's own document is always accepted.
 #[test]
 fn parse_custom_survives_mutations() {

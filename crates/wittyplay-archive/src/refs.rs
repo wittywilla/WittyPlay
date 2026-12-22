@@ -137,7 +137,7 @@ fn find_file(dir: &str, name: &str, files: &[String]) -> String {
     found
 }
 
-/// The Go `path.Clean`.
+/// A slash path with its `.`, `..` and doubled slashes folded, by its text alone.
 fn clean_path(p: &str) -> String {
     let rooted = p.starts_with('/');
     let mut out: Vec<&str> = Vec::new();

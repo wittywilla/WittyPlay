@@ -19,7 +19,7 @@ pub(crate) enum ZipCheckError {
 }
 
 /// What one kind of file may hold. Zero means no limit.
-#[allow(dead_code)] // kept as the Go had it: only the directory check runs on real archives
+#[allow(dead_code)] // only the tests set it: real archives go through the directory check
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct ZipLimits {
     /// Entries in the directory.
@@ -27,10 +27,10 @@ pub(crate) struct ZipLimits {
     /// Bytes of it.
     pub max_directory: i64,
     /// Bytes in one name.
-    #[allow(dead_code)] // kept as the Go had it: only the directory check runs on real archives
+    #[allow(dead_code)] // only the tests set it: real archives go through the directory check
     pub max_name: usize,
     /// Folders of all names added up: what a lookup's memory grows with.
-    #[allow(dead_code)] // kept as the Go had it: only the directory check runs on real archives
+    #[allow(dead_code)] // only the tests set it: real archives go through the directory check
     pub max_folders: i64,
 }
 
@@ -126,7 +126,7 @@ fn zip64_numbers<R: Read + Seek>(r: &mut R, end_at: u64) -> Option<(i64, i64)> {
 }
 
 /// Looks at what the directory holds, once it is read and before anything looks a name up.
-#[allow(dead_code)] // kept as the Go had it: only the directory check runs on real archives
+#[allow(dead_code)] // only the tests set it: real archives go through the directory check
 pub(crate) fn zip_check_names<'a>(names: impl Iterator<Item = &'a str>, l: ZipLimits) -> Result<(), ZipCheckError> {
     let mut folders = 0i64;
     for name in names {

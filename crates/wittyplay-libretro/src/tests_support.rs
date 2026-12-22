@@ -60,7 +60,7 @@ pub(crate) fn test_core(inner: Inner) -> TestCore {
     TestCore { core: Core { p }, _guard: guard }
 }
 
-/// A test core with the Go tests' options and paths.
+/// A test core with options and paths of its own.
 pub(crate) fn new_test_core(h: Handlers) -> TestCore {
     test_core(inner_with(&[("opt_b", "two")], h))
 }

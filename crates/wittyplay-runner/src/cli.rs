@@ -87,7 +87,7 @@ fn bool_flag(slot: &mut bool, value: Option<&str>, name: &str) -> Result<(), Fla
     Ok(())
 }
 
-/// Reads the command line the way Go's `flag` package does: `-name` or `--name`, `-name=value` or
+/// Reads the command line: `-name` or `--name`, `-name=value` or
 /// `-name value`, and nothing else.
 pub fn parse_flags(args: &[String]) -> Result<Flags, FlagError> {
     let mut f = Flags::default();

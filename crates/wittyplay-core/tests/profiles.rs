@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `profiles_test.go`.
+//! Controller profiles.
 
 use std::collections::BTreeMap;
 

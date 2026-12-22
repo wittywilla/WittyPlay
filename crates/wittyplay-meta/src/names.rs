@@ -7,7 +7,7 @@ use unicode_general_category::{GeneralCategory as G, get_general_category};
 
 use crate::lazy::lazy_re;
 
-// Go's `\s` and `\b` are ASCII: the white space written out here is `[\t\n\f\r ]`.
+// White space and word ends are ASCII only: the white space written out here is `[\t\n\f\r ]`.
 lazy_re!(TAG_RE, r"[\t\n\x0C\r ]*[(\[][^)\]]*[)\]]");
 lazy_re!(
     DISC_RE,

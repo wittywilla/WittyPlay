@@ -6,8 +6,7 @@
 use crate::web::Fail;
 use serde::de::DeserializeOwned;
 
-/// Reads a JSON body of at most `most` bytes; anything else is 400 with `msg` (as Go's readJSON on
-/// a capped body).
+/// Reads a JSON body of at most `most` bytes; anything else is 400 with `msg`.
 pub fn read_json<T: DeserializeOwned>(b: &[u8], most: usize, msg: &str) -> Result<T, Fail> {
     if b.len() > most {
         return Err(Fail::bad(msg));

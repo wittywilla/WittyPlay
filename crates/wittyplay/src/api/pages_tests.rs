@@ -693,8 +693,7 @@ async fn games_home() {
     assert_eq!(theirs["recent"].as_array().unwrap().len(), 3);
 }
 
-/// The home screen read a library one page at a time: the Go one asked the server about 17 times,
-/// one shelf after another. Here it reads the library once and cuts the shelves from it.
+/// The home screen reads the library once and cuts its shelves from that, not one question to the host a shelf.
 #[tokio::test]
 async fn games_home_asks_the_host_a_few_times() {
     let dir = tempfile::tempdir().unwrap();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The command line, read as Go's `flag` package read it: `-name` or `--name`, `-name=value` or
+//! The command line: `-name` or `--name`, `-name=value` or
 //! `-name value`, flags first and then what is left over. Each command lists the flags it takes;
 //! a value is checked when it is read, so asking for one afterwards can't fail.
 
@@ -114,7 +114,7 @@ pub fn bool_value(s: &str) -> Option<bool> {
     }
 }
 
-/// Reads a length of time as Go writes one: numbers each with a unit, `ns`, `us`, `ms`, `s`, `m`
+/// Reads a length of time: numbers each with a unit, `ns`, `us`, `ms`, `s`, `m`
 /// or `h`, such as `250ms` and `1h30m`. A bare `0` is no time.
 pub fn parse_duration(s: &str) -> Option<Duration> {
     if s == "0" {

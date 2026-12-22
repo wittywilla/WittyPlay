@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The Go tool's five tests, and what the port added: the report's field names, the command line,
+//! What the tool finds, the report's field names, the command line,
 //! and the tool run end to end on the fake core in the real runner.
 
 use std::path::{Path, PathBuf};
@@ -115,7 +115,7 @@ fn play_lone_bin_is_refused_not_failed() {
     assert!(r.outcome == OUTCOME_REFUSED && r.reason.contains("Play!"), "{}: {}", r.outcome, r.reason);
 }
 
-/// The report's lines keep the names the Go tool gave them, so a report from either reads in both.
+/// The report's lines keep their names, as other programs read them.
 #[test]
 fn a_result_keeps_the_go_field_names() {
     let r = CheckResult { console: "nes".into(), core: "c".into(), outcome: OUTCOME_OK.into(), ..CheckResult::default() };

@@ -134,7 +134,7 @@ fn is_no_requirement(r: &Requires) -> bool {
     r.memory_mb == 0 && r.cpus == 0.0 && !r.gpu
 }
 
-/// Matches a name against a pattern with `*`, `?` and `[...]` as Go's `path.Match` does, for what the BIOS list names.
+/// Matches a name against a pattern with `*`, `?` and `[...]`, for what the BIOS list names.
 fn glob_match(pattern: &str, name: &str) -> bool {
     fn go(p: &[char], n: &[char]) -> bool {
         match p.split_first() {
@@ -493,7 +493,7 @@ impl crate::standalone::OfferSource for Docker {
 mod tests {
     use super::glob_match;
 
-    /// The firmware names match as Go's `path.Match` does.
+    /// A firmware name may hold `*`, `?` and `[...]`.
     #[test]
     fn firmware_names_match() {
         assert!(glob_match("prod.keys", "prod.keys"));

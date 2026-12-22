@@ -4,9 +4,8 @@
 //! What the host needs from something that runs a game: a libretro core in production, a small
 //! built-in core in tests.
 //!
-//! The Go package used interface assertions for the optional abilities (discs, options, cheats and
-//! so on). Here the same abilities are optional methods on [`Engine`] that return `None` by
-//! default, so a host asks `engine.options()` and gets the ability or nothing.
+//! What not every game has (discs, options, cheats and so on) is a method on [`Engine`] that returns `None`
+//! by default, so a host asks `engine.options()` and gets the ability or nothing.
 
 use std::time::Duration;
 

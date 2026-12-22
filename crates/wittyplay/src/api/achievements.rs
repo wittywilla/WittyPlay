@@ -10,8 +10,7 @@
 //!
 //! A module can't open the server's folders, so a file's bytes come from the host
 //! (`read_item_file`), streamed through the checksum and never held whole. Games in archives are
-//! answered "unsupported": taking a checksum of one means unpacking it, which is the server's to do
-//! (a gap from Go, which unpacked them into a cache of its own).
+//! answered "unsupported": taking a checksum of one means unpacking it, which is the server's to do.
 
 use super::AppState;
 use crate::app::App;
@@ -459,7 +458,7 @@ mod tests {
         }))
     }
 
-    /// Go's TestItemAchievements: no key, then a key; the game is found by its file's checksum, asked of
+    /// No key, then a key; the game is found by its file's checksum, asked of
     /// the service once, and its badge comes through; a disc, an archive and a game nobody may see are
     /// answered as they were.
     #[tokio::test]

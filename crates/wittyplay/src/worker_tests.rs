@@ -289,7 +289,7 @@ async fn failing_sources_back_off() {
     assert!(next > crate::worker::unix_now() + 200, "waits five minutes or so: {next}");
     assert_eq!(backoff(0).as_secs(), 300);
     assert_eq!(backoff(1).as_secs(), 600);
-    assert_eq!(backoff(20).as_secs(), 76_800, "as Go: five minutes doubled eight times");
+    assert_eq!(backoff(20).as_secs(), 76_800, "five minutes doubled eight times");
     // asked to wait: nothing is asked meanwhile, and nothing counts as a failure
     r.app.exec("UPDATE wittyplay_game_details SET status = 'pending', next_try = 0, tries = 0 WHERE item_id = 5", &[]).unwrap();
     *r.source.mode.lock().unwrap() = Mode::Wait;

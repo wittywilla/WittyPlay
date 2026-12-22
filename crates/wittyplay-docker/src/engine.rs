@@ -247,7 +247,7 @@ pub(crate) fn enc(s: &str) -> String {
     out
 }
 
-/// Turns the kernel's name for a processor into Go's.
+/// Turns the kernel's name for a processor into a container image's: `x86_64` is `amd64`.
 pub fn go_arch(a: &str) -> String {
     match a {
         "x86_64" | "amd64" => "amd64".into(),

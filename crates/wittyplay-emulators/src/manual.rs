@@ -187,7 +187,7 @@ fn is_executable(_: &fs::Metadata) -> bool {
     true
 }
 
-/// Go's `filepath.Clean` for the paths this reads: `.` and `..` parts folded, no trailing slash.
+/// A path folded by its text alone: `.` and `..` parts folded, no trailing slash.
 fn clean_path(p: &Path) -> PathBuf {
     use std::path::Component;
     let mut out = PathBuf::new();

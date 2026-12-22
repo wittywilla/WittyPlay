@@ -571,7 +571,7 @@ fn image_headers() {
     assert_eq!(image_type(&webp), ".webp");
 }
 
-// ---- the Go fuzz tests, as fixed mutations ----
+// ---- fixed mutations: any bytes are read without a fault ----
 
 fn mutations(seed: &[u8]) -> Vec<Vec<u8>> {
     let mut out = vec![seed.to_vec(), Vec::new()];

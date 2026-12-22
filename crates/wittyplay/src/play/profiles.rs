@@ -3,13 +3,11 @@
 
 //! What this module knows of the other profiles on the server.
 //!
-//! The Go module asked the server for every account with its kind (`adult`, `kids`, `guest`), its display name
-//! and when it was last seen. The Host API's `listUsers` answers only `id`, `name`, `admin` and `avatar`. What
+//! The Host API's `listUsers` answers only `id`, `name`, `admin` and `avatar`. What
 //! the module can know of a profile's kind and last visit is therefore what the server told it the last time that
 //! profile called one of its routes (`Who`). A profile never seen here has an unknown kind, and is treated as a
 //! Kids profile: it must be on the other side's approved list to be a friend, never the other way. That keeps
-//! every parental limit, at the cost of a friends list that fills as people open WittyPlay (see the port doc's
-//! gaps).
+//! every parental limit, at the cost of a friends list that fills as people open WittyPlay.
 
 use crate::web::Who;
 use std::collections::HashMap;

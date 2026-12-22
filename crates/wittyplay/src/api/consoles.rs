@@ -3,7 +3,7 @@
 
 //! The consoles this server plays, as every client lists them (`GET /games/consoles`), how a client
 //! can connect to a game (`GET /games/modes`), and the standalone emulators set up for a game
-//! (`GET /games/{id}/emulators`). Go's api/consoles.go.
+//! (`GET /games/{id}/emulators`).
 
 use super::AppState;
 use crate::app::App;

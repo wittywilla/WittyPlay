@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `customconsoles_test.go`. The custom console list is global, so the tests that
+//! Custom consoles. The custom console list is global, so the tests that
 //! set it take a lock.
 
 use std::sync::Mutex;

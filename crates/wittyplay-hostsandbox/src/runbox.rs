@@ -6,10 +6,9 @@
 //! job object and the priority raise. The stream crate may not use unsafe code, so each of these
 //! is a small function here.
 //!
-//! The Go set a low-integrity token on the new process (`CreateProcessAsUser`), which the standard
-//! library's `Command` cannot do. Here the server labels the save folder (`lowlabel`) and sets
+//! The standard library's `Command` can't start a Windows process with a low-integrity token. The server labels the save folder (`lowlabel`) and sets
 //! [`LOW_INTEGRITY_ENV`] for the runner, whose [`apply`](crate::apply) then lowers its own token
-//! before any core is loaded: the same token, a moment later, and still before anything untrusted runs.
+//! before any core is loaded, so before anything untrusted runs.
 
 use std::io;
 use std::process::{Child, Command};
