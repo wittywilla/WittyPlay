@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The sources behind WittyPlay's screens for the Apple TV and Android TV apps (and the phone apps),
-//! which have no web view: the library, the store of cores and emulators, setup, refresh, console
+//! which have no web view: the store of cores and emulators, setup, refresh, console
 //! photos and the performance profile (Go's sdui_store.go).
 //!
 //! Every action is one of WittyPlay's own commands (`screens.json` "commands"), which run its own
@@ -10,20 +10,16 @@
 //! file (custom cores) stays on a computer, and a row says so.
 
 use super::Row;
-use super::online::{console_short, era_label, era_line, game_actions, game_item};
+use super::online::console_short;
 use super::{Ctx, cmd, cmd_confirm, cmd_with, item, nav, plural, switch, thousands};
 use crate::api::cores::CoreChoice;
 use crate::api::library::details::{game_refresh_words, library_refresh_state, refresh_words};
 use crate::api::library::photos::photos_on;
 use crate::consoles::ConsoleView;
-use crate::gameitem::{item_console, item_number};
 use crate::meta_sources::wikidata_on;
 use crate::play::docker::catalog::CatalogEntry;
 use crate::web::Fail;
-use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use witty::host::ListItemsParams;
-use witty::module::SourceAnswer;
+use serde_json::json;
 
 const STORE_CONSOLE_PAGE: &str = "/page/wittyplay-store-console";
 
@@ -44,211 +40,6 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         },
         _ => vec![],
     })
-}
-
-// ---------------------------------------------------------------- the library
-
-/// `wittyplay.library`: a games library's games of one console, for its shelf; with no console, the
-/// consoles it (or every games library) has games for, as tiles that open the library.
-pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
-    let lib = c.ask.str("library");
-    let console = c.ask.str("console");
-    let every = c.ask.str("every") == "true";
-    if !console.is_empty() {
-        return library_games(c, &lib, Some(&console), &BTreeMap::new()).await;
-    }
-    if every {
-        let filter = filter_of(c);
-        return library_games(c, &lib, None, &filter).await;
-    }
-    let all = library_consoles(c, &lib).await?;
-    Ok(super::page(all, c.ask.offset, c.ask.limit))
-}
-
-/// What the page's FilterBar says: a genre, a score at least, and how to sort.
-fn filter_of(c: &Ctx<'_>) -> BTreeMap<String, String> {
-    match c.ask.params.get("filter") {
-        Some(Value::Object(m)) => {
-            m.iter().map(|(k, v)| (k.clone(), v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect()
-        }
-        _ => BTreeMap::new(),
-    }
-}
-
-/// How a page's FilterBar narrows and sorts a library: a genre, a score at least, and title, added
-/// (newest first), rating (best first) or released (latest first; desc=0 earliest first).
-#[derive(Debug, PartialEq)]
-pub struct Filtered {
-    /// The genre ("" for any), at most 100 bytes.
-    pub genre: String,
-    /// A score at least (0: any).
-    pub min_rating: f64,
-    /// `title`, `added`, `rating` or `released`.
-    pub sort: &'static str,
-    /// Greatest or last first.
-    pub desc: bool,
-}
-
-impl Filtered {
-    /// Reads what the page sent.
-    pub fn of(filter: &BTreeMap<String, String>) -> Filtered {
-        let get = |k: &str| filter.get(k).map(String::as_str).unwrap_or("");
-        let mut genre = get("genre").to_string();
-        while genre.len() > 100 {
-            genre.pop();
-        }
-        let min_rating = get("minRating").parse::<f64>().ok().filter(|v| *v > 0.0 && *v <= 10.0).unwrap_or(0.0);
-        let (sort, desc) = match get("sort") {
-            "added" => ("added", get("desc") != "0"),
-            "rating" => ("rating", get("desc") != "0"),
-            "released" => ("released", get("desc") != "0"),
-            _ => ("title", get("desc") == "1"),
-        };
-        Filtered { genre, min_rating, sort, desc }
-    }
-}
-
-/// Games of a library in this person's view; every games library when none is named.
-async fn all_games(c: &Ctx<'_>, library: &str) -> Result<Vec<witty::host::Item>, Fail> {
-    let host = c.host;
-    let libs: Vec<String> = if library.is_empty() {
-        host.list_libraries().await?.libraries.into_iter().filter(|l| l.kind == "games").map(|l| l.id).collect()
-    } else {
-        vec![library.to_string()]
-    };
-    let mut out = vec![];
-    for lib in libs {
-        let mut cursor = None;
-        loop {
-            let q = ListItemsParams {
-                library: Some(lib.clone()),
-                kind: Some("game".into()),
-                limit: Some(500),
-                cursor: cursor.clone(),
-                detail: Some(true),
-                ..Default::default()
-            };
-            // a library this person can't open is left out
-            let Ok(p) = host.list_items(&q).await else { break };
-            out.extend(p.items);
-            cursor = p.next;
-            if cursor.is_none() || out.len() >= 20000 {
-                break;
-            }
-        }
-    }
-    Ok(out)
-}
-
-/// One page of a console's games (or all, filtered), by the page's sort: in one library, or in every
-/// games library the person may open.
-async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter: &BTreeMap<String, String>) -> Result<SourceAnswer, Fail> {
-    if let Some(k) = console
-        && wittyplay_core::consoles::by_id(k).is_none()
-    {
-        return Ok(SourceAnswer::default());
-    }
-    let limit = if c.ask.limit == 0 || c.ask.limit > 500 { 500 } else { c.ask.limit };
-    let mut games = all_games(c, library).await?;
-    if let Some(k) = console {
-        games.retain(|g| item_console(g) == k);
-    }
-    let score = |g: &witty::host::Item| g.detail.as_ref().and_then(|d| d.score).unwrap_or(0.0);
-    let f = Filtered::of(filter);
-    if !f.genre.is_empty() {
-        games.retain(|g| g.detail.as_ref().is_some_and(|d| d.genres.iter().any(|x| x.eq_ignore_ascii_case(&f.genre))));
-    }
-    if f.min_rating > 0.0 {
-        games.retain(|g| score(g) >= f.min_rating);
-    }
-    match f.sort {
-        "added" => games.sort_by_key(|g| g.added.map_or(0, |t| t.as_second())),
-        "rating" => games.sort_by(|a, b| score(a).total_cmp(&score(b))),
-        "released" => games.sort_by_key(|g| g.year.unwrap_or(i64::MIN)),
-        _ => games.sort_by_key(|g| g.title.to_lowercase()),
-    }
-    // the sorts above run least first; newest and best rated come first unless the page says otherwise
-    if f.desc {
-        games.reverse();
-    }
-    let total = games.len();
-    let rest: Vec<_> = games.into_iter().skip(c.ask.offset).collect();
-    let more = rest.len() > limit;
-    let out = rest
-        .iter()
-        .take(limit)
-        .map(|g| {
-            let (mut it, line) = era_line(game_item(c, g), &item_console(g));
-            if !line.is_empty() && !it.0.contains_key("subtitle") {
-                it = it.sub(line.join(" · "));
-            }
-            it.actions(game_actions(item_number(g), false)).done()
-        })
-        .collect();
-    Ok(SourceAnswer { items: out, next: more.then(|| (c.ask.offset + limit).to_string()), total: Some(total as i64), ..Default::default() })
-}
-
-/// The consoles a library (every games library, with none) has games for, as tiles in the order of
-/// the console list, each with how many and opening the library that holds them: the one kept for
-/// that console, else the one with the most of its games.
-async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> {
-    let (mut total, mut home) = console_homes(c, library).await?;
-    // A console a scan has sorted games into shows before they are listed.
-    let mut early = std::collections::BTreeSet::new();
-    for (l, scan) in super::scans_seen(c, library).await? {
-        for (k, n) in scan.consoles {
-            if early.contains(&k) || !total.contains_key(&k) {
-                *total.entry(k.clone()).or_default() += n as i64;
-                home.entry(k.clone()).or_insert_with(|| l.id.clone());
-                early.insert(k);
-            }
-        }
-    }
-    let mut out = vec![];
-    for k in wittyplay_core::consoles::all().iter() {
-        let n = total.get(&k.id).copied().unwrap_or(0);
-        if k.hidden || n == 0 {
-            continue;
-        }
-        let mut it = item(&k.id, "view", console_short(c, &k.id))
-            .sub(format!("{n} {}{}", plural(n, "game", "games"), if early.contains(&k.id) { " so far" } else { "" }))
-            .count(n)
-            .icon("game")
-            .route(format!("/library/{}?tab=consoles", home.get(&k.id).cloned().unwrap_or_default()));
-        if let Some((badge, _)) = era_label(crate::consoles::era_and_ports(&k.id).0) {
-            it = it.badges([badge]);
-        }
-        out.push(it.done());
-    }
-    Ok(out)
-}
-
-/// Counts each console's games across the games libraries this person can open (or the one named),
-/// and picks the library a console opens: the one kept for that console, else the one with the most
-/// of its games.
-pub async fn console_homes(c: &Ctx<'_>, library: &str) -> Result<(BTreeMap<String, i64>, BTreeMap<String, String>), Fail> {
-    let host = c.host;
-    let libs = host.list_libraries().await?.libraries;
-    let (mut total, mut home, mut best) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::<String, i64>::new());
-    for l in libs.iter().filter(|l| l.kind == "games" && (library.is_empty() || l.id == library)) {
-        let games = all_games(c, &l.id).await?;
-        let mut counts: BTreeMap<String, i64> = BTreeMap::new();
-        for g in &games {
-            let k = item_console(g);
-            if !k.is_empty() {
-                *counts.entry(k).or_default() += 1;
-            }
-        }
-        for (k, n) in counts {
-            *total.entry(k.clone()).or_default() += n;
-            // The host's library has no console it is kept for, so the one with the most of its games.
-            if n > best.get(&k).copied().unwrap_or(0) {
-                home.insert(k.clone(), l.id.clone());
-                best.insert(k, n);
-            }
-        }
-    }
-    Ok((total, home))
 }
 
 // ---------------------------------------------------------------- the store: consoles

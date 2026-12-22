@@ -140,6 +140,7 @@ CREATE TABLE wittyplay_game_index (
   genres TEXT NOT NULL DEFAULT '', collections TEXT NOT NULL DEFAULT '',
   year INTEGER, score REAL, added INTEGER, poster INTEGER NOT NULL DEFAULT 0, shape TEXT NOT NULL);
 CREATE INDEX wittyplay_game_index_title ON wittyplay_game_index(library_id, title_key, item_id);
+CREATE INDEX wittyplay_game_index_console ON wittyplay_game_index(library_id, console, title_key, item_id);
 ";
 
 /// The tables with a person's own rows (`user_id`), which go when the account goes.

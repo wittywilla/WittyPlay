@@ -267,6 +267,44 @@ impl Cache {
         self.inner.start(&mut st, key, p, console, entry, library).status()
     }
 
+    /// How getting a game ready is going, without starting it: `None` when nothing has been asked of it (or it was
+    /// evicted), so there is nothing to say.
+    pub fn status_entry(&self, p: &Path, console: &Console, entry: &str, library: i64) -> Option<Status> {
+        let key = key_of(p, console, entry, library).ok()?;
+        let st = lock(&self.inner.st);
+        if let Some(j) = st.jobs.get(&key) {
+            // someone is looking at it, so it isn't abandoned
+            lock(&j.m).last_seen = Instant::now();
+            return Some(j.status());
+        }
+        if let Some(f) = st.failed.get(&key)
+            && f.at.elapsed() < *lock(&self.inner.failure_memory)
+        {
+            return Some(Status { state: STATE_FAILED.into(), error: f.err.to_string(), ..Status::default() });
+        }
+        let m = self.inner.ready(&st, &key)?;
+        Some(Status { state: STATE_READY.into(), done: m.size, total: m.size, error: String::new() })
+    }
+
+    /// [`Cache::prepare_entry`], then waits up to `most` for it to be over, woken by the unpack itself.
+    pub async fn wait_entry(&self, p: &Path, console: &Console, entry: &str, library: i64, most: Duration) -> Status {
+        let st = self.prepare_entry(p, console, entry, library);
+        if most.is_zero() || matches!(st.state.as_str(), STATE_READY | STATE_FAILED) {
+            return st;
+        }
+        let Ok(key) = key_of(p, console, entry, library) else { return st };
+        let job = lock(&self.inner.st).jobs.get(&key).cloned();
+        if let Some(j) = job {
+            lock(&j.m).waiters += 1;
+            let mut rx = j.done.subscribe();
+            let _ = tokio::time::timeout(most, rx.wait_for(|v| v.is_some())).await;
+            let mut s = lock(&j.m);
+            s.waiters -= 1;
+            s.last_seen = Instant::now();
+        }
+        self.prepare_entry(p, console, entry, library)
+    }
+
     /// Waits until the game is unpacked and gives the file a core should open. Until the lease is
     /// let go, the game can't be evicted. Giving up on `cancel` doesn't stop the unpack, since
     /// someone else may be waiting for it, or may come back.

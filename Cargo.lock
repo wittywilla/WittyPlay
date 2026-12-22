@@ -4013,6 +4013,7 @@ dependencies = [
  "witty-api",
  "witty-host",
  "witty-manifest",
+ "witty-screens",
  "wittyplay-appcontrol",
  "wittyplay-archive",
  "wittyplay-core",

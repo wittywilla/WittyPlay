@@ -13,7 +13,11 @@
 pub mod consoles;
 #[cfg(test)]
 mod consoles_tests;
+pub mod game;
+pub mod library;
 pub mod online;
+#[cfg(test)]
+mod page_tests;
 pub mod store;
 #[cfg(test)]
 mod tests;
@@ -44,6 +48,10 @@ pub const NAMES: &[&str] = &[
     "wittyplay.kidsFriends",
     "wittyplay.controllers",
     "wittyplay.library",
+    "wittyplay.game",
+    "wittyplay.gameFacts",
+    "wittyplay.gameVersions",
+    "wittyplay.background",
     "wittyplay.storeConsoles",
     "wittyplay.storeEmulators",
     "wittyplay.setup",
@@ -73,6 +81,8 @@ pub struct Viewer {
     pub kind: String,
     /// Parental switches turned off (`games` among them: may not play).
     pub cannot: Vec<String>,
+    /// The profile has limits: what it may see of a library is asked of the host, game by game.
+    pub limited: bool,
 }
 
 impl Viewer {
@@ -84,6 +94,7 @@ impl Viewer {
                 admin: p.admin,
                 kind: p.profile.clone().unwrap_or_default(),
                 cannot: p.limits.clone(),
+                limited: p.limited,
             },
             None => Viewer::default(),
         }
@@ -91,8 +102,13 @@ impl Viewer {
 
     /// May play nothing here: nobody, or a profile with games turned off.
     pub fn no_games(&self) -> bool {
-        self.id <= 0 || self.cannot.iter().any(|c| c == "games" || c == "wittyplay.games")
+        self.id <= 0 || games_off(&self.cannot)
     }
+}
+
+/// Whether a profile's limits turn games off.
+pub fn games_off(limits: &[String]) -> bool {
+    limits.iter().any(|c| c == "games" || c == "wittyplay.games")
 }
 
 /// What a source was asked.
@@ -122,7 +138,10 @@ impl Ask {
     pub fn str(&self, k: &str) -> String {
         match self.params.get(k) {
             Some(Value::String(s)) => s.clone(),
-            Some(Value::Number(n)) => n.as_i64().map_or_else(|| n.to_string(), |i| i.to_string()),
+            Some(Value::Number(n)) => {
+                let whole = n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64));
+                whole.map_or_else(|| n.to_string(), |i| i.to_string())
+            }
             Some(Value::Bool(b)) => b.to_string(),
             _ => String::new(),
         }
@@ -167,7 +186,8 @@ impl Item {
         self.0.insert(k.into(), v);
         self
     }
-    fn text(self, k: &str, s: impl Into<String>) -> Self {
+    /// A text field, left out when there is nothing in it.
+    pub fn text(self, k: &str, s: impl Into<String>) -> Self {
         let s = s.into();
         if s.is_empty() { self } else { self.put(k, Value::String(s)) }
     }
@@ -315,7 +335,8 @@ pub fn register(m: witty::Module, app: &Arc<App>) -> witty::Module {
 async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: SourceRequest) -> Result<SourceAnswer, Problem> {
     let who = Viewer::of(&app, &cx);
     let ask = Ask::of(&req);
-    let ctx = Ctx { app: &app, host: cx.host(), who: &who, ask: &ask };
+    let module = cx.host_as_module();
+    let ctx = Ctx { app: &app, host: cx.host(), module, who: &who, ask: &ask };
     Ok(match answer_for(&ctx, name).await {
         Ok(a) => a,
         Err(e) => {
@@ -331,6 +352,8 @@ pub struct Ctx<'a> {
     pub app: &'a App,
     /// The host, asked as the person.
     pub host: &'a HostClient,
+    /// The host, asked as the module: what the games index is made from.
+    pub module: &'a HostClient,
     /// Who it is for.
     pub who: &'a Viewer,
     /// What was asked.
@@ -359,27 +382,28 @@ async fn scans_seen(c: &Ctx<'_>, library: &str) -> Result<Vec<(Library, Scan)>, 
 
 /// Answers one source for a person (the part the tests call with their own host).
 pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::web::Fail> {
-    if name == "wittyplay.consoles" {
-        return consoles::answer(c).await;
-    }
     // A page for nobody, or a profile that may not play games, has none of these; the store is an
     // administrator's alone.
     if c.who.no_games() || (STORE.contains(&name) && !c.who.admin) {
         return Ok(SourceAnswer::default());
     }
-    let mut all = if name == "wittyplay.library" {
-        let a = store::library(c).await?;
-        if !a.items.is_empty() || c.ask.offset > 0 {
-            return Ok(a);
-        }
-        scanning_cards(c, &c.ask.str("library")).await?
-    } else if STORE.contains(&name) {
-        store::rows(c, name).await?
-    } else {
-        online::rows(c, name).await?
+    let answer = match name {
+        "wittyplay.consoles" => consoles::answer(c).await?,
+        "wittyplay.library" => library::library(c).await?,
+        "wittyplay.collections" => online::collections(c).await?,
+        "wittyplay.game" | "wittyplay.gameFacts" | "wittyplay.gameVersions" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        _ if STORE.contains(&name) => page(store::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        _ => page(online::rows(c, name).await?, c.ask.offset, c.ask.limit),
     };
-    if all.is_empty() && matches!(name, "wittyplay.recent" | "wittyplay.collections") {
-        all = scanning_cards(c, "").await?;
+    if !answer.items.is_empty() || c.ask.offset > 0 {
+        return Ok(answer);
     }
-    Ok(page(all, c.ask.offset, c.ask.limit))
+    // While a first scan runs, a list of games says how far it has got.
+    Ok(match name {
+        "wittyplay.recent" | "wittyplay.collections" => page(scanning_cards(c, "").await?, 0, c.ask.limit),
+        "wittyplay.library" if c.ask.str("show").is_empty() && c.ask.str("console").is_empty() => {
+            page(scanning_cards(c, &c.ask.str("library")).await?, 0, c.ask.limit)
+        }
+        _ => answer,
+    })
 }
