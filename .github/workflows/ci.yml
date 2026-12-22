@@ -4,8 +4,9 @@
 name: ci
 on:
   push:
-    branches: [testing, nightly, alpha]
+    branches: [nightly, alpha]
   pull_request:
+    branches: [main, alpha, nightly]
   workflow_dispatch:
 
 permissions: {}
@@ -18,4 +19,4 @@ jobs:
   ci:
     permissions:
       contents: read
-    uses: wittywilla/WittyModule/.github/workflows/module-ci.yml@sdk/witty-0.10
+    uses: wittywilla/WittyModule/.github/workflows/module-ci.yml@testing
