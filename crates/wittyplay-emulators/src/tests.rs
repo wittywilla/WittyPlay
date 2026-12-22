@@ -247,14 +247,14 @@ fn builtin_emulator_rows() {
         ("duckstation", "0.1-12442", "CC-BY-NC-ND-4.0", &["linux/amd64"], None),
         (
             "ppsspp",
-            "1.20.4",
+            "2.0.2",
             "GPL-2.0-or-later",
             &["darwin/universal", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"],
             Some(335),
         ),
         (
             "xemu",
-            "0.8.139",
+            "0.8.141",
             "GPL-2.0-or-later",
             &["darwin/universal", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"],
             Some(59),
@@ -262,7 +262,7 @@ fn builtin_emulator_rows() {
         ("cemu", "2.6", "MPL-2.0", &["darwin/amd64", "linux/amd64", "windows/amd64"], Some(70)),
         (
             "rpcs3",
-            "0.0.43-20582",
+            "0.0.44-20782",
             "GPL-2.0-only",
             &["darwin/amd64", "darwin/arm64", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"],
             Some(256),
