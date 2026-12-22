@@ -101,7 +101,7 @@ impl HostApi for Fake {
         Ok(ItemPage { items, next: None })
     }
     async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
-        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into() }] })
+        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
         let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };

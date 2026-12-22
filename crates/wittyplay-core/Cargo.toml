@@ -12,9 +12,11 @@ publish.workspace = true
 regex = "1"
 serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
 thiserror.workspace = true
 wittyplay-ipc = { path = "../wittyplay-ipc" }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

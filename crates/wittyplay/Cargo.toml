@@ -57,6 +57,10 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
+witty-api.workspace = true
+witty-host.workspace = true
+witty-manifest.workspace = true
+wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 zip = { version = "4", default-features = false, features = ["deflate"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
 http = "1"

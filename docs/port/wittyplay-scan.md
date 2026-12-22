@@ -10,21 +10,19 @@ The module crate calls this library; the server never does.
 
 | Go entry point | Rust | Called from |
 |---|---|---|
-| `Begin(db, id, lib)` | `Scan::begin(db, id, ScanLibrary, Option<Report>)` | `scan.identify` start |
-| `Scan.Add(ctx, files, total)` | `Scan::add(&Cancel, &[ScanFile], total)` | `scan.identify` batches |
-| `Scan.Finish(ctx, offline)` | `Scan::finish(&Cancel, &[String]) -> ScanIdentified` | `scan.identify` end |
-| `Scan.Found`, `Progress`, `LastHeard`, `Close` | `Scan::{found, progress, last_heard, close}` | the module's scan status and idle sweep |
+| `Begin(db, id, lib)` | `Scan::new(Option<Arc<Db>>, ScanLibrary)` | `scan_hooks`, at a scan's first folder |
+| `Scan.Add(ctx, files, total)` | `Scan::folder(&dyn Source, folder, &[ScanFile]) -> Vec<Option<Claim>>` | `scan_hooks::identify_batch` |
+| `Scan.Finish(ctx, offline)` | `Scan::finish(complete)` | `library.scan.finished` |
 | `Detection`, `ListedItem`, `Entry` (`api/scan_describe.go`, `scan_identify.go`, `scan_glue.go`) | `store::{detection, listed_item, entry}` | `describe` |
-| `ListedGame`, `VersionsOf`, `NoteItem`, `ItemAt`, `Serial`, `SetSerial` | `store::{listed_game, versions_of, note_item, item_at, serial, set_serial}` | `describe` and the module's own rescans |
+| `ListedGame`, `VersionsOf`, `NoteItem`, `ItemAt`, `Serial`, `SetSerial` | `store::{listed_game, versions_of, match_item, note_item, item_at, serial, set_serial}` | `describe` and the module's own rescans |
 | `Decide`, `DecideReviewed`, `PinEntry` | `store::{decide, decide_reviewed, pin_entry}` | the module's review routes |
 | `ReviewList`, `ReviewCounts`, `GameReview*`, `GameSuggestion` | `store::{review_list, review_counts, GameReview, GameReviewItem, GameSuggestion}` | the module's review routes |
 | `ForgetLibrary`, `RegionsChanged`, `RereadAll` | `store::{forget_library, regions_changed, reread_all}` | library removal, owner's region order, full rescan |
 | the migration at version 5 | `store::{SCHEMA, MIGRATION_VERSION, register()}`; call `register()` before `Db::open` | boot |
 
-`wittymodule.ScanFile`, `ScanLibrary`, `ScanItem`, `ScanIdentified` are mirrored as plain structs in `lib.rs`
-(`ScanFile{path, root, size, mtime}`, `ScanLibrary{id, facet, paths}`, `ScanItem`, `ScanIdentified{items, result}`); the
-module converts them to the wire types. Go's `context.Context` is `Cancel` (a shared flag, checked between files,
-never within one: a file not looked at is never judged). `Cancel::after(n)` cancels on the nth question, for tests.
+A file is read through a `Source` (the server's `readScanFile`, a folder in tests), a piece of at most 1 MiB at a time,
+only when it is new or has changed, and only while the source has time left. A file there was no time for goes by its name
+and folder, and is read at the next scan. Paths are the library's own, with `/` between folders.
 
 ## Go names to Rust names
 
@@ -53,16 +51,13 @@ note without it. Tests are synthetic (the fixtures of `wittyplay-gameid` with a 
 | `TestArchiveTitlesKeepTheirTags` | `archives::archive_titles_keep_their_tags` |
 | `TestScanRemembersWhatArchivesHold` | `archives::scan_remembers_what_archives_hold` |
 | `TestHostileGameFilesDontHangAScan` (attack test, unix) | `games::hostile_game_files_dont_hang_a_scan` |
-| `TestCancellingAScanDoesNotChangeWhatTheNextOneFinds` | `cancel::cancelling_a_scan_does_not_change_what_the_next_one_finds` |
-| `TestScanReportsAsItMoves`, `TestScanCountsConsolesAsItSorts` | `cancel::scan_reports_as_it_moves`, `scan_counts_consoles_as_it_sorts` |
+| (new) | `folder::{checksums_and_headers_are_kept, out_of_time_goes_by_name_until_the_next_scan, a_big_folder_comes_in_pieces, the_librarys_own_folder_names_a_console}` |
 | `TestNonGamesAreNotGames`, `TestConsoleComesFromTheBytes` | `detect::non_games_are_not_games`, `console_comes_from_the_bytes` |
 | `TestArchivesAreNotSortedBySmallFiles`, `TestSetsOfCartridges` | `detect::archives_are_not_sorted_by_small_files`, `sets_of_cartridges` |
 | `TestNeedsALookFlow`, `TestDiscsAndDuplicates` | `detect::needs_a_look_flow`, `discs_and_duplicates` |
 | `TestVersionsOfOneGameShareATile`, `TestTheOwnersRegionOrderDecidesWhatComesFirst` | `detect::versions_of_one_game_share_a_tile`, `the_owners_region_order_decides_what_comes_first` |
 | `TestFilesThatNeedTheOwnersKeysAreGames`, `TestSwitch2ByFolder` | `detect::files_that_need_the_owners_keys_are_games`, `switch2_by_folder` |
 | `TestRealGamesFolder` | `real::real_games_folder`, `#[ignore]`; reads `WITTYPLAY_GAMES_FOLDER`, `WITTYPLAY_GAMES_DB`, `WITTYPLAY_GAMES_OUT` as before |
-
-24 run, 1 ignored.
 
 ## Parity rows
 

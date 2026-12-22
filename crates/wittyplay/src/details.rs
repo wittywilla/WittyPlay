@@ -211,6 +211,18 @@ impl App {
         Ok(())
     }
 
+    /// Keeps what a scan read in a game's file, which sources know games by: its checksums, serial and
+    /// the title in its header.
+    pub fn note_game_file(&self, id: i64, v: &wittyplay_scan::detect::GameVerdict) -> Result<(), Fail> {
+        let size = if v.crc_size > 0 { v.crc_size } else { v.payload };
+        let entry = crate::worker::game_base_name(crate::gameitem::path_base(&v.entry));
+        self.exec(
+            "UPDATE wittyplay_game_details SET crcs = ?, crc_size = ?, alt_crcs = ?, serial = ?, header_title = ?, entry_name = ? WHERE item_id = ?",
+            &[&format_crcs(&v.crcs), &size, &format_crcs(&v.alt_crcs), &v.serial, &v.title, &entry, &id],
+        )?;
+        Ok(())
+    }
+
     /// What sources have said about a game, and which have answered at all (including those that
     /// said they don't know it).
     pub fn game_answers(&self, id: i64) -> Result<(std::collections::BTreeMap<String, Info>, BTreeSet<String>), Fail> {
@@ -329,7 +341,16 @@ impl App {
                 rows.filter_map(Result::ok).flat_map(|(p, b)| [p, b]).collect()
             };
             self.forget_pictures(&refs);
-            for t in ["wittyplay_game_details", "wittyplay_game_answers", "wittyplay_game_pictures", "wittyplay_game_meta"] {
+            wittyplay_scan::store::forget_items(&*self.db()?, chunk).map_err(|e| Fail::failed("WittyPlay can't keep its games", e))?;
+            for t in [
+                "wittyplay_game_details",
+                "wittyplay_game_answers",
+                "wittyplay_game_pictures",
+                "wittyplay_game_meta",
+                "wittyplay_sidecars",
+                "wittyplay_beside",
+                "wittyplay_beside_has",
+            ] {
                 self.exec(&format!("DELETE FROM {t} WHERE item_id IN ({marks})"), args.as_slice())?;
             }
         }

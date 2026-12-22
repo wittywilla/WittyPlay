@@ -139,7 +139,7 @@ impl Ask {
 }
 
 /// The games libraries this person may open.
-async fn games_libraries(host: &HostClient) -> Result<Vec<Library>, Fail> {
+pub async fn games_libraries(host: &HostClient) -> Result<Vec<Library>, Fail> {
     Ok(host.list_libraries().await?.libraries.into_iter().filter(|l| l.kind == "games").collect())
 }
 
@@ -297,8 +297,8 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     Ok((200, card(crate::gameindex_shape::shape(&it), &m)))
 }
 
-/// `GET /libraries`: the games libraries this person may open, with how many games each holds. The module can't see where a
-/// library's files are or when it was made, so those are empty, and it isn't scanning as far as this route says.
+/// `GET /libraries`: the games libraries this person may open, with how many games each holds. Where its files are
+/// is the server's to say, so `paths` is empty.
 pub async fn do_libraries(app: &App, host: &HostClient, module: &HostClient, who: &Who) -> Done {
     let mut out = vec![];
     for l in games_libraries(host).await? {
@@ -319,9 +319,9 @@ pub async fn do_libraries(app: &App, host: &HostClient, module: &HostClient, who
             "name": l.name,
             "type": "games",
             "paths": [],
-            "createdAt": 0,
-            "lastScanAt": null,
-            "scanning": false,
+            "createdAt": l.created_at.as_second(),
+            "lastScanAt": l.last_scan_at.map(|t| t.as_second()),
+            "scanning": l.scanning || app.scans.of(&l.id).is_some(),
             "itemCount": count,
         }));
     }
@@ -435,7 +435,8 @@ mod tests {
         }
         async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
             let kid = !self.module && self.who.load(Ordering::SeqCst) == 4;
-            let l = |id: &str, name: &str, kind: &str| Library { id: id.into(), name: name.into(), kind: kind.into() };
+            let l =
+                |id: &str, name: &str, kind: &str| Library { id: id.into(), name: name.into(), kind: kind.into(), ..Default::default() };
             let mut libraries = vec![l("1", "Games", "games")];
             if !kid {
                 libraries.push(l("2", "More games", "games"));
@@ -688,13 +689,15 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(1, 4, "games"), (2, 1, "games")]
         );
-        assert_eq!(v[0]["name"], "Games");
+        assert_eq!((&v[0]["name"], &v[0]["scanning"]), (&json!("Games"), &json!(false)));
+        w.app.scans.on_progress(&json!({"library": "1", "scan": "s"}));
         w.who.store(4, Ordering::SeqCst);
         let (_, v) = do_libraries(&w.app, &w.host, &w.module, &person(4, "kids")).await.unwrap();
         assert_eq!(
             v.as_array().unwrap().iter().map(|l| (l["id"].clone(), l["itemCount"].clone())).collect::<Vec<_>>(),
             [(json!(1), json!(3))]
         );
+        assert_eq!(v[0]["scanning"], true);
     }
 
     fn lists(w: &World) -> usize {

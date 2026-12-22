@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 use witty::host::HostClient;
-use wittyplay_core::bios::{BIOS_FOLDER_NAME, bios_help, collect_bios, missing_bios};
+use wittyplay_core::bios::{BIOS_FOLDER_NAME, bios_help, missing_bios};
 use wittyplay_core::consoles::{Console, TEST_CONSOLE, by_id};
 use wittyplay_core::threeds::inspect_3ds;
 use wittyplay_core::traits::{BiosRule, start_options, traits};
@@ -47,7 +47,7 @@ fn bios_in_use(app: &App, console: &Console, game: &Game, system: &Path) -> Opti
             continue;
         }
         let current = start_options(&console.id, &c.id, "", system).get(rule.option).cloned().unwrap_or_default();
-        return Some((rule, region_bios_for(app, game.library, game.path(), rule.folder, &current)));
+        return Some((rule, region_bios_for(app, game.library, &crate::beside::scan_path(app, game), rule.folder, &current)));
     }
     None
 }
@@ -68,13 +68,6 @@ pub async fn check_game(app: &App, host: &HostClient, game: &Game) -> Value {
     let Ok(eng) = app.engine() else { return json!({"ready": false, "reason": "unknown", "bios": []}) };
     let system = eng.system.clone();
     let path = game.path();
-    // As pressing Play does: files left in a BIOS folder beside the games count.
-    if !console.bios.is_empty() {
-        app.find_bios_near(Path::new(path));
-        for want in &console.cores {
-            let _ = collect_bios(&console, &want.id, Path::new(path), &system);
-        }
-    }
     let records = app.bios_records();
     let mut bios = Vec::with_capacity(console.bios.len());
     for b in &console.bios {
@@ -252,7 +245,7 @@ mod tests {
         assert_eq!((&c["ready"], &c["reason"]), (&json!(false), &json!("bios")), "check with no BIOS: {c}");
         assert!(c["file"].as_str().is_some_and(|f| !f.is_empty()), "{c}");
         // A BIOS left in a folder beside the game, under a name its core takes.
-        let bios = d.path().join(wittyplay_core::bios::BIOS_FOLDER_NAME).join("SCPH-39001_USA.BIN");
+        let bios = app.system_dir().unwrap().join("pcsx2/bios/SCPH-39001_USA.BIN");
         std::fs::create_dir_all(bios.parent().unwrap()).unwrap();
         std::fs::write(&bios, vec![0u8; 4 << 20]).unwrap();
         let c = check_game(&app, &host, &ps2).await;

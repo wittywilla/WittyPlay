@@ -25,7 +25,8 @@ pub struct Game {
     pub console: String,
     /// Its title.
     pub title: String,
-    /// Its files, as the server names them (the first is the game's).
+    /// The files that are the game, as the server names them: one, or one for each of its discs. A
+    /// disc's tracks and what is beside the game aren't among them.
     pub files: Vec<String>,
 }
 
@@ -40,7 +41,7 @@ impl Game {
             library: it.library.parse().unwrap_or(0),
             console: item_console(it),
             title: it.title.clone(),
-            files: it.files.iter().map(|f| f.path.clone()).collect(),
+            files: play_files(it.files.iter().map(|f| f.path.as_str())),
         })
     }
 
@@ -48,6 +49,25 @@ impl Game {
     pub fn path(&self) -> &str {
         self.files.first().map_or("", String::as_str)
     }
+}
+
+/// Files that belong to a game and aren't it.
+const BESIDE: &[&str] = &["wittyplay", "nfo", "rmp", "cfg", "bak", "xml", "png", "jpg", "jpeg", "webp"];
+/// What a sheet in the same folder makes a track of.
+const TRACKS: &[&str] = &["bin", "img", "iso", "raw", "sub", "sbi", "wav", "mp3", "ogg", "flac", "ape"];
+
+/// Which of an item's files are played: a playlist alone, sheets without their tracks, and never
+/// what is only beside the game.
+fn play_files<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let ext = |p: &str| path_base(p).rsplit_once('.').map_or(String::new(), |(_, e)| e.to_lowercase());
+    let dir = |p: &'a str| &p[..p.len() - path_base(p).len()];
+    let mut files: Vec<&str> = all.filter(|p| !BESIDE.contains(&ext(p).as_str())).collect();
+    if let Some(list) = files.iter().find(|p| ext(p) == "m3u") {
+        return vec![list.to_string()];
+    }
+    let sheets: Vec<&str> = files.iter().filter(|p| matches!(ext(p).as_str(), "cue" | "gdi" | "ccd" | "toc")).map(|p| dir(p)).collect();
+    files.retain(|p| !(sheets.contains(&dir(p)) && TRACKS.contains(&ext(p).as_str())));
+    files.into_iter().map(str::to_string).collect()
 }
 
 /// The console a game item is for, or "" (Go's itemConsole).
@@ -150,6 +170,17 @@ mod tests {
         it.kind = "game".into();
         it.id = "x1".into();
         assert!(Game::of(&it).is_none());
+    }
+
+    /// A game's files are its discs, not their tracks or what is beside it.
+    #[test]
+    fn only_what_is_played_is_a_games_file() {
+        let of = |l: &[&str]| play_files(l.iter().copied());
+        assert_eq!(of(&["Game (USA).sfc", "Game (USA).nfo", "Game (USA)-boxart.png", "Game (USA).wittyplay"]), ["Game (USA).sfc"]);
+        assert_eq!(of(&["Game.cue", "Game (Track 1).bin", "Game (Track 2).bin", "Game.sbi"]), ["Game.cue"]);
+        assert_eq!(of(&["Disc 1/a.cue", "Disc 1/a.bin", "Disc 2/a.bin", "Disc 3/a.chd"]), ["Disc 1/a.cue", "Disc 2/a.bin", "Disc 3/a.chd"]);
+        assert_eq!(of(&["Game.m3u", "a.chd", "b.chd"]), ["Game.m3u"]);
+        assert_eq!(of(&["Game.bin"]), ["Game.bin"]);
     }
 
     /// Text is cut at a character's edge, and counts get commas.

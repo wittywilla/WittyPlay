@@ -1,13 +1,11 @@
 //! Converts between a game's .wittyplay and the industry-standard files other game programs keep
-//! beside games: a folder's gamelist.xml, a game's .nfo, pictures in media/ folders or named
-//! after the game, per-game remap (.rmp) and input override (.cfg) files.
+//! beside games: a folder's gamelist.xml, a game's .nfo, pictures named after the game, per-game
+//! remap (.rmp) and input override (.cfg) files.
 //!
-//! `gather` reads what is beside a game into a .wittyplay document; `write_out` writes a document
-//! back out to those files. Both only read and write inside the game's own folder, check every
-//! file's size before reading it, and never follow a path a file names outside that folder.
-//! `write_out` never removes a file, keeps what it doesn't set, and replaces a file only when told
-//! to (a gamelist.xml entry for the same game, and the lines of a .cfg or .rmp it sets, are always
-//! updated).
+//! Nothing here opens a file. [`Beside::of`] says which of a folder's files belong to a game,
+//! [`gather`] makes a .wittyplay document of what they hold, and [`write_out`] and
+//! [`update_gamelist`] make those files of a document. The caller reads and writes them, in the
+//! game's own folder only: a path a file names is never more than a name.
 
 mod config;
 mod gamelist;
@@ -16,26 +14,93 @@ mod pictures;
 mod writeout;
 mod xml;
 
-pub use writeout::{Options, Written, write_out};
+pub use gamelist::{split_gamelist, update_gamelist};
+pub use writeout::{Options, Part, write_out};
 
 use config::{read_config, read_remap};
-use gamelist::{read_gamelist, read_gamelist_entry};
 use nfo::read_nfo;
-use pictures::{PICTURE_EXTS, PICTURE_KINDS, pictures_beside};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
-use std::io::Write;
-use std::path::{Component, Path, PathBuf};
-use std::sync::{Mutex, RwLock};
-use std::time::SystemTime;
+use std::collections::{BTreeMap, HashMap};
 use wittyplay_file::{ControlSet, Controls, Details, Doc, Error, MAX_IMAGE, PlayerControls, Players, VERSION};
 
 /// The largest gamelist.xml read.
-pub const MAX_GAMELIST: u64 = 16 << 20;
+pub const MAX_GAMELIST: usize = 16 << 20;
 /// The largest .nfo read.
-pub const MAX_NFO: u64 = 1 << 20;
+pub const MAX_NFO: usize = 1 << 20;
 /// The largest .rmp or .cfg read.
-pub const MAX_CONFIG: u64 = 256 << 10;
+pub const MAX_CONFIG: usize = 256 << 10;
+/// The shared list of a folder's games.
+pub const GAMELIST: &str = "gamelist.xml";
+
+/// The names of the files in one folder, found in any case.
+#[derive(Debug, Clone, Default)]
+pub struct Names(HashMap<String, String>);
+
+impl Names {
+    /// The names of a folder's files.
+    pub fn new<'a>(names: impl IntoIterator<Item = &'a str>) -> Names {
+        Names(names.into_iter().map(|n| (n.to_lowercase(), n.to_string())).collect())
+    }
+
+    /// The file by this name, as it's really spelled.
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.0.get(&name.to_lowercase()).map(String::as_str)
+    }
+}
+
+/// The files beside a game that are about it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Beside {
+    /// Its .wittyplay.
+    pub wittyplay: Option<String>,
+    /// Its .nfo.
+    pub nfo: Option<String>,
+    /// Its .rmp.
+    pub remap: Option<String>,
+    /// Its .cfg.
+    pub config: Option<String>,
+    /// Its pictures, each with its role (a .wittyplay's artwork role, or "screenshot"), the one to
+    /// show first first.
+    pub pictures: Vec<(String, String)>,
+}
+
+impl Beside {
+    /// What is beside the game in `file`, whose files are named after `base`. `entry` is the
+    /// game's own element of the folder's gamelist.xml ([`split_gamelist`]), which may name
+    /// pictures.
+    pub fn of(folder: &Names, file: &str, base: &str, entry: Option<&str>) -> Beside {
+        let own = |ext: &str| folder.get(&format!("{base}{ext}")).filter(|n| *n != file).map(str::to_string);
+        let mut pictures = entry.map(|e| gamelist::pictures_of(e, folder)).unwrap_or_default();
+        for p in pictures::pictures_beside(folder, base) {
+            if !pictures.iter().any(|(_, name)| *name == p.1) {
+                pictures.push(p);
+            }
+        }
+        Beside {
+            wittyplay: own(wittyplay_file::EXT).or_else(|| folder.get(&format!("{file}{}", wittyplay_file::EXT)).map(str::to_string)),
+            nfo: own(".nfo"),
+            remap: own(".rmp"),
+            config: own(".cfg"),
+            pictures,
+        }
+    }
+
+    /// Every file of it.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let own = [&self.wittyplay, &self.nfo, &self.remap, &self.config].into_iter().flatten();
+        own.chain(self.pictures.iter().map(|(_, n)| n)).map(String::as_str)
+    }
+
+    /// The first picture of a role.
+    pub fn picture(&self, role: &str) -> Option<&str> {
+        self.pictures.iter().find(|(r, _)| r == role).map(|(_, n)| n.as_str())
+    }
+
+    /// Says there's a standard file: anything but a .wittyplay.
+    pub fn standard(&self) -> bool {
+        self.nfo.is_some() || self.remap.is_some() || self.config.is_some() || !self.pictures.is_empty()
+    }
+}
 
 /// What `gather` found beside a game.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -55,11 +120,10 @@ pub struct Found {
     /// A .cfg.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub config: bool,
-    /// The game's own files that were read (its .nfo, .rmp, .cfg and pictures), for a caller that
-    /// retires them once they're in a .wittyplay. A folder's gamelist.xml is shared by its games,
-    /// so it is never one of them.
+    /// The game's own files that were used, for a caller that retires them once they're in a
+    /// .wittyplay. A folder's gamelist.xml is shared by its games, so it is never one of them.
     #[serde(skip)]
-    pub sources: Vec<PathBuf>,
+    pub sources: Vec<String>,
 }
 
 impl Found {
@@ -69,105 +133,40 @@ impl Found {
     }
 }
 
-type BaseFn = fn(&Path) -> String;
-
-static BASE_OF: RwLock<BaseFn> = RwLock::new(base);
-
-/// Sets the function that names the files beside a game. WittyPlay sets it to its own (which
-/// knows a game packed in an archive); `base` is the default.
-pub fn set_base_of(f: BaseFn) {
-    *BASE_OF.write().unwrap_or_else(|e| e.into_inner()) = f;
-}
-
-/// The name the files beside a game are named after.
-pub fn base_of(game_path: &Path) -> String {
-    (BASE_OF.read().unwrap_or_else(|e| e.into_inner()))(game_path)
-}
-
-/// A game file's name without its extension: "Made Up Quest (USA)".
-pub fn base(game_path: &Path) -> String {
-    let name = game_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    match name.rfind('.') {
-        Some(i) => name[..i].to_string(),
-        None => name,
-    }
-}
-
-/// Where a game's own .wittyplay goes: beside it, named after it.
-pub fn sidecar_path(game_path: &Path) -> PathBuf {
-    game_path.parent().unwrap_or(Path::new("")).join(format!("{}{}", base_of(game_path), wittyplay_file::EXT))
-}
-
-/// Says some standard file is beside the game, cheaply (names only, nothing read).
-pub fn has(game_path: &Path) -> bool {
-    let dir = game_path.parent().unwrap_or(Path::new(""));
-    let base = base_of(game_path);
-    for ext in [".nfo", ".rmp", ".cfg"] {
-        if is_file(&dir.join(format!("{base}{ext}")), 0) {
-            return true;
-        }
-    }
-    let file = game_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    if gamelist_has(dir, &file) {
-        return true;
-    }
-    for k in PICTURE_KINDS {
-        for ext in PICTURE_EXTS {
-            if is_file(&dir.join("media").join(k.folder).join(format!("{base}{ext}")), 0) {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-/// Reads what the standard files beside a game say into a .wittyplay document. No document and no
-/// error: nothing was found.
-pub fn gather(game_path: &Path) -> Result<(Option<Doc>, Found), Error> {
+/// Reads what the standard files beside a game say into a .wittyplay document. `files` holds what
+/// could be read of `beside`, by name. No document and no error: nothing was found.
+pub fn gather(base: &str, beside: &Beside, entry: Option<&str>, files: &BTreeMap<String, Vec<u8>>) -> Result<(Option<Doc>, Found), Error> {
     let mut found = Found::default();
-    let dir = game_path.parent().unwrap_or(Path::new("")).to_path_buf();
-    let base = base_of(game_path);
-    let file = game_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut d = Doc::new(VERSION);
     d.game = Some(Default::default());
-    let mut seen: HashSet<String> = HashSet::new(); // a picture is added once, however many files name it
-    let mut add = |d: &mut Doc, found: &mut Found, role: &str, p: &Path| -> bool {
-        let key = clean(p).to_string_lossy().to_lowercase();
-        if !seen.insert(key) {
-            return false;
-        }
-        if !add_picture(d, role, p) {
-            return false;
-        }
-        found.sources.push(p.to_path_buf());
-        true
+    let read = |name: &Option<String>, max: usize| {
+        let name = name.as_ref()?;
+        files.get(name).filter(|b| b.len() <= max).map(|b| (name.clone(), b.as_slice()))
     };
-    if let Some(e) = read_gamelist_entry(&dir, &file) {
+    if let Some(e) = entry.and_then(gamelist::entry) {
         found.gamelist = true;
         e.fill_doc(&mut d);
-        for (role, p) in e.pictures(&dir) {
-            if add(&mut d, &mut found, &role, &p) {
-                found.pictures.push(role);
-            }
-        }
     }
-    let nfo_path = dir.join(format!("{base}.nfo"));
-    if let Some(n) = read_nfo(&nfo_path) {
+    if let Some((name, b)) = read(&beside.nfo, MAX_NFO)
+        && let Some(n) = read_nfo(b)
+    {
         found.nfo = true;
-        found.sources.push(nfo_path);
+        found.sources.push(name);
         n.fill_doc(&mut d);
     }
-    for (role, paths) in pictures_beside(&dir, &base) {
-        for p in paths {
-            if add(&mut d, &mut found, &role, &p) {
-                found.pictures.push(role.clone());
-            }
+    for (role, name) in &beside.pictures {
+        if let Some(b) = files.get(name)
+            && add_picture(&mut d, role, b)
+        {
+            found.pictures.push(role.clone());
+            found.sources.push(name.clone());
         }
     }
-    let rmp = dir.join(format!("{base}.rmp"));
-    if let Some((ps, dev)) = read_remap(&rmp) {
+    if let Some((name, b)) = read(&beside.remap, MAX_CONFIG)
+        && let Some((ps, dev)) = read_remap(b)
+    {
         found.remap = true;
-        found.sources.push(rmp);
+        found.sources.push(name);
         let set = ensure_controls(&mut d);
         for p in ps {
             merge_player(set, p);
@@ -176,10 +175,11 @@ pub fn gather(game_path: &Path) -> Result<(Option<Doc>, Found), Error> {
             merge_player(set, PlayerControls { player: n, device: v, ..PlayerControls::default() });
         }
     }
-    let cfg = dir.join(format!("{base}.cfg"));
-    if let Some(cs) = read_config(&cfg) {
+    if let Some((name, b)) = read(&beside.config, MAX_CONFIG)
+        && let Some(cs) = read_config(b)
+    {
         found.config = true;
-        found.sources.push(cfg);
+        found.sources.push(name);
         let set = ensure_controls(&mut d);
         *set = cs.over(set);
     }
@@ -189,7 +189,7 @@ pub fn gather(game_path: &Path) -> Result<(Option<Doc>, Found), Error> {
     if let Some(m) = d.game.as_mut().and_then(|g| g.details.as_mut())
         && m.title.is_empty()
     {
-        m.title = game_title(&base);
+        m.title = game_title(base);
     }
     Ok((Some(d), found))
 }
@@ -208,138 +208,24 @@ pub(crate) fn game_title(base: &str) -> String {
     base[..cut.unwrap_or(base.len())].trim().to_string()
 }
 
-fn add_picture(d: &mut Doc, role: &str, path: &Path) -> bool {
-    if !is_file(path, MAX_IMAGE as u64) {
-        return false;
-    }
-    let Ok(b) = std::fs::read(path) else { return false };
-    if wittyplay_file::image_type(&b).is_empty() {
+fn add_picture(d: &mut Doc, role: &str, b: &[u8]) -> bool {
+    if b.len() > MAX_IMAGE || wittyplay_file::image_type(b).is_empty() {
         return false;
     }
     if role == "screenshot" {
-        d.add_screenshot(&b).is_ok()
+        d.add_screenshot(b).is_ok()
     } else if d.game.as_ref().is_some_and(|g| g.artwork.get(role).is_some_and(|p| !p.is_empty())) {
-        d.add_image(role, &b).is_ok() // another region's box, a second fan art...
+        d.add_image(role, b).is_ok() // another region's box, a second fan art...
     } else {
-        d.set_image(role, &b).is_ok()
+        d.set_image(role, b).is_ok()
     }
 }
 
-/// Says `p` is an ordinary file of at most `max` bytes (any size when `max` is 0). Links are not
-/// followed out of the folder: a link is not an ordinary file to `symlink_metadata`.
-pub(crate) fn is_file(p: &Path, max: u64) -> bool {
-    std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file() && (max == 0 || m.len() <= max))
-}
-
-pub(crate) fn read_small(p: &Path, max: u64) -> Option<Vec<u8>> {
-    if !is_file(p, max) {
-        return None;
-    }
-    let b = std::fs::read(p).ok()?;
-    (b.len() as u64 <= max).then_some(b)
-}
-
-/// Cleans a path lexically, as `filepath.Clean` does.
-fn clean(p: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for c in p.components() {
-        match c {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !out.pop() {
-                    out.push("..");
-                }
-            }
-            c => out.push(c.as_os_str()),
-        }
-    }
-    out
-}
-
-/// Says `rel`, a path a file in `dir` names, stays inside `dir`, and gives it as a full path.
-pub(crate) fn inside(dir: &Path, rel: &str) -> Option<PathBuf> {
-    let rel = rel.trim();
-    if rel.is_empty() || rel.contains('\0') || rel.contains("://") {
-        return None;
-    }
-    let rel = rel.replace('\\', "/");
-    if rel.starts_with('/') || (rel.len() >= 2 && rel.as_bytes()[1] == b':') {
-        return None; // rooted, or a drive on any system
-    }
-    let mut depth = 0i32;
-    let mut out = dir.to_path_buf();
-    for part in rel.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                depth -= 1;
-                if depth < 0 {
-                    return None;
-                }
-                out.pop();
-            }
-            p => {
-                depth += 1;
-                out.push(p);
-            }
-        }
-    }
-    Some(out)
-}
-
-/// A folder's entries, read once and kept while the file stays the same.
-struct GlCached {
-    mod_time: Option<SystemTime>,
-    size: u64,
-    paths: HashSet<String>,
-}
-
-static GL_CACHE: Mutex<Option<HashMap<PathBuf, GlCached>>> = Mutex::new(None);
-
-/// Says the folder's gamelist.xml has an entry for the file. A folder's entries are read once and
-/// kept while the file stays the same, so counting a whole library reads each gamelist.xml once.
-fn gamelist_has(dir: &Path, file: &str) -> bool {
-    let Ok(st) = std::fs::symlink_metadata(dir.join("gamelist.xml")) else { return false };
-    if !st.is_file() || st.len() > MAX_GAMELIST {
-        return false;
-    }
-    let mod_time = st.modified().ok();
-    let mut guard = GL_CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    let cache = guard.get_or_insert_with(HashMap::new);
-    let fresh = cache.get(dir).is_some_and(|c| c.mod_time == mod_time && c.size == st.len());
-    if !fresh {
-        let mut paths = HashSet::new();
-        if let Some((games, _)) = read_gamelist(dir) {
-            for g in games {
-                let p = g.path.trim().replace('\\', "/");
-                paths.insert(p.strip_prefix("./").unwrap_or(&p).to_lowercase());
-            }
-        }
-        if cache.len() >= 256 {
-            cache.clear();
-        }
-        cache.insert(dir.to_path_buf(), GlCached { mod_time, size: st.len(), paths });
-    }
-    cache.get(dir).is_some_and(|c| c.paths.contains(&file.to_lowercase()))
-}
-
-/// Writes a file through a temporary file beside it, so a reader never sees half of it.
-pub(crate) fn write_atomic(p: &Path, b: &[u8]) -> std::io::Result<()> {
-    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let dir = p.parent().unwrap_or(Path::new("."));
-    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let tmp = dir.join(format!(".{name}.{}-{}.tmp", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
-    let res = (|| {
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-        f.write_all(b)?;
-        f.flush()?;
-        drop(f);
-        std::fs::rename(&tmp, p)
-    })();
-    if res.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    res
+/// The name of a file in the same folder that a path in a gamelist.xml means, if that's what it is.
+pub(crate) fn beside_name(rel: &str) -> Option<String> {
+    let rel = rel.trim().replace('\\', "/");
+    let name = rel.strip_prefix("./").unwrap_or(&rel);
+    (!name.is_empty() && name != ".." && !name.contains(['/', ':', '\0'])).then(|| name.to_string())
 }
 
 pub(crate) fn details(d: &mut Doc) -> &mut Details {

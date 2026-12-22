@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 pub use cartridge::check_for;
 pub use disc::PSP_KIT_SERIAL;
 pub use names::{Quality, classify_name, disc_in, is_slug, quality_of, serial_in, track_number, unslug};
-pub use sheets::{Sheet, parse_sheet, read_sheet, sniff_file};
+pub use sheets::{Disk, Folder, Sheet, parse_sheet, read_sheet, read_sheet_in, sniff_file, sniff_in};
 
 /// What sort of thing a file is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]

@@ -85,7 +85,7 @@ impl HostApi for Fake {
         Ok(ItemPage { items, next: None })
     }
     async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
-        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into() }] })
+        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
         let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
@@ -736,4 +736,25 @@ fn the_recent_row_is_drawn_by_device() {
     let props = |s: &Value| s["props"].to_string();
     assert!(!props(phone[0]).contains("focusGrow") && !props(phone[0]).contains("detail"), "the phone's row has no detail panel");
     assert!(props(rest[0]).contains("focusGrow") && props(rest[0]).contains("detail"), "the other row has both");
+}
+
+/// A page with no game to list yet says how far the scan has got, and nothing once it has ended.
+#[tokio::test]
+async fn a_scan_shows_until_there_are_games() {
+    let w = world().await;
+    let v = Viewer { id: 3, kind: "adult".into(), ..Default::default() };
+    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
+    w.app.scans.on_progress(&json!({"library": "1", "scan": "s"}));
+    w.app.scans.note_games("1", ["snes", "nes"]);
+    let rows = w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((&rows[0]["title"], &rows[0]["subtitle"]), (&json!("Scanning Games"), &json!("2 games found so far")));
+    // A console with nothing listed yet shows with what is found so far.
+    w.app.scans.note_games("1", ["gba", "gba"]);
+    let rows = w.rows(&v, "wittyplay.library", json!({})).await;
+    let gba = rows.iter().find(|r| r["id"] == "gba").unwrap_or_else(|| panic!("{rows:?}"));
+    assert_eq!(gba["subtitle"], "2 games so far");
+    assert!(rows.iter().all(|r| r["id"] == "gba" || !r["subtitle"].as_str().unwrap().contains("so far")), "{rows:?}");
+    w.app.scans.on_finished(&json!({"library": "1", "scan": "s"}));
+    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
 }

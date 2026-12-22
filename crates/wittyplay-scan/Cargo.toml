@@ -13,15 +13,16 @@ regex = "1"
 serde = { workspace = true }
 serde_json = { workspace = true }
 crc32fast = { workspace = true }
+tempfile = { workspace = true }
 unicode-general-category = "1"
 rusqlite = { workspace = true }
 wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-archive = { path = "../wittyplay-archive" }
 wittyplay-gameid = { path = "../wittyplay-gameid" }
+wittyplay-meta = { path = "../wittyplay-meta" }
 wittyplay-store = { path = "../wittyplay-store" }
 
 [dev-dependencies]
-tempfile = { workspace = true }
 zip = { version = "4", default-features = false }
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 

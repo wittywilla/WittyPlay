@@ -137,9 +137,8 @@ impl NfoGame {
     }
 }
 
-pub(crate) fn read_nfo(p: &std::path::Path) -> Option<NfoGame> {
-    let b = crate::read_small(p, crate::MAX_NFO)?;
-    let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&b);
+pub(crate) fn read_nfo(b: &[u8]) -> Option<NfoGame> {
+    let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
     let s = std::str::from_utf8(b).ok()?;
     let n = parse(s).ok()?;
     (n.root == "game" || n.root == "movie").then_some(n)

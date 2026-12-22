@@ -60,7 +60,7 @@ Rust style: snake_case functions, CamelCase types, SCREAMING constants. A Go `*T
 | `ParseCustom`, `CustomInput`, `CustomReport`, `MaxCustom*`, `Layer.Document` | `parse_custom`, `CustomInput`, `CustomReport`, `MAX_CUSTOM_*`, `Layer::document` (`custom`; the Go `json.Decoder` token reader it depends on is `jsondec`, private) |
 | `CustomConsole`, `ParseCustomConsole`, `Validate`, `CustomConsoleInput`, `IsCustomConsole`, `CustomPrefix`, `MaxCustomConsole*` | `CustomConsole`, `parse_custom_console`, `CustomConsole::validate`, `custom_console_input`, `is_custom_console`, `CUSTOM_PREFIX`, `MAX_CUSTOM_CONSOLE*` (`customconsoles`) |
 | `Cheat`, `CleanCheats`, `ParseCheatFile`, `Max*` | `Cheat`, `clean_cheats`, `parse_cheat_file`, `cheats_for_core`, `MAX_*` (`cheats`) |
-| `MissingBIOS`, `BIOSHelp`, `CollectBIOS` | `missing_bios`, `bios_help`, `collect_bios` (`bios`) |
+| `MissingBIOS`, `BIOSHelp`, `CollectBIOS` | `missing_bios`, `bios_help`, `wanted_bios` (`bios`; the module installs them) |
 | `CoreFixes`, `CoreFix` | `CORE_FIXES`, `CoreFix`, `fixes_for` (`corefixes`) |
 | `CoreOptions` | `core_options` (`coreoptions`) |
 | `Traits`, `CoreTraits`, `BIOSRule`, `RunnerArgs`, `RunnerArgsWith`, `StartOptions`, `DefaultResolution`, `IsBIOSFile`, the fastmem file | `traits`, `CoreTraits`, `BiosRule`, `runner_args`, `runner_args_with`, `start_options`, `default_resolution`, `is_bios_file`, `cfg!` in `traits` |
@@ -301,7 +301,7 @@ New in Rust (no Go test): `golden::*` (10), `parity::*` (6), `rows::*` (10).
 | PLAY-539 | partly: resolving the layers here; storing the server and person layers is elsewhere: wittyplay-store | `consoles_settings::the_most_specific_level_wins`, `consoles_settings::stale_values_are_ignored_when_resolved`, `consoles_settings::settings_survive_a_storage_round_trip` |
 | PLAY-540 | full | `custom::a_complete_file_is_read`, `custom::a_layer_survives_becoming_a_file` |
 | PLAY-541 | partly: reading, checking and limiting here; giving cheats to the core is elsewhere: wittyplay-runner | `consoles_settings::cheats_are_checked_and_files_read` |
-| PLAY-544 | full | `rows::play_544_ps2_bios`, `traits::collect_bios_copies_what_a_core_wants` |
+| PLAY-544 | full | `rows::play_544_ps2_bios`, `traits::a_bios_a_core_can_use_goes_where_it_looks` |
 | PLAY-545 | full | `files::refusal_cases`, `files::refusal_for_core_cases` |
 | PLAY-546 | full | `files::inspect_3ds_cases`, `files::inspect_cia_refuses_lies`, `files::copy_program_out_of_package`, `files::copy_unflagged_program` |
 | PLAY-547 | partly: recognising the file and its options here; the graphics-card check and its message are elsewhere: wittyplay-api | `files::libdragon_is_found_in_every_byte_order`, `files::other_files_are_not_libdragon` |

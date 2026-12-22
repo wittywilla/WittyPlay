@@ -126,7 +126,7 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 | `TestCoreBIOSNeed`, `TestCoreChoicesForAConsole`, `TestAGamesOwnCore`, `TestTheGamingView` | `api::cores::tests::{core_bios_need, core_choices_for_a_console, a_games_own_core, the_gaming_view}` |
 | `TestGamingSettingsAreWittyPlays` | `api::gaming_settings::tests::gaming_settings_are_wittyplays` |
 | `TestPerformanceProfiles`, `TestResolutionFor`, `TestRecommendProfile` | `api::performance::tests::{performance_profiles, resolution_for_each_setting, recommend_a_profile}` (the `gameLimits`/`StartOptions` asserts belong to options.go and are not ported here) |
-| `TestTheBIOSTableIsRead`, `TestBIOSFoundByChecksum`, `TestBIOSFoldersBesideAGame`, `TestAGameStartsOnABIOSOfItsRegion`, `TestTheSweepAfterAScan` | `bios::tests::*` (the sweep test checks the one-at-a-time rule; its folders come from a seam, see gaps) |
+| `TestTheBIOSTableIsRead`, `TestBIOSFoundByChecksum`, `TestBIOSFoldersBesideAGame`, `TestAGameStartsOnABIOSOfItsRegion`, `TestTheSweepAfterAScan` | `bios::tests::*` (there is no sweep: a scan sends the folders' files) |
 | `TestTheCardCheckRunsInTheBackground`, `TestACoreWithNoBuildHereIsRefusedWithAnAlternative`, `TestAGameWithNoCoreSaysWhereItPlays` | not ported: the first needs a runner that can be stubbed per call (the seam `Options::probe_gpu` exists), the others need install over HTTP or `CheckGame` (play group) |
 | `TestCustomCoresNeedTheMachinesSay` | `api::custom::tests::custom_cores_need_the_machines_say` (the password asks are the host's, see gaps) |
 | `TestCustomRoutesRefuse` | `api::custom::tests::custom_routes_refuse` (no "without the password" asserts; an upload is raw bytes, not a form) |
@@ -139,12 +139,12 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 | PLAY | Status | Rust test(s) |
 |---|---|---|
 | PLAY-371, 373, 374 | full | `api::consoles::tests::*` |
-| PLAY-375 | partly: `encoders` is always empty (no API 7 call for encoders) | `api::cores::tests::the_gaming_view` |
+| PLAY-375, 480 | full: the encoders the server found working (`getEncoders`), listed and chosen by `hwEncoders` | `api::cores::tests::the_gaming_view`, `encoders::tests::*` |
 | PLAY-376, 377, PLAY-466 to 479 | full (profile-filled keys see the settings default as "not set", see gaps) | `api::gaming_settings::tests::*` |
 | PLAY-379, 380, 515 to 519 | full | `api::performance::tests::*` |
 | PLAY-381 to 388 | full, except the download itself: partly, needs an HTTP `Fetch` (gap) | `api::cores::tests::*` |
 | PLAY-140 to 185 | full (notes, support, licences) | `consoles::tests::every_core_has_a_note`, `platforms::tests::*` |
-| PLAY-549 | partly: finding works; library folders come from a seam (gap) | `bios::tests::*` |
+| PLAY-549 | full: a scan is sent the files of BIOS folders, and firmware among them is put in the system folder | `bios::tests::*`, `scan_hooks::tests::a_bios_folder_is_looked_through` |
 | PLAY-580 | elsewhere: `UnpackedCache` seam, the play group's archives set it | `api::cores::tests::core_choices_for_a_console` |
 | PLAY-389 to 403, 481, 572, 573 | full for the routes and their checks; staging an upload takes the whole file in memory (see gaps); the test-load itself needs a runner, so it is checked at the seam (`wittyplay-cores` and `-stream` tests cover staging and the probe) | `api::custom::tests::*`, `fetch::tests::*` |
 
@@ -157,11 +157,10 @@ Routes: per-person game notes, recent games, brand logos, console photos, pictur
 - No `Hello.Machine`: "custom cores allowed on the machine" is the capability `native.run`; `WMS_GAMING_NO_CUSTOM_CORES=1` still locks them off. The test console is shown only with `WMS_GAMING_TESTCORE=1`.
 - Custom cores stay in the module's own `custom-cores` folder and the runner loads them from there, after the whole file is read and its SHA-256 compared before every start; they are not handed to `verify_native` (which only places files `native.json` lists).
 - A library "set to" a custom console (blocking its removal) is not in the API 7 library list; a library holding games for the console counts instead.
-- No API 7 call for encoders (`GET /gaming` `encoders`, hardware encoders in `Configure`) or a games library's folders (BIOS sweep): the sweep takes a `BiosFinder::set_roots` seam; with none it finds nothing. A game's absolute path is also not given, so `find_bios_near` needs the play group to pass one.
 - `settings.json` keys have defaults, and the host returns them as if set, so Go's "set by hand wins over a profile" treats a value equal to the default as not set.
 - `gamingCores`, `gamingProfile`, `gamingCustomCores`, `consoleNamesKept` are not settings.json keys: they stay in `wittyplay_config`.
 - Console counts: no `Counts` call; they are counted from `list_items`. The library a console opens is the one with most of its games (the kept choice of `consoleHomes` is not read).
-- `rpc/manual.go`, `rpc/gen.go`, `rpc/doctor.go`: Go's process RPC plumbing has no Rust equivalent (the crates are called directly); API 7 has no doctor hook, so Go's `Doctor` findings and the Docker `Summary` they were made from are not ported.
+- `rpc/manual.go`, `rpc/gen.go`, `rpc/doctor.go`: Go's process RPC plumbing has no Rust equivalent (the crates are called directly); the manifest's `doctor` answers what Go's `Doctor` did (`play::docker::status`).
 - `performanceRows` (SDUI) belongs to the settings/pages group.
 - `decide.rs` holds only what this group needs from `decide.go`; `PlanGame`, `Configure`, `PlanOnly`, `CoreStartFailed` and `applyGameSettings` are `planner::ConsolePlanner`; `CheckGame` is `check::check_game`.
 - Item facets: a game's console is read from item field `wittyplay.console` (or `console`); confirm against the scan.
@@ -267,11 +266,10 @@ PLAY rows: 348-350, 372, 407-409, 410 (files of their own only), 411-414, 415-44
 
 - The Go files of this group are deleted (with their tests, including the achievements and sidecar tests that lived in gamepictures_test.go: those two features belong to the play group and need a Rust test there).
 - The convert and sidecar routes and `GET /games/{id}/check` are ported (see the check, convert and sidecar section below).
-- A module can't open a path, so the worker reads no checksums, disc serials or headers, and a game is looked up by its title, the tags in its name, a serial in its name and what the scan kept. Identify claims by extension. The entries inside an archive are not listed by `GET /games/{id}/versions`, and a chosen entry is not checked against the archive.
-- `GET /games/scanning` is always empty and `GET .../games/import` always says `scanning: false`: the server scans, and a module sees nothing of a scan's progress.
+- A folder's files come to `scan_hooks` together, with their CRC32s, and `wittyplay-scan` reads headers, serials and an archive's listing through the server (`readScanFile`), within 14 of the server's 20 seconds; what is left goes by its name until the next scan. Discs of one game are a group (`Identified.group`), versions share a tile (`store::versions_of`), and a game's tracks and what is beside it are its item's files.
+- `GET /games/scanning` and `GET .../games/import` say how far a scan has got, from the server's `library.scan.*` events, with the consoles found so far; `DELETE /libraries/{id}/games/scan` stops one.
 - Which fields a person typed (so a source never overwrites them) is known only for a game's first `describe`; API 7 has no later source for it.
-- `refreshConsoleNames` is left to the consoles group. NFO files and box art beside a game are not read.
-- Sets, versions and discs found in a batch scan (`game_items`) don't fit per-file identify.
+- `refreshConsoleNames` is left to the consoles group.
 
 ## Check, convert and sidecar (`check.rs`, `sidecar.rs`, `api/convert.rs`, `api/sidecar.rs`)
 
@@ -280,9 +278,10 @@ PLAY rows: 348-350, 372, 407-409, 410 (files of their own only), 411-414, 415-44
 | Go | Rust |
 |---|---|
 | `App.CheckGame` (`api/decide.go`) | `check::check_game(app, host, game) -> Value`, the answer shape of Go; `api::home::do_check` is pointed at it |
-| `wittyplay_sidecar.go`: the scan's reading of a game's `.wittyplay` | `sidecar::apply(app, host, game, console) -> Applied` (title, year, fields, `local`), to be called from the scan's `describe` |
+| `wittyplay_sidecar.go`: the scan's reading of a game's `.wittyplay` | `sidecar::apply(app, host, shelf, title, console, read_nfo) -> Applied` (title, year, fields, `local`), to be called from the scan's `describe` |
 | `sidecarControls` | `sidecar::controls(app, game_id, console) -> Option<ControlSet>` |
-| `findSidecar`, `readSidecar`, `writeSidecarFile`, `libraryDoc`, `identityFor`, `gameFacts` | `sidecar::{find_sidecar, read_sidecar, write_sidecar_file, library_doc, identity_for, game_facts}` |
+| `findSidecar`, `readSidecar`, `writeSidecarFile` | `beside::Shelf`: a game's files, read and written through the server |
+| `libraryDoc`, `identityFor`, `gameFacts` | `sidecar::{library_doc, identity_for, game_facts}` |
 | `wittyplay_edit.go` (`GET\|PUT /games/{id}/wittyplay`, `/picture`, `/download`, `/import`, `/writeout`) | `api::sidecar::{do_get, do_put, do_picture, do_download, do_import, do_writeout}` |
 | `wittyplay_convert.go` (`GET\|POST\|DELETE /games/wittyplay/convert`, `/status`, `GET /convert/counts`, `POST /convert`) | `api::convert::{do_counts, do_start, do_stop, do_status, do_setup_counts, do_setup_start}`; progress lives in `App::convert` (`Converter`) |
 | `gatherGame`, `writeOutGame`, `convertGames` | `convert::{gather_game, write_out_game, convert_games}` |
@@ -304,8 +303,8 @@ The Go `decide.go` keeps `PlanGame`, `PickCore` and the rest (other groups); onl
 
 ### Gaps
 
-- Where the games are: the routes treat a game's first file (`Game::path()`, the `path` of `wittyplay_game_details`) as a path this process can open, as the play group does. The module API 7 file model gives a module only item-relative files, and `files.write` folder settings refuse a library's folder, so on a strictly sandboxed module writing beside a game fails with the Go message "the game's folder can't be written to" and counts as a failed game; reading works wherever the path opens.
-- A module cannot create a server task in API 7: jobs are started by the host (`POST /v1/jobs/{id}` with a `run` id, then `job_progress`). `POST /convert` therefore answers 202 with the task key Go gave (`wittyplay/wittyplay-convert-<nanos>`) and the conversion's progress is read from `GET /games/wittyplay/convert/status`; no `job_progress` is sent, since there is no run id to send it to.
+- Files beside a game are read as its item's files and written with `writeBeside`, so WittyPlay replaces, puts away and adds to only files it wrote. A person's own `.nfo`, picture, `.cfg`, `.rmp` or `gamelist.xml` always stays, and the answer names it.
+- The details worker and a conversion are tasks on the server's Tasks page (`tasks.rs`), with their phases, and are cancelled there or in WittyPlay. `POST /convert` answers 202 with the task's id.
 - `sortTitle` from a `.wittyplay` is not carried to the server: API 7 items have no such field.
 - The scan hook (`sidecar::apply`) and `sidecar::controls` are called by `scan_hooks::describe` and `api::controls`.
 
@@ -323,7 +322,7 @@ calling methods of this process by name); API 7 has the routes, sockets, events 
 | `hwEncoder`, `hardwareEncoders`, `switchedOnEncoders`, `softwareEncoders` | `encoders::{Found, probe, switched_on, software_encoders}` |
 | `PlanGame`, `PlanOnly`, `planOn`, `StartRefusal`, `GPURefusal`, `CoreStartFailed` | `planner::{ConsolePlanner::plan, plan_only, plan_on, start_refusal, gpu_refusal}` |
 | `PickCore`, `PreferredCore(s)`, `NoteCorePlay`, `WatchCorePlay` | `decide::{pick_core, preferred_core, preferred_cores, note_core_play}`, `api::games` (the watch) |
-| `rpc.Doctor` (`Finding`) | `play::docker::status::{Docker::doctor, findings, check_result}`, answered as the manifest's `host` check in `main.rs` |
+| `rpc.Doctor` (`Finding`) | `play::docker::status::{Docker::doctor, findings, check_result}`, answered as the module's doctor in `main.rs` |
 | `onTheInternet` (`rpc/manual.go`) | `wittyplay_core::internet::on_the_internet`, used by the module's fetches (`net.rs`) and by custom cores (`wittyplay-cores`) |
 | `rpc.Busy`, `Stop`, `Start` | `Module::busy` (games, containers and the details worker), the end of `main`, `Docker::startup` |
 
@@ -345,11 +344,6 @@ the engine, so a plan and its pick could disagree under test.
 
 ### Gaps
 
-- The server's own encoder probe is not in API 7 (`list_tools` gives a program's name, version and path), so the
-  module tries each hardware encoder once, with a tiny FFmpeg encode, the first time a game starts with a given FFmpeg
-  (`encoders::probe`, kept for the run). `h264_vaapi` is tried only where `/dev/dri/renderD128` exists.
-- `doctor.Check` gave a list of findings; a manifest check gives one verdict, a detail and a fix, so the findings are
-  folded into those (worst first).
 
 ## The tools
 

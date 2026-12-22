@@ -127,13 +127,28 @@ CREATE TABLE IF NOT EXISTS wittyplay_console_photos (
   credit TEXT NOT NULL DEFAULT '', license TEXT NOT NULL DEFAULT '', license_url TEXT NOT NULL DEFAULT '', page_url TEXT NOT NULL DEFAULT '');"#,
 };
 
-/// Go's api/wittyplay_sidecar.go, version 7: what each scan found of a game's own `.wittyplay`.
+/// Version 7: what is beside each game. `wittyplay_sidecars` is what each scan found of a game's own
+/// `.wittyplay`, with its controls, so a game starts without reading the file again; `wittyplay_beside`
+/// is the files WittyPlay wrote, which are the only ones it may replace; the gamelists are what each
+/// folder's shared gamelist.xml says, an entry for each game.
 const SIDECARS: Migration = Migration {
     version: 7,
-    sql: "
+    sql: r#"
 CREATE TABLE IF NOT EXISTS wittyplay_sidecars (
   item_id INTEGER PRIMARY KEY, path TEXT NOT NULL DEFAULT '', verdict TEXT NOT NULL DEFAULT '',
-  problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0);",
+  problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0, controls TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS wittyplay_beside (
+  item_id INTEGER NOT NULL, name TEXT NOT NULL, library_id INTEGER NOT NULL, folder TEXT NOT NULL,
+  PRIMARY KEY(item_id, name)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS wittyplay_beside_folder ON wittyplay_beside(library_id, folder, name);
+CREATE TABLE IF NOT EXISTS wittyplay_beside_has (
+  item_id INTEGER PRIMARY KEY, wittyplay INTEGER NOT NULL DEFAULT 0, standard INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS wittyplay_gamelists (
+  library_id INTEGER NOT NULL, folder TEXT NOT NULL, stamp TEXT NOT NULL, PRIMARY KEY(library_id, folder)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS wittyplay_gamelist_games (
+  library_id INTEGER NOT NULL, path TEXT NOT NULL COLLATE NOCASE, folder TEXT NOT NULL, entry TEXT NOT NULL,
+  PRIMARY KEY(library_id, path)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS wittyplay_gamelist_folder ON wittyplay_gamelist_games(library_id, folder);"#,
 };
 
 /// Go's api/schema.go, version 8: the old names of GameCube games become `gc`, once.
