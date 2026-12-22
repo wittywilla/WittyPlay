@@ -49,6 +49,10 @@ pub enum Sort {
     Played,
     /// This person's favourites first, the one played last first among them.
     Favourites,
+    /// The one this person played last first (what a source asks for; the route has no name for it).
+    LastPlayed,
+    /// The oldest era of consoles first (what a source asks for).
+    Era,
 }
 
 impl Sort {
@@ -72,6 +76,8 @@ pub struct Ask {
     pub library: Option<String>,
     /// One console's games.
     pub console: String,
+    /// The games of any of these consoles (none: of every console).
+    pub consoles: Vec<String>,
     /// Words that all have to be in a game's names.
     pub words: Vec<String>,
     /// A genre, whatever the case.
@@ -84,14 +90,21 @@ pub struct Ask {
     pub players: Option<i64>,
     /// A rating of at least this, out of 10.
     pub min_rating: f64,
+    /// Released this year.
+    pub year: Option<i64>,
     /// Only this person's favourites.
     pub favourite: bool,
+    /// Only games this person has played.
+    pub played: bool,
+    /// Every game but this one.
+    pub but: Option<i64>,
     /// Only games a lookup finished for without finding a match.
     pub unmatched: bool,
     /// The order.
     pub sort: Sort,
-    /// Turned round (`desc=0`): only `released` has a direction to turn, the others keep theirs.
-    pub earliest_first: bool,
+    /// Turned round. The route turns only `released` (`desc=0`, earliest first); a page's sort bar turns any of the
+    /// orders it offers.
+    pub turned: bool,
     /// How many.
     pub limit: usize,
     /// How many to skip.
@@ -119,19 +132,24 @@ impl Ask {
         if limit < 0 || offset < 0 {
             return Err(Fail::bad("limit and offset are not negative"));
         }
+        let sort = Sort::of(first(q, "sort").unwrap_or(""))?;
         Ok(Ask {
             library: first(q, "library").filter(|l| !l.is_empty()).map(str::to_string),
             console: text("console"),
+            consoles: vec![],
             words: text("q").to_lowercase().split_whitespace().map(str::to_string).collect(),
             genre: text("genre").to_lowercase(),
             series: text("series").to_lowercase(),
             decade: number(q, "decade")?,
             players: number(q, "players")?,
             min_rating,
+            year: None,
             favourite: flag(q, "favourite"),
+            played: false,
+            but: None,
             unmatched: flag(q, "unmatched"),
-            sort: Sort::of(first(q, "sort").unwrap_or(""))?,
-            earliest_first: first(q, "desc") == Some("0"),
+            turned: sort == Sort::Released && first(q, "desc") == Some("0"),
+            sort,
             limit: if limit == 0 { PAGE } else { (limit as usize).min(PAGE_MOST) },
             offset: offset as usize,
         })
@@ -161,6 +179,11 @@ fn which(a: &Ask, user: i64, libs: &[i64]) -> (String, Vec<Sql>) {
     if !a.console.is_empty() {
         and("i.console = ?", Some(Sql::Text(a.console.clone())));
     }
+    if !a.consoles.is_empty() {
+        // the ids are the console table's own words, never what someone typed
+        let marks = a.consoles.iter().map(|k| format!("'{}'", k.replace('\'', "''"))).collect::<Vec<_>>().join(",");
+        and(&format!("i.console IN ({marks})"), None);
+    }
     for w in &a.words {
         and("instr(i.names, ?) > 0", Some(Sql::Text(w.clone())));
     }
@@ -172,6 +195,15 @@ fn which(a: &Ask, user: i64, libs: &[i64]) -> (String, Vec<Sql>) {
     }
     if a.min_rating > 0.0 {
         and("i.score IS NOT NULL AND i.score >= ?", Some(Sql::Real(a.min_rating)));
+    }
+    if let Some(y) = a.year {
+        and("i.year = ?", Some(Sql::Integer(y)));
+    }
+    if a.played {
+        and("COALESCE(m.last_played, 0) > 0", None);
+    }
+    if let Some(id) = a.but {
+        and("i.item_id != ?", Some(Sql::Integer(id)));
     }
     if a.favourite {
         and("COALESCE(m.favourite, 0) != 0", None);
@@ -189,25 +221,43 @@ fn which(a: &Ask, user: i64, libs: &[i64]) -> (String, Vec<Sql>) {
     (sql, args)
 }
 
-/// How a sort orders the games: a game with nothing to order by comes last, and equal games are by title.
-fn order_by(sort: Sort, earliest_first: bool) -> &'static str {
+/// How a sort orders the games: a game with nothing to order by comes last whichever way round, and equal games are by
+/// title.
+fn order_by(sort: Sort, turned: bool) -> String {
+    let way = |first: &str, usual: &str, other: &str| {
+        format!("{first} IS NULL, {first} {}, i.title_key, i.item_id", if turned { other } else { usual })
+    };
     match sort {
-        Sort::Title => "i.title_key, i.item_id",
-        Sort::Released if earliest_first => "i.year IS NULL, i.year ASC, i.title_key, i.item_id",
-        Sort::Released => "i.year IS NULL, i.year DESC, i.title_key, i.item_id",
-        Sort::Rating => "i.score IS NULL, i.score DESC, i.title_key, i.item_id",
-        Sort::Added => "i.added IS NULL, i.added DESC, i.title_key, i.item_id",
-        Sort::Played => "COALESCE(m.plays, 0) DESC, COALESCE(m.last_played, 0) DESC, i.title_key, i.item_id",
+        Sort::Title if turned => "i.title_key DESC, i.item_id DESC".into(),
+        Sort::Title => "i.title_key, i.item_id".into(),
+        Sort::Released => way("i.year", "DESC", "ASC"),
+        Sort::Rating => way("i.score", "DESC", "ASC"),
+        Sort::Added => way("i.added", "DESC", "ASC"),
+        Sort::Played => "COALESCE(m.plays, 0) DESC, COALESCE(m.last_played, 0) DESC, i.title_key, i.item_id".into(),
         Sort::Favourites => {
-            "COALESCE(m.favourite, 0) != 0 DESC, CASE WHEN COALESCE(m.favourite, 0) != 0 THEN m.last_played ELSE 0 END DESC, i.title_key, i.item_id"
+            "COALESCE(m.favourite, 0) != 0 DESC, CASE WHEN COALESCE(m.favourite, 0) != 0 THEN m.last_played ELSE 0 END DESC, i.title_key, i.item_id".into()
+        }
+        Sort::LastPlayed => "COALESCE(m.last_played, 0) DESC, i.item_id DESC".into(),
+        Sort::Era => format!("{}, i.title_key, i.item_id", era_rank()),
+    }
+}
+
+/// A console's place among the eras, oldest first, as SQL; a console with no era comes last.
+fn era_rank() -> String {
+    use crate::sources::online::ERA_ORDER;
+    let mut out = "CASE i.console".to_string();
+    for k in wittyplay_core::consoles::all().iter() {
+        if let Some(n) = ERA_ORDER.iter().position(|e| *e == crate::consoles::era_and_ports(&k.id).0) {
+            out += &format!(" WHEN '{}' THEN {n}", k.id.replace('\'', "''"));
         }
     }
+    out + &format!(" ELSE {} END", ERA_ORDER.len())
 }
 
 /// The games a call asks for, in order: all of them, or only a page.
 fn find(app: &App, a: &Ask, user: i64, libs: &[i64], page: Option<(usize, usize)>) -> Result<Vec<i64>, Fail> {
     let (from, mut args) = which(a, user, libs);
-    let mut sql = format!("SELECT i.item_id {from} ORDER BY {}", order_by(a.sort, a.earliest_first));
+    let mut sql = format!("SELECT i.item_id {from} ORDER BY {}", order_by(a.sort, a.turned));
     if let Some((limit, offset)) = page {
         sql.push_str(" LIMIT ? OFFSET ?");
         args.extend([Sql::Integer(limit as i64), Sql::Integer(offset as i64)]);
@@ -245,6 +295,115 @@ async fn ready(app: &App, module: &HostClient, libs: &[String], single: bool) ->
                 });
             }
             Err(e) => tracing::warn!(cat = "games", library = %l, err = %e, "a games library couldn't be read"),
+        }
+    }
+    Ok(out)
+}
+
+/// One page of the games someone may see.
+#[derive(Debug, Clone, Default)]
+pub struct Found {
+    /// The games, in order.
+    pub ids: Vec<i64>,
+    /// There are more after them.
+    pub more: bool,
+    /// How many there are in all; `None` when counting them would mean asking the host about every one.
+    pub total: Option<usize>,
+}
+
+/// The libraries a call is about, read into the index: the one it names, if the person may open it, or all of theirs.
+pub async fn libraries_of(app: &App, host: &HostClient, module: &HostClient, library: Option<&str>) -> Result<Vec<i64>, Fail> {
+    let all = games_libraries(host).await?;
+    let names: Vec<String> = all.into_iter().map(|l| l.id).filter(|l| library.is_none_or(|x| x == l)).collect();
+    ready(app, module, &names, library.is_some()).await
+}
+
+/// One page of games for a page's source. It reads that page and no more: a profile with limits has its games asked
+/// of the host in lots, only until the page is full.
+pub async fn page_of(app: &App, host: &HostClient, (user, limited): (i64, bool), libs: &[i64], a: &Ask) -> Result<Found, Fail> {
+    if libs.is_empty() {
+        return Ok(Found::default());
+    }
+    if !limited {
+        let mut ids = find(app, a, user, libs, Some((a.limit + 1, a.offset)))?;
+        let more = ids.len() > a.limit;
+        ids.truncate(a.limit);
+        // a first page that holds everything needs no count
+        let total = if !more && (a.offset == 0 || !ids.is_empty()) { a.offset + ids.len() } else { count(app, a, user, libs)? };
+        return Ok(Found { ids, more, total: Some(total) });
+    }
+    let found = find(app, a, user, libs, None)?;
+    let (mut ids, mut seen, mut whole) = (vec![], 0, true);
+    for lot in found.chunks(LOT) {
+        if ids.len() > a.limit {
+            whole = false;
+            break;
+        }
+        let ok = gameindex::visible(host, lot).await?;
+        for id in lot.iter().filter(|i| ok.contains(i)) {
+            seen += 1;
+            if seen > a.offset && ids.len() <= a.limit {
+                ids.push(*id);
+            }
+        }
+    }
+    let more = ids.len() > a.limit;
+    ids.truncate(a.limit);
+    Ok(Found { ids, more, total: whole.then_some(seen) })
+}
+
+/// How many games the host is asked about at a time.
+const LOT: usize = 500;
+/// The most games of a profile with limits that are counted one console at a time.
+const COUNT_MOST: usize = 2000;
+
+/// How many games of each console the libraries hold, as far as the person may see. For a profile with limits and many
+/// games, a console is only known to have some (0): the host isn't asked about every game.
+pub async fn console_counts(
+    app: &App,
+    host: &HostClient,
+    limited: bool,
+    libs: &[i64],
+) -> Result<std::collections::BTreeMap<String, i64>, Fail> {
+    let mut out = std::collections::BTreeMap::new();
+    if libs.is_empty() {
+        return Ok(out);
+    }
+    let marks = libs.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    let fail = |e: rusqlite::Error| Fail::failed("WittyPlay can't read that", e);
+    let db = app.db()?;
+    if !limited {
+        let c = db.lock();
+        let sql =
+            format!("SELECT console, COUNT(*) FROM wittyplay_game_index WHERE library_id IN ({marks}) AND console != '' GROUP BY console");
+        let mut st = c.prepare(&sql).map_err(fail)?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))).map_err(fail)?;
+        out.extend(rows.flatten());
+        return Ok(out);
+    }
+    let all: Vec<(String, i64)> = {
+        let c = db.lock();
+        let sql =
+            format!("SELECT console, item_id FROM wittyplay_game_index WHERE library_id IN ({marks}) AND console != '' ORDER BY console");
+        let mut st = c.prepare(&sql).map_err(fail)?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))).map_err(fail)?;
+        rows.flatten().collect()
+    };
+    if all.len() <= COUNT_MOST {
+        let ids: Vec<i64> = all.iter().map(|(_, id)| *id).collect();
+        let ok = gameindex::visible(host, &ids).await?;
+        for (k, _) in all.into_iter().filter(|(_, id)| ok.contains(id)) {
+            *out.entry(k).or_default() += 1;
+        }
+        return Ok(out);
+    }
+    for of in all.chunk_by(|a, b| a.0 == b.0) {
+        for lot in of.chunks(LOT) {
+            let ids: Vec<i64> = lot.iter().map(|(_, id)| *id).collect();
+            if !gameindex::visible(host, &ids).await?.is_empty() {
+                out.insert(of[0].0.clone(), 0);
+                break;
+            }
         }
     }
     Ok(out)
@@ -837,5 +996,29 @@ mod tests {
         // what the host stops showing a profile is gone from its listing at once, with nothing changed in the index
         w.fake.store.lock().unwrap().iter_mut().find(|i| i.id == "13").unwrap().library = "2".into();
         assert_eq!(w.ids(&kit, "").await, [14, 7], "13 is in a library the host hides now");
+    }
+
+    /// A source's page: one page and whether there is more, the same for a profile with limits, whose games are asked of
+    /// the host; and how many games each console has, as far as each may see.
+    #[tokio::test]
+    async fn a_page_for_a_source_holds_what_the_person_may_see() {
+        let w = world().await;
+        let ask = |limit, offset| Ask { limit, offset, ..Ask::of(&[]).unwrap() };
+        let libs = libraries_of(&w.app, &w.host, &w.module, None).await.unwrap();
+        assert_eq!(libs, [1, 2]);
+        let page = page_of(&w.app, &w.host, (2, false), &libs, &ask(2, 0)).await.unwrap();
+        assert_eq!((page.ids, page.more, page.total), (vec![14, 12], true, Some(5)));
+        let page = page_of(&w.app, &w.host, (2, false), &libs, &ask(2, 4)).await.unwrap();
+        assert_eq!((page.ids, page.more, page.total), (vec![20], false, Some(5)));
+        let counts = console_counts(&w.app, &w.host, false, &libs).await.unwrap();
+        assert_eq!(counts.into_iter().collect::<Vec<_>>(), [("gb".into(), 1), ("nes".into(), 2), ("snes".into(), 2)]);
+
+        w.who.store(4, Ordering::SeqCst);
+        let page = page_of(&w.app, &w.host, (4, true), &[1], &ask(2, 0)).await.unwrap();
+        assert_eq!((page.ids, page.more), (vec![14, 13], true));
+        let page = page_of(&w.app, &w.host, (4, true), &[1], &ask(2, 2)).await.unwrap();
+        assert_eq!((page.ids, page.more, page.total), (vec![7], false, Some(3)));
+        let counts = console_counts(&w.app, &w.host, true, &[1]).await.unwrap();
+        assert_eq!(counts.into_iter().collect::<Vec<_>>(), [("nes".into(), 2), ("snes".into(), 1)]);
     }
 }

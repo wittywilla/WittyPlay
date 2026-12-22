@@ -8,7 +8,8 @@
 //! screenshots, friends and the games being played now are WittyPlay's own (`crate::play`, `crate::api::{online,saves,shots}`).
 
 use super::Row;
-use super::{Ctx, button, cmd, cmd_with, item, nav, nav_layer, plural, switch};
+use super::{Ctx, button, cmd, cmd_confirm, cmd_with, item, nav, nav_layer, plural, switch, thousands};
+use crate::api::listing::{self, Sort};
 use crate::api::online::{kids_friends, now_s, people, play_friends, play_presence, presence_of};
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
@@ -20,9 +21,7 @@ use crate::web::Fail;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use witty::host::{HostClient, Item, ListItemsParams};
-
-/// As many games as the classics are made from.
-const MAX_VISIBLE_GAMES: usize = 20000;
+use witty::module::SourceAnswer;
 
 /// Eras as WittyPlay Online shows them, in the order its Classics tab lists them.
 pub const ERA_ORDER: &[&str] = &["first", "8-bit", "16-bit", "early-3d", "disc", "pocket"];
@@ -53,7 +52,6 @@ fn presence_words(state: &str) -> &'static str {
 pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     match name {
         "wittyplay.recent" => recent(c).await,
-        "wittyplay.collections" => collections(c).await,
         "wittyplay.friends" => friends(c).await,
         "wittyplay.rooms" => rooms(c).await,
         "wittyplay.room" => Ok(room(c)),
@@ -63,38 +61,12 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         "wittyplay.controllers" => Ok(controllers(c)),
         "wittyplay.privacy" => privacy(c),
         "wittyplay.kidsFriends" => kids_friend_rows(c).await,
+        "wittyplay.background" => background(c),
         _ => Ok(vec![]),
     }
 }
 
 // ---------------------------------------------------------------- games as the host describes them
-
-/// Every game the person may see in the games libraries, with what they watched.
-pub async fn visible_games(app: &App, host: &HostClient, user: i64) -> Result<Vec<Item>, Fail> {
-    let (mut out, person) = (vec![], app.person_id(user));
-    for lib in host.list_libraries().await?.libraries.into_iter().filter(|l| l.kind == "games") {
-        let mut cursor = None;
-        while out.len() < MAX_VISIBLE_GAMES {
-            let q = ListItemsParams {
-                library: Some(lib.id.clone()),
-                kind: Some("game".into()),
-                limit: Some(500),
-                cursor: cursor.clone(),
-                detail: Some(true),
-                watched_by: Some(person.clone()),
-                ..Default::default()
-            };
-            // a library this person can't open is left out
-            let Ok(p) = host.list_items(&q).await else { break };
-            out.extend(p.items);
-            cursor = p.next;
-            if cursor.is_none() {
-                break;
-            }
-        }
-    }
-    Ok(out)
-}
 
 /// These games as far as the person may see them, by number.
 pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
@@ -122,10 +94,6 @@ pub async fn may_open(host: &HostClient, id: i64) -> bool {
     id > 0 && host.get_item(&id.to_string(), &Default::default()).await.is_ok_and(|it| it.kind == "game")
 }
 
-fn field_text(it: &Item, keys: &[&str]) -> String {
-    keys.iter().find_map(|k| it.fields.get(*k).and_then(Value::as_str)).unwrap_or_default().to_string()
-}
-
 /// A console's short name (SNES, Mega Drive) for the home row's console bar; its id when it has none.
 pub fn console_short(c: &Ctx<'_>, id: &str) -> String {
     match wittyplay_core::consoles::by_id(id).map(|k| crate::consoles::shown_console(c.app, k)) {
@@ -135,56 +103,37 @@ pub fn console_short(c: &Ctx<'_>, id: &str) -> String {
     }
 }
 
-/// One game as a page shows it.
-pub fn game_item(c: &Ctx<'_>, g: &Item) -> super::Item {
-    let id = item_number(g).to_string();
-    let d = g.detail.as_ref();
-    let mut it = item(&id, "game", &g.title)
-        .route(format!("/game/{id}"))
-        .text_field("overview", field_text(g, &["wittyplay.overview", "overview"]))
-        .text_field("tagline", field_text(g, &["wittyplay.tagline", "tagline"]))
-        .text_field("contentRating", d.and_then(|d| d.certificate.clone()).unwrap_or_default())
-        .text_field("studio", d.and_then(|d| d.studio.clone()).unwrap_or_default());
-    if let Some(d) = d {
-        if d.runtime.unwrap_or(0.0) > 0.0 {
-            it = it.set("runtimeSec", json!(d.runtime));
-        }
-        if !d.genres.is_empty() {
-            it = it.set("genres", json!(d.genres));
-        }
-        if let Some(s) = d.score.filter(|s| *s > 0.0) {
-            it = it.set("rating", json!(s));
-        }
+/// One game as a page shows it, from the shape the games index keeps ([`crate::gameindex_shape::shape`]). Opening it
+/// opens its page.
+pub fn game_item(c: &Ctx<'_>, g: &Value) -> super::Item {
+    let text = |k: &str| g[k].as_str().unwrap_or("").to_string();
+    let id = g["id"].as_i64().unwrap_or(0);
+    let mut it = item(id.to_string(), "game", text("title"))
+        .route(format!("/item/{id}"))
+        .text("overview", text("overview"))
+        .text("tagline", text("tagline"))
+        .text("contentRating", text("contentRating"))
+        .text("studio", text("studio"));
+    if g["genres"].as_array().is_some_and(|l| !l.is_empty()) {
+        it = it.set("genres", g["genres"].clone());
     }
-    if let Some(y) = g.year.or(d.and_then(|d| d.year)).filter(|y| *y > 0) {
+    if let Some(s) = g["rating"].as_f64().filter(|s| *s > 0.0) {
+        it = it.set("rating", json!(s));
+    }
+    if let Some(y) = g["year"].as_i64().filter(|y| *y > 0) {
         it = it.set("year", json!(y)).sub(y.to_string());
     }
-    if let Some(poster) = g.pictures.as_ref().and_then(|p| p.poster.as_deref()).filter(|p| !p.is_empty()) {
-        it = it.image("poster", format!("/api/v2/pictures/{poster}"));
+    if !text("poster").is_empty() {
+        it = it.image("poster", text("poster"));
     }
-    if let Some(b) = g.fields.get("wittyplay.backdrop").and_then(Value::as_str).filter(|b| !b.is_empty()) {
-        let _ = b;
-        it = it.image("backdrop", format!("/api/items/{id}/backdrop"));
-    }
-    let console = item_console(g);
+    let console = text("console");
     if !console.is_empty() {
         it = it.set("console", json!(console_short(c, &console)));
     }
-    let titles = json!({
-        "native": field_text(g, &["wittyplay.titleNative"]),
-        "english": field_text(g, &["wittyplay.titleEnglish"]),
-        "romanized": field_text(g, &["wittyplay.titleRomanized"]),
-    });
-    if titles.as_object().is_some_and(|m| m.values().any(|v| v.as_str() != Some(""))) {
-        it = it.set("titles", titles);
+    if g["titles"].as_object().is_some_and(|m| !m.is_empty()) {
+        it = it.set("titles", g["titles"].clone());
     }
     it
-}
-
-impl super::Item {
-    fn text_field(self, k: &str, v: String) -> Self {
-        if v.is_empty() { self } else { self.set(k, Value::String(v)) }
-    }
 }
 
 /// How many may play a console's games at once.
@@ -220,16 +169,31 @@ pub fn era_line(it: super::Item, console: &str) -> (super::Item, Vec<String>) {
     (it, line)
 }
 
-/// A game's buttons in the home row's detail panel: A plays it (Resume when it has a save state), Y
-/// opens its page.
-pub fn game_actions(id: i64, saved: bool) -> Vec<Value> {
+/// Where playing a game starts: from where the person left off, or from the beginning.
+pub fn play_route(id: i64, resume: bool) -> String {
+    if resume { format!("/game/{id}?resume=1") } else { format!("/game/{id}") }
+}
+
+/// Where a save is played from: the automatic one is where the person left off.
+pub fn slot_route(id: i64, slot: i32) -> String {
+    if slot == 0 { play_route(id, true) } else { format!("/game/{id}?slot={slot}") }
+}
+
+/// A game's buttons in a row's detail panel: A plays it (Resume from where the person left off, when there is such a
+/// save), Y opens its page.
+pub fn game_actions(id: i64, resume: bool) -> Vec<Value> {
     vec![
-        button("play", if saved { "Resume" } else { "Play" }, "a", nav(format!("/game/{id}"))),
+        button("play", if resume { "Resume" } else { "Play" }, "a", nav(play_route(id, resume))),
         button("details", "Details", "y", nav(format!("/item/{id}"))),
     ]
 }
 
 // ---------------------------------------------------------------- saves
+
+/// The automatic save a game goes on from, if it has one.
+pub fn auto_save(saves: &[SaveSlot]) -> Option<&SaveSlot> {
+    saves.iter().find(|s| s.slot == 0)
+}
 
 /// The slot of a person's own save made last (1 to the most), or 0 for none.
 pub fn latest_own_save(saves: &[SaveSlot]) -> i32 {
@@ -252,7 +216,7 @@ pub fn slot_title(slot: i32) -> String {
     }
 }
 
-fn save_title(s: &SaveSlot) -> String {
+pub fn save_title(s: &SaveSlot) -> String {
     if s.name.is_empty() { slot_title(s.slot) } else { s.name.clone() }
 }
 
@@ -300,19 +264,22 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let (mut out, me) = (vec![], c.app.person_id(c.who.id));
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
-        let console = item_console(g);
-        let (mut it, mut line) = era_line(game_item(c, g), &console);
+        let saves = saves_of(c, e.item_id);
+        let resume = auto_save(&saves).is_some();
+        let (it, mut line) = era_line(game_item(c, &crate::gameindex_shape::shape(g)), &item_console(g));
+        // one press goes straight into the game
+        let mut it = it.route(play_route(e.item_id, resume));
         let pos = g.watched.iter().find(|w| w.person == me).and_then(|w| w.position).unwrap_or(0.0);
         let words = played_words(pos);
         if !words.is_empty() {
             line.push(words);
             it = it.set("runtimeSec", json!(pos));
         }
-        let slot = latest_own_save(&saves_of(c, e.item_id));
+        let slot = latest_own_save(&saves);
         if slot > 0 {
             line.push(format!("Save state {slot} ready"));
         }
-        out.push(it.sub(line.join(" · ")).actions(game_actions(e.item_id, slot > 0)).done());
+        out.push(it.sub(line.join(" · ")).actions(game_actions(e.item_id, resume)).done());
     }
     // Nothing played yet: the home row is never empty while there are games. It shows the classics,
     // by title, in the same large tiles, so the first game is one press away.
@@ -322,75 +289,56 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     Ok(out)
 }
 
-/// Every game this profile may see, by era then title, each with its era's badge, who may play and
-/// its buttons: what the home row shows before anything was played.
+/// The first games this profile may see, by era then title, each with its era's badge, who may play and its buttons:
+/// what the home row shows before anything was played.
 async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let mut games = visible_games(c.app, c.host, c.who.id).await?;
-    let rank = |g: &Item| ERA_ORDER.iter().position(|e| *e == crate::consoles::era_and_ports(&item_console(g)).0).map_or(0, |i| i + 1);
-    games.sort_by(|a, b| {
-        let (x, y) = (rank(a), rank(b));
-        if x != y {
-            // a console with an era first, then none
-            return match (x, y) {
-                (0, _) => std::cmp::Ordering::Greater,
-                (_, 0) => std::cmp::Ordering::Less,
-                _ => x.cmp(&y),
-            };
-        }
-        a.title.to_lowercase().cmp(&b.title.to_lowercase())
-    });
+    let limit = if c.ask.limit == 0 { 60 } else { c.ask.limit.min(60) };
+    let ask = listing::Ask { sort: Sort::Era, limit, ..listing::Ask::of(&[])? };
+    let (games, _) = super::library::games(c, "", &ask).await?;
     Ok(games
         .iter()
         .map(|g| {
-            let (it, line) = era_line(game_item(c, g), &item_console(g));
-            it.sub(line.join(" · ")).actions(game_actions(item_number(g), false)).done()
+            let id = g["id"].as_i64().unwrap_or(0);
+            let (it, line) = era_line(game_item(c, g).route(play_route(id, false)), g["console"].as_str().unwrap_or(""));
+            it.sub(line.join(" · ")).actions(game_actions(id, false)).done()
         })
         .collect())
 }
 
-/// collections: the games this profile may see, by era, with how many each has. With an era, the
-/// games of that era, by title.
-async fn collections(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
-    let games = visible_games(c.app, c.host, c.who.id).await?;
+/// The consoles of an era.
+fn era_consoles(era: &str) -> Vec<String> {
+    let all = wittyplay_core::consoles::all();
+    all.iter().filter(|k| crate::consoles::era_and_ports(&k.id).0 == era).map(|k| k.id.clone()).collect()
+}
+
+/// collections: the games this profile may see, by era, with how many each has. With an era, a page of that era's
+/// games, by title.
+pub async fn collections(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     let era = c.ask.str("era");
     if !era.is_empty() {
-        let badge = era_label(&era).map(|l| l.0);
-        let mut out: Vec<(String, Row)> = games
-            .iter()
-            .filter(|g| crate::consoles::era_and_ports(&item_console(g)).0 == era)
-            .map(|g| {
-                let mut it = game_item(c, g);
-                if let Some(b) = badge {
-                    it = it.badges([b]);
-                }
-                (g.title.to_lowercase(), it.done())
-            })
-            .collect();
-        out.sort_by(|a, b| a.0.cmp(&b.0));
-        return Ok(out.into_iter().map(|(_, r)| r).collect());
+        let (consoles, Some((badge, _))) = (era_consoles(&era), era_label(&era)) else { return Ok(SourceAnswer::default()) };
+        let ask = listing::Ask { consoles, ..super::library::page_ask(c)? };
+        return super::library::answer(c, "", &ask, |g| game_item(c, g).badges([badge]).done()).await;
     }
-    let mut count: BTreeMap<String, i64> = BTreeMap::new();
-    for g in &games {
-        *count.entry(crate::consoles::era_and_ports(&item_console(g)).0.to_string()).or_default() += 1;
-    }
+    let libs = listing::libraries_of(c.app, c.host, c.module, None).await?;
+    let counts = listing::console_counts(c.app, c.host, c.who.limited, &libs).await?;
     let mut out = vec![];
     for era in ERA_ORDER {
-        let n = count.get(*era).copied().unwrap_or(0);
-        if n == 0 {
+        let of: Vec<i64> = counts.iter().filter(|(k, _)| crate::consoles::era_and_ports(k).0 == *era).map(|(_, n)| *n).collect();
+        if of.is_empty() {
             continue;
         }
+        // a console that has some games, the number not known, leaves the era's number unsaid
+        let n = if of.contains(&0) { 0 } else { of.iter().sum() };
         let (badge, title) = era_label(era).unwrap_or(("", ""));
-        out.push(
-            item(format!("era-{era}"), "collection", title)
-                .count(n)
-                .badges([badge])
-                .icon("game")
-                .sub(format!("{n} {}", plural(n, "game", "games")))
-                .route(format!("/games?era={era}"))
-                .done(),
-        );
+        let mut it =
+            item(format!("era-{era}"), "collection", title).count(n).badges([badge]).icon("game").route(format!("/games?era={era}"));
+        if n > 0 {
+            it = it.sub(format!("{} {}", thousands(n), plural(n, "game", "games")));
+        }
+        out.push(it.done());
     }
-    Ok(out)
+    Ok(super::page(out, c.ask.offset, c.ask.limit))
 }
 
 /// The room of a friend that this profile may join now, oldest first: what the rooms source lists.
@@ -488,11 +436,15 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// invites: the invites this profile was sent and may still answer, newest first, each with Accept
-/// (into the game: its page with the invite, which the app's player accepts) and Decline.
+/// (into the game: its page with the invite, which the app's player accepts) and Decline. With a game, those to it.
 async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let live: Vec<String> = c.app.play.seats.tables_now().into_iter().map(|t| t.session).collect();
     let mut out = vec![];
+    let only = c.ask.int("item");
     for inv in c.app.play.invites.to(c.who.id) {
+        if only > 0 && inv.item != only {
+            continue;
+        }
         if !live.contains(&inv.session) || !may_open(c.host, inv.item).await {
             continue;
         }
@@ -514,14 +466,18 @@ async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// rooms: the open rooms this profile may join: friends' games with a seat free, of games it may
-/// play. None for a Kids profile or a guest.
+/// play. None for a Kids profile or a guest. With a game, the rooms of that game.
 async fn rooms(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if c.who.kind == "kids" || c.who.kind == "guest" || c.app.play.seats.tables_now().is_empty() {
         return Ok(vec![]);
     }
     let friends: Vec<i64> = play_friends(c.app, c.host, c.who.id, &c.who.kind).await?.iter().map(|f| f.id).collect();
+    let only = c.ask.int("item");
     let mut out = vec![];
     for t in joinable_rooms(c, &friends).await {
+        if only > 0 && t.game.item != only {
+            continue;
+        }
         let (taken, total) = (seats_taken(&t), t.game.players.max(1));
         let join = cmd("wittyplay:room.join", &t.session);
         out.push(
@@ -549,7 +505,7 @@ fn seats_of(c: &Ctx<'_>, t: &TableView) -> Option<SeatView> {
 }
 
 /// A game's saves in this profile's folder.
-fn saves_of(c: &Ctx<'_>, item: i64) -> Vec<SaveSlot> {
+pub fn saves_of(c: &Ctx<'_>, item: i64) -> Vec<SaveSlot> {
     c.app.save_dir(c.who.id, item).map(|d| list_saves_in(&d)).unwrap_or_default()
 }
 
@@ -629,7 +585,7 @@ async fn save_states(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             let mut it = item(format!("slot-{}", sv.slot), "view", save_title(sv))
                 .sub(saved_words(sv.updated_at))
                 .icon("history")
-                .route(format!("/game/{id}"))
+                .route(slot_route(id, sv.slot))
                 .badges(["Save"]);
             if sv.has_thumb {
                 it = it.image("backdrop", save_thumb(id, sv.slot));
@@ -640,7 +596,7 @@ async fn save_states(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// memories: this profile's own saves and kept screenshots, in every game it may still see, newest
-/// first.
+/// first. With `for` as `background`, the screenshots alone, each making itself the picture behind the controller screen.
 async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let Ok(base) = c.app.data_dir().map(|d| d.join("saves").join(format!("u{}", c.who.id))) else { return Ok(vec![]) };
     let Ok(entries) = std::fs::read_dir(base) else { return Ok(vec![]) };
@@ -654,31 +610,40 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if ids.is_empty() {
         return Ok(vec![]);
     }
+    let behind = c.ask.str("for") == "background";
+    if behind && c.who.kind == "guest" {
+        return Ok(vec![]); // a guest only looks
+    }
     let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
     let mut all: Vec<(i64, Row)> = vec![];
     for id in &ids {
         let Some(g) = seen.get(id) else { continue };
         for sv in saves_of(c, *id) {
-            if !(1..=wittyplay_ipc::MAX_STATE_SLOT).contains(&sv.slot) {
+            if behind || !(1..=wittyplay_ipc::MAX_STATE_SLOT).contains(&sv.slot) {
                 continue;
             }
             let mut it = item(format!("save-{id}-{}", sv.slot), "view", &g.title)
                 .sub(format!("{} · {}", save_title(&sv), saved_words(sv.updated_at)))
                 .badges(["Save"])
                 .icon("history")
-                .route(format!("/game/{id}"));
+                .route(slot_route(*id, sv.slot));
             if sv.has_thumb {
                 it = it.image("backdrop", save_thumb(*id, sv.slot));
             }
             all.push((sv.updated_at, it.done()));
         }
-        let shots = c.app.save_dir(c.who.id, *id).map(|d| list_shots(&d)).unwrap_or_default();
+        let shots = c.app.save_dir(c.who.id, *id).map(|d| list_shots(&d.join("shots"))).unwrap_or_default();
         for sh in shots {
             let stem = sh.name.strip_suffix(".png").unwrap_or(&sh.name);
+            let action = if behind {
+                cmd_with("wittyplay:background.use", id.to_string(), json!({"name": sh.name}))
+            } else {
+                nav_layer(format!("/page/wittyplay-memory?item={id}&name={}", query_escape(&sh.name)))
+            };
             let it = item(format!("shot-{id}-{stem}"), "photo", &g.title)
                 .sub(format!("Screenshot · {}", saved_words(sh.taken)))
                 .badges(["Shot"])
-                .action(nav_layer(format!("/page/wittyplay-memory?item={id}&name={}", query_escape(&sh.name))))
+                .action(action)
                 .image("backdrop", shot_picture(*id, &sh.name));
             all.push((sh.taken, it.done()));
         }
@@ -751,6 +716,44 @@ fn privacy(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
             .sub("Off shows you as offline to everyone, playing or not.")
             .icon("users")
             .control(sw("appearOnline", online))
+            .done(),
+    ])
+}
+
+/// background: the picture behind this profile's controller screen now, and how it sits; a guest only looks.
+fn background(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
+    let b = crate::api::background::get_background(c.app, c.who.id)?;
+    if b.version == 0 {
+        return Ok(vec![
+            item("now", "view", "The usual look")
+                .icon("photo")
+                .sub("Nothing of yours is behind the controller screen. Choose a picture below.")
+                .badges(["In use"])
+                .done(),
+        ]);
+    }
+    let mut fit = switch("", false);
+    fit["type"] = json!("select");
+    fit["value"] = json!(b.fit);
+    fit["options"] = json!([{"value": "cover", "label": "Fill the screen"}, {"value": "contain", "label": "Show the whole picture"}]);
+    let dim = json!({"type": "slider", "value": b.dim, "min": 0, "max": 90, "step": 10, "unit": "%"});
+    Ok(vec![
+        item("now", "photo", "Your picture")
+            .sub("Behind the controller screen on every device you play on.")
+            .image("square", format!("/api/v2/modules/wittyplay/game-background/image?v={}", b.version))
+            .badges(["In use"])
+            .done(),
+        item("fit", "view", "How it fits").icon("expand").control(fit).action(cmd("wittyplay:background.fit", "background")).done(),
+        item("dim", "view", "How dark it is")
+            .icon("photo")
+            .sub("Darker makes the buttons easier to see.")
+            .control(dim)
+            .action(cmd("wittyplay:background.dim", "background"))
+            .done(),
+        item("remove", "view", "Go back to the usual look")
+            .icon("close")
+            .sub("Removes your picture from this server.")
+            .action(cmd_confirm("wittyplay:background.remove", "background", "Remove your picture?"))
             .done(),
     ])
 }

@@ -2,27 +2,68 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! `wittyplay.consoles`: every console, ready ones first, as tiles that open Settings' page of what
-//! this server plays (Go's rpc/sdui.go `ConsoleItems`).
+//! this server plays (Go's rpc/sdui.go `ConsoleItems`); and what every console item says of its console: its era, its
+//! years and what its games came on.
 
-use super::{Ctx, item, page};
+use super::library::era_badge;
+use super::{Ctx, Item, item, page};
+use crate::consoles::{MEDIA_CART, MEDIA_DISC, MEDIA_POCKET, traits_for};
 use crate::web::Fail;
+use serde_json::json;
 use witty::module::SourceAnswer;
+use wittyplay_core::consoles::Console;
+
+/// What a console's games came on, in words.
+pub fn media_words(media: &str) -> &'static str {
+    match media {
+        MEDIA_CART => "Cartridge",
+        MEDIA_POCKET => "Handheld cartridge",
+        MEDIA_DISC => "Disc",
+        _ => "",
+    }
+}
+
+/// When a console was on sale: "1990 to 2003", or "Since 2017" for one still sold.
+pub fn years_words(launched: i64, ended: i64) -> String {
+    match (launched, ended) {
+        (0, _) => String::new(),
+        (a, 0) => format!("Since {a}"),
+        (a, b) => format!("{a} to {b}"),
+    }
+}
+
+/// Puts a console's era (a badge), its first year, its years and its media on its item, after what `line` says.
+pub fn about(mut it: Item, console: &Console, mut line: Vec<String>) -> Item {
+    if let Some(t) = traits_for(console) {
+        if let Some(badge) = era_badge(t.era) {
+            it = it.badge(badge);
+        }
+        if t.launched > 0 {
+            it = it.set("year", json!(t.launched));
+        }
+        line.extend([years_words(t.launched, t.ended), media_words(t.media).to_string()].into_iter().filter(|w| !w.is_empty()));
+    }
+    it.sub(line.join(" · "))
+}
 
 /// The row on the Games page goes when an administrator turns `showConsoles` off; a profile can ask
 /// for only the consoles that play here, and `onlyPlayable` (its own choice) says so for all of its
-/// lists.
+/// lists. With a console, that one alone, for the head of its page.
 pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
+    let one = c.ask.str("console");
     let settings = c.host.get_settings().await.ok();
     let flag = |key: &str, def: bool, person: bool| {
         let from = settings.as_ref().map(|s| if person { &s.person } else { &s.values });
         from.and_then(|m| m.get(key)).and_then(serde_json::Value::as_bool).unwrap_or(def)
     };
     let mut only = c.ask.str("only");
-    if only == "ready" && !flag("showConsoles", true, false) {
-        return Ok(SourceAnswer::default());
-    }
-    if flag("onlyPlayable", false, true) {
-        only = "ready".into();
+    if one.is_empty() {
+        if only == "ready" && !flag("showConsoles", true, false) {
+            return Ok(SourceAnswer::default());
+        }
+        if flag("onlyPlayable", false, true) {
+            only = "ready".into();
+        }
     }
     let offers = match c.app.engine() {
         Ok(e) => e.offers.console_offers(&e.system).await,
@@ -30,15 +71,16 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     };
     let (mut ready, mut rest) = (vec![], vec![]);
     for k in wittyplay_core::consoles::all().iter() {
-        if k.hidden {
+        if k.hidden || (!one.is_empty() && k.id != one) {
             continue;
         }
         let (ok, how) = crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice));
-        let it = item(&k.id, "view", &k.name).sub(how).icon("game").route("/settings/games-support");
+        let line = if how.is_empty() { vec![] } else { vec![how] };
+        let it = about(item(&k.id, "view", &k.name).icon("game").route("/settings/games-support"), k, line);
         if ok {
             ready.push(it.done());
         } else if only != "ready" {
-            rest.push(it.badges(["Not yet"]).done());
+            rest.push(it.badge("Not yet").done());
         }
     }
     ready.append(&mut rest);

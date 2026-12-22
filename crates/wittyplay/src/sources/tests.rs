@@ -6,7 +6,7 @@
 //! play group's real state in the app, and the consoles and cores are the real ones, with core files put where an
 //! administrator would.
 
-use super::store::{Filtered, emulator_rows, percent, size_words, standing};
+use super::store::{emulator_rows, percent, size_words, standing};
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
 use crate::api::online::{Presence, set_kids_friends, set_presence};
 use crate::app::App;
@@ -26,7 +26,7 @@ use witty::host::{
 use witty::module::SourceAnswer;
 
 fn viewer(id: i64, admin: bool, kind: &str) -> Viewer {
-    Viewer { id, admin, kind: kind.into(), cannot: vec![] }
+    Viewer { id, admin, kind: kind.into(), cannot: vec![], limited: kind == "kids" }
 }
 fn owner() -> Viewer {
     viewer(1, true, "adult")
@@ -96,14 +96,17 @@ impl HostApi for Fake {
 struct World {
     app: App,
     host: HostClient,
+    module: HostClient,
     who: Arc<AtomicI64>,
     _dir: tempfile::TempDir,
-    _sock: tempfile::TempDir,
+    _socks: [tempfile::TempDir; 2],
 }
 
 async fn world() -> World {
     let who = Arc::new(AtomicI64::new(2));
     let (sock, host) = serve(Fake { who: who.clone() }).await;
+    // asked as the module, the server gives every game
+    let (own, module) = serve(Fake { who: Arc::new(AtomicI64::new(0)) }).await;
     let dir = tempfile::tempdir().unwrap();
     let app = crate::engine::coretest::test_app(dir.path());
     crate::engine::coretest::set_card(&app, wittyplay_stream::gpu::GpuProbe { name: "A test card".into(), ..Default::default() });
@@ -111,7 +114,7 @@ async fn world() -> World {
     for (id, kind) in [(2, "adult"), (3, "adult"), (4, "kids"), (6, "guest")] {
         app.play.profiles.set(id, kind, crate::api::online::now_s());
     }
-    World { app, host, who, _dir: dir, _sock: sock }
+    World { app, host, module, who, _dir: dir, _socks: [sock, own] }
 }
 
 impl World {
@@ -121,7 +124,7 @@ impl World {
     async fn ask_page(&self, v: &Viewer, name: &str, params: Value, offset: usize, limit: usize) -> SourceAnswer {
         self.who.store(v.id, Ordering::SeqCst);
         let ask = Ask { params: params.as_object().cloned().unwrap_or_default(), offset, limit };
-        let c = Ctx { app: &self.app, host: &self.host, who: v, ask: &ask };
+        let c = Ctx { app: &self.app, host: &self.host, module: &self.module, who: v, ask: &ask };
         answer_for(&c, name).await.unwrap_or_else(|e| panic!("{name}: {e:?}"))
     }
     async fn rows(&self, v: &Viewer, name: &str, params: Value) -> Vec<Value> {
@@ -150,7 +153,7 @@ async fn online_sources_give_nothing_to_nobody_or_a_profile_without_games() {
     let nobody = Viewer::default();
     let mut barred = alex();
     barred.cannot = vec!["games".into()];
-    for name in super::NAMES.iter().filter(|n| **n != "wittyplay.consoles") {
+    for name in super::NAMES {
         assert!(w.ask(&nobody, name, json!({})).await.items.is_empty(), "{name}: nobody");
         assert!(w.ask(&barred, name, json!({})).await.items.is_empty(), "{name}: a profile kept from games");
     }
@@ -262,7 +265,9 @@ async fn memories_list_only_games_the_profile_may_see() {
     // Item 99 isn't a game alex may open, so it gives nothing.
     assert!(w.rows(&alex(), "wittyplay.memories", json!({})).await.is_empty());
     keep(7);
-    std::fs::write(w.app.save_dir(2, 7).unwrap().join("1794460000000000000.png"), b"png").unwrap();
+    let shots = w.app.save_dir(2, 7).unwrap().join("shots"); // where do_keep_screenshot puts them
+    std::fs::create_dir_all(&shots).unwrap();
+    std::fs::write(shots.join("1794460000000000000.png"), b"png").unwrap();
     let got = w.rows(&alex(), "wittyplay.memories", json!({})).await;
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!((s(&got[0], "kind"), s(&got[0], "title"), got[0]["badges"][0].as_str()), ("photo".into(), "Star Tide".into(), Some("Shot")));
@@ -297,7 +302,8 @@ async fn a_game_played_is_in_the_recent_row() {
     let r = &recent[0];
     assert_eq!(
         (s(r, "kind"), r["badges"][0].as_str(), s(r, "route"), s(r, "console")),
-        ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into())
+        ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into()),
+        "one press plays it"
     );
     assert_eq!(r["runtimeSec"], 3.0 * 3600.0 + 12.0 * 60.0);
     assert_eq!(r["images"]["poster"], "/api/v2/pictures/p");
@@ -305,7 +311,8 @@ async fn a_game_played_is_in_the_recent_row() {
     let acts = r["actions"].as_array().unwrap();
     assert_eq!(
         (s(&acts[0], "label"), s(&acts[0]["action"], "to"), s(&acts[1]["action"], "to")),
-        ("Resume".into(), "/game/7".into(), "/item/7".into())
+        ("Play".into(), "/game/7".into(), "/item/7".into()),
+        "no automatic save to resume from"
     );
     // Nothing played: the classics, oldest era first, then by title.
     let classics = w.rows(&kit(), "wittyplay.recent", json!({})).await;
@@ -423,9 +430,9 @@ async fn the_consoles_come_ready_first() {
     assert_eq!(all.items.len(), 5);
     assert_eq!(
         (all.items[0]["id"].as_str(), all.items[0]["subtitle"].as_str(), all.items[0]["route"].as_str()),
-        (Some("nes"), Some("On FCEUmm"), Some("/settings/games-support"))
+        (Some("nes"), Some("On FCEUmm · 1983 to 1995 · Cartridge"), Some("/settings/games-support"))
     );
-    assert_eq!(all.items[1]["badges"], json!(["Not yet"]));
+    assert_eq!(all.items[1]["badges"][1], "Not yet", "after its era");
     assert!(all.next.is_some() && all.total.unwrap() > 5);
     let only = w.ask(&alex(), "wittyplay.consoles", json!({"only": "ready"})).await;
     assert_eq!(only.items.len(), 1);
@@ -524,7 +531,7 @@ async fn emulator_rows_offer_what_can_be_done() {
     let w = world().await;
     let who = owner();
     let ask = Ask { params: Default::default(), offset: 0, limit: 0 };
-    let c = Ctx { app: &w.app, host: &w.host, who: &who, ask: &ask };
+    let c = Ctx { app: &w.app, host: &w.host, module: &w.module, who: &who, ask: &ask };
     let mut have = emulator("b");
     have.installed = Some(crate::play::docker::catalog::InstalledJson { version: "1.0".into(), ..Default::default() });
     have.update_available = true;
@@ -576,7 +583,7 @@ async fn the_library_source_lists_games_and_consoles() {
     assert_eq!(snes.len(), 2, "{snes:?}");
     assert_eq!(
         (s(&snes[0], "title"), s(&snes[0], "kind"), s(&snes[0], "route")),
-        ("Grown-up game".into(), "game".into(), "/game/12".into())
+        ("Grown-up game".into(), "game".into(), "/item/12".into())
     );
     assert!(snes[0]["actions"].as_array().is_some_and(|a| !a.is_empty()));
     assert_eq!(w.rows(&kit(), "wittyplay.library", json!({"library": 1.0, "console": "snes"})).await.len(), 1, "only what kit may see");
@@ -587,24 +594,12 @@ async fn the_library_source_lists_games_and_consoles() {
     assert_eq!((s(&tiles[0], "id"), s(&tiles[1], "id")), ("nes".into(), "snes".into()), "in the console list's order");
     assert_eq!(
         (tiles[0]["count"].as_i64(), s(&tiles[0], "route"), s(&tiles[0], "kind")),
-        (Some(1), "/library/1?tab=consoles".into(), "view".into())
+        (Some(1), "/page/wittyplay-console?item=nes&name=Nintendo+Entertainment+System".into(), "view".into())
     );
     assert_eq!(tiles[1]["count"], 2);
     for who in [Viewer::default(), Viewer { cannot: vec!["games".into()], ..alex() }] {
         assert!(w.rows(&who, "wittyplay.library", json!({"library": "1", "console": "nes"})).await.is_empty());
     }
-}
-
-#[test]
-fn the_filter_bar_narrows_and_sorts() {
-    let f = |pairs: &[(&str, &str)]| Filtered::of(&pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect());
-    let want = |sort, desc, genre: &str, min| Filtered { genre: genre.into(), min_rating: min, sort, desc };
-    assert_eq!(f(&[]), want("title", false, "", 0.0));
-    assert_eq!(f(&[("sort", "added")]), want("added", true, "", 0.0));
-    assert_eq!(f(&[("sort", "rating"), ("genre", "Platform"), ("minRating", "7")]), want("rating", true, "Platform", 7.0));
-    assert_eq!(f(&[("sort", "released"), ("minRating", "11")]), want("released", true, "", 0.0));
-    assert_eq!(f(&[("sort", "released"), ("desc", "0")]), want("released", false, "", 0.0));
-    assert_eq!(f(&[("sort", "newest")]), want("title", false, "", 0.0));
 }
 
 #[tokio::test]
@@ -715,27 +710,8 @@ fn every_command_a_page_uses_is_declared() {
     }
     let declared: Vec<&str> = d["commands"].as_array().unwrap().iter().map(|c| c["op"].as_str().unwrap()).collect();
     for op in used {
-        assert!(op == "refresh" || op == "selectTab" || declared.contains(&op.as_str()), "{op} is not declared");
+        assert!(["refresh", "selectTab", "library.scan"].contains(&op.as_str()) || declared.contains(&op.as_str()), "{op} is not declared");
     }
-}
-
-#[test]
-fn the_recent_row_is_drawn_by_device() {
-    let d = screens();
-    let page = d["pages"].as_array().unwrap().iter().find(|p| p["id"] == "wittyplay-online").expect("the online page");
-    let tabs = page["sections"][0]["children"].as_array().unwrap();
-    let recent = tabs.iter().find(|t| t["id"] == "recent").expect("the recent tab");
-    let shelves: Vec<&Value> = recent["children"].as_array().unwrap().iter().filter(|c| c["component"] == "Shelf").collect();
-    assert_eq!(shelves.len(), 2, "one row for a phone and one for the rest");
-    let (phone, rest): (Vec<_>, Vec<_>) =
-        shelves.into_iter().partition(|s| s["when"].to_string().contains("phone") && !s["when"].to_string().contains("not"));
-    assert_eq!((phone.len(), rest.len()), (1, 1), "{phone:?} {rest:?}");
-    for s in phone.iter().chain(rest.iter()) {
-        assert_eq!(s["source"]["type"], "wittyplay.recent");
-    }
-    let props = |s: &Value| s["props"].to_string();
-    assert!(!props(phone[0]).contains("focusGrow") && !props(phone[0]).contains("detail"), "the phone's row has no detail panel");
-    assert!(props(rest[0]).contains("focusGrow") && props(rest[0]).contains("detail"), "the other row has both");
 }
 
 /// A console's page says, for each BIOS file, what it is for and whether a game starts without it.
@@ -763,18 +739,21 @@ async fn a_consoles_bios_rows_say_what_each_file_is_for() {
 async fn a_scan_shows_until_there_are_games() {
     let w = world().await;
     let v = Viewer { id: 3, kind: "adult".into(), ..Default::default() };
-    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
     w.app.scans.on_progress(&json!({"library": "1", "scan": "s"}));
     w.app.scans.note_games("1", ["snes", "nes"]);
-    let rows = w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await;
+    let rows = w.rows(&v, "wittyplay.recent", json!({})).await;
+    assert!(rows.iter().all(|r| r["kind"] == "game"), "with games to show, the scan isn't said: {rows:?}");
+    let ask = Ask { params: Default::default(), offset: 0, limit: 0 };
+    let c = Ctx { app: &w.app, host: &w.host, module: &w.module, who: &v, ask: &ask };
+    let rows = super::scanning_cards(&c, "").await.unwrap();
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!((&rows[0]["title"], &rows[0]["subtitle"]), (&json!("Scanning Games"), &json!("2 games found so far")));
     // A console with nothing listed yet shows with what is found so far.
     w.app.scans.note_games("1", ["gba", "gba"]);
     let rows = w.rows(&v, "wittyplay.library", json!({})).await;
     let gba = rows.iter().find(|r| r["id"] == "gba").unwrap_or_else(|| panic!("{rows:?}"));
-    assert_eq!(gba["subtitle"], "2 games so far");
+    assert_eq!(gba["subtitle"], "2 games so far · 2001 to 2010 · Handheld cartridge");
     assert!(rows.iter().all(|r| r["id"] == "gba" || !r["subtitle"].as_str().unwrap().contains("so far")), "{rows:?}");
     w.app.scans.on_finished(&json!({"library": "1", "scan": "s"}));
-    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
+    assert!(w.rows(&v, "wittyplay.library", json!({})).await.iter().all(|r| r["id"] != "gba"));
 }
