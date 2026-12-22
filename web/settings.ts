@@ -187,7 +187,7 @@ export function layerDocument(l: Layer | undefined): string {
 // A file the person asked for. A view's frame can't download (VIEWS.md), so a file of text goes to the host's
 // save (witty.save: the person chooses where it goes). Bytes (a picture, a clip) can't go over the bridge as
 // text: they are offered as a link with a download name, which a host that lets its frames download uses
-// (docs/port/web-player.md, gaps). Answers whether the file was handed on.
+//. Answers whether the file was handed on.
 export async function downloadBlob(blob: Blob, name: string): Promise<boolean> {
   if (/^(text\/|application\/json)/.test(blob.type)) {
     try { return (await bridge().save(name, blob.type, await blob.text())).saved } catch { return false }
@@ -204,7 +204,7 @@ export async function downloadBlob(blob: Blob, name: string): Promise<boolean> {
 }
 
 // A file one of the module's routes answers with bytes (a save state): the route's answer comes as a blob address,
-// which is offered as a link with a download name (a gap in a frame without downloads: docs/port/web-player.md).
+// which is offered as a link with a download name (a gap in a frame without downloads).
 export async function downloadRoute(path: string, name: string): Promise<void> {
   const a = document.createElement('a')
   a.href = await binaryUrl(path)

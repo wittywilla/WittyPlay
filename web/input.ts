@@ -26,7 +26,7 @@ const SEATS_KEY = 'wittyplay.seats'
 const RUMBLE_MS = 1000
 
 // Browser storage can be blocked or empty; losing a preference is never an error. A view's frame has an opaque
-// origin and no storage at all (docs/port/web-player.md, gaps): its choices are then kept until the page closes.
+// origin and no storage at all: its choices are then kept until the page closes.
 // Only this device's own choices live here. Controller layouts are on the server.
 const kept = new Map<string, string>()
 export function load<T>(key: string): T | null {

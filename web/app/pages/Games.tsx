@@ -45,7 +45,7 @@ const profileHost: ProfileHost = {
   remove: async (id) => { await api.del(`${M}/game-profiles/${id}`) },
   copy: (id) => api.post<Profile>(`${M}/game-profiles/${id}/copy`),
   setActive: (id, active) => api.post<Profile>(`${M}/game-profiles/${id}/active`, { active }),
-  // The route took one `id` a profile; the bridge's query holds one value a key, so the ids go as a list (docs/port/web-player.md).
+  // The route took one `id` a profile; the bridge's query holds one value a key, so the ids go as a list.
   exportFile: async (ids) => JSON.stringify(await api.get(`${M}/game-profiles/export${ids?.length ? `?id=${ids.join(',')}` : ''}`), null, 2),
   importFile: (text) => upload('POST', `${M}/game-profiles/import`, new Blob([text], { type: 'application/json' })),
   setBackground: (b) => api.put<Background>(`${M}/game-background`, b),

@@ -3,7 +3,7 @@
 // What the old pages took from the server's api.ts: the route calls (../api, over the view bridge), the shapes of what the
 // routes answer, and a few formatters. The helpers that built synchronous server addresses (posterUrl, mediaUrl, ...) are gone:
 // a view has no address to a server, so a picture comes from useItemImage / useBinaryUrl (../pictures) and a file goes up with
-// upload (../api). docs/port/web-kit.md lists what replaces each.
+// upload (../api).
 import { api, ApiError, upload } from '../api'
 import { saveText } from './download'
 

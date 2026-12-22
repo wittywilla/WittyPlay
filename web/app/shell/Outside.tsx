@@ -3,7 +3,7 @@
 // Where a page of the old app sat outside WittyPlay's own pages (an item's page, a library of the server, Settings, the player,
 // couch mode, the module's home page), a view has no address to go to: it asks the host (witty.navigate, witty.play). Pages still
 // link to those addresses; a link or a navigation to one is caught by <Routed>, which makes the host's call and puts the view back where
-// it was. What a host call can't carry (a query: which save, which console) is lost, and notes/gaps in docs/port/web-library.md says so.
+// it was. What a host call can't carry (a query: which save, which console) is lost.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { host, why } from '../bridge'

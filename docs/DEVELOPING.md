@@ -1,0 +1,63 @@
+# Working on WittyPlay
+
+WittyPlay is a WittyMediaServer module (module API 7), written in Rust, with its pages in TypeScript. This page says
+how the code is laid out, how to build and test it, and why it is the way it is.
+
+## Build and test
+
+You need Rust 1.96 or later, Node 22 or later and a C compiler (for zstd and the TLS library).
+
+```text
+npm ci
+npm run build                   the pages, into web/dist
+cargo build -p wittyplay-archive --bins
+cargo test --workspace
+npm test                        the pages' own logic
+npm run browser                 every page used in headless Chrome, without sound
+witty check --strict            the manifests, contract and screens
+```
+
+- `tests/snapshots` in `wittyplay-core` holds the tables whose exact answers matter (buttons, core options, settings).
+  After a change that is meant, run `WITTYPLAY_BLESS=1 cargo test -p wittyplay-core --test snapshots` and read the diff.
+- Tests that need a real graphics card, core or games folder are ignored unless their variables are set
+  (`WITTYPLAY_TEST_GPU_CORE`, `WITTYPLAY_TEST_GPU_ROM`, `WITTYPLAY_GAMES_FOLDER`).
+- Windows-only code is in `wittyplay-hostsandbox`, `wittyplay-appcontrol` and `wittyplay-libretro`, and is built and
+  tested only on Windows.
+
+## The crates
+
+| Crate | What it does |
+|---|---|
+| `wittyplay` | The module's program: routes, sockets, page sources and commands, the metadata worker |
+| `wittyplay-core` | Consoles, settings, controls, profiles, what each core needs |
+| `wittyplay-store` | The database |
+| `wittyplay-scan`, `wittyplay-gameid` | Which files are games, for which console, and which are one game |
+| `wittyplay-meta` | Metadata sources, matching, logos |
+| `wittyplay-file`, `wittyplay-gamefiles` | `.wittyplay` files, and the standard files kept beside games |
+| `wittyplay-archive` | Lists and unpacks archives, in a worker process of their own |
+| `wittyplay-patch`, `wittyplay-langtag` | IPS and BPS patches; language codes |
+| `wittyplay-cores` | Installs and checks libretro cores, custom ones too |
+| `wittyplay-libretro`, `wittyplay-runner`, `wittyplay-ipc` | Runs a core in a sandboxed process, and the protocol to it |
+| `wittyplay-hostsandbox`, `wittyplay-appcontrol` | The runner's sandbox; Windows Smart App Control |
+| `wittyplay-engine`, `wittyplay-stream` | Game sessions, encoders, WebRTC and WebSocket viewers |
+| `wittyplay-emulators`, `wittyplay-docker`, `wittyplay-local`, `wittyplay-inputagent` | Standalone emulators, in a container or beside the server |
+| `wittyplay-check`, `wittyplay-probe`, `wittyplay-emuschema` | Developer tools: play games headlessly, measure streaming, write settings schemas |
+| `wittyplay-fakecore` | A tiny core for tests; not released |
+
+`web/app` holds the pages, built as views that talk to the module over the SDK's bridge. `screens.json` holds the
+pages every app draws by itself.
+
+## Rules the code keeps
+
+- **A route** is declared in `api.json`, and its handler is a `do_*` function that takes the app, the host and who is
+  asking, so tests call it without a server. A test holds the router to `api.json`.
+- **The database** is made by the steps in `schema.rs`. A released step is never edited; a change is a new step.
+- **Paths** use `/` inside the scan and the store, and the system's own form wherever a person or the host sees them.
+- **Unsafe code** is denied for the workspace. The few crates that call a core, a graphics driver or the system's
+  sandbox allow it for themselves, and every block says why it is sound.
+- **Native code** (cores and emulators) is downloaded only from the pinned list in `native.json`, checked by hash, and
+  runs only in the sandboxed runner. `scripts/pin-native.mjs` writes the list when a release is made.
+- **The games index** (`gameindex.rs`) keeps one compact row per game, shared by everyone. Who may see a game is asked
+  of the server when a list is answered.
+- **Idle costs nothing.** Work starts from an event or a request; there are no polling loops.
+- **Fixtures** use made-up games and names.

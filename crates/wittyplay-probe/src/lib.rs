@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Measures and inspects game streaming. `docs/GAMING.md` explains how to use it, and
-//! `docs/port/wittyplay-probe.md` how it came from the Go tool of the same name.
+//! Measures and inspects game streaming.
 //!
 //! Each command is a module with one entry point taking its arguments. The commands that play a
 //! game through a real browser share [`rig`]: it starts the game with the stream crate, serves the
