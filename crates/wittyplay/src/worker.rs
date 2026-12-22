@@ -139,6 +139,9 @@ pub struct Worker {
     reading: Mutex<()>,
 }
 
+/// Pictures on offer as (source's name, reference), and the names of the sources that couldn't answer.
+pub type ArtOffers = (Vec<(String, String)>, Vec<String>);
+
 /// Why a picture could not be kept.
 #[derive(Debug)]
 pub enum PictureError {
@@ -1433,7 +1436,7 @@ impl Worker {
     /// source's name, the picture's reference), and the names of the sources that couldn't answer.
     /// A source that already matched the game is asked for that match again; the others are asked
     /// what the game's file is.
-    pub fn art_offers(&self, g: &Game, backdrop: bool) -> Result<(Vec<(String, String)>, Vec<String>), Fail> {
+    pub fn art_offers(&self, g: &Game, backdrop: bool) -> Result<ArtOffers, Fail> {
         self.app.ensure_row(g)?;
         let Some(meta) = self.app.game_row(g.id)? else { return Ok(Default::default()) };
         let mut job = Job { meta, lookup: Query::default() };
