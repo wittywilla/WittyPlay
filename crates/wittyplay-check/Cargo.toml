@@ -36,6 +36,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
 # The tests build the fake core and the runner with cargo, as wittyplay-stream's do.
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 

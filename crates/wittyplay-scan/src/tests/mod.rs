@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use wittyplay_gameid::fixture;
 use wittyplay_store::Db;
 
-use crate::detect::{GameVerdict, Judge, REVIEW_BLOCKED, REVIEW_NEEDS};
+use crate::detect::{GameVerdict, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_NEEDS};
 use crate::folder::{Batch, Note};
 use crate::gopath;
 use crate::{Claim, PIECE, Scan, ScanFile, ScanLibrary, Source};
@@ -23,25 +23,9 @@ pub(crate) fn region_lock() -> MutexGuard<'static, ()> {
     REGIONS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Points the archive crate at its worker program, which is built beside the test program. False
-/// (with a note) when it hasn't been.
-pub(crate) fn archive_worker() -> bool {
-    use std::sync::OnceLock;
-    static FOUND: OnceLock<bool> = OnceLock::new();
-    *FOUND.get_or_init(|| {
-        let exe = std::env::current_exe().unwrap();
-        let name = format!("wittyplay-archive-worker{}", std::env::consts::EXE_SUFFIX);
-        match exe.parent().and_then(|d| d.parent()).map(|d| d.join(&name)) {
-            Some(p) if p.exists() => {
-                wittyplay_archive::set_worker_program(p);
-                true
-            }
-            _ => {
-                eprintln!("skipped: build the archive worker first (cargo build -p wittyplay-archive --bins)");
-                false
-            }
-        }
-    })
+/// Points the archive crate at its worker program.
+pub(crate) fn archive_worker() {
+    wittyplay_archive::set_worker_program(wittyplay_testbins::program("wittyplay-archive", "wittyplay-archive-worker"));
 }
 
 /// A folder on this machine as a source.

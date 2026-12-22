@@ -76,18 +76,13 @@ struct Table {
     sam: Who,
 }
 
-/// `None` (with a word on why, printed by the helper it asks) where the runner isn't built.
-async fn table() -> Option<Table> {
-    if !archive_worker() {
-        return None;
-    }
+async fn table() -> Table {
+    archive_worker();
     let rom = tempfile::tempdir().unwrap();
     let path = rom.path().join("Game.wittytest");
     std::fs::write(&path, b"a test game").unwrap();
     let (data, sock, app, host, live) = setup(vec![game(7, "wittytest", &path.to_string_lossy())]).await;
-    if !run_games(&app) {
-        return None;
-    }
+    run_games(&app);
     let (owner, alex, sam) = (who(1, "owner", "adult"), who(2, "alex", "adult"), who(3, "sam", "adult"));
     *live.0.users.lock().unwrap() =
         [&owner, &alex, &sam].iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
@@ -95,7 +90,7 @@ async fn table() -> Option<Table> {
     for p in [&owner, &alex, &sam] {
         app.play.profiles.set(p.id, &p.profile, now);
     }
-    Some(Table { _data: data, _sock: sock, _rom: rom, app: Arc::new(app), host, owner, alex, sam })
+    Table { _data: data, _sock: sock, _rom: rom, app: Arc::new(app), host, owner, alex, sam }
 }
 
 impl Table {
@@ -116,7 +111,7 @@ impl Table {
 /// takes any of them.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
     let sess = t.app.play.manager.get(&sid).unwrap();
 
@@ -170,7 +165,7 @@ async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
 /// memories of the game, where it is fetched, listed newest first and deleted; nobody else's reach it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_games_screenshot_is_fetched_and_kept() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
     let sess = t.app.play.manager.get(&sid).unwrap();
     // The game draws only for someone watching, or for the frames it is told to run.
@@ -213,7 +208,7 @@ async fn a_running_games_screenshot_is_fetched_and_kept() {
 /// invite is used up, a second friend takes the seat after, and an invite is only ever the invited one's.
 #[tokio::test(flavor = "multi_thread")]
 async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
 
     let (s, sent) = do_invite_send(&t.app, &t.host, &t.sam, "2").await.unwrap();

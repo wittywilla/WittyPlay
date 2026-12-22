@@ -118,9 +118,7 @@ async fn add_ignore_and_forget_are_kept_and_ask_for_a_scan() {
 /// them plays, and an administrator may choose another, only from what the archive holds.
 #[tokio::test(flavor = "multi_thread")]
 async fn versions_inside_an_archive_are_listed_and_chosen() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let rom = tempfile::tempdir().unwrap();
     let path = rom.path().join("Game.zip");
     write_zip_of(&path, &["Game (Europe).sfc", "Game (USA).sfc", "Game (USA) [h1].sfc", "readme.txt"]);

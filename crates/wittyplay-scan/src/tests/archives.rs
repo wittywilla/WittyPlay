@@ -26,9 +26,7 @@ fn disc_zip(root: &Path, rel: &str) {
 
 #[test]
 fn discover_games_in_every_kind_of_archive() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     copy_archive("cart.tar.bz2", &root.join("Super Nintendo (SNES)/A Game (USA).tar.bz2"));
@@ -45,18 +43,20 @@ fn discover_games_in_every_kind_of_archive() {
     copy_archive("split7.7z.002", &root.join("SNES/H Split.7z.002"));
     copy_archive("split7.7z.003", &root.join("SNES/H Split.7z.003"));
     write_files(root, &["SNES/backup.001"]); // not an archive, whatever folder it's in
-    let got = discover_games(root, "auto");
+    let (got, notes) = discovered(root, "auto");
     assert_eq!(
-        names(&got),
+        got,
         strs(&[
             "Playstation (PSX)/C Game.zip=ps1",
             "SNES/B Game (Europe).rar=snes",
             "SNES/G Split.part1.rar=snes",
             "SNES/H Split.7z.001=snes",
             "Super Nintendo (SNES)/A Game (USA).tar.bz2=snes",
-            "Unsorted/D Game.7z=snes",
         ])
     );
+    // Known for what it is by what's inside, and so for the same game as another archive holds.
+    let copy = &notes["Unsorted/D Game.7z"];
+    assert_eq!((copy.kind.as_str(), copy.console.as_str()), (REVIEW_DUPLICATE, "snes"), "{copy:?}");
     let skipped = skipped_game_files(root, "auto");
     // E Game holds only a .cue and .bin, which say nothing without a folder to go by, and the same
     // disc beside the PlayStation games doesn't have what a PlayStation disc has.
@@ -95,9 +95,7 @@ fn archive_titles_keep_their_tags() {
 /// Scanning an unchanged archive doesn't open it.
 #[test]
 fn scan_remembers_what_archives_hold() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let (_d, db) = test_db();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

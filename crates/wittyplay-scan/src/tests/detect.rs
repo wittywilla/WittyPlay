@@ -128,9 +128,7 @@ fn console_comes_from_the_bytes() {
 /// it, however small: a readme.md made it a Mega Drive game.
 #[test]
 fn archives_are_not_sorted_by_small_files() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let readme = b"# Read me\n".to_vec();
@@ -147,9 +145,7 @@ fn archives_are_not_sorted_by_small_files() {
 
 #[test]
 fn sets_of_cartridges() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let snes = |rel: &str, names: &[&str]| {
@@ -265,9 +261,7 @@ fn needs_a_look_flow() {
 /// isn't listed twice, and its checksums prove it.
 #[test]
 fn discs_and_duplicates() {
-    if !archive_worker() {
-        return;
-    }
+    archive_worker();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let disc = |serial: &str| fixture::raw(&fixture::ps1(serial));
