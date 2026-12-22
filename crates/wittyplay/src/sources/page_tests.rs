@@ -17,12 +17,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use witty::Problem;
-use witty::web::IntoResponse;
 use witty::host::{
     Allowed, AllowedRequest, GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemPictures, Libraries, Library,
     ListItemsParams, User, Users,
 };
 use witty::module::CommandRequest;
+use witty::web::IntoResponse;
 use witty_screens::{
     Each, Facet, ModuleSet, ModuleUi, RenderContext, Resolver, SourceError, SourceRequest, SourceResult, profile_for, render,
     render_navigation, render_section,
@@ -796,7 +796,6 @@ async fn a_picture_is_uploaded_to_stand_behind_the_controller_screen() {
     assert_eq!(button["props"]["label"], "Upload a picture");
     let action = &button["action"];
     assert_eq!((&action["type"], &action["params"]["name"]), (&json!("upload"), &json!("picture")), "{action}");
-    assert_eq!(action["params"]["accept"], json!(["image/png", "image/jpeg", "image/webp"]));
     assert_eq!(action["params"]["maxMb"].as_u64().unwrap() << 20, crate::api::background::MAX_BACKGROUND_BYTES as u64);
     // what the app does with it once the file is sent
     let with = |id: &str| {

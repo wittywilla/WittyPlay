@@ -556,11 +556,6 @@
             "op": "wittyplay:background.upload",
             "upload": {
               "name": "picture",
-              "accept": [
-                "image/png",
-                "image/jpeg",
-                "image/webp"
-              ],
               "maxMb": 10
             }
           },
