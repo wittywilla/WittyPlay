@@ -98,7 +98,8 @@ fn all_saves(c: &Ctx<'_>, game: &Game, saves: &[SaveSlot]) -> Result<Vec<Row>, F
 /// One save: play from it, name it, keep it as a file, delete it.
 fn one_save(game: &Game, s: &SaveSlot) -> Vec<Row> {
     let id = game.id.to_string();
-    let mut play = item("play", "view", "Play from here").icon("play").sub(saved_words(s.updated_at)).action(nav(slot_route(game.id, s.slot)));
+    let mut play =
+        item("play", "view", "Play from here").icon("play").sub(saved_words(s.updated_at)).action(nav(slot_route(game.id, s.slot)));
     if s.has_thumb {
         play = play.image("backdrop", save_thumb(game.id, s.slot));
     }
@@ -115,7 +116,8 @@ fn one_save(game: &Game, s: &SaveSlot) -> Vec<Row> {
                 .done(),
         );
     }
-    let mut keep = item("export", "view", "Download it").icon("download").sub("A file that can be brought back in here, or on another server.");
+    let mut keep =
+        item("export", "view", "Download it").icon("download").sub("A file that can be brought back in here, or on another server.");
     if !s.core.is_empty() {
         keep = keep.trailing(&s.core);
     }
@@ -136,7 +138,11 @@ async fn achievements(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     let id = game.id.to_string();
     let asked = tokio::time::timeout(ACHIEVEMENTS_WAIT, crate::api::achievements::do_list(c.app, c.host, &id)).await;
     let Ok(got) = asked else {
-        return Ok(said("wait", "Still working out which game this is", "A large game takes a while the first time. Open this again in a moment."));
+        return Ok(said(
+            "wait",
+            "Still working out which game this is",
+            "A large game takes a while the first time. Open this again in a moment.",
+        ));
     };
     let (_, v) = got?;
     let list = v["achievements"].as_array().cloned().unwrap_or_default();
@@ -186,7 +192,8 @@ fn cheats(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
 
 /// What a new cheat is made of: the fields of the page's form.
 fn cheat_form() -> Vec<Row> {
-    let field = |name: &str, hint: &str, most: usize| json!({"type": "field", "name": name, "value": "", "placeholder": hint, "maxLength": most});
+    let field =
+        |name: &str, hint: &str, most: usize| json!({"type": "field", "name": name, "value": "", "placeholder": hint, "maxLength": most});
     let mut code = field("code", "As it is written in a list of codes", wittyplay_core::cheats::MAX_CHEAT_CODE);
     code["required"] = json!(true);
     vec![
@@ -242,19 +249,75 @@ pub fn links(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     };
     let page = |p: &str| format!("/page/wittyplay-{p}?item={id}&name={name}");
     let mut out = vec![
-        to("saves", "Saves", "Name, download, bring in or delete them", "history", count(saves, "kept"), format!("/page/wittyplay-saves?item={id}")),
+        to(
+            "saves",
+            "Saves",
+            "Name, download, bring in or delete them",
+            "history",
+            count(saves, "kept"),
+            format!("/page/wittyplay-saves?item={id}"),
+        ),
         to("achievements", "Achievements", "What there is to earn in it", "sparkles", String::new(), page("achievements")),
-        to("options", "How it plays", "Picture, sound, speed, shortcuts and the core’s own options, for this game alone", "settings", String::new(), page("options")),
-        to("cheats", "Cheats and patches", "Codes to turn on, and changes to the game itself", "plug", count(on + patched, "on"), page("cheats")),
+        to(
+            "options",
+            "How it plays",
+            "Picture, sound, speed, shortcuts and the core’s own options, for this game alone",
+            "settings",
+            String::new(),
+            page("options"),
+        ),
+        to(
+            "cheats",
+            "Cheats and patches",
+            "Codes to turn on, and changes to the game itself",
+            "plug",
+            count(on + patched, "on"),
+            page("cheats"),
+        ),
         to("note", "Note", "Only you see it", "book", if mine.note.is_empty() { String::new() } else { "Written".into() }, page("note")),
-        to("together", "Play it together", "Your room, invites and friends’ rooms of this game", "users", String::new(), format!("/page/wittyplay-online?tab=together&of={id}")),
-        to("memories", "Memories of it", "Its saves and screenshots", "photo", String::new(), format!("/page/wittyplay-online?tab=memories&of={id}")),
+        to(
+            "together",
+            "Play it together",
+            "Your room, invites and friends’ rooms of this game",
+            "users",
+            String::new(),
+            format!("/page/wittyplay-online?tab=together&of={id}"),
+        ),
+        to(
+            "memories",
+            "Memories of it",
+            "Its saves and screenshots",
+            "photo",
+            String::new(),
+            format!("/page/wittyplay-online?tab=memories&of={id}"),
+        ),
     ];
     if c.who.admin {
-        out.push(to("edit", "Edit this game", "Its details, pictures, console and core, for everyone", "settings", String::new(), page("edit")));
-        out.push(to("match", "Match it by hand", "Which game it is, when its details are wrong or missing", "search", String::new(), page("match")));
+        out.push(to(
+            "edit",
+            "Edit this game",
+            "Its details, pictures, console and core, for everyone",
+            "settings",
+            String::new(),
+            page("edit"),
+        ));
+        out.push(to(
+            "match",
+            "Match it by hand",
+            "Which game it is, when its details are wrong or missing",
+            "search",
+            String::new(),
+            page("match"),
+        ));
         out.push(to("looks", "How it’s pictured", "Box art, or a cartridge or case, and its label", "photo", String::new(), page("looks")));
-        out.push(to("file", "Its .wittyplay file", "Everything about it in one file, to edit, bring in or share", "list", String::new(), page("file")));
+        out.push(to(
+            "file",
+            "Its .wittyplay file",
+            "Everything about it in one file, to edit, bring in or share",
+            "list",
+            String::new(),
+            page("file"),
+        ));
     }
     Ok(out)
 }

@@ -12,9 +12,9 @@ use regex::bytes::Regex as BytesRegex;
 use wittyplay_archive::{Entry, Lister, Listing, SCAN_BUDGET};
 use wittyplay_gameid::ReadAt;
 
-use wittyplay_core::paths;
 use crate::hooks;
 use crate::lazy::lazy_re;
+use wittyplay_core::paths;
 
 /// What a file says about itself.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -33,14 +33,8 @@ const COMMANDS: &[&str] = &[
     "convert.stop",
 ];
 
-const SOURCES: &[&str] = &[
-    "wittyplay.review",
-    "wittyplay.reviewFile",
-    "wittyplay.matches",
-    "wittyplay.looks",
-    "wittyplay.file",
-    "wittyplay.convert",
-];
+const SOURCES: &[&str] =
+    &["wittyplay.review", "wittyplay.reviewFile", "wittyplay.matches", "wittyplay.looks", "wittyplay.file", "wittyplay.convert"];
 
 fn request() -> CommandRequest {
     let params = json!({"upload": "u1", "id": "1", "role": "boxfront", "level": "all", "key": "picture", "value": "case"});

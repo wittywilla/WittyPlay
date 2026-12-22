@@ -8,8 +8,8 @@ use regex::Regex;
 use wittyplay_gameid as gameid;
 
 use crate::detect::GameVerdict;
-use wittyplay_core::paths;
 use crate::names::{clean_name, game_base_name, name_key, search_title};
+use wittyplay_core::paths;
 
 /// A game as `game_items` has it, with which game it's another version of.
 #[derive(Debug, Clone, Default)]

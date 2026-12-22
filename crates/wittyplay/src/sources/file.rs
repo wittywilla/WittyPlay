@@ -123,7 +123,12 @@ fn playing(doc: &Value) -> Vec<Row> {
         field("emulator", "Emulator (libretro, or a standalone one)", text(&p["emulator"]), 80),
         field("core", "Core", text(&p["core"]), 80),
         field("shader", "Picture effect", text(&p["shader"]), 80),
-        choice("aspectRatio", "Shape of the picture", &text(&p["aspectRatio"]), &[("", "Not said"), ("core", "As the core says"), ("4:3", "4:3"), ("8:7", "8:7"), ("stretch", "Stretched")]),
+        choice(
+            "aspectRatio",
+            "Shape of the picture",
+            &text(&p["aspectRatio"]),
+            &[("", "Not said"), ("core", "As the core says"), ("4:3", "4:3"), ("8:7", "8:7"), ("stretch", "Stretched")],
+        ),
         choice("integerScaling", "Whole-number scale", integer, &[("", "Not said"), ("on", "On"), ("off", "Off")]),
         choice("rotation", "Turned", &rotation, &[("", "Not said"), ("90", "90°"), ("180", "180°"), ("270", "270°")]),
         choice("videoStandard", "Video standard", &text(&p["videoStandard"]), &[("", "Not said"), ("ntsc", "NTSC"), ("pal", "PAL")]),
@@ -136,8 +141,24 @@ fn extras(doc: &Value) -> Vec<Row> {
     let s = &g["saves"];
     vec![
         lines("cheats", "Cheats", "One a line, as Name = code. Start a line with * to have it on.", cheat_lines(&g["cheats"]), 100_000),
-        choice("savesKind", "How it saves", &text(&s["kind"]), &[("", "Not said"), ("battery", "On its cartridge"), ("memorycard", "On a memory card"), ("password", "Passwords"), ("none", "It doesn’t")]),
-        choice("memoryCard", "Memory card", &text(&s["memoryCard"]), &[("", "Not said"), ("shared", "Shared with other games"), ("game", "Its own")]),
+        choice(
+            "savesKind",
+            "How it saves",
+            &text(&s["kind"]),
+            &[
+                ("", "Not said"),
+                ("battery", "On its cartridge"),
+                ("memorycard", "On a memory card"),
+                ("password", "Passwords"),
+                ("none", "It doesn’t"),
+            ],
+        ),
+        choice(
+            "memoryCard",
+            "Memory card",
+            &text(&s["memoryCard"]),
+            &[("", "Not said"), ("shared", "Shared with other games"), ("game", "Its own")],
+        ),
         number("blocks", "Blocks a save takes", &s["blocks"]),
         lines("savesNotes", "About its saves", "", text(&s["notes"]), 2000),
         lines("notes", "Notes", "", text(&g["notes"]), 20_000),
@@ -228,7 +249,9 @@ pub async fn file(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let id = c.ask.str("item");
     let (status, v) = match do_get(c.app, c.host, &c.asker(), &id).await {
         Ok(got) => got,
-        Err(f) if f.status == 404 => return Ok(vec![item("none", "view", "This game’s file isn’t known").icon("info").sub(f.message).done()]),
+        Err(f) if f.status == 404 => {
+            return Ok(vec![item("none", "view", "This game’s file isn’t known").icon("info").sub(f.message).done()]);
+        }
         Err(f) => return Err(f),
     };
     let part = c.ask.str("part");
@@ -256,9 +279,8 @@ pub async fn convert(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     let n = |k: &str| v[k].as_u64().unwrap_or(0);
     let status = &v["status"];
     let running = status["state"] == json!("running");
-    let mut out = vec![
-        item("count", "view", format!("{} games, {} with a .wittyplay", n("games"), n("withWittyplay"))).icon("info").done(),
-    ];
+    let mut out =
+        vec![item("count", "view", format!("{} games, {} with a .wittyplay", n("games"), n("withWittyplay"))).icon("info").done()];
     if running {
         let (done, total) = (status["done"].as_u64().unwrap_or(0), status["total"].as_u64().unwrap_or(0));
         let part = if total == 0 { 0.0 } else { done as f64 / total as f64 };
@@ -285,12 +307,38 @@ pub async fn convert(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
                 .actions(vec![button("all", "Do them all again", "y", over)])
                 .done()
         };
-        out.push(way("gather", "Make .wittyplay files from the files beside games", "List entries, info files, pictures and input settings.", n("toGather"), DIRECTION_GATHER, SOURCE_FILES));
-        out.push(way("library", "Make them with what WittyPlay knows too", "For every game without one.", n("toGatherLibrary"), DIRECTION_GATHER, SOURCE_LIBRARY));
-        out.push(way("writeout", "Write .wittyplay files out as standard files", "For other programs. Your own files stay.", n("toWriteOut"), DIRECTION_WRITEOUT, SOURCE_FILES));
+        out.push(way(
+            "gather",
+            "Make .wittyplay files from the files beside games",
+            "List entries, info files, pictures and input settings.",
+            n("toGather"),
+            DIRECTION_GATHER,
+            SOURCE_FILES,
+        ));
+        out.push(way(
+            "library",
+            "Make them with what WittyPlay knows too",
+            "For every game without one.",
+            n("toGatherLibrary"),
+            DIRECTION_GATHER,
+            SOURCE_LIBRARY,
+        ));
+        out.push(way(
+            "writeout",
+            "Write .wittyplay files out as standard files",
+            "For other programs. Your own files stay.",
+            n("toWriteOut"),
+            DIRECTION_WRITEOUT,
+            SOURCE_FILES,
+        ));
     }
     if let Some(finished) = status["state"].as_str().filter(|s| matches!(*s, "done" | "stopped" | "failed")) {
-        let words = format!("{} written, {} with nothing to do, {} failed.", status["written"].as_u64().unwrap_or(0), status["skipped"].as_u64().unwrap_or(0), status["failed"].as_u64().unwrap_or(0));
+        let words = format!(
+            "{} written, {} with nothing to do, {} failed.",
+            status["written"].as_u64().unwrap_or(0),
+            status["skipped"].as_u64().unwrap_or(0),
+            status["failed"].as_u64().unwrap_or(0)
+        );
         out.push(item("last", "view", format!("The last one: {finished}")).icon("history").sub(words).done());
         for (i, e) in status["errors"].as_array().into_iter().flatten().enumerate() {
             let id = e["item"].as_i64().unwrap_or(0);

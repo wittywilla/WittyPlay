@@ -55,7 +55,10 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
 pub fn under_way(rows: &[Row]) -> bool {
     rows.iter().any(|r| {
         let word = |k: &str| r.get(k).and_then(Value::as_str).unwrap_or("");
-        word("id").starts_with("cancel-") || word("id").starts_with("playing-") || word("trailing").ends_with('%') || word("trailing") == "Installing"
+        word("id").starts_with("cancel-")
+            || word("id").starts_with("playing-")
+            || word("trailing").ends_with('%')
+            || word("trailing") == "Installing"
     })
 }
 
@@ -150,7 +153,11 @@ fn needs(e: &CatalogEntry) -> String {
     let r = &e.requires;
     let mut words = vec![];
     if r.memory_mb > 0 {
-        words.push(if r.memory_mb >= 1024 { format!("{} GB of memory", r.memory_mb / 1024) } else { format!("{} MB of memory", r.memory_mb) });
+        words.push(if r.memory_mb >= 1024 {
+            format!("{} GB of memory", r.memory_mb / 1024)
+        } else {
+            format!("{} MB of memory", r.memory_mb)
+        });
     }
     if r.cpus > 0.0 {
         words.push(format!("{} processor {}", r.cpus, if r.cpus == 1.0 { "thread" } else { "threads" }));
@@ -184,7 +191,9 @@ pub fn about(c: &Ctx<'_>, e: &CatalogEntry) -> Vec<Row> {
     ];
     let row = |what: &str, title: String| item(format!("{what}-{}", e.id), "view", title);
     if is_running(e) {
-        out.push(row("cancel", format!("Stop installing {}", e.name)).icon("warning").action(cmd("wittyplay:emulator.cancel", &e.id)).done());
+        out.push(
+            row("cancel", format!("Stop installing {}", e.name)).icon("warning").action(cmd("wittyplay:emulator.cancel", &e.id)).done(),
+        );
     } else {
         out.extend(install_rows(e, &row));
     }
@@ -428,7 +437,11 @@ fn programs(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
                     "remove",
                     "Remove",
                     "x",
-                    cmd_confirm("wittyplay:emulatorProgram.remove", &p.id, "Remove it? The program stays where it is, and people's settings for it are kept."),
+                    cmd_confirm(
+                        "wittyplay:emulatorProgram.remove",
+                        &p.id,
+                        "Remove it? The program stays where it is, and people's settings for it are kept.",
+                    ),
                 )])
                 .done()
         })
@@ -468,10 +481,13 @@ fn program_form(p: &Own) -> Vec<Row> {
             .control(field("args", join_line(&p.args), "--fullscreen {game}", 4000))
             .done(),
     ];
-    let mut consoles: Vec<_> = wittyplay_core::consoles::all().iter().filter(|k| !k.hidden).map(|k| (k.id.clone(), k.name.clone())).collect();
+    let mut consoles: Vec<_> =
+        wittyplay_core::consoles::all().iter().filter(|k| !k.hidden).map(|k| (k.id.clone(), k.name.clone())).collect();
     consoles.sort_by_key(|(id, _)| !p.systems.contains(id));
     out.extend(consoles.iter().map(|(id, name)| {
-        item(format!("console-{id}"), "view", format!("Plays {name}")).control(switch(&format!("console.{id}"), p.systems.contains(id))).done()
+        item(format!("console-{id}"), "view", format!("Plays {name}"))
+            .control(switch(&format!("console.{id}"), p.systems.contains(id)))
+            .done()
     }));
     out
 }
@@ -523,7 +539,8 @@ async fn settings(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let mut out = vec![];
     for s in plain.into_iter().chain(advanced) {
         let key = s["key"].as_str().unwrap_or("");
-        let change = |more: Value| cmd_with("wittyplay:emulator.setting", &id, with(json!({"scope": scope, "game": game, "key": key}), more));
+        let change =
+            |more: Value| cmd_with("wittyplay:emulator.setting", &id, with(json!({"scope": scope, "game": game, "key": key}), more));
         let mut rows = field_rows(s, v["effective"].get(key), Some(own.get(key).unwrap_or(&Value::Null)), &change);
         if s["advanced"] == json!(true) {
             rows.iter_mut().for_each(|r| add_badge(r, "Advanced"));
@@ -606,9 +623,7 @@ fn field_rows(f: &Value, now: Option<&Value>, own: Option<&Value>, change: &dyn 
     let row = |id: String, title: String, sub: &str, control: Value, set: bool, which: Value| {
         let mut it = item(id, "view", title).sub(sub).control(control).action(change(which.clone()));
         if set {
-            it = it
-                .badge("Changed here")
-                .actions(vec![button("back", "Use the usual", "x", change(with(which, json!({"clear": true}))))]);
+            it = it.badge("Changed here").actions(vec![button("back", "Use the usual", "x", change(with(which, json!({"clear": true}))))]);
         }
         it.done()
     };
@@ -629,7 +644,14 @@ fn field_rows(f: &Value, now: Option<&Value>, own: Option<&Value>, change: &dyn 
             let value = now.and_then(|m| m.get(sub)).or_else(|| f["default"].get(sub));
             let set = own.and_then(|o| o.get(sub)).is_some_and(|v| !v.is_null());
             let title = format!("{}: {}", word("label"), k["label"].as_str().unwrap_or(sub));
-            row(format!("set-{key}-{sub}"), title, if n == 0 { word("help") } else { "" }, control(kind, f, value), set, json!({"sub": sub}))
+            row(
+                format!("set-{key}-{sub}"),
+                title,
+                if n == 0 { word("help") } else { "" },
+                control(kind, f, value),
+                set,
+                json!({"sub": sub}),
+            )
         })
         .collect()
 }

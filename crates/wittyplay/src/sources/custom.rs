@@ -111,7 +111,11 @@ fn cores(c: &Ctx<'_>, v: &Value) -> Vec<Row> {
     out.push(
         item("add-file", "view", "Add a core from a file")
             .icon("plus")
-            .sub(format!("This server is {}, so it needs a file ending in {}, or a .zip with one in it.", word(v, "platform"), word(v, "libraryExt")))
+            .sub(format!(
+                "This server is {}, so it needs a file ending in {}, or a .zip with one in it.",
+                word(v, "platform"),
+                word(v, "libraryExt")
+            ))
             .action(add("file", "Add a core from a file", ""))
             .done(),
     );
@@ -156,9 +160,14 @@ fn one_core(v: &Value, k: &Value) -> Vec<Row> {
     let starts = plays["starts"].as_i64().unwrap_or(0);
     let mut how = format!("Version {}.", if word(k, "version").is_empty() { "not stated" } else { word(k, "version") });
     if starts > 0 {
-        how += &format!(" Started {starts} {}, {} didn't work.", super::plural(starts, "time", "times"), plays["failures"].as_i64().unwrap_or(0));
+        how += &format!(
+            " Started {starts} {}, {} didn't work.",
+            super::plural(starts, "time", "times"),
+            plays["failures"].as_i64().unwrap_or(0)
+        );
     }
-    let mut out = vec![item("state", "view", word(k, "name")).icon("plug").sub(how).trailing(state_word(&k["state"])).badge("Third-party").done()];
+    let mut out =
+        vec![item("state", "view", word(k, "name")).icon("plug").sub(how).trailing(state_word(&k["state"])).badge("Third-party").done()];
     if !word(plays, "lastError").is_empty() {
         out.push(item("error", "view", "The last time it didn't work").icon("warning").sub(word(plays, "lastError")).done());
     }
@@ -177,26 +186,42 @@ fn one_core(v: &Value, k: &Value) -> Vec<Row> {
         out.push(
             item("license", "view", "Licence")
                 .sub(licence_words(word(k, "license"), word(k, "licenseSource"), k["nonCommercial"] == json!(true)))
-                .control(field("license", if word(k, "licenseSource") == "admin" { word(k, "license") } else { "" }, 200, "Fill this in if you know better"))
+                .control(field(
+                    "license",
+                    if word(k, "licenseSource") == "admin" { word(k, "license") } else { "" },
+                    200,
+                    "Fill this in if you know better",
+                ))
                 .action(set("license"))
                 .done(),
         );
-        out.push(item("note", "view", "Your note").control(field("note", word(k, "note"), 2000, "For administrators")).action(set("note")).done());
+        out.push(
+            item("note", "view", "Your note")
+                .control(field("note", word(k, "note"), 2000, "For administrators"))
+                .action(set("note"))
+                .done(),
+        );
     }
     if let Ok(report) = serde_json::from_value::<CoreReport>(k["report"].clone()) {
         out.extend(facts(&report));
     }
     let from = [word(k, "source"), word(k, "sourceUrl")].join(" ");
-    out.push(item("from", "view", "Where it came from").icon("info").sub(format!("{}. Added by {}.", from.trim(), word(k, "addedBy"))).done());
+    out.push(
+        item("from", "view", "Where it came from").icon("info").sub(format!("{}. Added by {}.", from.trim(), word(k, "addedBy"))).done(),
+    );
     if on {
         for old in k["versions"].as_array().into_iter().flatten().filter(|o| o["current"] != json!(true)) {
             let sum = word(old, "sha256");
             out.push(
-                item(format!("version-{sum}"), "view", format!("Go back to {}", if word(old, "version").is_empty() { "an older version" } else { word(old, "version") }))
-                    .icon("history")
-                    .sub(format!("SHA-256 {}. Takes your password.", sum.get(..16).unwrap_or(sum)))
-                    .action(add(&format!("rollback~{sum}"), word(k, "name"), id))
-                    .done(),
+                item(
+                    format!("version-{sum}"),
+                    "view",
+                    format!("Go back to {}", if word(old, "version").is_empty() { "an older version" } else { word(old, "version") }),
+                )
+                .icon("history")
+                .sub(format!("SHA-256 {}. Takes your password.", sum.get(..16).unwrap_or(sum)))
+                .action(add(&format!("rollback~{sum}"), word(k, "name"), id))
+                .done(),
             );
         }
         let gives = |row: &str, title: &str, what: &str| {
@@ -250,7 +275,14 @@ fn facts(r: &CoreReport) -> Vec<Row> {
     let bios: Vec<String> = r
         .bios
         .iter()
-        .map(|b| format!("{} ({}, {})", b.file, if b.required { "required" } else { "optional" }, if b.present { "found" } else { "not here yet" }))
+        .map(|b| {
+            format!(
+                "{} ({}, {})",
+                b.file,
+                if b.required { "required" } else { "optional" },
+                if b.present { "found" } else { "not here yet" }
+            )
+        })
         .collect();
     let gpu = match r.needs_gpu.as_str() {
         "yes" => "Yes.",
@@ -258,8 +290,16 @@ fn facts(r: &CoreReport) -> Vec<Row> {
         _ => "It doesn't look like it.",
     };
     let mut out = vec![
-        fact("opens", "Opens", or(r.extensions.iter().map(|e| format!(".{}", e.trim_start_matches('.'))).collect::<Vec<_>>().join(", "), "It doesn't say.")),
-        fact("bios", "BIOS files", or(bios.join(", "), if r.bios_known { "None, according to its info file." } else { "Not known: only an info file would say." })),
+        fact(
+            "opens",
+            "Opens",
+            or(r.extensions.iter().map(|e| format!(".{}", e.trim_start_matches('.'))).collect::<Vec<_>>().join(", "), "It doesn't say."),
+        ),
+        fact(
+            "bios",
+            "BIOS files",
+            or(bios.join(", "), if r.bios_known { "None, according to its info file." } else { "Not known: only an info file would say." }),
+        ),
         fact("gpu", "Needs a graphics card", format!("{gpu} {}", r.gpu_why).trim().into()),
         fact("file", "Its file", format!("{}, {}, SHA-256 {}", r.arch, size(i64::try_from(r.size).unwrap_or(0)), r.sha256)),
     ];
@@ -267,7 +307,12 @@ fn facts(r: &CoreReport) -> Vec<Row> {
         out.push(item(format!("warning-{n}"), "view", "Worth knowing").icon("warning").sub(w.clone()).done());
     }
     if !r.sandbox_note.is_empty() {
-        out.push(item("sandbox", "view", "Part of the sandbox isn't here").icon("warning").sub(r.sandbox_note.trim_start_matches("sandbox: ")).done());
+        out.push(
+            item("sandbox", "view", "Part of the sandbox isn't here")
+                .icon("warning")
+                .sub(r.sandbox_note.trim_start_matches("sandbox: "))
+                .done(),
+        );
     }
     out
 }
@@ -314,7 +359,9 @@ fn staged(c: &Ctx<'_>) -> Vec<Row> {
             (json!(true), json!("[a-z0-9][a-z0-9_\\-]*"), json!("Small letters, numbers, dashes and underscores"));
         out.push(item("id", "view", "Name on this server").sub("Small letters, numbers, dashes and underscores.").control(own).done());
     }
-    out.push(item("license", "view", "Licence").sub("Fill this in if you know better than it says.").control(field("license", "", 200)).done());
+    out.push(
+        item("license", "view", "Licence").sub("Fill this in if you know better than it says.").control(field("license", "", 200)).done(),
+    );
     out.push(
         item("ack", "view", "I understand this runs as code on this server")
             .sub("In its sandbox, whenever someone plays with it.")
@@ -323,7 +370,11 @@ fn staged(c: &Ctx<'_>) -> Vec<Row> {
     );
     for (console, title) in pickable(&has, &r.consoles) {
         let on = has.contains(&console);
-        out.push(item(format!("console-{console}"), "view", format!("Use it for {title}")).control(switch(&format!("console.{console}"), on)).done());
+        out.push(
+            item(format!("console-{console}"), "view", format!("Use it for {title}"))
+                .control(switch(&format!("console.{console}"), on))
+                .done(),
+        );
     }
     out
 }
@@ -340,7 +391,12 @@ fn consoles(v: &Value) -> Vec<Row> {
             .icon("game")
             .sub(format!("Opens {}.", list(&k["extensions"]).join(", ")))
             .trailing(format!("{games} {}", super::plural(games, "game", "games")))
-            .actions(vec![super::button("remove", "Remove", "x", cmd_confirm("wittyplay:customConsole.remove", id, "Remove this console? Its games stay in their library."))]);
+            .actions(vec![super::button(
+                "remove",
+                "Remove",
+                "x",
+                cmd_confirm("wittyplay:customConsole.remove", id, "Remove this console? Its games stay in their library."),
+            )]);
         if on {
             it = it.action(nav_layer(format!("{CONSOLE}?item={id}&name={}", query_escape(name))));
         }
@@ -374,9 +430,7 @@ fn console_form(v: &Value, id: &str) -> Vec<Row> {
         None if id.is_empty() => CustomConsole::default(),
         None => return vec![],
     };
-    let field = |key: &str, value: String, most: usize, hint: &str, required: bool| {
-        json!({"type": "field", "name": key, "value": value, "maxLength": most, "placeholder": hint, "required": required})
-    };
+    let field = |key: &str, value: String, most: usize, hint: &str, required: bool| json!({"type": "field", "name": key, "value": value, "maxLength": most, "placeholder": hint, "required": required});
     let mut pads = vec![json!({"value": "", "label": "A whole gamepad"})];
     pads.extend(v["padChoices"].as_array().into_iter().flatten().map(|p| json!({"value": p["id"], "label": p["name"]})));
     let mut bios = field("bios", bios_lines(&now), 4000, "bios.bin | Starts every game | required", false);
@@ -400,11 +454,18 @@ fn console_form(v: &Value, id: &str) -> Vec<Row> {
             .control(bios)
             .done(),
     ];
-    let mut cores: Vec<(&str, &str)> =
-        v["cores"].as_array().into_iter().flatten().chain(v["otherCores"].as_array().into_iter().flatten()).map(|k| (word(k, "id"), word(k, "name"))).collect();
+    let mut cores: Vec<(&str, &str)> = v["cores"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .chain(v["otherCores"].as_array().into_iter().flatten())
+        .map(|k| (word(k, "id"), word(k, "name")))
+        .collect();
     cores.sort_by_key(|(id, _)| !now.cores.iter().any(|c| c == id));
     out.extend(cores.iter().map(|(id, name)| {
-        item(format!("core-{id}"), "view", format!("Plays with {name}")).control(switch(&format!("core.{id}"), now.cores.iter().any(|c| c == id))).done()
+        item(format!("core-{id}"), "view", format!("Plays with {name}"))
+            .control(switch(&format!("core.{id}"), now.cores.iter().any(|c| c == id)))
+            .done()
     }));
     out
 }

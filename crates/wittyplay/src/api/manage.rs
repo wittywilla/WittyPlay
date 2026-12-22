@@ -43,14 +43,7 @@ pub async fn run(
     })
 }
 
-async fn dispatch(
-    app: &App,
-    host: &HostClient,
-    module: &HostClient,
-    who: &Who,
-    name: &str,
-    r: &CommandRequest,
-) -> Result<Answer, Fail> {
+async fn dispatch(app: &App, host: &HostClient, module: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
     match name {
         "review.add" => review(app, host, who, r, "add").await,
         "review.ignore" => review(app, host, who, r, "ignore").await,
@@ -94,11 +87,8 @@ async fn dispatch(
             let doc = read_doc(app, host, who, id).await?;
             let file = uploaded(module, &text(r, "upload"), MAX_IMAGE).await?;
             let data = STANDARD.encode(&file.bytes);
-            let body = if role == "screenshot" {
-                json!({"doc": doc, "screenshots": [data]})
-            } else {
-                json!({"doc": doc, "add": {role: [data]}})
-            };
+            let body =
+                if role == "screenshot" { json!({"doc": doc, "screenshots": [data]}) } else { json!({"doc": doc, "add": {role: [data]}}) };
             saved(sidecar::do_put(app, host, who, id, &bytes(&body)).await)
         }
         "file.pictureFirst" | "file.pictureRemove" => {

@@ -152,7 +152,8 @@ pub fn no_core_body(c: &Console) -> Value {
         !assets.is_empty() && builds.support(assets).is_none()
     };
     if c.cores.iter().all(|k| files_missing(&k.id)) {
-        let error = format!("{} games can't be played yet: this version of WittyPlay can't install the support files their core needs.", c.name);
+        let error =
+            format!("{} games can't be played yet: this version of WittyPlay can't install the support files their core needs.", c.name);
         return json!({"error": error, "console": c.id});
     }
     json!({"error": format!("No core is installed for {}.", c.name), "needCore": true, "console": c.id})

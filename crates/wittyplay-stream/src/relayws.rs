@@ -224,8 +224,7 @@ impl Relay {
         let watch = hello.watching();
         let sound = watch && (hello.audio.is_empty() || hello.audio.iter().any(|a| a == "opus"));
         let q = Arc::new(WsQueue::default());
-        let side =
-            WsSide { q: q.clone(), watch, sound, wait_key: AtomicBool::new(true), late_ms: AtomicI64::new(0) };
+        let side = WsSide { q: q.clone(), watch, sound, wait_key: AtomicBool::new(true), late_ms: AtomicI64::new(0) };
         let v = self.new_viewer(Some(side));
         let mut info = self.stream_info(&v, watch);
         info.transport = "websocket".into();

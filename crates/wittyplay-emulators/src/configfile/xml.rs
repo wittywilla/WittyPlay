@@ -52,10 +52,7 @@ fn scan(data: &[u8]) -> Result<Vec<Elem>> {
                 if let Some(enc) = d.encoding() {
                     let enc = enc.map_err(Error::new)?;
                     if !enc.eq_ignore_ascii_case("utf-8") {
-                        return Err(Error::new(format!(
-                            "xml: encoding \"{}\" declared but Decoder.CharsetReader is nil",
-                            enc
-                        )));
+                        return Err(Error::new(format!("xml: encoding \"{}\" declared but Decoder.CharsetReader is nil", enc)));
                     }
                 }
             }

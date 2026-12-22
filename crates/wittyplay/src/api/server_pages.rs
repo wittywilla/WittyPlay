@@ -259,7 +259,9 @@ async fn approve(app: &App, host: &HostClient, who: &Who, r: &CommandRequest) ->
         body["license"] = json!(licence.trim());
     }
     match custom::do_approve(app, host, who, item(r)?, &bytes(&body)).await {
-        Err(f) if f.message.contains("name") && matches!(f.status, 400 | 409) => Ok(wrong(if r.params.contains_key("id") { "id" } else { "name" }, f)),
+        Err(f) if f.message.contains("name") && matches!(f.status, 400 | 409) => {
+            Ok(wrong(if r.params.contains_key("id") { "id" } else { "name" }, f))
+        }
         done => leave(done, "Added", "/page/wittyplay-custom"),
     }
 }

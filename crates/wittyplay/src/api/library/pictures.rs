@@ -174,10 +174,8 @@ pub async fn game_match(module: &HostClient, m: &Match, limit: usize, b: &mut Ca
     if search.is_empty() || !b.take() {
         return Ok(vec![]);
     }
-    let page = module
-        .list_items(&ListItemsParams { q: Some(search), limit: Some(500), ..games() })
-        .await
-        .map_err(|p| Fail::from_host(&p))?;
+    let page =
+        module.list_items(&ListItemsParams { q: Some(search), limit: Some(500), ..games() }).await.map_err(|p| Fail::from_host(&p))?;
     let (mut out, mut asked) = (Vec::new(), 0);
     for it in page.items {
         if out.len() >= limit {
@@ -232,10 +230,8 @@ pub async fn visible_ids(host: &HostClient, ids: &[i64]) -> Result<std::collecti
     let mut out = std::collections::BTreeSet::new();
     for chunk in ids.chunks(500) {
         let list = chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
-        let page = host
-            .list_items(&ListItemsParams { ids: Some(list), limit: Some(500), ..games() })
-            .await
-            .map_err(|p| Fail::from_host(&p))?;
+        let page =
+            host.list_items(&ListItemsParams { ids: Some(list), limit: Some(500), ..games() }).await.map_err(|p| Fail::from_host(&p))?;
         out.extend(page.items.iter().filter(|i| is_game(i)).filter_map(|i| i.id.parse::<i64>().ok()));
     }
     Ok(out)

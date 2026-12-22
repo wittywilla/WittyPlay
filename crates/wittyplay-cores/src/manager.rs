@@ -351,7 +351,9 @@ impl Manager {
             return err("this server has no place where a core may run");
         }
         if self.support_unavailable(id) {
-            return err(format!("The support files {id} needs can't be installed yet in this version of WittyPlay, so it wasn't installed."));
+            return err(format!(
+                "The support files {id} needs can't be installed yet in this version of WittyPlay, so it wasn't installed."
+            ));
         }
         let Some(native) = &self.native else { return err("this server has no way to place a core where it may run") };
         let data = self.data_dir().to_path_buf();
