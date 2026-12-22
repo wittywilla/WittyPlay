@@ -129,7 +129,7 @@ scenario('a second click on the chosen game opens its page, and so does a first 
   await page.called('checkGame', { where: (c) => String(c.path.id) === '304' })
 })
 
-scenario('Scan asks the server to scan the library and reads it again', at('/wittyplay/library', { startGamesLibraryScan: {} }), async (page) => {
+scenario('Scan asks the server to scan the library and reads it again', at('/wittyplay/library', { startGamesLibraryScan: { started: true, mode: 'changes' } }), async (page) => {
   await page.click('button', 'Scan')
   await page.find('button', 'Looking…')
   assert.deepEqual((await page.called('startGamesLibraryScan')).path, { id: '7' })
@@ -151,7 +151,7 @@ scenario('Refresh game details asks first, then looks every game of the library 
 const none = CONSOLES.map((c) => ({ ...c, count: 0, totalGames: 0 }))
 for (const [name, scan, admin, words] of [
   ['waiting behind another library', { scanning: true, progress: { phase: 'waiting' } }, true, 'Waiting to be scanned. Another library is being scanned first'],
-  ['being scanned', { scanning: true, progress: { phase: 'files' } }, true, 'Scanning… Games appear as they are found.'],
+  ['being scanned', { scanning: true, progress: { done: 40, items: 12, games: 1, mode: 'changes' } }, true, 'Scanning… Games appear as they are found.'],
   ['scanned and empty, for an administrator', { scanning: false }, true, 'No games found in this library yet. Scan to look through its folders.'],
   ['scanned and empty, for anyone else', { scanning: false }, false, 'No games found in this library yet.'],
 ]) {

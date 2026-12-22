@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { problem, scenario as atOnce } from './driver.mjs'
 import { CHECK, GAME_ROUTES, ITEM, MINE, SAVES, routes, save, scenario } from './fixtures/game.mjs'
+import { picture } from './png.mjs'
 
 const game = (more = {}, o = {}) => ({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
 const resume = { view: 'player', params: { resume: '1', item: '301' } }
@@ -316,4 +317,35 @@ scenario('the item page’s Resume button and Where you left off card are each p
   assert.deepEqual(await page.askedFor('navigate'), resume)
   await page.click('link', /^Resume from /)
   assert.deepEqual(await page.askedFor('navigate', { nth: 1 }), resume)
+})
+
+// ---- artwork and details, which an administrator changes ----
+
+const POSTER = '/items/301/artwork/file?ref=https%3A%2F%2Fexample.org%2Fposter.png'
+
+scenario('new artwork is chosen from what the module offers and sent back as its address', game({
+  listGameArtwork: ({ query }) => ({ candidates: query.kind === 'poster' ? [{ url: POSTER, source: 'Test source' }] : [], warning: 'Other source couldn\u2019t answer just now.' }),
+  getGameArtworkFile: picture(),
+  putGame: ITEM,
+}), async (page) => {
+  await ready(page)
+  await page.click('button', 'More')
+  await page.click('menuitem', 'Change artwork')
+  await page.see('Other source couldn\u2019t answer just now.')
+  const file = await page.called('getGameArtworkFile')
+  assert.deepEqual([file.path, file.query], [{ id: '301' }, { ref: 'https://example.org/poster.png' }])
+  await page.click('button', /Test source/)
+  await page.click('button', 'Apply')
+  const put = await page.called('putGame')
+  assert.deepEqual([put.path, put.body], [{ id: '301' }, { poster: POSTER }])
+})
+
+scenario('typed details are sent as only what changed', game({ putGame: ITEM }), async (page) => {
+  await ready(page)
+  await page.click('button', 'More')
+  await page.click('menuitem', 'Edit details')
+  await page.type('textbox', 'Title', ' again')
+  await page.click('button', 'Save')
+  const put = await page.called('putGame')
+  assert.deepEqual([put.path, Object.keys(put.body)], [{ id: '301' }, ['title']])
 })

@@ -19,7 +19,6 @@ function world({ libraries = LIBRARIES, counts = [['nes', 'A', 1200], ['gb', 'B'
       listGameConsoles: counts.map(([id, short, count]) => console_(id, `Test console ${short}`, short, { count })),
       getGamesScanning: { scanning: [] },
       getGameMetaSources: { sources: sources() },
-      putGameSecret: {},
       testGameMetaSource: { ok: true, message: 'It works.' },
       listPerformanceProfiles: () => perf,
       putPerformanceProfile: ({ path }) => (perf = performance(path.id)),
@@ -56,7 +55,7 @@ scenario('Back closes the step with nothing done and saves nothing', () => world
   await page.click('button', 'Back')
   const c = await page.askedFor('close')
   assert.ok(!c?.done && !c?.result?.done, JSON.stringify(c))
-  assert.equal(calls(page, 'putGamePictures').length + calls(page, 'putGameSecret').length, 0)
+  assert.equal(calls(page, 'putGamePictures').length, 0)
 })
 
 scenario('Continue keeps the server’s other choices, sets how games look and closes as done', () => world({ server: { consoles: { gb: { label: 'title' } } } }), async (page) => {
@@ -65,7 +64,6 @@ scenario('Continue keeps the server’s other choices, sets how games look and c
   const put = await page.called('putGamePictures')
   assert.deepEqual(put.body, { consoles: { gb: { label: 'title' } }, wittyplay: 1, default: { picture: 'case' } })
   assert.match(JSON.stringify(await page.askedFor('close')), /"done":true/)
-  assert.equal(calls(page, 'putGameSecret').length, 0)
 })
 
 scenario('the pictures chosen here are what is set for everyone', () => world(), async (page) => {
@@ -81,18 +79,17 @@ scenario('with box art filled there are no cases to choose, and that is what is 
   assert.deepEqual((await page.called('putGamePictures')).body.default, { picture: 'filled' })
 })
 
-scenario('keys typed here are tested, and saved on Continue', () => world(), async (page) => {
+scenario('keys are entered in the server’s Settings, and a saved one can be tried here', () => world(), async (page) => {
   await page.see('More details, if you want them')
   await page.click('button', /^RAWG/)
-  await page.type('textbox', 'API key', ' abc ')
+  await page.see('API key: saved')
+  assert.equal(await page.eval("document.querySelectorAll('.gm-key input').length"), 0, 'no field for a key to pass through')
   await page.click('button', 'Test')
   const t = await page.called('testGameMetaSource')
-  assert.deepEqual([t.path, t.body], [{ id: 'rawg' }, { fields: { rawgKey: 'abc' } }])
+  assert.deepEqual([t.path, t.body], [{ id: 'rawg' }, { fields: {} }])
   await page.see('It works.')
-  await page.click('button', 'Continue')
-  const c = await page.called('putGameSecret')
-  assert.deepEqual([c.path, c.body], [{ name: 'rawgKey' }, { value: 'abc' }])
-  await page.askedFor('close')
+  await page.click('button', 'Enter keys in Settings')
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'settings', params: { module: 'wittyplay', section: 'game-metadata' } })
 })
 
 scenario('Continue still moves on when something cannot be saved', () => world({ more: { putGamePictures: problem(500, 'PLAY500', 'It could not be kept.') } }), async (page) => {

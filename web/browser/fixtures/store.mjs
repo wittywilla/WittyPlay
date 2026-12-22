@@ -128,9 +128,9 @@ export const emulator = (more = {}) => ({
 })
 export const INSTALLED = { id: 'testemu', version: '1.9', sha256: 'd'.repeat(64), source: 'download', installedAt: 1_700_000_000 }
 export const job = (state = 'running', more = {}) => ({ id: 'testemu', state, phase: 'downloading', got: 26_000_000, total: 52_000_000, started: '2026-12-01T10:00:00Z', ...more })
-export const session = (more = {}) => ({ id: 's1', emulator: 'testemu', name: 'Test emulator', backend: 'docker', userId: '2', mine: false, itemId: 301, title: 'Test game', started: '2026-12-01T10:00:00Z', state: 'running', viewers: 1, ...more })
+export const session = (more = {}) => ({ id: 's1', emulator: 'testemu', name: 'Test emulator', backend: 'docker', userId: '2', userName: 'Sam', mine: false, itemId: 301, title: 'Test game', started: '2026-12-01T10:00:00Z', state: 'running', viewers: 1, ...more })
 
 export const emulatorRoutes = (more = {}) => ({
   getDockerStatus: dockerStatus(), getDockerDiagnostics: diagnostics(), getDockerSettings: backendSettings({ 'docker.enabled': true }), listDockerEmulators: [emulator()],
-  getDockerOwn: { own: [], max: 32 }, listDockerSessions: [], listGameUsers: [{ id: '2', name: 'sam', displayName: 'Sam' }], ...more,
+  getDockerOwn: { own: [], max: 32 }, listDockerSessions: [], ...more,
 })
