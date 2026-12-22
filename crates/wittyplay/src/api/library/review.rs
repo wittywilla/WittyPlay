@@ -476,9 +476,15 @@ pub async fn do_scan_state(app: &App, host: &HostClient, module: &HostClient, li
     if at.is_none() && !lib.scanning {
         return Ok((200, json!({"scanning": false, "progress": null})));
     }
+    // A library the server lists as being scanned with no scan of it running waits behind another.
+    let waiting = at.is_none() && module.get_library_scan(&id).await.is_ok_and(|s| !s.running);
     let at = at.unwrap_or_default();
     let mode = if app.scans.is_full(&id) { "full" } else { "changes" };
-    Ok((200, json!({"scanning": true, "progress": {"done": at.files, "items": at.items, "games": at.found, "mode": mode}})))
+    let mut progress = json!({"done": at.files, "items": at.items, "games": at.found, "mode": mode});
+    if waiting {
+        progress["phase"] = json!("waiting");
+    }
+    Ok((200, json!({"scanning": true, "progress": progress})))
 }
 
 #[derive(Deserialize, Default)]
@@ -721,5 +727,26 @@ mod tests {
         let (_, v) = do_scan_start(&app, &host, &admin, 1, b"").await.unwrap();
         assert_eq!(v["started"], false);
         assert_eq!(asked.lock().unwrap().len(), 2);
+    }
+
+    struct Queued;
+
+    impl HostApi for Queued {
+        type Ctx = ();
+        async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
+            Ok(Libraries { libraries: vec![Library { id: "1".into(), kind: "games".into(), scanning: true, ..Default::default() }] })
+        }
+        async fn get_library_scan(&self, (): (), _: String) -> Result<witty::host::LibraryScan, Problem> {
+            Ok(witty::host::LibraryScan::default())
+        }
+    }
+
+    /// A library that waits its turn says so.
+    #[tokio::test]
+    async fn a_scan_that_waits_says_so() {
+        let (_h, host) = serve(Queued).await;
+        let (_d, app) = fresh();
+        let (_, v) = do_scan_state(&app, &host, &host, 1).await.unwrap();
+        assert_eq!((v["scanning"].clone(), v["progress"]["phase"].clone()), (json!(true), json!("waiting")));
     }
 }
