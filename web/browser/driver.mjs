@@ -66,7 +66,9 @@ function browser() {
     assert(chrome, 'Chrome is missing. Set CHROME to its program.')
     const host = await serve()
     const profile = mkdtempSync(join(tmpdir(), 'witty-browser-'))
-    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-breakpad', '--disable-crash-reporter', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+    const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-breakpad', '--disable-crash-reporter', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1280,900',
+      // A person at a desk, with a mouse: a machine with no screen has no pointer, and the views take that for a TV.
+      '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
     const address = await new Promise((ok, no) => {
       const late = setTimeout(() => no(new Error('Chrome said no DevTools address')), 60_000)
       createInterface({ input: proc.stderr }).on('line', (l) => {
@@ -215,9 +217,10 @@ export class Page {
   async point(id) {
     return this.on(id, `function () {
       let el = this.nodeType === 1 ? this : this.parentElement
-      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       const seen = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const x = r.x + r.width / 2, y = r.y + r.height / 2; const hit = document.elementFromPoint(x, y); return hit && (e === hit || e.contains(hit) || hit.closest('label') === e) ? { x, y } : null }
-      return seen(el) || [...(el.labels || []), el.closest('label')].filter(Boolean).map(seen).find(Boolean) || null
+      const find = () => seen(el) || [...(el.labels || []), el.closest('label')].filter(Boolean).map(seen).find(Boolean) || null
+      // Scrolled only when it can't be pressed where it is, as a person does: a scroll closes an open menu.
+      return find() || (el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }), find())
     }`)
   }
 
@@ -401,7 +404,7 @@ export async function open({ init, firstLaunch, ...options }) {
     await Promise.all([b.send('Runtime.enable', {}, top), b.send('Log.enable', {}, top), b.send('Page.enable', {}, top)])
     await b.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, top)
     await b.send('Target.activateTarget', { targetId })
-    await b.send('Page.navigate', { url: `${b.host.origin}/?view=${options.view}` }, top)
+    await b.send('Page.navigate', { url: `${b.host.origin}/?view=${options.view}&page=${session.page}` }, top)
     await eventually(async () => `the ${options.view} view is there\n${await page.report()}`, () => page.frame && page.eval('document.getElementById("root").children.length > 0'))
   } catch (e) {
     await page.done()

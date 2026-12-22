@@ -41,7 +41,7 @@ scenario('the server’s choices: filled box art, or fitted', lib({ getGamePictu
 scenario('the server’s choices for a console and for one game: the case, and the name on the label', lib({
   getGamePictures: { server: { consoles: { gb: { case: 'box-small' } } }, games: { 301: { case: 'case-keep', label: 'title' } } },
 }), async (page) => {
-  const t = await tilesWhen(page, 'the chosen cases', (t) => t.Apple.style === 'case-keep' && t.Cedar.style === 'box-small')
+  const t = await tilesWhen(page, 'the chosen cases', (t) => t.Apple.style === 'case-keep' && t.Cedar.style === 'box-small' && t.Birch.title === null) // a label has the name until its picture has come
   assert.equal(t.Apple.title, 'Test game Apple')
   assert.equal(t.Birch.style, 'cart-nes')
   assert.equal(t.Birch.title, null)

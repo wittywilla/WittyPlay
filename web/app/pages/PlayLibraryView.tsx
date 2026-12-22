@@ -146,7 +146,8 @@ function GameGrid({ lib, consoleId, query, short }: { lib: Library; consoleId: s
   useEffect(() => {
     const el = end.current
     if (!el) return
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting && !busy && total !== null && items.length < total) more(items.length) }, { rootMargin: '600px' })
+    // The last word counts: a busy device gives several changes at once, the first of them out of date.
+    const io = new IntersectionObserver((e) => { if (e[e.length - 1].isIntersecting && !busy && total !== null && items.length < total) more(items.length) }, { rootMargin: '600px' })
     io.observe(el)
     return () => io.disconnect()
   }, [busy, total, items.length, more])

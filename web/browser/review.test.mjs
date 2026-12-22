@@ -34,6 +34,7 @@ function library(more = {}, { rows = reviewRows(), admin = true } = {}) {
 }
 
 const openList = async (page, button = 'Take a look') => {
+  await page.settled() // the games arrive under the banner and above it, and move its button
   await page.click('button', button)
   await page.see('Files that didn’t become games')
   // The dialog grows, and so moves, when its rows arrive.
@@ -317,3 +318,19 @@ scenario('a match is locked, or said to be none', () => matching(), async (page)
   assert.deepEqual((await page.called('unmatchGameMetadata')).path, { id: '301' })
   await page.gone('Which game is this?')
 })
+
+{
+  let stopped = false
+  const found = { files: 4851, items: 1200, found: 1204, consoles: { nes: 1200 } }
+  scenario('a scan says how far it has got, and Stop the scan stops it', () => library({
+    getGamesImport: () => importState(stopped ? {} : { scanning: true, scan: found }),
+    cancelGamesScan: () => { stopped = true; return {} },
+  }), async (page) => {
+    await page.see('Scanning: 4,851 files looked at, 1,204 games found')
+    await page.see('Going through the games folders.')
+    await page.click('button', 'Stop the scan')
+    assert.deepEqual((await page.called('cancelGamesScan')).path, { id: '7' })
+    await page.gone('Scanning:')
+    await page.none('button', 'Stop the scan')
+  })
+}

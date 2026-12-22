@@ -108,7 +108,7 @@ scenario('consoles that can’t be read are said so', at('/wittyplay/consoles', 
 
 scenario('a library being scanned shows the consoles its games are sorted into so far', at('/wittyplay/consoles', {
   listGameConsoles: empty,
-  getGamesScanning: { scanning: [{ library: 7, name: 'Test games', found: 1204, consoles: { nes: 1200, md: 4 }, files: 4851, total: 12709 }] },
+  getGamesScanning: { scanning: [{ library: 7, name: 'Test games', found: 1204, consoles: { nes: 1200, md: 4 }, files: 4851, items: 1210 }] },
 }), async (page) => {
   await page.see('Finding your games: 1,204 found so far in Test games')
   await page.until('the consoles found', async () => JSON.stringify((await grid(page)).map((c) => c.slice(0, 2))) === JSON.stringify([['A', '1,200 found so far'], ['E', '4 found so far']]))
