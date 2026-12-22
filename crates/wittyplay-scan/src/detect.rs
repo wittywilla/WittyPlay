@@ -7,22 +7,24 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
+use std::io::{Seek, SeekFrom, Write};
 use std::ops::Deref;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, RwLock};
+use std::time::Duration;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use wittyplay_archive::{Entry, Listing};
+use wittyplay_archive::{Entry, Lister, Listing, SCAN_BUDGET};
 use wittyplay_core::Console;
-use wittyplay_gameid::{self as gameid, Finding, Kind, Quality};
+use wittyplay_gameid::{self as gameid, Finding, Folder, Kind, Quality};
 
+use crate::folder::{Batch, PIECE, ScanFile, sniff};
 use crate::gopath;
-use crate::index::ArchiveIndex;
 use crate::names::{clean_name, name_key};
 
 /// Raised when these rules change, so that scans judge again.
-pub const GAME_JUDGE_VERSION: i64 = 2;
+pub const GAME_JUDGE_VERSION: i64 = 3;
 
 /// The file's own header proves it.
 pub const HOW_BYTES: &str = "bytes";
@@ -107,10 +109,21 @@ pub struct GameVerdict {
     /// The size of the game's main file, for finding duplicates.
     #[serde(skip_serializing_if = "is_zero_i64")]
     pub payload: i64,
-    /// Its checksum; 0 until it's needed: reading a whole disc to find out costs too much to do by
-    /// default.
+    /// Its checksum, or 0 when it isn't known.
     #[serde(skip_serializing_if = "is_zero_u32")]
     pub crc: u32,
+    /// The checksums catalogues may know the game by, best first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub crcs: Vec<u32>,
+    /// The size those are of, when it isn't `payload`.
+    #[serde(rename = "crcSize", skip_serializing_if = "is_zero_i64")]
+    pub crc_size: i64,
+    /// Those of other versions in the same archive.
+    #[serde(rename = "altCrcs", skip_serializing_if = "Vec::is_empty")]
+    pub alt_crcs: Vec<u32>,
+    /// The files beside it that a sheet names.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<String>,
 }
 
 impl GameVerdict {
@@ -379,9 +392,38 @@ fn lower_ext(p: &str) -> String {
     gopath::file_ext(p).to_lowercase()
 }
 
-impl ArchiveIndex {
-    /// Decides about a file, or an archive. An empty verdict means the scan needn't mention it:
-    /// pictures, text and whatever else lives in a games folder.
+/// An archive up to this size is copied here whole to be read.
+const WHOLE: i64 = 64 << 20;
+/// Of a bigger one, this much of its start and of its end, where these formats keep their lists.
+const ENDS: i64 = 4 << 20;
+
+/// Why an archive wasn't looked into, beyond what its reader says.
+const LARGE: &str = "large";
+const LATER: &str = "later";
+
+/// One look at one file of a folder.
+pub(crate) struct Judge<'a> {
+    batch: &'a Batch<'a>,
+    lister: &'a mut Option<Lister>,
+    /// Where an archive's copy is while it's read.
+    copy: Option<tempfile::TempDir>,
+    /// Only the archive's ends were copied.
+    ends: bool,
+    peeked: bool,
+    /// An archive's reader was asked something.
+    pub opened: bool,
+    /// The verdict rests on a real look at the file.
+    pub sure: bool,
+}
+
+impl<'a> Judge<'a> {
+    pub fn new(batch: &'a Batch<'a>, lister: &'a mut Option<Lister>) -> Judge<'a> {
+        Judge { batch, lister, copy: None, ends: false, peeked: false, opened: false, sure: true }
+    }
+
+    /// Decides about a file, or an archive. An empty verdict means nothing need be said of it:
+    /// pictures, text and whatever else lives in a games folder. `rel` is where it sits, for what its
+    /// folders are named.
     pub fn judge(&mut self, p: &str, rel: &str, library: &str, size: i64) -> GameVerdict {
         let name = gopath::file_base(p);
         let is_gz = gopath::file_ext(&name).eq_ignore_ascii_case(".gz");
@@ -396,50 +438,136 @@ impl ArchiveIndex {
                 return self.judge_archive(p, rel, library);
             }
         }
-        judge_file(p, rel, library, size)
+        self.judge_file(p, rel, library, size)
     }
-}
 
-/// Decides about one file that isn't an archive.
-pub fn judge_file(p: &str, rel: &str, library: &str, size: i64) -> GameVerdict {
-    let ext = lower_ext(p);
-    let base = gopath::file_base(p);
-    let stem = base[..base.len() - gopath::ext(&base).len()].to_string();
-    let mut hint = library.to_string();
-    if hint == wittyplay_core::AUTO || hint.is_empty() {
-        hint = folder_hint(rel);
-    }
-    let t = consoles();
-    if !t.known(&ext) && (hint.is_empty() || !accepts(&hint, &ext)) {
-        return GameVerdict::default();
-    }
-    // A console someone added themselves: only they know what its files look like. The built-in
-    // test console's files are whatever a test writes.
-    if let Some(c) = t.by_id(&hint)
-        && (is_custom_console(&hint) || c.hidden)
-        && c.accepts(&ext)
-    {
-        return accept(&hint, HOW_FOLDER, 70, "It's in a folder or library for this console.");
-    }
-    let only = t.by_extension(&ext);
-    if !only.is_empty() && (is_custom_console(only) || t.by_id(only).is_some_and(|c| c.hidden)) {
-        return accept(only, HOW_EXT, 70, format!("Only this console uses {ext} files."));
-    }
-    let f = match gameid::sniff_file(Path::new(p)) {
-        Ok(f) => f,
-        Err(_) => {
-            // Not an answer about the file: the next scan asks again.
+    /// Decides about one file that isn't an archive.
+    fn judge_file(&mut self, p: &str, rel: &str, library: &str, size: i64) -> GameVerdict {
+        let ext = lower_ext(p);
+        let base = gopath::file_base(p);
+        let stem = base[..base.len() - gopath::ext(&base).len()].to_string();
+        let mut hint = library.to_string();
+        if hint == wittyplay_core::AUTO || hint.is_empty() {
+            hint = folder_hint(rel);
+        }
+        let t = consoles();
+        if !t.known(&ext) && (hint.is_empty() || !accepts(&hint, &ext)) {
+            return GameVerdict::default();
+        }
+        // A console someone added themselves: only they know what its files look like. The built-in
+        // test console's files are whatever a test writes.
+        if let Some(c) = t.by_id(&hint)
+            && (is_custom_console(&hint) || c.hidden)
+            && c.accepts(&ext)
+        {
+            return accept(&hint, HOW_FOLDER, 70, "It's in a folder or library for this console.");
+        }
+        let only = t.by_extension(&ext);
+        if !only.is_empty() && (is_custom_console(only) || t.by_id(only).is_some_and(|c| c.hidden)) {
+            return accept(only, HOW_EXT, 70, format!("Only this console uses {ext} files."));
+        }
+        let Ok(f) = sniff(self.batch, p) else {
+            // Not an answer about the file: the next scan looks again.
+            self.sure = false;
             if accepts(&hint, &ext) {
                 return accept(&hint, HOW_FOLDER, 40, "It couldn't be read just now, so this goes by its folder.");
             }
+            if !only.is_empty() && !ext_has_no_proof(&ext) {
+                return accept(only, HOW_EXT, 40, format!("It couldn't be read just now. Only {} uses {ext} files.", console_name(only)));
+            }
             return GameVerdict::default();
+        };
+        decide(&f, &ext, &stem, &hint, library, size, &|console: &str| match self.batch.open(Path::new(p)) {
+            Ok((h, _)) => gameid::check_for(console, &*h, size),
+            Err(_) => (true, String::new()),
+        })
+    }
+
+    /// Copies an archive here, with its other volumes: its reader is a process of its own, that
+    /// opens files.
+    fn copy_here(&mut self, p: &str) -> Result<PathBuf, String> {
+        let name = gopath::base(p);
+        if let Some(d) = &self.copy {
+            return Ok(d.path().join(&name));
         }
-    };
-    let path = p.to_string();
-    decide(&f, &ext, &stem, &hint, library, size, &|console: &str| match File::open(&path) {
-        Ok(h) => gameid::check_for(console, &h, size),
-        Err(_) => (true, String::new()),
-    })
+        let volumes: Vec<&ScanFile> = self
+            .batch
+            .paths()
+            .filter(|q| *q == p || wittyplay_archive::is_volume_of(&gopath::base(q), &name))
+            .filter_map(|q| self.batch.file(q))
+            .collect();
+        let all: i64 = volumes.iter().map(|f| f.size).sum();
+        self.ends = all > WHOLE;
+        if self.ends && (volumes.len() > 1 || !matches!(lower_ext(p).as_str(), ".zip" | ".7z")) {
+            return Err(LARGE.into());
+        }
+        let damaged = |_| wittyplay_archive::ERR_UNAVAILABLE.code.to_string();
+        let dir = tempfile::Builder::new().prefix("wittyplay-scan-").tempdir().map_err(damaged)?;
+        let mut buf = vec![0; PIECE];
+        for f in volumes {
+            let mut out = File::create(dir.path().join(gopath::base(&f.path))).map_err(damaged)?;
+            out.set_len(f.size.max(0) as u64).map_err(damaged)?;
+            let spans = if self.ends { vec![(0, ENDS), (f.size - ENDS, f.size)] } else { vec![(0, f.size)] };
+            for (from, to) in spans {
+                out.seek(SeekFrom::Start(from as u64)).map_err(damaged)?;
+                let mut at = from;
+                while at < to {
+                    if self.batch.time_left().is_zero() {
+                        return Err(LATER.into());
+                    }
+                    let n = buf.len().min((to - at) as usize);
+                    let n = self.batch.read_full(&f.path, &mut buf[..n], at as u64).map_err(|_| LATER.to_string())?;
+                    if n == 0 {
+                        break;
+                    }
+                    out.write_all(&buf[..n]).map_err(damaged)?;
+                    at += n as i64;
+                }
+            }
+        }
+        let here = dir.path().join(&name);
+        self.copy = Some(dir);
+        Ok(here)
+    }
+
+    fn reader(&mut self) -> &mut Lister {
+        self.opened = true;
+        let left = self.batch.time_left().max(Duration::from_millis(100));
+        let l = self.lister.get_or_insert_with(Lister::new);
+        l.set_timeout(left);
+        l
+    }
+
+    /// Reads what an archive holds, or says why it can't be read (the error's code).
+    fn listing(&mut self, p: &str) -> Result<Listing, String> {
+        let here = self.copy_here(p)?;
+        self.reader().list(&here, SCAN_BUDGET).map_err(|e| {
+            if self.batch.time_left().is_zero() {
+                return LATER.into();
+            }
+            match e.code() {
+                _ if self.ends => LARGE.into(),
+                "" => wittyplay_archive::ERR_DAMAGED.code.to_string(),
+                code => code.to_string(),
+            }
+        })
+    }
+
+    /// Looks at the start of one file in an archive. A file that can't be reached says nothing, and
+    /// doesn't count against the archive: see `peeked`.
+    fn peek(&mut self, p: &str, e: &Entry) -> Finding {
+        if self.ends {
+            return Finding::default();
+        }
+        let Ok(here) = self.copy_here(p) else { return Finding::default() };
+        let Ok(b) = self.reader().peek(&here, &e.name) else {
+            self.sure &= !self.batch.time_left().is_zero();
+            return Finding::default();
+        };
+        self.peeked = true;
+        let size = if e.size <= 0 { b.len() as i64 } else { e.size };
+        gameid::sniff_head(&b, size)
+    }
 }
 
 /// What's the same for a file and for a file inside an archive.
@@ -560,10 +688,10 @@ fn is_sheet_ext(x: &str) -> bool {
     matches!(x, ".cue" | ".gdi" | ".m3u" | ".ccd" | ".toc")
 }
 
-impl ArchiveIndex {
+impl Judge<'_> {
     /// Decides about an archive from what it lists, and looks inside only when the names can't
     /// settle it.
-    pub(crate) fn judge_archive(&mut self, p: &str, rel: &str, library: &str) -> GameVerdict {
+    fn judge_archive(&mut self, p: &str, rel: &str, library: &str) -> GameVerdict {
         let name = gopath::file_base(p);
         if wittyplay_archive::is_later_volume(&name) {
             return GameVerdict::default();
@@ -575,6 +703,14 @@ impl ArchiveIndex {
         let stem = wittyplay_archive::base_name(&name);
         let l = match self.listing(p) {
             Ok(l) => l,
+            Err(problem) if problem == LARGE || problem == LATER => {
+                self.sure = problem == LARGE;
+                let why = if self.sure { "It's too large to look inside during a scan" } else { "It couldn't be read just now" };
+                if hint.is_empty() {
+                    return needs_look(format!("{why}, and its folder doesn't say which console it's for."), &[]);
+                }
+                return accept(&hint, HOW_FOLDER, 50, format!("{why}, so this goes by its folder."));
+            }
             Err(problem) => return needs_look(archive_problem(&problem), &[&hint]),
         };
         let t = consoles();
@@ -772,6 +908,11 @@ impl ArchiveIndex {
         let main = main_entry(&mine);
         v.payload = main.size;
         v.crc = main.crc;
+        let id = wittyplay_meta::identify::identify_listing(l, &v.console, &gopath::file_base(p), "");
+        (v.crcs, v.alt_crcs) = (id.crcs, id.alt_crcs);
+        if id.size > 0 {
+            v.crc_size = id.size;
+        }
         v
     }
 
@@ -811,7 +952,7 @@ impl ArchiveIndex {
                 return v;
             } else if f.kind != Kind::Unknown && f.kind != Kind::Game {
                 return left_out(f.kind, format!("Inside the archive: {}", f.proof), &[&c.id]);
-            } else if f.kind == Kind::Unknown && main.size > 0 && self.peeked(p) && (must_have_header(&c.id) && !opaque_ext(&x)) {
+            } else if f.kind == Kind::Unknown && main.size > 0 && self.peeked && (must_have_header(&c.id) && !opaque_ext(&x)) {
                 return needs_look(
                     format!("Its name and folder say {}, but the file inside doesn't have the header every {} game has.", c.name, c.name),
                     &[&c.id],

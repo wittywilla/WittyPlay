@@ -33,6 +33,7 @@ pub struct Core {
 /// A file a core may want, named so people can supply their own. Nothing here ever downloads or
 /// links to one.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Bios {
     /// File name, which may include folders such as `dc/dc_boot.bin`.
     pub file: String,

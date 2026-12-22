@@ -192,7 +192,18 @@ async fn library_games(c: &Ctx<'_>, library: &str, console: Option<&str>, filter
 /// the console list, each with how many and opening the library that holds them: the one kept for
 /// that console, else the one with the most of its games.
 async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> {
-    let (total, home) = console_homes(c, library).await?;
+    let (mut total, mut home) = console_homes(c, library).await?;
+    // A console a scan has sorted games into shows before they are listed.
+    let mut early = std::collections::BTreeSet::new();
+    for (l, scan) in super::scans_seen(c, library).await? {
+        for (k, n) in scan.consoles {
+            if early.contains(&k) || !total.contains_key(&k) {
+                *total.entry(k.clone()).or_default() += n as i64;
+                home.entry(k.clone()).or_insert_with(|| l.id.clone());
+                early.insert(k);
+            }
+        }
+    }
     let mut out = vec![];
     for k in wittyplay_core::consoles::all().iter() {
         let n = total.get(&k.id).copied().unwrap_or(0);
@@ -200,7 +211,7 @@ async fn library_consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> 
             continue;
         }
         let mut it = item(&k.id, "view", console_short(c, &k.id))
-            .sub(format!("{n} {}", plural(n, "game", "games")))
+            .sub(format!("{n} {}{}", plural(n, "game", "games"), if early.contains(&k.id) { " so far" } else { "" }))
             .count(n)
             .icon("game")
             .route(format!("/library/{}?tab=consoles", home.get(&k.id).cloned().unwrap_or_default()));

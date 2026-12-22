@@ -85,7 +85,7 @@ impl HostApi for Fake {
         Ok(ItemPage { items, next: None })
     }
     async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
-        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into() }] })
+        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn list_users(&self, (): ()) -> Result<Users, Problem> {
         let u = |id, name: &str, admin| User { id, name: name.into(), admin, avatar: None };
@@ -736,4 +736,45 @@ fn the_recent_row_is_drawn_by_device() {
     let props = |s: &Value| s["props"].to_string();
     assert!(!props(phone[0]).contains("focusGrow") && !props(phone[0]).contains("detail"), "the phone's row has no detail panel");
     assert!(props(rest[0]).contains("focusGrow") && props(rest[0]).contains("detail"), "the other row has both");
+}
+
+/// A console's page says, for each BIOS file, what it is for and whether a game starts without it.
+#[tokio::test]
+async fn a_consoles_bios_rows_say_what_each_file_is_for() {
+    let w = world().await;
+    let mut seen = 0;
+    for console in ["nes", "ps1", "gba"] {
+        let c = wittyplay_core::consoles::by_id(console).unwrap();
+        let rows = w.rows(&owner(), "wittyplay.storeConsoles", json!({ "console": console })).await;
+        for b in &c.bios {
+            let row = rows.iter().find(|r| s(r, "id") == format!("bios-{}", b.file)).unwrap_or_else(|| panic!("no row for {}", b.file));
+            assert_eq!(s(row, "title"), format!("BIOS: {}", b.file));
+            assert_eq!(s(row, "subtitle"), format!("Not found yet. {}", b.for_), "{}", b.file);
+            assert!(!b.for_.is_empty(), "{}", b.file);
+            assert_eq!(s(row, "trailing"), if b.required { "Needed" } else { "Optional" }, "{}", b.file);
+            seen += 1;
+        }
+    }
+    assert!(seen > 3, "{seen}");
+}
+
+/// A page with no game to list yet says how far the scan has got, and nothing once it has ended.
+#[tokio::test]
+async fn a_scan_shows_until_there_are_games() {
+    let w = world().await;
+    let v = Viewer { id: 3, kind: "adult".into(), ..Default::default() };
+    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
+    w.app.scans.on_progress(&json!({"library": "1", "scan": "s"}));
+    w.app.scans.note_games("1", ["snes", "nes"]);
+    let rows = w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((&rows[0]["title"], &rows[0]["subtitle"]), (&json!("Scanning Games"), &json!("2 games found so far")));
+    // A console with nothing listed yet shows with what is found so far.
+    w.app.scans.note_games("1", ["gba", "gba"]);
+    let rows = w.rows(&v, "wittyplay.library", json!({})).await;
+    let gba = rows.iter().find(|r| r["id"] == "gba").unwrap_or_else(|| panic!("{rows:?}"));
+    assert_eq!(gba["subtitle"], "2 games so far");
+    assert!(rows.iter().all(|r| r["id"] == "gba" || !r["subtitle"].as_str().unwrap().contains("so far")), "{rows:?}");
+    w.app.scans.on_finished(&json!({"library": "1", "scan": "s"}));
+    assert!(w.rows(&v, "wittyplay.library", json!({"console": "gba"})).await.is_empty());
 }

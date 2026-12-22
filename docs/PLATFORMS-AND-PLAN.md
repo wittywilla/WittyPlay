@@ -15,15 +15,15 @@ The short version, for the owner:
 
 | Piece | Where | What it is |
 |---|---|---|
-| Console table | `consoles.go`, `controls.go`, `traits.go` | Every console, its files, folder names, cores, controller and firmware |
-| Game runner | `cmd/wittyplay-game-runner`, `host`, `libretro` | Runs one libretro core per game, in a sandbox, over the pipe protocol |
-| Streaming | `stream` | Sessions, the encoder, WebRTC and the WebSocket fallback, the relay for emulators |
-| Cores | `cores` | Installing cores from libretro's build server |
-| Emulator list | `emulators/manifest.json`, `emulators` | Standalone emulators: pinned, hashed downloads per platform, settings, firmware |
-| Settings | `emulators/configfile`, `crates/wittyplay-emulators/data/schemas`, `wittyplay-emuschema` (`cargo run -p wittyplay-emuschema`) | Every option of each emulator, from its own source, written into its own files |
-| Controllers | `emulators/inputmap` | Each player's keys in each emulator's own notation, per system |
-| Where emulators run | `sandbox/docker`, `sandbox/local`, `sandbox/host` | A container; Linux's bubblewrap; this machine's own desktop |
-| The module's own side (module API 6) | `gamescan`, `gameid`, `gamemeta`, `api`, `store` | Recognising files, metadata, its own database, the play routes |
+| Console table | `wittyplay-core` | Every console, its files, folder names, cores, controller and firmware |
+| Game runner | `wittyplay-runner`, `wittyplay-hostsandbox`, `wittyplay-libretro` | Runs one libretro core per game, in a sandbox, over the pipe protocol |
+| Streaming | `wittyplay-stream` | Sessions, the encoder, WebRTC and the WebSocket fallback, the relay for emulators |
+| Cores | `wittyplay-cores` | Installing cores from libretro's build server |
+| Emulator list | `wittyplay-emulators` | Standalone emulators: pinned, hashed downloads per platform, settings, firmware |
+| Settings | `wittyplay-emulators` (`configfile`), `crates/wittyplay-emulators/data/schemas`, `wittyplay-emuschema` (`cargo run -p wittyplay-emuschema`) | Every option of each emulator, from its own source, written into its own files |
+| Controllers | `wittyplay-emulators` (`inputmap`) | Each player's keys in each emulator's own notation, per system |
+| Where emulators run | `wittyplay-docker`, `wittyplay-local` | A container; Linux's bubblewrap; this machine's own desktop |
+| The module's own side | `wittyplay-scan`, `wittyplay-gameid`, `wittyplay-meta`, `wittyplay`, `wittyplay-store` | Recognising files, metadata, its own database, the play routes |
 | Web | `web/app/pages/games`, `web/app/pages/settings` (`Emulators.tsx`), `web/` | The games pages, settings, the player |
 
 ## Per platform

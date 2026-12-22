@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 use crate::consoles::{TEST_CONSOLE, by_id};
 use crate::customconsoles::is_custom_console;
@@ -552,27 +552,18 @@ pub fn default_remote() -> BTreeMap<i32, String> {
     ])
 }
 
-/// Writes a float as Go's encoding/json does: a whole number has no decimal point.
-pub(crate) fn go_f64<S: Serializer>(f: &f64, s: S) -> Result<S::Ok, S::Error> {
-    if f.fract() == 0.0 && f.abs() < 1e15 { s.serialize_i64(*f as i64) } else { s.serialize_f64(*f) }
-}
-
 /// Where a touch control sits. Positions are fractions of the play area; size is a fraction of its
 /// shorter side, so a button stays thumb-sized on any screen.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Placement {
     /// Horizontal position, 0 to 1.
-    #[serde(serialize_with = "go_f64")]
     pub x: f64,
     /// Vertical position, 0 to 1.
-    #[serde(serialize_with = "go_f64")]
     pub y: f64,
     /// Size, 0.05 to 0.6.
-    #[serde(serialize_with = "go_f64")]
     pub size: f64,
     /// Opacity, 0.1 to 1.
-    #[serde(serialize_with = "go_f64")]
     pub opacity: f64,
     /// Not shown.
     #[serde(skip_serializing_if = "is_default")]

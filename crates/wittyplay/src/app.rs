@@ -25,6 +25,12 @@ pub struct App {
     pub play: crate::play::Play,
     /// The conversion of a library to and from `.wittyplay` files that is running or ran last.
     pub convert: crate::api::convert::Converter,
+    /// The scans of games libraries going on now.
+    pub scans: crate::scans::Scans,
+    /// What the scans going on have found so far.
+    pub hooks: crate::scan_hooks::ScanHooks,
+    /// The rows of long work in the server's Tasks.
+    pub tasks: Arc<crate::tasks::Tasks>,
     /// What is known of the games in each games library, for listings (see `gameindex`).
     pub index: crate::gameindex::GameIndex,
     db: Mutex<Option<Arc<Db>>>,
@@ -43,6 +49,9 @@ impl App {
             engine: Mutex::new(None),
             play: Default::default(),
             convert: Default::default(),
+            scans: Default::default(),
+            hooks: Default::default(),
+            tasks: Default::default(),
             index: Default::default(),
             db: Mutex::new(None),
             logos: Default::default(),
@@ -63,7 +72,7 @@ impl App {
         Ok(self.data_dir()?.join("saves").join(format!("u{user}")).join(format!("i{item}")))
     }
 
-    /// The database, opened the first time something needs it. As in Go, a route that can't reach
+    /// The database, opened the first time something needs it. A route that can't reach
     /// it answers 503.
     pub fn db(&self) -> Result<Arc<Db>, Fail> {
         let mut slot = self.db.lock().unwrap_or_else(PoisonError::into_inner);
@@ -71,8 +80,7 @@ impl App {
             return Ok(db.clone());
         }
         let Some(dir) = &self.dir else { return Err(Fail::unavailable()) };
-        crate::schema::register_all();
-        match Db::open(dir) {
+        match Db::open(dir, crate::schema::STEPS) {
             Ok(db) => {
                 let db = Arc::new(db);
                 *slot = Some(db.clone());

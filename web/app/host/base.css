@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 WittyWilla and contributors */
 /* The look every WittyPlay view starts from: the design tokens, the elements, and the shared parts the pages use (buttons, fields,
    dialogs, menus, toasts, settings rows ...). The app gives the look as design tokens (--wk-bg, --wk-fg ...); the colours here are
-   for when it gives none, light or dark by html[data-mode]. Rules for the parts were taken from the server's own stylesheet
-   (docs/port/web-kit.md says how); nothing here loads an outside file. */
+   for when it gives none, light or dark by html[data-mode]. Rules for the parts were taken from the server's own stylesheet;
+   nothing here loads an outside file. */
 :root {
   --bg: var(--wk-bg, #0f1115);
   --bg-2: var(--wk-bg2, #171a21);

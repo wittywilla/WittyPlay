@@ -808,6 +808,12 @@ pub fn stored_consoles(app: &App) -> Vec<StoredConsole> {
     out
 }
 
+/// The published consoles are one list for the whole process (one module to a process), so tests that
+/// publish it, or that compare the whole list of consoles, take turns: `cargo test` runs them as threads
+/// of one process.
+#[cfg(test)]
+pub(crate) static CONSOLES_TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Makes the stored consoles the ones the scanner and every list see. They are data, not code, so
 /// they stay even with custom cores turned off.
 pub fn publish_custom_consoles(app: &App) {

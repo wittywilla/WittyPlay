@@ -22,7 +22,7 @@ mod gaming_settings;
 mod home;
 mod invites;
 pub mod library;
-mod listing;
+pub mod listing;
 pub mod online;
 pub mod options;
 pub mod patches;
@@ -95,7 +95,17 @@ pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket"];
 pub const PENDING: &[(&str, &str, &str)] = &[];
 
 #[cfg(test)]
+mod core_tests;
+#[cfg(test)]
+mod custom_tests;
+#[cfg(test)]
+mod limits_tests;
+#[cfg(test)]
+mod log_tests;
+#[cfg(test)]
 mod pages_tests;
+#[cfg(test)]
+mod review_tests;
 #[cfg(test)]
 mod route_tests;
 #[cfg(test)]

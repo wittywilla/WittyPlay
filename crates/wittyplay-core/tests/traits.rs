@@ -86,45 +86,37 @@ fn fake_bios(path: &Path, size: usize) {
     fs::write(path, vec![0u8; size]).unwrap();
 }
 
+/// A dump of the right size and name is wanted, with the companions named after it, and nothing
+/// else; of a set, a late model is what the core starts with.
 #[test]
-fn collect_bios_copies_what_a_core_wants() {
-    let root = tempfile::tempdir().unwrap();
-    let games = root.path().join("Playstation 2 (PS2)");
-    let game = games.join("game.iso");
-    fake_bios(&game, 16);
+fn a_core_takes_the_bios_its_rule_describes() {
     let image = 4 << 20;
-    fake_bios(&games.join("BIOS/SCPH-10000_JAP/SCPH-10000_BIOS_V1_JAP_100.BIN"), image);
-    fake_bios(&games.join("BIOS/SCPH-39001_USA/SCPH-39001_BIOS_V7_USA_160.BIN"), image);
-    fake_bios(&games.join("BIOS/SCPH-39001_USA/SCPH-39001_BIOS_V7_USA_160.NVM"), 1024);
-    fake_bios(&games.join("BIOS/SCPH-39001_USA/readme.txt"), 10);
-    fake_bios(&games.join("BIOS/wrong size/SCPH-1.BIN"), 1024);
-    let system = root.path().join("system");
-
-    assert!(!missing_bios("pcsx2", &system).is_empty(), "an empty system folder should be missing a BIOS");
+    let files = [
+        ("SCPH-10000_BIOS_V1_JAP_100.BIN", image),
+        ("SCPH-39001_BIOS_V7_USA_160.BIN", image),
+        ("SCPH-39001_BIOS_V7_USA_160.NVM", 1024),
+        ("readme.txt", 10),
+        ("SCPH-1.BIN", 1024),
+    ];
+    let root = tempfile::tempdir().unwrap();
+    let system = root.path();
+    assert!(!missing_bios("pcsx2", system).is_empty(), "an empty system folder should be missing a BIOS");
     assert!(!bios_help("pcsx2", "PlayStation 2").is_empty(), "there should be words for a missing BIOS");
-    collect_bios(&by_id("ps2").unwrap(), "pcsx2", &game, &system).unwrap();
-    assert_eq!(missing_bios("pcsx2", &system), "");
-    let bios = system.join("pcsx2/bios");
-    for want in ["SCPH-39001_BIOS_V7_USA_160.BIN", "SCPH-39001_BIOS_V7_USA_160.NVM", "SCPH-10000_BIOS_V1_JAP_100.BIN"] {
-        assert!(bios.join(want).exists(), "{want} wasn't copied");
+    let got = wanted_bios(&files);
+    assert_eq!(got.iter().map(|w| w.file).collect::<Vec<_>>(), [0, 1, 2], "{got:?}");
+    assert!(got.iter().all(|w| w.by_rule && w.console == "ps2" && w.dest == format!("pcsx2/bios/{}", files[w.file].0)), "{got:?}");
+    for w in &got {
+        fake_bios(&system.join(&w.dest), files[w.file].1 as usize);
     }
-    for not in ["readme.txt", "SCPH-1.BIN"] {
-        assert!(!bios.join(not).exists(), "{not} shouldn't have been copied");
-    }
-    assert_eq!(start_options("ps2", "pcsx2", "", &system)["pcsx2_bios"], "SCPH-39001_BIOS_V7_USA_160.BIN", "chose from a set");
-    collect_bios(&by_id("ps2").unwrap(), "pcsx2", &game, &system).unwrap();
-    assert!(games.join("BIOS/SCPH-39001_USA/SCPH-39001_BIOS_V7_USA_160.BIN").exists(), "the original BIOS should stay where it was");
+    assert_eq!(missing_bios("pcsx2", system), "");
+    assert_eq!(start_options("ps2", "pcsx2", "", system)["pcsx2_bios"], "SCPH-39001_BIOS_V7_USA_160.BIN", "chose from a set");
 }
 
 #[test]
-fn collect_bios_optional_files() {
-    let root = tempfile::tempdir().unwrap();
-    let game = root.path().join("Dreamcast/game.cdi");
-    fake_bios(&game, 16);
-    fake_bios(&root.path().join("Dreamcast/bios/dc_boot.bin"), 1024);
-    let system = root.path().join("system");
-    collect_bios(&by_id("dc").unwrap(), "flycast", &game, &system).unwrap();
-    assert!(system.join("dc/dc_boot.bin").exists(), "the Dreamcast BIOS should land where the core looks");
+fn a_bios_a_core_can_use_goes_where_it_looks() {
+    let got = wanted_bios(&[("DC_boot.bin", 1024), ("other.bin", 1024)]);
+    assert!(got.iter().any(|w| w.file == 0 && w.dest == "dc/dc_boot.bin" && w.console == "dc" && !w.by_rule), "{got:?}");
+    assert!(got.iter().all(|w| w.file == 0), "{got:?}");
 }
 
 #[test]

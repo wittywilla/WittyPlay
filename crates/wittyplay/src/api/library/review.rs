@@ -9,16 +9,19 @@
 use crate::api::AppState;
 use crate::app::App;
 use crate::consoles::console_known;
-use crate::gameitem::{GAME_KIND, Game, item_console, visible_game};
+use crate::gameitem::{GAME_KIND, Game, item_console, path_base, visible_game};
+use crate::scans::LIBRARY_KIND;
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use witty::host::{HostClient, ListItemsParams};
+use witty::host::{HostClient, Library, ListItemsParams};
 use witty::web::{Path, Query, Response, Router, get, post, put};
 use witty::{Cx, Problem};
+use wittyplay_archive::Listing;
+use wittyplay_core::Console;
 use wittyplay_scan::ScanError;
 use wittyplay_scan::store as scan;
 
@@ -28,6 +31,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/libraries/{id}/games/review", get(review))
         .route("/libraries/{id}/games/review/apply", post(review_apply))
         .route("/libraries/{id}/games/import", get(import))
+        .route("/libraries/{id}/games/scan", witty::web::delete(scan_cancel))
         .route("/games/{id}/versions", get(versions))
         .route("/games/{id}/version", put(version_pick))
         .route("/games/{id}/split", post(split))
@@ -36,18 +40,23 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/games/scanning", get(scanning))
 }
 
+/// The server's code for a library that isn't the module's to stop a scan of.
+const NOT_HELD: &str = "WM4009";
+
 fn scan_fail(e: ScanError) -> Fail {
     Fail::failed("WittyPlay can't keep that", e)
 }
 
+/// The games libraries the person `host` asks for may see.
+async fn games_libraries(host: &HostClient) -> Result<Vec<Library>, Fail> {
+    let libs = host.list_libraries().await.map_err(|p| Fail::host(&p, 502, "PLAY502", "the server can't be reached right now"))?;
+    Ok(libs.libraries.into_iter().filter(|l| l.kind == LIBRARY_KIND).collect())
+}
+
 /// The games library a route names, as the server has it: its id, or the refusal.
 async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
-    let libs = host.list_libraries().await.map_err(|p| Fail::host(&p, 502, "PLAY502", "the server can't be reached right now"))?;
-    libs.libraries
-        .iter()
-        .find(|l| l.id == id.to_string() && l.kind == "games")
-        .map(|_| id)
-        .ok_or_else(|| Fail::not_found("library not found"))
+    let known = games_libraries(host).await?.iter().any(|l| l.id == id.to_string());
+    if known { Ok(id) } else { Err(Fail::not_found("library not found")) }
 }
 
 /// Asks the server to scan a library again, after someone said what a file is.
@@ -69,7 +78,7 @@ pub async fn do_review(app: &App, host: &HostClient, who: &Who, library: i64, ki
         return Err(Fail::bad("no such list"));
     }
     let db = app.db()?;
-    let out = scan::review_list(&db, lib, &[], kind, limit, offset).map_err(scan_fail)?;
+    let out = scan::review_list(&db, lib, kind, limit, offset).map_err(scan_fail)?;
     Ok((200, serde_json::to_value(out).unwrap_or(Value::Null)))
 }
 
@@ -118,9 +127,9 @@ pub async fn do_review_apply(app: &App, host: &HostClient, who: &Who, library: i
     Ok((200, json!({"applied": applied})))
 }
 
-/// GET /libraries/{id}/games/import: how far a library's import has got, in one answer. The server
-/// does the scanning (its own job progress says how far), so `scan` is always null here.
-pub async fn do_import(app: &App, host: &HostClient, who: &Who, library: i64) -> Done {
+/// GET /libraries/{id}/games/import: how far a library's import has got, in one answer: the scan
+/// going on (null when none is), the details still being looked up, and the files to look at.
+pub async fn do_import(app: &App, host: &HostClient, module: &HostClient, who: &Who, library: i64) -> Done {
     who.admin_only()?;
     let lib = games_library(host, library).await?;
     let review = {
@@ -152,24 +161,99 @@ pub async fn do_import(app: &App, host: &HostClient, who: &Who, library: i64) ->
         }
     }
     let lookup = app.worker().map(|w| w.status());
-    Ok((200, json!({"scanning": false, "scan": Value::Null, "lookup": lookup, "review": review, "games": games})))
+    app.scans.catch_up(module).await;
+    let scan = app.scans.of(&lib.to_string());
+    Ok((200, json!({"scanning": scan.is_some(), "scan": scan, "lookup": lookup, "review": review, "games": games})))
 }
 
-/// A game a `/games/{id}/...` route names, if the person asking may see it, with its first file
-/// (the path the scan tables are keyed by).
+/// DELETE /libraries/{id}/games/scan: stops the scan of a games library at its next file. What it
+/// has added stays, and the next scan goes on from there.
+pub async fn do_scan_cancel(app: &App, host: &HostClient, who: &Who, library: i64) -> Done {
+    who.admin_only()?;
+    let lib = games_library(host, library).await?.to_string();
+    match host.cancel_library_scan(&lib).await {
+        Ok(()) => {
+            app.hooks.stopping(library);
+            Ok((200, json!({"cancelled": true})))
+        }
+        Err(p) if p.status == 404 => {
+            app.scans.forget(&lib);
+            Err(Fail::not_found("this library isn't being scanned"))
+        }
+        Err(p) if p.code == NOT_HELD => {
+            Err(Fail::new(403, "PLAY403", "the server lets this scan be stopped only from its own Libraries settings"))
+        }
+        Err(p) => Err(Fail::host(&p, 502, "PLAY502", "the server can't be reached right now")),
+    }
+}
+
+/// A game a `/games/{id}/...` route names, if the person asking may see it, with the path the scan
+/// tables are keyed by.
 async fn game_at(app: &App, host: &HostClient, id: i64) -> Result<(Game, String), Fail> {
     let g = visible_game(host, id).await.map_err(|_| Fail::not_found("not found"))?;
-    let p = g.path().to_string();
+    let p = crate::beside::scan_path(app, &g);
     if p.is_empty() {
         return Err(Fail::not_found("not found"));
     }
-    let db = app.db()?;
-    let _ = scan::note_item(&db, g.library, &p, g.id);
     Ok((g, p))
 }
 
-/// GET /games/{id}/versions: its other versions, in files of their own, and its discs. What is
-/// inside a set (the entries of an archive) is not listed: a module can't open a path.
+/// The files an archive holds, read in a worker of their own.
+async fn archive_listing(path: &str) -> Result<Listing, Fail> {
+    let path = std::path::PathBuf::from(path);
+    tokio::task::spawn_blocking(move || wittyplay_archive::list(&path))
+        .await
+        .map_err(|e| Fail::failed("the archive couldn't be read", e))?
+        .map_err(|e| Fail::new(422, "PLAY422", e.to_string()))
+}
+
+/// The files of a game's archive its console can play.
+fn playable<'a>(l: &'a Listing, c: &'a Console) -> impl Iterator<Item = &'a wittyplay_archive::Entry> {
+    l.entries.iter().filter(|e| c.accepts(&wittyplay_core::gopath::ext(&e.name).to_lowercase()))
+}
+
+/// The versions inside a set: each file the console can play, with what its name's tags say, whether
+/// it is altered (a hack, a bad dump), and which one plays. None when there is no choice to make.
+async fn versions_inside(app: &App, host: &HostClient, it: &Game, p: &str) -> Option<Vec<Value>> {
+    if !wittyplay_archive::is_archive(p) {
+        return None;
+    }
+    let console = wittyplay_core::by_id(&it.console)?;
+    // A damaged archive has no list to offer; playing it says what is wrong with it.
+    let l = archive_listing(p).await.ok()?;
+    let files: Vec<&wittyplay_archive::Entry> = playable(&l, &console).collect();
+    if files.len() < 2 {
+        return None;
+    }
+    // Which one plays goes by the server's order of regions.
+    crate::api::games::archive_settings(app, host).await;
+    let pinned = crate::api::games::item_entry(app, it);
+    let plays = match wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned) {
+        Ok(plan) if plan.want.len() == 1 => plan.want[0].name.clone(),
+        Ok(plan) => plan.entry,
+        Err(_) => String::new(),
+    };
+    Some(
+        files
+            .iter()
+            .map(|e| {
+                let stem = wittyplay_scan::names::game_base_name(path_base(&e.name));
+                let (title, tags) = wittyplay_scan::names::parse_game_name(&stem);
+                let mut v = json!({"entry": e.name, "label": if tags.is_empty() { title } else { tags }});
+                if wittyplay_archive::altered(&e.name) {
+                    v["altered"] = json!(true);
+                }
+                if e.name == plays {
+                    v["current"] = json!(true);
+                }
+                v
+            })
+            .collect(),
+    )
+}
+
+/// GET /games/{id}/versions: its other versions, in files of their own, the files inside its archive,
+/// and its discs.
 pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
     let (it, p) = game_at(app, host, id).await?;
     let db = app.db()?;
@@ -214,6 +298,9 @@ pub async fn do_versions(app: &App, host: &HostClient, id: i64) -> Done {
         versions.push(v);
     }
     let mut out = json!({"versions": versions});
+    if let Some(inside) = versions_inside(app, host, &it, &p).await {
+        out["inside"] = Value::Array(inside);
+    }
     if !listed.discs.is_empty() {
         out["discs"] = serde_json::to_value(&listed.discs).unwrap_or(Value::Null);
     }
@@ -227,14 +314,21 @@ struct EntryBody {
 }
 
 /// PUT /games/{id}/version {entry}: which file in an archive to play. Empty goes back to choosing by
-/// itself. A module can't open the archive to check the name, so only a name that is a file name of
-/// an archive's own kind (no folder tricks) is kept.
+/// itself; anything else has to be a file the archive holds and the game's console can play.
 pub async fn do_version_pick(app: &App, host: &HostClient, who: &Who, id: i64, raw: &[u8]) -> Done {
     who.admin_only()?;
     let (it, p) = game_at(app, host, id).await?;
-    let b: EntryBody = body(raw, 1 << 20)?;
-    if b.entry.contains("..") || b.entry.starts_with('/') || b.entry.contains('\\') || b.entry.len() > 1024 {
-        return Err(Fail::bad("this game's archive has no such file"));
+    let b: EntryBody = body(raw, 8192)?;
+    if !b.entry.is_empty() {
+        let none = || Fail::bad("this game's archive has no such file");
+        if !wittyplay_archive::is_archive(&p) {
+            return Err(none());
+        }
+        let console = wittyplay_core::by_id(&it.console).ok_or_else(none)?;
+        let l = archive_listing(&p).await?;
+        if !playable(&l, &console).any(|e| e.name == b.entry) {
+            return Err(none());
+        }
     }
     let db = app.db()?;
     scan::pin_entry(&db, it.library, &p, &b.entry).map_err(scan_fail)?;
@@ -309,7 +403,13 @@ async fn review_apply(witty::web::State(app): AppState, cx: Cx, Path(id): Path<S
 async fn import(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     let who = Who::of(&cx)?;
     let lib = id_of!(id, "bad id");
-    Ok(done(do_import(&app, cx.host(), &who, lib).await))
+    Ok(done(do_import(&app, cx.host(), cx.host_as_module(), &who, lib).await))
+}
+
+async fn scan_cancel(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    let who = Who::of(&cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_scan_cancel(&app, cx.host(), &who, lib).await))
 }
 
 async fn versions(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
@@ -342,16 +442,27 @@ async fn not_a_game(witty::web::State(app): AppState, cx: Cx, Path(id): Path<Str
     Ok(done(do_not_a_game(&app, cx.host(), &who, id).await))
 }
 
-/// GET /games/scanning: the games libraries being scanned now, as far as they have got. The server
-/// does the scanning and keeps what it has found until it's done, so the module has none to list:
-/// the answer is always an empty list (the server's own job progress says how far a scan has got).
-pub async fn do_scanning() -> Done {
-    Ok((200, json!({"scanning": []})))
+/// GET /games/scanning: the games libraries being scanned now that the person may see, how far each
+/// has got, and the games found in it so far.
+pub async fn do_scanning(app: &App, host: &HostClient, module: &HostClient) -> Done {
+    app.scans.catch_up(module).await;
+    if app.scans.idle() {
+        return Ok((200, json!({"scanning": []})));
+    }
+    let list: Vec<Value> = games_libraries(host)
+        .await?
+        .iter()
+        .filter_map(|l| {
+            let s = app.scans.of(&l.id)?;
+            Some(json!({"library": l.id.parse::<i64>().ok()?, "name": l.name, "found": s.found, "consoles": s.consoles, "files": s.files, "items": s.items}))
+        })
+        .collect();
+    Ok((200, json!({"scanning": list})))
 }
 
-async fn scanning(witty::web::State(_app): AppState, cx: Cx) -> Result<Response, Problem> {
+async fn scanning(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     Who::of(&cx)?;
-    Ok(done(do_scanning().await))
+    Ok(done(do_scanning(&app, cx.host(), cx.host_as_module()).await))
 }
 
 #[cfg(test)]
@@ -377,14 +488,25 @@ mod tests {
         async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
             Ok(Libraries {
                 libraries: vec![
-                    Library { id: "1".into(), name: "Games".into(), kind: "games".into() },
-                    Library { id: "2".into(), name: "Films".into(), kind: "movies".into() },
+                    Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() },
+                    Library { id: "2".into(), name: "Films".into(), kind: "movies".into(), ..Default::default() },
+                    Library { id: "3".into(), name: "More games".into(), kind: "games".into(), ..Default::default() },
                 ],
             })
         }
         async fn rescan_library(&self, (): (), id: String) -> Result<ScanStarted, Problem> {
             self.scans.lock().unwrap().push(id);
             Ok(ScanStarted { task: "t".into() })
+        }
+        async fn cancel_library_scan(&self, (): (), id: String) -> Result<(), Problem> {
+            match id.as_str() {
+                "1" => {
+                    self.scans.lock().unwrap().push("cancel 1".into());
+                    Ok(())
+                }
+                "3" => Err(Problem::new(403, NOT_HELD, "Not this module's library", "")),
+                _ => Err(Problem::new(404, "WM4001", "It isn't there", "")),
+            }
         }
         async fn get_item(&self, (): (), id: String, _: GetItemParams) -> Result<Item, Problem> {
             if id == "5" { Ok(item("5", "snes/a.sfc")) } else { Err(Problem::new(404, "WM404", "no", "")) }
@@ -448,14 +570,44 @@ mod tests {
         let (_, v) = do_versions(&app, &host, 5).await.unwrap();
         assert_eq!(v["versions"][0]["id"], 5);
         assert_eq!(v["versions"][0]["current"], true);
-        let (_, i) = do_import(&app, &host, &admin, 1).await.unwrap();
+        let (_, i) = do_import(&app, &host, &host, &admin, 1).await.unwrap();
         assert_eq!((i["scanning"].clone(), i["games"]["snes"].clone()), (json!(false), json!(2)));
-        assert_eq!(
-            do_version_pick(&app, &host, &admin, 5, br#"{"entry":"../x"}"#).await.unwrap_err().message,
-            "this game's archive has no such file"
-        );
-        let (_, p) = do_version_pick(&app, &host, &admin, 5, br#"{"entry":"disc/a.sfc"}"#).await.unwrap();
-        assert_eq!(p["entry"], "disc/a.sfc");
-        assert_eq!(do_scanning().await.unwrap().1, json!({"scanning": []}));
+        // A game that isn't an archive has nothing inside to choose.
+        assert!(v.get("inside").is_none(), "{v}");
+        for body in [br#"{"entry":"../x"}"#.as_slice(), br#"{"entry":"disc/a.sfc"}"#] {
+            assert_eq!(do_version_pick(&app, &host, &admin, 5, body).await.unwrap_err().message, "this game's archive has no such file");
+        }
+        assert_eq!(do_version_pick(&app, &host, &admin, 5, br#"{"entry":""}"#).await.unwrap().1["entry"], "");
+    }
+
+    /// Which games libraries are being scanned, how far, and what they hold so far; the import of
+    /// one says the same; and an administrator can stop one.
+    #[tokio::test]
+    async fn a_scan_is_seen_and_stopped() {
+        let calls = Arc::new(Mutex::new(vec![]));
+        let (_h, host) = serve(Server { scans: calls.clone() }).await;
+        let (_d, app) = fresh();
+        let admin = Who { id: 1, admin: true, ..Default::default() };
+        assert_eq!(do_scanning(&app, &host, &host).await.unwrap().1, json!({"scanning": []}));
+        assert_eq!(do_import(&app, &host, &host, &admin, 1).await.unwrap().1["scan"], Value::Null);
+
+        app.scans.on_progress(&json!({"library": "1", "scan": "s1"}));
+        app.scans.on_progress(&json!({"library": "2", "scan": "s2"})); // a library of films
+        app.scans.note_games("1", ["snes", "nes", "snes"]);
+        app.scans.on_progress(&json!({"library": "1", "scan": "s1", "done": 30, "found": 2}));
+        let one = json!({"library": 1, "name": "Games", "found": 3, "consoles": {"nes": 1, "snes": 2}, "files": 30, "items": 2});
+        assert_eq!(do_scanning(&app, &host, &host).await.unwrap().1, json!({"scanning": [one]}));
+        let (_, i) = do_import(&app, &host, &host, &admin, 1).await.unwrap();
+        assert_eq!((&i["scanning"], &i["scan"]["files"], &i["scan"]["found"]), (&json!(true), &json!(30), &json!(3)), "{i}");
+
+        let plain = Who { id: 2, ..Default::default() };
+        assert_eq!(do_scan_cancel(&app, &host, &plain, 1).await.unwrap_err().status, 403);
+        assert_eq!(do_scan_cancel(&app, &host, &admin, 2).await.unwrap_err().message, "library not found");
+        assert_eq!(do_scan_cancel(&app, &host, &admin, 1).await.unwrap().1, json!({"cancelled": true}));
+        assert_eq!(calls.lock().unwrap().as_slice(), ["cancel 1"]);
+        let refused = do_scan_cancel(&app, &host, &admin, 3).await.unwrap_err();
+        assert!(refused.status == 403 && refused.message.contains("Libraries settings"), "{refused:?}");
+        app.scans.on_finished(&json!({"library": "1", "scan": "s1"}));
+        assert_eq!(do_scanning(&app, &host, &host).await.unwrap().1, json!({"scanning": []}));
     }
 }

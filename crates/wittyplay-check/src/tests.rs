@@ -272,9 +272,7 @@ fn lib_name(stem: &str) -> String {
 fn built() -> &'static Result<(String, PathBuf), String> {
     static B: OnceLock<Result<(String, PathBuf), String>> = OnceLock::new();
     B.get_or_init(|| {
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        // target/<profile>/deps/<test> -> target/<profile>, and target
-        let profile_dir = exe.parent().and_then(|p| p.parent()).ok_or("no target folder")?.to_path_buf();
+        let profile_dir = wittyplay_testbins::folder();
         let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
         let cargo = |args: &[&str]| -> Result<(), String> {
             let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))

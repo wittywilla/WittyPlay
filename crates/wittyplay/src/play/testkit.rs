@@ -121,42 +121,15 @@ pub async fn setup(items: Vec<Item>) -> (tempfile::TempDir, tempfile::TempDir, A
     (data, dir, app, host, live)
 }
 
-/// The game runner, built once for the run, or why it couldn't be (the runner program with its built-in test core).
-fn runner() -> &'static Result<String, String> {
-    static R: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
-    R.get_or_init(|| {
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let profile_dir = exe.parent().and_then(|p| p.parent()).ok_or("no target folder")?.to_path_buf();
-        let target = profile_dir.parent().ok_or("no target folder")?.to_path_buf();
-        let name = if cfg!(windows) { "wittyplay-game-runner.exe" } else { "wittyplay-game-runner" };
-        let built = profile_dir.join(name);
-        if built.exists() {
-            // Built beforehand (`cargo build -p wittyplay-runner -p wittyplay-archive --bins`): a build started from
-            // inside a running test waits for the build folder's lock, which other builds can hold for minutes.
-            return Ok(built.to_string_lossy().into_owned());
-        }
-        let st = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-            .args(["build", "-q", "-p", "wittyplay-runner"])
-            .env("CARGO_TARGET_DIR", &target)
-            .status()
-            .map_err(|e| e.to_string())?;
-        if !st.success() || !built.exists() {
-            return Err("the runner could not be built".into());
-        }
-        Ok(built.to_string_lossy().into_owned())
-    })
+/// The game runner, with its built-in test core.
+pub(crate) fn runner() -> String {
+    wittyplay_testbins::program("wittyplay-runner", "wittyplay-game-runner").to_string_lossy().into_owned()
 }
 
 /// Lets the app's games run on the real runner and its built-in test core, drawn by the processor only (no FFmpeg
-/// needed), on this machine alone. `false`, with a word on why, where there is no runner.
-pub fn run_games(app: &App) -> bool {
-    let runner = match runner() {
-        Ok(r) => r.clone(),
-        Err(e) => {
-            eprintln!("SKIPPED: no runner: {e}");
-            return false;
-        }
-    };
+/// needed), on this machine alone.
+pub fn run_games(app: &App) {
+    let runner = runner();
     app.play.manager.configure(|c| {
         c.runner = runner;
         c.runner_args = vec!["-normal-priority".into()];
@@ -164,28 +137,11 @@ pub fn run_games(app: &App) -> bool {
         c.have_encoder = Arc::new(|_| false);
         c.loopback_only = true;
     });
-    true
 }
 
-/// Points the archive crate at its worker program, which is built beside the test program. False (with a word) when
-/// it hasn't been: `cargo build -p wittyplay-archive --bins`.
-pub fn archive_worker() -> bool {
-    use std::sync::OnceLock;
-    static FOUND: OnceLock<bool> = OnceLock::new();
-    *FOUND.get_or_init(|| {
-        let exe = std::env::current_exe().unwrap();
-        let name = format!("wittyplay-archive-worker{}", std::env::consts::EXE_SUFFIX);
-        match exe.parent().and_then(|d| d.parent()).map(|d| d.join(&name)) {
-            Some(p) if p.exists() => {
-                wittyplay_archive::set_worker_program(p);
-                true
-            }
-            _ => {
-                eprintln!("SKIPPED: build the archive worker first (cargo build -p wittyplay-archive --bins)");
-                false
-            }
-        }
-    })
+/// Points the archive crate at its worker program.
+pub fn archive_worker() {
+    wittyplay_archive::set_worker_program(wittyplay_testbins::program("wittyplay-archive", "wittyplay-archive-worker"));
 }
 
 /// A zip file holding one file.
@@ -195,6 +151,18 @@ pub fn write_zip(path: &std::path::Path, name: &str, body: &[u8]) {
     let mut z = zip::ZipWriter::new(f);
     z.start_file(name, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).unwrap();
     z.write_all(body).unwrap();
+    z.finish().unwrap();
+}
+
+/// A zip file holding these files, each with a few bytes of its own.
+pub fn write_zip_of(path: &std::path::Path, names: &[&str]) {
+    use std::io::Write;
+    let f = std::fs::File::create(path).unwrap();
+    let mut z = zip::ZipWriter::new(f);
+    for name in names {
+        z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(name.as_bytes()).unwrap();
+    }
     z.finish().unwrap();
 }
 

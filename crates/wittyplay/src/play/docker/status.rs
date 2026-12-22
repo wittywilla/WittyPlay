@@ -5,9 +5,11 @@
 //! other pages show (Go's rpc/docker.go status and diagnostics, rpc/docker_summary.go).
 
 use super::{Docker, OFF, is_off, lock};
+use crate::app::App;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::time::Duration;
+use witty::module::{DoctorAnswer, DoctorCheck, DoctorCheckStatus};
 use wittyplay_docker::{DEFAULT_MAX_CONTAINERS, DEFAULT_MEMORY_MB, RUNTIME_DOCKER, RUNTIME_HOST, RUNTIME_LOCAL, Status};
 use wittyplay_emulators::find;
 
@@ -34,13 +36,11 @@ pub struct Check {
     pub detail: String,
 }
 
-/// One thing WittyPlay's own checks found, for the server's diagnostics (Go's `rpc.Finding` of `rpc/doctor.go`). The
-/// module API says a check answers with one verdict, a detail and a fix, so [`Finding::result`] folds a list of
-/// these into that; the severity says which words come first.
+/// One thing that keeps standalone emulators from running here, for the server's diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// `info`, `warn` or `problem`.
-    pub severity: &'static str,
+    /// `Warn`, or `Fail` when a person has to do something first.
+    pub status: DoctorCheckStatus,
     /// A short name for it.
     pub title: String,
     /// What it means.
@@ -49,20 +49,51 @@ pub struct Finding {
     pub steps: Vec<String>,
 }
 
-/// What a check answers with: fine, or what's wrong and what to do (worst first).
-pub fn check_result(mut found: Vec<Finding>) -> witty::module::CheckResult {
+/// The most a doctor's answer may take: the server waits five seconds.
+const DOCTOR_WITHIN: Duration = Duration::from_secs(4);
+
+/// The doctor's question about standalone emulators, answered from what was found: each thing in
+/// the way is a check of its own, and with none there is one that says why all is well.
+pub fn checks(enabled: bool, found: Vec<Finding>) -> Vec<DoctorCheck> {
     if found.is_empty() {
-        return witty::module::CheckResult { ok: true, detail: None, fix: None };
+        let detail = if enabled {
+            "Yes. Everything they need on this server is here."
+        } else {
+            "They're turned off, so nothing here depends on them."
+        };
+        return vec![DoctorCheck {
+            id: "emulators".into(),
+            title: "Can standalone emulators run here?".into(),
+            status: DoctorCheckStatus::Pass,
+            detail: Some(detail.into()),
+            fix: None,
+        }];
     }
-    let rank = |f: &Finding| match f.severity {
-        "problem" => 0,
-        "warn" => 1,
-        _ => 2,
-    };
-    found.sort_by_key(rank);
-    let detail = found.iter().map(|f| format!("{}. {}", f.title, f.what)).collect::<Vec<_>>().join(" ");
-    let fix = found.iter().flat_map(|f| f.steps.iter().cloned()).collect::<Vec<_>>().join(" ");
-    witty::module::CheckResult { ok: false, detail: Some(detail), fix: (!fix.is_empty()).then_some(fix) }
+    found
+        .into_iter()
+        .enumerate()
+        .map(|(i, f)| DoctorCheck {
+            id: format!("emulators-{}", i + 1),
+            title: f.title,
+            status: f.status,
+            detail: Some(f.what),
+            fix: (!f.steps.is_empty()).then(|| f.steps.join(" ")),
+        })
+        .collect()
+}
+
+/// What the server's diagnostics show for WittyPlay: whether standalone emulators can run here.
+pub async fn doctor(app: &App) -> DoctorAnswer {
+    let Ok(d) = app.play.docker(app) else { return DoctorAnswer { checks: checks(false, Vec::new()) } };
+    let found = tokio::time::timeout(DOCTOR_WITHIN, d.doctor()).await.unwrap_or_else(|_| {
+        vec![Finding {
+            status: DoctorCheckStatus::Warn,
+            title: "It isn't known whether standalone emulators can run here".into(),
+            what: "Looking at this server took too long.".into(),
+            steps: vec!["Try again in a moment.".into()],
+        }]
+    });
+    DoctorAnswer { checks: checks(d.settings().enabled, found) }
 }
 
 /// What standalone emulators can't do here, from how they stand: a Mac's permissions for the desktop runtime, and the
@@ -82,7 +113,7 @@ pub fn findings(backend: &str, available: bool, error: &str, missing: &[String],
             ("record the screen, so it can't show an emulator's picture", "Screen & System Audio Recording", "record the screen")
         };
         out.push(Finding {
-            severity: "problem",
+            status: DoctorCheckStatus::Fail,
             title: format!("macOS hasn't let the server {short}"),
             what: format!("Emulators run on this Mac need permission to {what}. Until it's given, games in these emulators won't start."),
             steps: vec![
@@ -101,7 +132,7 @@ pub fn findings(backend: &str, available: bool, error: &str, missing: &[String],
             "it didn't say why".to_string()
         };
         out.push(Finding {
-            severity: "warn",
+            status: DoctorCheckStatus::Warn,
             title: "Standalone emulators can't run here now".into(),
             what: format!("The {backend} way of running them isn't available: {why}."),
             steps: vec!["Open Settings, Games & emulators, Standalone emulators, and read what it says under how emulators run.".into()],
@@ -361,14 +392,14 @@ mod tests {
         let perms = vec![("screen-recording".to_string(), false), ("accessibility".to_string(), true)];
         let f = findings("host", true, "", &[], &perms);
         assert_eq!(f.len(), 1, "{f:?}");
-        assert_eq!(f[0].severity, "problem");
+        assert_eq!(f[0].status, DoctorCheckStatus::Fail);
         assert!(f[0].title.contains("record the screen") && f[0].steps.len() == 3, "{f:?}");
         let f = findings("host", true, "", &[], &[("accessibility".into(), false)]);
         assert!(f[0].title.contains("send key presses") && f[0].steps[0].contains("Accessibility"), "{f:?}");
         // Permissions come first; the backend only when none is missing.
         assert_eq!(findings("host", false, "no", &[], &perms).len(), 1);
         let f = findings("docker", false, "", &["a".to_string(), "b".to_string()], &[]);
-        assert_eq!((f[0].title.as_str(), f[0].severity), ("Standalone emulators can't run here now", "warn"));
+        assert_eq!((f[0].title.as_str(), f[0].status), ("Standalone emulators can't run here now", DoctorCheckStatus::Warn));
         assert!(f[0].what.contains("The docker way of running them isn't available: a; b."), "{f:?}");
         assert!(findings("docker", false, "", &[], &[])[0].what.contains("it didn't say why"));
         assert!(findings("off", false, "x", &[], &perms).is_empty());
@@ -376,13 +407,32 @@ mod tests {
         assert!(findings("docker", true, "", &[], &[]).is_empty());
     }
 
-    /// The module API's check answers fine, or what is wrong and what to do, worst first.
+    /// The doctor passes with a reason when nothing is in the way, and otherwise has one check for
+    /// each thing that is, with what to do.
     #[test]
-    fn a_check_answers_with_one_verdict() {
-        assert!(check_result(Vec::new()).ok);
-        let r = check_result(findings("docker", false, "gone", &[], &[]));
-        assert!(!r.ok);
-        assert!(r.detail.as_deref().is_some_and(|d| d.contains("can't run here now") && d.contains("gone")), "{r:?}");
-        assert!(r.fix.as_deref().is_some_and(|f| f.contains("Standalone emulators")), "{r:?}");
+    fn the_doctor_says_whether_emulators_can_run() {
+        let fine = checks(true, Vec::new());
+        assert_eq!(
+            (fine.len(), fine[0].status, fine[0].title.as_str()),
+            (1, DoctorCheckStatus::Pass, "Can standalone emulators run here?")
+        );
+        assert!(checks(false, Vec::new())[0].detail.as_deref().unwrap().contains("turned off"));
+        let off = [("accessibility".to_string(), false), ("screen-recording".to_string(), false)];
+        let bad = checks(true, findings("host", true, "", &[], &off));
+        assert_eq!(
+            bad.iter().map(|c| (c.id.as_str(), c.status)).collect::<Vec<_>>(),
+            [("emulators-1", DoctorCheckStatus::Fail), ("emulators-2", DoctorCheckStatus::Fail)]
+        );
+        assert!(bad[0].fix.as_deref().unwrap().starts_with("Open System Settings"), "{bad:?}");
+        let gone = checks(true, findings("docker", false, "gone", &[], &[]));
+        assert!(gone[0].status == DoctorCheckStatus::Warn && gone[0].detail.as_deref().unwrap().contains("gone"), "{gone:?}");
+    }
+
+    /// The whole question, asked of an app: emulators are off until an administrator turns them on.
+    #[tokio::test]
+    async fn the_doctor_answers_for_the_app() {
+        let d = tempfile::tempdir().unwrap();
+        let a = doctor(&crate::engine::coretest::test_app(d.path())).await;
+        assert_eq!((a.checks.len(), a.checks[0].id.as_str()), (1, "emulators"));
     }
 }

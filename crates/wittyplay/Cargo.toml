@@ -57,8 +57,17 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [dev-dependencies]
+wittyplay-testbins = { path = "../wittyplay-testbins" }
+# Its shared library is the real core the custom core routes are tested with.
+wittyplay-fakecore = { path = "../wittyplay-fakecore" }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+witty-api.workspace = true
+witty-host.workspace = true
+witty-manifest.workspace = true
+wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
 zip = { version = "4", default-features = false, features = ["deflate"] }
-axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }
 http = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true

@@ -33,13 +33,13 @@ use witty::host::{HostApi, HostClient, NativeFile, NativePath, User};
 use wittyplay_cores::{Builds, Fetch, FetchError, FetchRequest, Fetched, can_download, file_name};
 use wittyplay_stream::gpu::GpuProbe;
 
-fn ok(d: Done) -> Value {
+pub(super) fn ok(d: Done) -> Value {
     let (s, v) = d.unwrap_or_else(|e| panic!("{e:?}"));
     assert!(s == 200 || s == 201, "{s} {v}");
     v
 }
 
-fn status(d: Done) -> u16 {
+pub(super) fn status(d: Done) -> u16 {
     match d {
         Ok((s, _)) => s,
         Err(e) => e.status,
@@ -54,11 +54,11 @@ fn query(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-fn admin() -> Who {
+pub(super) fn admin() -> Who {
     Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
 }
 
-fn plain() -> Who {
+pub(super) fn plain() -> Who {
     Who { id: 2, profile: "adult".into(), ..Default::default() }
 }
 
@@ -76,18 +76,13 @@ struct Table {
     sam: Who,
 }
 
-/// `None` (with a word on why, printed by the helper it asks) where the runner isn't built.
-async fn table() -> Option<Table> {
-    if !archive_worker() {
-        return None;
-    }
+async fn table() -> Table {
+    archive_worker();
     let rom = tempfile::tempdir().unwrap();
     let path = rom.path().join("Game.wittytest");
     std::fs::write(&path, b"a test game").unwrap();
     let (data, sock, app, host, live) = setup(vec![game(7, "wittytest", &path.to_string_lossy())]).await;
-    if !run_games(&app) {
-        return None;
-    }
+    run_games(&app);
     let (owner, alex, sam) = (who(1, "owner", "adult"), who(2, "alex", "adult"), who(3, "sam", "adult"));
     *live.0.users.lock().unwrap() =
         [&owner, &alex, &sam].iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
@@ -95,7 +90,7 @@ async fn table() -> Option<Table> {
     for p in [&owner, &alex, &sam] {
         app.play.profiles.set(p.id, &p.profile, now);
     }
-    Some(Table { _data: data, _sock: sock, _rom: rom, app: Arc::new(app), host, owner, alex, sam })
+    Table { _data: data, _sock: sock, _rom: rom, app: Arc::new(app), host, owner, alex, sam }
 }
 
 impl Table {
@@ -116,7 +111,7 @@ impl Table {
 /// takes any of them.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
     let sess = t.app.play.manager.get(&sid).unwrap();
 
@@ -140,6 +135,11 @@ async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
     sess.wait_options().await;
     ok(t.act(&t.sam, &sid, json!({"type": "option", "key": "test_colours", "text": "inverted"})).await);
     wait_for(|| sess.core_options().iter().any(|o| o.key == "test_colours" && o.value == "inverted")).await;
+    // The game's options list says what the running game has, next to what is saved for it.
+    let listed = ok(crate::api::options::do_core_options(&t.app, &t.host, &t.sam, "7").await);
+    assert_eq!(listed["running"]["test_colours"], "inverted", "{listed}");
+    let idle = ok(crate::api::options::do_core_options(&t.app, &t.host, &t.alex, "7").await);
+    assert_eq!(idle["running"], json!({}), "someone who isn't playing it: {idle}");
     for (key, text) in [("test_colours", "sepia"), ("no_such_option", "inverted")] {
         let e = t.act(&t.sam, &sid, json!({"type": "option", "key": key, "text": text})).await.unwrap_err();
         assert!(e.status == 422 && e.message.contains("doesn't offer"), "{key}={text}: {e:?}");
@@ -165,7 +165,7 @@ async fn a_running_game_takes_disc_device_advance_option_and_pause_actions() {
 /// memories of the game, where it is fetched, listed newest first and deleted; nobody else's reach it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_games_screenshot_is_fetched_and_kept() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
     let sess = t.app.play.manager.get(&sid).unwrap();
     // The game draws only for someone watching, or for the frames it is told to run.
@@ -208,7 +208,7 @@ async fn a_running_games_screenshot_is_fetched_and_kept() {
 /// invite is used up, a second friend takes the seat after, and an invite is only ever the invited one's.
 #[tokio::test(flavor = "multi_thread")]
 async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
-    let Some(t) = table().await else { return };
+    let t = table().await;
     let sid = t.start().await;
 
     let (s, sent) = do_invite_send(&t.app, &t.host, &t.sam, "2").await.unwrap();
@@ -238,12 +238,12 @@ async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
 
 /// What a core download looks like from the server's side: a program on this machine that answers
 /// every request with one status and body, and notes what was asked for.
-struct Download {
-    at: SocketAddr,
-    asked: Arc<Mutex<Vec<String>>>,
+pub(super) struct Download {
+    pub(super) at: SocketAddr,
+    pub(super) asked: Arc<Mutex<Vec<String>>>,
 }
 
-fn download_server(status: u16, body: Vec<u8>) -> Download {
+pub(super) fn download_server(status: u16, body: Vec<u8>) -> Download {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let at = listener.local_addr().unwrap();
     let asked = Arc::new(Mutex::new(Vec::new()));
@@ -271,7 +271,7 @@ fn download_server(status: u16, body: Vec<u8>) -> Download {
 
 /// Reaches the core download host by way of the server on this machine. It holds to what the real client
 /// holds to: only the download host, over https.
-struct ViaLocal(SocketAddr);
+pub(super) struct ViaLocal(pub(super) SocketAddr);
 
 impl Fetch for ViaLocal {
     fn get(&self, req: &FetchRequest<'_>) -> Result<Fetched, FetchError> {
@@ -298,9 +298,9 @@ impl Fetch for ViaLocal {
 }
 
 /// The host as it places and removes a core: files go from the module's data folder into its native folder.
-struct Places {
-    data: PathBuf,
-    native: PathBuf,
+pub(super) struct Places {
+    pub(super) data: PathBuf,
+    pub(super) native: PathBuf,
 }
 
 impl HostApi for Places {
@@ -320,7 +320,7 @@ impl HostApi for Places {
 }
 
 /// An app that downloads from `server` and a host that places what it downloads.
-async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
+pub(super) async fn installer(dir: &Path, server: &Download) -> (App, HostClient, tempfile::TempDir) {
     installer_pinned(dir, server, None).await
 }
 

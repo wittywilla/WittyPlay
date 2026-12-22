@@ -3,7 +3,7 @@
 // Game settings for the server (PLAY-630): picture, games at once, the Advanced section, the facts about this server.
 import assert from 'node:assert/strict'
 import { problem, scenario } from './driver.mjs'
-import { gamingRoutes, gamingView, profilesView } from './fixtures/store.mjs'
+import { gamingRoutes, gamingView, profilesView, settingsView } from './fixtures/store.mjs'
 
 const open = (routes = {}, more = {}) => () => ({ view: 'store', params: { section: 'gaming' }, routes: { ...gamingRoutes(more), ...routes } })
 const puts = (page) => page.calls.filter((c) => c.op === 'putGamingSettings').map((c) => c.body)
@@ -81,7 +81,7 @@ scenario('the facts say what runs the games, the encoders, the card and the fold
   await advanced(page)
   const facts = await page.until('the facts', () => page.eval("document.querySelector('dl.gaming-facts')?.innerText"))
   assert.match(facts, /Game runner\s+wittyplay-game-runner/)
-  assert.match(facts, /Encoders\s+None found/)
+  assert.match(facts, /Encoders\s+The processor/)
   assert.match(facts, /Graphics card\s+Test graphics card/)
   assert.match(facts, /Games running\s+1/)
   assert.match(facts, /Cores folder\s+\/data\/cores/)
@@ -116,3 +116,21 @@ scenario('the profile fills in what nobody set, and My game settings opens in th
   await page.click('link', 'Open My game settings')
   assert.deepEqual(await page.askedFor('navigate'), { view: 'preferences' })
 })
+
+{
+  let chosen = 'auto'
+  const encoders = () => [['a_test', 'Test encoder A'], ['b_test', 'Test encoder B']].map(([name, label]) => ({ name, label, on: chosen === 'auto' || chosen.split(',').includes(name) }))
+  scenario('each hardware encoder can be turned off and on for games', open({
+    getGaming: () => gamingView({ encoders: encoders() }),
+    putGamingSettings: ({ body }) => { chosen = body.hwEncoders; return settingsView(body) },
+  }), async (page) => {
+    await advanced(page)
+    for (const [name, on] of [['Test encoder A', 'b_test'], ['Test encoder B', 'none'], ['Test encoder B', 'b_test'], ['Test encoder A', 'auto']]) {
+      const before = puts(page).length
+      await page.click('switch', name)
+      await page.called('putGamingSettings', { nth: before })
+      assert.deepEqual(puts(page).at(-1), { hwEncoders: on })
+      await page.settled()
+    }
+  })
+}

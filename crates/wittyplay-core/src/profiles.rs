@@ -10,10 +10,10 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 use crate::controls::{
-    Binding, MAX_PAD_AXIS, RETRO_BUTTONS, TARGET_COUNT, check_key_name, default_gamepad_for, default_keyboard_for, go_f64, pad_for, targets,
+    Binding, MAX_PAD_AXIS, RETRO_BUTTONS, TARGET_COUNT, check_key_name, default_gamepad_for, default_keyboard_for, pad_for, targets,
 };
 use crate::util::is_control_or_format;
 
@@ -42,43 +42,16 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-/// Writes an integer-keyed map with its keys in text order, as Go's encoder did.
-fn ser_int_map<K: ToString, V: Serialize, S: Serializer>(m: &BTreeMap<K, V>, s: S) -> Result<S::Ok, S::Error> {
-    let sorted: BTreeMap<String, &V> = m.iter().map(|(k, v)| (k.to_string(), v)).collect();
-    sorted.serialize(s)
-}
-
-fn ser_calibration<S: Serializer>(m: &BTreeMap<i32, [f64; 3]>, s: S) -> Result<S::Ok, S::Error> {
-    #[derive(Serialize)]
-    struct W<'a>(#[serde(serialize_with = "ser_triple")] &'a [f64; 3]);
-    fn ser_triple<S: Serializer>(t: &&[f64; 3], s: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeSeq;
-        let mut seq = s.serialize_seq(Some(3))?;
-        for v in t.iter() {
-            struct F(f64);
-            impl Serialize for F {
-                fn serialize<S2: Serializer>(&self, s: S2) -> Result<S2::Ok, S2::Error> {
-                    go_f64(&self.0, s)
-                }
-            }
-            seq.serialize_element(&F(*v))?;
-        }
-        seq.end()
-    }
-    let sorted: BTreeMap<String, W> = m.iter().map(|(k, v)| (k.to_string(), W(v))).collect();
-    sorted.serialize(s)
-}
-
 /// How a controller behaves, apart from which button is which. Zero values mean the console's
 /// default.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ProfileOptions {
     /// Up to 0.6: how far a stick moves before it counts.
-    #[serde(skip_serializing_if = "is_default", serialize_with = "go_f64")]
+    #[serde(skip_serializing_if = "is_default")]
     pub deadzone: f64,
     /// 0.1 to 0.9: how far an axis moves to press a button.
-    #[serde(skip_serializing_if = "is_default", serialize_with = "go_f64")]
+    #[serde(skip_serializing_if = "is_default")]
     pub threshold: f64,
     /// The left stick also steers the D-pad.
     #[serde(rename = "stickDpad", skip_serializing_if = "Option::is_none")]
@@ -97,10 +70,10 @@ pub struct ProfileOptions {
     #[serde(rename = "pointerStick", skip_serializing_if = "is_default")]
     pub pointer_stick: String,
     /// How fast the pointer moves, 0.25 to 4 times the usual.
-    #[serde(rename = "pointerSpeed", skip_serializing_if = "is_default", serialize_with = "go_f64")]
+    #[serde(rename = "pointerSpeed", skip_serializing_if = "is_default")]
     pub pointer_speed: f64,
     /// Per axis, where it reads at its lowest, at rest and at its highest.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty", serialize_with = "ser_calibration")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub calibration: BTreeMap<i32, [f64; 3]>,
 }
 
@@ -137,10 +110,10 @@ pub struct Profile {
     /// Of the profiles with the same scope, the one in use.
     pub active: bool,
     /// What it changes; `None` means nothing presses it.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty", serialize_with = "ser_int_map")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub map: BTreeMap<i32, Option<Binding>>,
     /// Keyboard: `KeyboardEvent.code` names.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty", serialize_with = "ser_int_map")]
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub keys: BTreeMap<i32, String>,
     /// How it behaves.
     pub options: ProfileOptions,

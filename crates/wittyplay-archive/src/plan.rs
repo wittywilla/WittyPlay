@@ -242,6 +242,11 @@ static BAD_DUMP_RE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("a fixed pattern")
 });
 
+/// Whether a file's tags say it isn't the game as it was released: a hack, a bad dump, a prototype.
+pub fn altered(name: &str) -> bool {
+    BAD_DUMP_RE.is_match(slash_base(name))
+}
+
 /// Says how good a choice a file in an archive is, against the archive's own name without its
 /// extension, in lower case.
 pub fn score(name: &str, base: &str) -> i64 {

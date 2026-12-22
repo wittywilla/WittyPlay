@@ -74,12 +74,27 @@ fn match_suffix(name: &str) -> (&'static str, usize) {
 }
 
 static LATER_VOLUME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.part0*([2-9]|[1-9][0-9]+)\.rar$").expect("a fixed pattern"));
+static FIRST_RAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.part0*1\.rar$").expect("a fixed pattern"));
 static FIRST_VOLUME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\.part0*1$").expect("a fixed pattern"));
 
 /// The second and later parts of a split RAR. They are read through the first part, and aren't
 /// games by themselves.
 pub fn is_later_volume(name: &str) -> bool {
     LATER_VOLUME.is_match(name)
+}
+
+/// Whether `name` is another part of the split archive whose first part is `first`: the rest of a
+/// `.part1.rar`, or of a `.7z.001`.
+pub fn is_volume_of(name: &str, first: &str) -> bool {
+    if let (Some(at), Some(part)) = (FIRST_RAR.find(first), LATER_VOLUME.find(name)) {
+        return first[..at.start()] == name[..part.start()];
+    }
+    let stem = first.len().saturating_sub(3);
+    name != first
+        && first.len() == name.len()
+        && first.to_ascii_lowercase().ends_with(".7z.001")
+        && first.as_bytes()[..stem] == name.as_bytes()[..stem]
+        && name.as_bytes()[stem..].iter().all(u8::is_ascii_digit)
 }
 
 /// What the Go `filepath.Ext` gives: from the last dot after the last slash.
@@ -252,6 +267,19 @@ mod tests {
         assert!(!is_later_volume("Game.part1.rar"));
         assert!(!is_later_volume("Game.part01.rar"));
         assert!(!is_later_volume("Game.rar"));
+        for (name, first, is) in [
+            ("Game.part2.rar", "Game.part1.rar", true),
+            ("Game.part11.rar", "Game.part01.rar", true),
+            ("Game.part1.rar", "Game.part1.rar", false),
+            ("Other.part2.rar", "Game.part1.rar", false),
+            ("Game.part2.rar", "Game.rar", false),
+            ("Game.7z.002", "Game.7z.001", true),
+            ("Game.7z.001", "Game.7z.001", false),
+            ("Gamé.7z.002", "Game.7z.001", false),
+            ("Game.7z.txt", "Game.7z.001", false),
+        ] {
+            assert_eq!(is_volume_of(name, first), is, "{name} of {first}");
+        }
     }
 
     #[test]

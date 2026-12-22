@@ -79,6 +79,6 @@ export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'contro
     pause: async () => { try { await api.post(at(s.pause, 'pause'), {}) } catch (e) { forPlayer(e) } },
     resume: async () => { try { await api.post(at(s.resume, 'resume'), {}) } catch (e) { forPlayer(e) } },
     // No mediaUrl: a view has no address of the server to put in a frame, so an emulator's own desktop
-    // (kasmSocket) isn't shown here (docs/port/web-player.md, gaps).
+    // (kasmSocket) isn't shown here.
   }
 }

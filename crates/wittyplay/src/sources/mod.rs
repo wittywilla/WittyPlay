@@ -19,9 +19,10 @@ pub mod store;
 mod tests;
 
 use crate::app::App;
+use crate::scans::Scan;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
-use witty::host::HostClient;
+use witty::host::{HostClient, Library};
 use witty::module::{SourceAnswer, SourceRequest};
 use witty::{Cx, Problem};
 
@@ -331,6 +332,26 @@ pub struct Ctx<'a> {
     pub ask: &'a Ask,
 }
 
+/// A card for each games library (or the one named) being scanned now that the person may open, saying how far it has
+/// got: what a page shows while it has no game to list.
+async fn scanning_cards(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, crate::web::Fail> {
+    let card = |(l, s): (Library, Scan)| {
+        let found = format!("{} {} found so far", thousands(s.found as i64), plural(s.found as i64, "game", "games"));
+        item(format!("scan-{}", l.id), "view", format!("Scanning {}", l.name)).sub(found).icon("refresh").done()
+    };
+    Ok(scans_seen(c, library).await?.into_iter().map(card).collect())
+}
+
+/// The games libraries (or the one named) being scanned now that the person may open.
+async fn scans_seen(c: &Ctx<'_>, library: &str) -> Result<Vec<(Library, Scan)>, crate::web::Fail> {
+    if c.app.scans.idle() {
+        return Ok(vec![]);
+    }
+    let libs = crate::api::listing::games_libraries(c.host).await?;
+    let wanted = libs.into_iter().filter(|l| library.is_empty() || l.id == library);
+    Ok(wanted.filter_map(|l| c.app.scans.of(&l.id).map(|s| (l, s))).collect())
+}
+
 /// Answers one source for a person (the part the tests call with their own host).
 pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::web::Fail> {
     if name == "wittyplay.consoles" {
@@ -341,12 +362,19 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
     if c.who.no_games() || (STORE.contains(&name) && !c.who.admin) {
         return Ok(SourceAnswer::default());
     }
-    let all = if name == "wittyplay.library" {
-        return store::library(c).await;
+    let mut all = if name == "wittyplay.library" {
+        let a = store::library(c).await?;
+        if !a.items.is_empty() || c.ask.offset > 0 {
+            return Ok(a);
+        }
+        scanning_cards(c, &c.ask.str("library")).await?
     } else if STORE.contains(&name) {
         store::rows(c, name).await?
     } else {
         online::rows(c, name).await?
     };
+    if all.is_empty() && matches!(name, "wittyplay.recent" | "wittyplay.collections") {
+        all = scanning_cards(c, "").await?;
+    }
     Ok(page(all, c.ask.offset, c.ask.limit))
 }

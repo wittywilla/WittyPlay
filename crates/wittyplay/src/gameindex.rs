@@ -186,7 +186,13 @@ pub fn on_library_removed(app: &App, data: &Value) {
     let l = text(data, "library");
     app.index.cool(Some(l));
     if let Ok(db) = app.db() {
-        let _ = db.lock().execute("DELETE FROM wittyplay_game_index WHERE library_id = ?", [l.parse::<i64>().unwrap_or(0)]);
+        let id = l.parse::<i64>().unwrap_or(0);
+        for t in ["wittyplay_game_index", "wittyplay_beside", "wittyplay_gamelists", "wittyplay_gamelist_games"] {
+            let _ = db.lock().execute(&format!("DELETE FROM {t} WHERE library_id = ?"), [id]);
+        }
+        if let Err(e) = wittyplay_scan::store::forget_library(&db, id) {
+            tracing::warn!(cat = "games", library = id, err = %e, "a library's scan couldn't be forgotten");
+        }
     }
 }
 

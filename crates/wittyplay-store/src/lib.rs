@@ -1,42 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay's own database (module API 5 and on): a SQLite file in the module's own folder, with migrations
-//! WittyPlay owns. It refers to the server's item and user ids as they are.
+//! WittyPlay's own database: one SQLite file in the module's own folder. It refers to the server's item and
+//! person ids as they are, and to none of the server's tables.
 //!
-//! The file name, the tables and the columns are the ones the Go version made, so a database it made opens
-//! as it is.
+//! The schema is a list of steps, given when the database is opened. SQLite's own `user_version` counts the
+//! steps a file has had, so a later step runs once on every database made before it.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 
 /// The database's name in the module's folder.
-pub const FILE: &str = "wittyplay.db";
+pub const FILE: &str = "play.db";
 
-/// One step of the schema, applied once, in order of version.
-#[derive(Debug, Clone)]
-pub struct Migration {
-    /// The step's number. A database that's at this version or later skips it.
-    pub version: i64,
-    /// The SQL to run; it may hold several statements.
-    pub sql: &'static str,
-}
-
-/// Why the store couldn't be opened or changed.
+/// Why the database couldn't be opened.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// No folder was given.
-    #[error("store: no folder of its own (the data permission)")]
+    #[error("the database has no folder (the data permission)")]
     NoFolder,
-    /// A migration failed.
-    #[error("store: migration {version}: {source}")]
-    Migration {
-        /// Which one.
-        version: i64,
+    /// A step of the schema failed.
+    #[error("the database's schema, step {step}: {source}")]
+    Schema {
+        /// Which one, counted from 1.
+        step: usize,
         /// What went wrong.
         source: rusqlite::Error,
+    },
+    /// The file was made by a newer WittyPlay, whose tables this one doesn't know.
+    #[error("the database is from a newer WittyPlay (step {have}; this one knows {known})")]
+    Newer {
+        /// The steps the file has had.
+        have: usize,
+        /// The steps this WittyPlay knows.
+        known: usize,
     },
     /// The folder couldn't be made.
     #[error(transparent)]
@@ -46,22 +45,16 @@ pub enum Error {
     Sql(#[from] rusqlite::Error),
 }
 
-static MIGRATIONS: Mutex<Vec<Migration>> = Mutex::new(Vec::new());
-
-/// Adds migrations; each part of WittyPlay that keeps data registers its own, before the store is opened.
-pub fn register(ms: impl IntoIterator<Item = Migration>) {
-    MIGRATIONS.lock().unwrap_or_else(PoisonError::into_inner).extend(ms);
-}
-
-/// WittyPlay's database. It has one connection, as the Go one had, kept behind a lock.
+/// The open database: one connection behind a lock.
 pub struct Db {
     conn: Mutex<Connection>,
     path: PathBuf,
 }
 
 impl Db {
-    /// Opens (or makes) the database in `dir` and brings its schema up to date.
-    pub fn open(dir: &Path) -> Result<Db, Error> {
+    /// Opens (or makes) the database in `dir`, and runs the `steps` of the schema it hasn't had. Each step is
+    /// one transaction, so a step that fails leaves the file as it was.
+    pub fn open(dir: &Path, steps: &[&str]) -> Result<Db, Error> {
         if dir.as_os_str().is_empty() {
             return Err(Error::NoFolder);
         }
@@ -69,39 +62,27 @@ impl Db {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            // Only a folder this call just made is tightened; one that was already there is left as it was.
-            let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).ok();
+            // The folder holds what people play and keep, so only the server's own account reads it. A folder
+            // this account doesn't own (a mounted one) can't be tightened, and still works.
+            let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
         }
         let path = dir.join(FILE);
-        let conn = Connection::open(&path)?;
-        conn.busy_timeout(std::time::Duration::from_millis(5000))?;
+        let mut conn = Connection::open(&path)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
-        let db = Db { conn: Mutex::new(conn), path };
-        db.migrate()?;
-        Ok(db)
-    }
-
-    fn migrate(&self) -> Result<(), Error> {
-        let mut conn = self.lock();
-        conn.execute_batch("CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")?;
-        let mut ms = MIGRATIONS.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        ms.sort_by_key(|m| m.version);
-        let mut have = version_of(&conn);
-        for m in ms {
-            if m.version <= have {
-                continue;
-            }
-            let tx = conn.transaction()?;
-            tx.execute_batch(m.sql).map_err(|source| Error::Migration { version: m.version, source })?;
-            tx.execute(
-                "INSERT INTO store_meta (key, value) VALUES ('version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![m.version.to_string()],
-            )?;
-            tx.commit()?;
-            have = m.version;
+        let have = conn.pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))? as usize;
+        if have > steps.len() {
+            return Err(Error::Newer { have, known: steps.len() });
         }
-        Ok(())
+        for (i, sql) in steps.iter().enumerate().skip(have) {
+            let step = i + 1;
+            let tx = conn.transaction()?;
+            tx.execute_batch(sql).map_err(|source| Error::Schema { step, source })?;
+            tx.pragma_update(None, "user_version", step as u32)?;
+            tx.commit()?;
+        }
+        Ok(Db { conn: Mutex::new(conn), path })
     }
 
     /// The connection, for queries. Hold it only as long as one query needs.
@@ -113,32 +94,4 @@ impl Db {
     pub fn path(&self) -> &Path {
         &self.path
     }
-
-    /// The schema's version now.
-    pub fn version(&self) -> i64 {
-        version_of(&self.lock())
-    }
-
-    /// Reads a little of the store's own bookkeeping: `""` if the key isn't there.
-    pub fn meta(&self, key: &str) -> String {
-        self.lock()
-            .query_row("SELECT value FROM store_meta WHERE key = ?", params![key], |r| r.get::<_, String>(0))
-            .optional()
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-    }
-
-    /// Writes a little of the store's own bookkeeping.
-    pub fn set_meta(&self, key: &str, value: &str) -> Result<(), Error> {
-        self.lock().execute(
-            "INSERT INTO store_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            params![key, value],
-        )?;
-        Ok(())
-    }
-}
-
-fn version_of(conn: &Connection) -> i64 {
-    conn.query_row("SELECT CAST(value AS INTEGER) FROM store_meta WHERE key = 'version'", [], |r| r.get(0)).unwrap_or(0)
 }

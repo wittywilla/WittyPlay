@@ -309,13 +309,7 @@ mod tests {
     use std::time::Instant;
 
     async fn probe_core(core: &std::path::Path, timeout: Duration) -> Option<Result<ProbeResult, ProbeError>> {
-        let runner = match testkit::runner() {
-            Ok(r) => r.clone(),
-            Err(e) => {
-                testkit::skip(&format!("no runner: {e}"));
-                return None;
-            }
-        };
+        let runner = testkit::runner();
         let work = tempfile::tempdir().unwrap();
         let sys = tempfile::tempdir().unwrap();
         Some(
@@ -438,13 +432,7 @@ mod tests {
             testkit::skip("a Mac's check makes a window server connection CI's runners may not have");
             return;
         }
-        let runner = match testkit::runner() {
-            Ok(r) => r.clone(),
-            Err(e) => {
-                testkit::skip(&format!("no runner: {e}"));
-                return;
-            }
-        };
+        let runner = testkit::runner();
         for i in 0..5 {
             let dir = tempfile::tempdir().unwrap();
             let p = crate::gpu::probe_gpu(&runner, &dir.path().join("probe"));

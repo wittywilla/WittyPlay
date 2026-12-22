@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::{Finding, Kind, sniff};
+use crate::{Finding, Kind, ReadAt, sniff};
 
 /// What one of these files lists.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -39,14 +39,64 @@ static GDI_LINE: LazyLock<Regex> =
     LazyLock::new(|| re(format!(r#"^{WS}*[0-9]+{WS}+[0-9]+{WS}+([0-9]+){WS}+[0-9]+{WS}+(?:"([^"]+)"|({NWS}+)){WS}+[0-9]+{WS}*$"#)));
 static TOC_FILE: LazyLock<Regex> = LazyLock::new(|| re(format!(r#"(?i)^{WS}*(?:DATA)?FILE{WS}+"([^"]+)""#)));
 
+/// Where a sheet and what it names are kept: on this machine ([`Disk`]), or somewhere read a piece at a time.
+pub trait Folder {
+    /// The ordinary file a path names, as it's really spelled: the path itself, or the one file there whose name
+    /// differs only in case.
+    fn find(&self, path: &Path) -> Option<PathBuf>;
+    /// A file, to read, and its size.
+    fn open(&self, path: &Path) -> io::Result<(Box<dyn ReadAt + '_>, i64)>;
+}
+
+/// Files on this machine.
+pub struct Disk;
+
+impl Folder for Disk {
+    fn find(&self, path: &Path) -> Option<PathBuf> {
+        let is_file = |p: &Path| std::fs::metadata(p).map(|m| m.is_file()).unwrap_or(false);
+        if is_file(path) {
+            return Some(path.to_path_buf());
+        }
+        // What's found still has to be a file: this also finds a pipe, or a link to a device, by its own name.
+        same_ignoring_case(&path.to_string_lossy()).map(PathBuf::from).filter(|p| is_file(p))
+    }
+
+    fn open(&self, path: &Path) -> io::Result<(Box<dyn ReadAt + '_>, i64)> {
+        // Before opening it: opening a pipe waits for someone to write to it.
+        if !std::fs::metadata(path)?.is_file() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "not an ordinary file"));
+        }
+        let f = std::fs::File::open(path)?;
+        let m = f.metadata()?;
+        if !m.is_file() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "not an ordinary file"));
+        }
+        Ok((Box::new(f), m.len() as i64))
+    }
+}
+
+/// Reads a `.cue`, `.gdi`, `.ccd`, `.toc` or `.m3u` on this machine: see [`read_sheet_in`].
+pub fn read_sheet(path: &Path) -> io::Result<Sheet> {
+    read_sheet_in(&Disk, path)
+}
+
 /// Reads a `.cue`, `.gdi`, `.ccd`, `.toc` or `.m3u`. It reads at most 1 MB and 2,000 lines. A `.ccd` names
 /// nothing: its image is the `.img` beside it.
-pub fn read_sheet(path: &Path) -> io::Result<Sheet> {
-    let f = std::fs::File::open(path)?;
+pub fn read_sheet_in(folder: &dyn Folder, path: &Path) -> io::Result<Sheet> {
+    let (f, size) = folder.open(path)?;
+    let mut text = vec![0; size.clamp(0, 1 << 20) as usize];
+    let mut n = 0;
+    while n < text.len() {
+        match f.read_at(&mut text[n..], n as u64)? {
+            0 => break,
+            k => n += k,
+        }
+    }
+    text.truncate(n);
     let ext = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    parse_sheet(&ext, &name, f.take(1 << 20), &dir, &|p| std::fs::metadata(p).map(|m| m.is_file()).unwrap_or(false))
+    parse_sheet(&ext, &name, &text[..], &dir, &|p| folder.find(p))
 }
 
 /// Joins `dir` and a name from a sheet, and tidies the result the way a path is cleaned: no `.`, no empty
@@ -108,9 +158,9 @@ fn from_sheet(raw: &str) -> String {
     raw.replace('\\', "/")
 }
 
-/// Does the work of [`read_sheet`] for a sheet from anywhere. `exists` says whether a file is there, given `dir`
-/// joined with what the sheet says. `ext` is the sheet's extension with its dot, and `name` its file name.
-pub fn parse_sheet(ext: &str, name: &str, input: impl Read, dir: &Path, exists: &dyn Fn(&Path) -> bool) -> io::Result<Sheet> {
+/// Does the work of [`read_sheet`] for a sheet from anywhere. `find` gives the file a path names, as
+/// [`Folder::find`] does, given `dir` joined with what the sheet says. `ext` is the sheet's extension with its dot, and `name` its file name.
+pub fn parse_sheet(ext: &str, name: &str, input: impl Read, dir: &Path, find: &dyn Fn(&Path) -> Option<PathBuf>) -> io::Result<Sheet> {
     let ext = ext.to_lowercase();
     let mut s = Sheet::default();
     let dir_clean = clean_path(&dir.to_string_lossy());
@@ -119,19 +169,11 @@ pub fn parse_sheet(ext: &str, name: &str, input: impl Read, dir: &Path, exists: 
         if !inside(&dir_clean, &full) {
             return; // leads out of its folder: not something to read
         }
-        let mut full = full;
-        if !exists(Path::new(&full)) {
-            // A sheet made on another machine may have written the case differently. What's found still has
-            // to be a file: this also finds a pipe, or a link to a device, by its own name.
-            match same_ignoring_case(&full) {
-                Some(found) if exists(Path::new(&found)) => full = found,
-                _ => {
-                    s.missing.push(base_name(&full).to_string());
-                    return;
-                }
-            }
-        }
-        let full = PathBuf::from(full);
+        // A sheet made on another machine may have written the case differently.
+        let Some(full) = find(Path::new(&full)) else {
+            s.missing.push(base_name(&full).to_string());
+            return;
+        };
         if data && s.data.is_none() {
             s.data = Some(full.clone());
         }
@@ -229,31 +271,32 @@ fn same_ignoring_case(full: &str) -> Option<String> {
     None
 }
 
-/// Opens a file and says what it is. A sheet is judged by what it names.
+/// Opens a file on this machine and says what it is: see [`sniff_in`].
 pub fn sniff_file(path: &Path) -> io::Result<Finding> {
+    sniff_in(&Disk, path)
+}
+
+/// Opens a file and says what it is. A sheet is judged by what it names.
+pub fn sniff_in(folder: &dyn Folder, path: &Path) -> io::Result<Finding> {
     match path.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
-        Some("cue" | "gdi" | "ccd" | "toc" | "m3u") => sniff_sheet(path, 0),
-        _ => sniff_plain(path),
+        Some("cue" | "gdi" | "ccd" | "toc" | "m3u") => sniff_sheet(folder, path, 0),
+        _ => sniff_plain(folder, path),
     }
 }
 
-fn sniff_plain(path: &Path) -> io::Result<Finding> {
-    // Before opening it: opening a pipe waits for someone to write to it.
-    if let Ok(m) = std::fs::metadata(path)
-        && !m.is_file()
-    {
-        return Ok(Finding { kind: Kind::Other, ..Finding::default() });
+fn sniff_plain(folder: &dyn Folder, path: &Path) -> io::Result<Finding> {
+    match folder.open(path) {
+        Ok((f, size)) => Ok(sniff(&*f, size)),
+        Err(e) if e.kind() == io::ErrorKind::InvalidInput => Ok(Finding { kind: Kind::Other, ..Finding::default() }),
+        Err(e) => Err(e),
     }
-    let f = std::fs::File::open(path)?;
-    let m = f.metadata()?;
-    if !m.is_file() {
-        return Ok(Finding { kind: Kind::Other, ..Finding::default() });
-    }
-    Ok(sniff(&f, m.len() as i64))
 }
 
-fn sniff_sheet(path: &Path, depth: u32) -> io::Result<Finding> {
-    let sheet = read_sheet(path)?;
+fn sniff_sheet(folder: &dyn Folder, path: &Path, depth: u32) -> io::Result<Finding> {
+    let sheet = match read_sheet_in(folder, path) {
+        Err(e) if e.kind() == io::ErrorKind::InvalidInput => return Ok(Finding { kind: Kind::Other, ..Finding::default() }),
+        r => r?,
+    };
     let base = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     if sheet.audio_only {
         return Ok(Finding {
@@ -275,9 +318,9 @@ fn sniff_sheet(path: &Path, depth: u32) -> io::Result<Finding> {
             if depth > 0 {
                 return Ok(Finding::default());
             }
-            sniff_sheet(data, depth + 1)?
+            sniff_sheet(folder, data, depth + 1)?
         }
-        _ => sniff_plain(data)?,
+        _ => sniff_plain(folder, data)?,
     };
     if !sheet.missing.is_empty() {
         inner.kind = Kind::Data;

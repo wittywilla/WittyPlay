@@ -18,10 +18,12 @@
 
 use std::collections::BTreeMap;
 
+use jsonc_parser::common::Ranged;
+use jsonc_parser::errors::ParseErrorKind;
+use jsonc_parser::{CollectOptions, ParseOptions, ast, parse_to_ast};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::jsondec::{DecErr, Decoder, Tok};
 use crate::settings::{
     Choice, CustomControl, Issue, Layer, MAX_CONTROL_CHOICES, MAX_CORE_OPTIONS, MAX_CUSTOM_CONTROLS, MAX_LABEL, MAX_PRESETS, OptionInfo,
     Preset, check_options, clean_value, good_option_key, good_option_value, setting_for,
@@ -106,134 +108,127 @@ impl Node {
     }
 }
 
-enum ReadErr {
-    Dec(DecErr),
-    Syntax(usize, usize, String),
-    TooMuch(String),
-}
-
-impl From<DecErr> for ReadErr {
-    fn from(e: DecErr) -> Self {
-        ReadErr::Dec(e)
-    }
-}
-
-struct Reader<'a> {
-    src: &'a [u8],
-    dec: Decoder<'a>,
-    nodes: usize,
+/// A settings file's text, and where each line of it starts.
+struct Text<'a> {
+    src: &'a str,
     lines: Vec<usize>,
 }
 
+impl<'a> Text<'a> {
+    fn new(src: &'a str) -> Self {
+        Text { src, lines: std::iter::once(0).chain(src.match_indices('\n').map(|(i, _)| i + 1)).collect() }
+    }
+
+    /// The line and column (in characters) of a byte in the file, both from 1.
+    fn place(&self, at: usize) -> (usize, usize) {
+        let at = self.src.floor_char_boundary(at);
+        let line = self.lines.partition_point(|start| *start <= at);
+        // A column past the longest text a file may hold helps nobody, and counting to it on every value of a
+        // one-line file would take a hostile file's time squared.
+        let start = self.lines[line - 1];
+        let near = self.src.floor_char_boundary(at.min(start + MAX_CUSTOM_TEXT));
+        (line, self.src[start..near].chars().count() + 1 + (at - near))
+    }
+
+    fn problem_at(&self, at: usize, message: String) -> Issue {
+        let (line, column) = self.place(at);
+        Issue { line, column, message, ..Issue::default() }
+    }
+}
+
+/// Turns the parser's tree into [`Node`]s, holding it to the limits a settings file has.
+struct Reader<'a> {
+    text: &'a Text<'a>,
+    nodes: usize,
+}
+
+fn too_much(what: String) -> Issue {
+    Issue { message: format!("This file holds too much: {what}."), ..Issue::default() }
+}
+
 impl Reader<'_> {
-    fn where_(&self, off: usize) -> (usize, usize) {
-        let (mut lo, mut hi) = (0usize, self.lines.len() - 1);
-        while lo < hi {
-            let mid = (lo + hi).div_ceil(2);
-            if self.lines[mid] <= off {
-                lo = mid;
-            } else {
-                hi = mid - 1;
-            }
+    /// The parser lets a text run over a line's end; JSON doesn't, and it is nearly always a missing quote.
+    fn one_line(&self, start: usize, end: usize) -> Result<(), Issue> {
+        if self.text.src[start..end].contains(['\n', '\r']) {
+            return Err(self.text.problem_at(start, "This isn't valid JSON here: a text that isn't closed on its line.".into()));
         }
-        (lo + 1, off - self.lines[lo] + 1)
+        Ok(())
     }
 
-    /// Where the token just read began, found from where it ended.
-    fn token_start(&self, end: usize) -> usize {
-        if self.src.is_empty() {
-            return 0;
-        }
-        let mut i = end.min(self.src.len());
-        i = i.saturating_sub(1);
-        if self.src[i] == b'"' {
-            i = i.saturating_sub(1);
-            while i > 0 {
-                if self.src[i] == b'"' && self.src[i - 1] != b'\\' {
-                    return i;
-                }
-                i -= 1;
-            }
-            return 0;
-        }
-        while i > 0 && !b" \t\r\n,:[{".contains(&self.src[i - 1]) {
-            i -= 1;
-        }
-        i
-    }
-
-    fn here(&self) -> (usize, usize) {
-        self.where_(self.token_start(self.dec.input_offset()))
-    }
-
-    fn read(&mut self, depth: usize) -> Result<Node, ReadErr> {
-        let tok = self.dec.token()?;
-        self.read_from(tok, depth)
-    }
-
-    fn read_from(&mut self, tok: Tok, depth: usize) -> Result<Node, ReadErr> {
+    /// Reads `v`. A problem with a value that has a name is shown at the name, which is `at`.
+    fn read(&mut self, v: &ast::Value, at: usize, depth: usize) -> Result<Node, Issue> {
         self.nodes += 1;
         if self.nodes > MAX_CUSTOM_NODES {
-            return Err(ReadErr::TooMuch(format!("a settings file can hold {MAX_CUSTOM_NODES} values at most")));
+            return Err(too_much(format!("a settings file can hold {MAX_CUSTOM_NODES} values at most")));
         }
-        let (line, col) = self.here();
+        if depth >= MAX_CUSTOM_DEPTH && matches!(v, ast::Value::Object(_) | ast::Value::Array(_)) {
+            return Err(too_much(format!("it nests deeper than {MAX_CUSTOM_DEPTH} levels")));
+        }
+        let (line, col) = self.text.place(at);
         let mut n = Node::new(line, col);
-        match tok {
-            Tok::Delim(d) => {
-                if depth >= MAX_CUSTOM_DEPTH {
-                    return Err(ReadErr::TooMuch(format!("it nests deeper than {MAX_CUSTOM_DEPTH} levels")));
-                }
-                if d == b'{' {
-                    n.kind = Kind::Object;
-                    while self.dec.more() {
-                        let Tok::Str(key) = self.dec.token()? else {
-                            return Err(ReadErr::Syntax(0, 0, "expected a name".into()));
-                        };
-                        let (kl, kc) = self.here();
-                        if key.len() > MAX_CUSTOM_TEXT {
-                            return Err(ReadErr::TooMuch(format!("a name of {} characters", key.len())));
-                        }
-                        if n.field(&key).is_some() {
-                            return Err(ReadErr::Syntax(kl, kc, format!("{} appears twice here", crate::settings::quote(&key))));
-                        }
-                        let mut child = self.read(depth + 1)?;
-                        (child.line, child.col) = (kl, kc); // a problem with a value is shown at its name
-                        n.keys.push(key);
-                        n.fields.push(child);
+        match v {
+            ast::Value::Object(o) => {
+                n.kind = Kind::Object;
+                for p in &o.properties {
+                    let (key, at) = (p.name.as_str(), p.name.start());
+                    self.one_line(at, p.name.end())?;
+                    if key.len() > MAX_CUSTOM_TEXT {
+                        return Err(too_much(format!("a name of {} characters", key.len())));
                     }
-                } else {
-                    n.kind = Kind::Array;
-                    while self.dec.more() {
-                        let child = self.read(depth + 1)?;
-                        n.items.push(child);
+                    if n.field(key).is_some() {
+                        return Err(self.text.problem_at(at, format!("{} appears twice here", crate::settings::quote(key))));
                     }
+                    let child = self.read(&p.value, at, depth + 1)?;
+                    n.keys.push(key.to_string());
+                    n.fields.push(child);
                 }
-                self.dec.token()?; // the closing bracket
             }
-            Tok::Str(s) => {
-                if s.len() > MAX_CUSTOM_TEXT {
-                    return Err(ReadErr::TooMuch(format!("a text of {} characters", s.len())));
+            ast::Value::Array(a) => {
+                n.kind = Kind::Array;
+                for e in &a.elements {
+                    n.items.push(self.read(e, e.start(), depth + 1)?);
+                }
+            }
+            ast::Value::StringLit(t) => {
+                self.one_line(t.start(), t.end())?;
+                if t.value.len() > MAX_CUSTOM_TEXT {
+                    return Err(too_much(format!("a text of {} characters", t.value.len())));
                 }
                 n.kind = Kind::Str;
-                n.str = s;
+                n.str = t.value.to_string();
             }
-            Tok::Num(text) => {
-                let f = text.parse::<f64>().ok().filter(|f| f.is_finite());
-                let Some(f) = f else {
-                    return Err(ReadErr::Syntax(line, col, "this number is out of range".into()));
-                };
+            ast::Value::NumberLit(t) => {
                 n.kind = Kind::Num;
-                n.num = f;
+                n.num = t
+                    .value
+                    .parse()
+                    .ok()
+                    .filter(|f: &f64| f.is_finite())
+                    .ok_or_else(|| self.text.problem_at(at, "this number is out of range".into()))?;
             }
-            Tok::Bool(b) => {
+            ast::Value::BooleanLit(b) => {
                 n.kind = Kind::Bool;
-                n.flag = b;
+                n.flag = b.value;
             }
-            Tok::Null => n.kind = Kind::Null,
+            ast::Value::NullKeyword(_) => n.kind = Kind::Null,
         }
         Ok(n)
     }
 }
+
+/// JSON as it is written everywhere, with none of the parser's extras.
+const STRICT: ParseOptions = ParseOptions {
+    allow_comments: false,
+    allow_loose_object_property_names: false,
+    allow_trailing_commas: false,
+    allow_missing_commas: false,
+    allow_single_quoted_strings: false,
+    allow_hexadecimal_numbers: false,
+    allow_unary_plus_numbers: false,
+    allow_bare_decimal_point_numbers: false,
+    allow_non_finite_numbers: false,
+    allow_extended_string_escapes: false,
+};
 
 /// Reads the file into a tree, or says where it stopped making sense.
 fn parse_tree(src: &[u8]) -> Result<Node, Issue> {
@@ -243,44 +238,27 @@ fn parse_tree(src: &[u8]) -> Result<Node, Issue> {
             ..Issue::default()
         });
     }
-    let mut lines = vec![0usize];
-    for (i, b) in src.iter().enumerate() {
-        if *b == b'\n' {
-            lines.push(i + 1);
-        }
+    let src = std::str::from_utf8(src).map_err(|e| {
+        let good = std::str::from_utf8(&src[..e.valid_up_to()]).unwrap_or_default();
+        Text::new(good).problem_at(good.len(), "This isn't text in UTF-8 here.".into())
+    })?;
+    let text = Text::new(src);
+    if let Some((at, _)) = src.char_indices().find(|(_, c)| c.is_control() && !matches!(c, '\t' | '\n' | '\r')) {
+        return Err(text.problem_at(at, "This isn't valid JSON here: a control character.".into()));
     }
-    let mut c = Reader { src, dec: Decoder::new(src), nodes: 0, lines };
-    let issue = |line, column, message: String| Issue { line, column, message, ..Issue::default() };
-    match c.read(0) {
-        Ok(root) => match c.dec.token() {
-            Err(DecErr::Eof) => Ok(root),
-            other => {
-                let mut off = c.dec.input_offset();
-                if let Err(DecErr::Syntax { offset, .. }) = other {
-                    off = offset;
-                }
-                let (l, co) = c.where_(off.saturating_sub(1));
-                Err(issue(l, co, "There's something after the end of the settings.".into()))
+    let parsed = parse_to_ast(src, &CollectOptions::default(), &STRICT).map_err(|e| {
+        let message = match e.kind() {
+            ParseErrorKind::NestingDepthExceeded => return too_much(format!("it nests deeper than {MAX_CUSTOM_DEPTH} levels")),
+            ParseErrorKind::UnterminatedObject | ParseErrorKind::UnterminatedArray => {
+                "The file ends before this is closed. Is a closing bracket missing?".into()
             }
-        },
-        Err(ReadErr::Syntax(l, co, msg)) => Err(issue(l, co, msg)),
-        Err(ReadErr::Dec(DecErr::Syntax { offset, msg })) => {
-            let (l, co) = c.where_(offset.saturating_sub(1));
-            if msg.contains("unexpected end") {
-                return Err(issue(l, co, "The file ends before the settings do. Is a closing bracket missing?".into()));
-            }
-            Err(issue(l, co, format!("This isn't valid JSON here: {}", plain_json_error(&msg))))
-        }
-        Err(ReadErr::TooMuch(msg)) => Err(issue(0, 0, format!("This file holds too much: {msg}."))),
-        Err(ReadErr::Dec(DecErr::Eof)) => {
-            let (l, co) = c.where_(src.len().saturating_sub(1));
-            Err(issue(l, co, "The file ends before the settings do. Is a closing bracket missing?".into()))
-        }
-    }
-}
-
-fn plain_json_error(s: &str) -> String {
-    s.strip_prefix("invalid character ").unwrap_or(s).replace("looking for beginning of value", "where a value should begin")
+            ParseErrorKind::MultipleRootJsonValues => "There's something after the end of the settings.".into(),
+            other => format!("This isn't valid JSON here: {}.", other.to_string().to_lowercase()),
+        };
+        text.problem_at(e.range().start, message)
+    })?;
+    let root = parsed.value.ok_or_else(|| text.problem_at(0, "This file is empty.".into()))?;
+    Reader { text: &text, nodes: 0 }.read(&root, root.start(), 0)
 }
 
 /// What checking a file knows about the game it's for: the options its core offers. `None` means it

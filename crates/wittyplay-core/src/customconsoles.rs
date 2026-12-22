@@ -13,12 +13,10 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
 
 use crate::consoles::{Bios, CONSOLES, Console, TEST_CONSOLE, contains, normalise};
 use crate::controls::has_own_pad;
 use crate::gopath;
-use crate::jsondec::{DecErr, Decoder, Tok};
 use crate::settings::quote;
 use crate::util::is_control_or_format;
 
@@ -39,6 +37,7 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 /// One console as a person or a JSON file describes it. `cores` names cores from this server's own
 /// list to offer for it, besides custom cores assigned to it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct CustomConsole {
     /// Its id, or empty to make one.
     #[serde(default, skip_serializing_if = "is_default")]
@@ -68,145 +67,20 @@ static CUSTOM_EXT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\.[a-z0-9
 static CUSTOM_CORE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9][a-z0-9_-]{0,63}$").expect("pattern"));
 static BIOS_SEGMENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"^[^\x00-\x1f<>:"|?*\\/]{1,120}$"#).expect("pattern"));
 
-fn kind_name(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "null",
-        Value::Bool(_) => "bool",
-        Value::Number(_) => "number",
-        Value::String(_) => "string",
-        Value::Array(_) => "array",
-        Value::Object(_) => "object",
-    }
-}
-
-/// Builds a value from tokens, reporting mistakes in the words Go's decoder used.
-fn build(dec: &mut Decoder, first: bool) -> Result<Value, String> {
-    let tok = match dec.token() {
-        Ok(t) => t,
-        Err(DecErr::Eof) => return Err(if first { "EOF".into() } else { "unexpected EOF".into() }),
-        Err(DecErr::Syntax { msg, .. }) => return Err(msg),
-    };
-    let eof = |e: DecErr| match e {
-        DecErr::Eof => "unexpected EOF".to_string(),
-        DecErr::Syntax { msg, .. } => msg,
-    };
-    Ok(match tok {
-        Tok::Str(s) => Value::String(s),
-        Tok::Num(t) => serde_json::from_str::<Value>(&t).unwrap_or(Value::Null),
-        Tok::Bool(b) => Value::Bool(b),
-        Tok::Null => Value::Null,
-        Tok::Delim(b'[') => {
-            let mut items = Vec::new();
-            while dec.more() {
-                items.push(build(dec, false)?);
-            }
-            dec.token().map_err(eof)?;
-            Value::Array(items)
-        }
-        Tok::Delim(_) => {
-            let mut m = Map::new();
-            while dec.more() {
-                let Tok::Str(k) = dec.token().map_err(eof)? else { return Err("expected a name".into()) };
-                m.insert(k, build(dec, false)?);
-            }
-            dec.token().map_err(eof)?;
-            Value::Object(m)
-        }
-    })
-}
-
-fn go_type_error(v: &Value, field: &str, want: &str) -> String {
-    format!("json: cannot unmarshal {} into Go struct field CustomConsole.{field} of type {want}", kind_name(v))
-}
-
-fn take_string(v: &Value, field: &str) -> Result<String, String> {
-    match v {
-        Value::Null => Ok(String::new()),
-        Value::String(s) => Ok(s.clone()),
-        _ => Err(go_type_error(v, field, "string")),
-    }
-}
-
-fn take_strings(v: &Value, field: &str) -> Result<Vec<String>, String> {
-    match v {
-        Value::Null => Ok(Vec::new()),
-        Value::Array(a) => a.iter().map(|e| take_string(e, field)).collect(),
-        _ => Err(go_type_error(v, field, "[]string")),
-    }
-}
-
-fn take_bios(v: &Value) -> Result<Vec<Bios>, String> {
-    match v {
-        Value::Null => Ok(Vec::new()),
-        Value::Array(a) => {
-            let mut out = Vec::new();
-            for e in a {
-                match e {
-                    Value::Null => out.push(Bios::default()),
-                    Value::Object(m) => {
-                        let mut b = Bios::default();
-                        for (k, val) in m {
-                            match k.to_lowercase().as_str() {
-                                "file" => b.file = take_string(val, "bios.file")?,
-                                "for" => b.for_ = take_string(val, "bios.for")?,
-                                "required" => match val {
-                                    Value::Null => {}
-                                    Value::Bool(x) => b.required = *x,
-                                    _ => return Err(go_type_error(val, "bios.required", "bool")),
-                                },
-                                _ => return Err(format!("json: unknown field {}", quote(k))),
-                            }
-                        }
-                        out.push(b);
-                    }
-                    _ => return Err(go_type_error(e, "bios", "wittyplay.BIOS")),
-                }
-            }
-            Ok(out)
-        }
-        _ => Err(go_type_error(v, "bios", "[]wittyplay.BIOS")),
-    }
-}
-
 /// Reads one console from JSON. Unknown fields are mistakes worth saying so about, rather than
 /// something quietly dropped.
 pub fn parse_custom_console(raw: &[u8]) -> Result<CustomConsole, String> {
     if raw.len() > MAX_CUSTOM_CONSOLE_JSON {
         return Err("this is too long to be one console".into());
     }
-    let mut dec = Decoder::new(raw);
-    let value = build(&mut dec, true).map_err(|e| format!("this isn't a console as JSON: {e}"))?;
-    let mut c = CustomConsole::default();
-    match &value {
-        Value::Null => {}
-        Value::Object(m) => {
-            for (k, v) in m {
-                let r = match k.to_lowercase().as_str() {
-                    "id" => take_string(v, "id").map(|s| c.id = s),
-                    "name" => take_string(v, "name").map(|s| c.name = s),
-                    "short" => take_string(v, "short").map(|s| c.short = s),
-                    "extensions" => take_strings(v, "extensions").map(|s| c.extensions = s),
-                    "aliases" => take_strings(v, "aliases").map(|s| c.aliases = s),
-                    "bios" => take_bios(v).map(|s| c.bios = s),
-                    "padlike" => take_string(v, "padLike").map(|s| c.pad_like = s),
-                    "cores" => take_strings(v, "cores").map(|s| c.cores = s),
-                    _ => Err(format!("json: unknown field {}", quote(k))),
-                };
-                r.map_err(|e| format!("this isn't a console as JSON: {e}"))?;
-            }
-        }
-        other => {
-            return Err(format!(
-                "this isn't a console as JSON: json: cannot unmarshal {} into Go value of type wittyplay.CustomConsole",
-                kind_name(other)
-            ));
-        }
+    // serde takes a list for a struct too, its values in the fields' order.
+    if !raw.trim_ascii_start().starts_with(b"{") {
+        return Err("this isn't a console as JSON: it should start with {".into());
     }
-    // A second value, or anything but the end, means more than one console.
-    if !matches!(dec.token(), Err(DecErr::Eof)) {
-        return Err("this holds more than one console; add them one at a time".into());
-    }
-    Ok(c)
+    let mut json = serde_json::Deserializer::from_slice(raw);
+    let console = CustomConsole::deserialize(&mut json).map_err(|e| format!("this isn't a console as JSON: {e}"))?;
+    json.end().map_err(|_| "this holds more than one console; add them one at a time")?;
+    Ok(console)
 }
 
 fn clean_label(what: &str, v: &str, limit: usize) -> Result<String, String> {

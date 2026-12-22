@@ -177,7 +177,7 @@ impl crate::session::Session {
     pub(crate) fn spawn_log_stats(self: &std::sync::Arc<Self>) {
         let s = self.clone();
         self.rt().spawn(async move {
-            let mut tick = tokio::time::interval(Duration::from_secs(30));
+            let mut tick = tokio::time::interval(s.cfg.stats_every);
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             tick.tick().await;
             let mut last = std::time::Instant::now();
@@ -199,7 +199,7 @@ impl crate::session::Session {
                     // Quiet while all is well; a game falling well behind its own rate, or an
                     // encoder slower than a frame, is worth a warning.
                     if want > 0.0 && !paused && (game_fps < want * 0.8 || mean > 1000.0 / want) {
-                        tracing::warn!(session = %s.id, encoder = %enc, game_fps, fps, encode_ms = mean, worst_ms = worst, renderer = %renderer, "streaming");
+                        tracing::warn!(session = %s.id, topic = "capture", encoder = %enc, game_fps, fps, encode_ms = mean, worst_ms = worst, renderer = %renderer, "streaming");
                     } else {
                         tracing::debug!(session = %s.id, topic = "capture", encoder = %enc, game_fps, fps, encode_ms = mean, worst_ms = worst, renderer = %renderer, "streaming");
                     }

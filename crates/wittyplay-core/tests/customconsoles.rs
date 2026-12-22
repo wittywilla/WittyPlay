@@ -45,6 +45,7 @@ fn custom_console_refusals() {
     let cases: Vec<(&str, String, &str)> = vec![
         ("not JSON", "{".into(), "isn't a console"),
         ("unknown field", r#"{"name":"A","short":"A","extensions":[".a"],"core":"x"}"#.into(), "isn't a console"),
+        ("a list of its values", r#"["custom-a","A","A",[".a"]]"#.into(), "isn't a console"),
         ("two objects", r#"{"name":"A","short":"A","extensions":[".a"]}{"name":"B"}"#.into(), "more than one"),
         ("no name", r#"{"short":"A","extensions":[".a"]}"#.into(), "name is empty"),
         ("no short name", r#"{"name":"A","extensions":[".a"]}"#.into(), "short name is empty"),

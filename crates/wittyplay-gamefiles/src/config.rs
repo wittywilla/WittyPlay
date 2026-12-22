@@ -7,9 +7,8 @@
 //!
 //! Only input lines are read or written. Writing keeps every other line of a file that is there.
 
-use crate::{MAX_CONFIG, is_digits, read_small, write_atomic};
+use crate::is_digits;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::OnceLock;
 use wittyplay_file::{Analog, ControlSet, Hotkey, Hotkeys, MAX_PLAYERS, PlayerControls, TARGETS, Turbo, parse_gamepad, target_id};
 
@@ -263,9 +262,8 @@ fn scan_int(s: &str) -> Option<i64> {
 
 pub(crate) type Remap = (Vec<PlayerControls>, BTreeMap<i64, String>);
 
-pub(crate) fn read_remap(p: &Path) -> Option<Remap> {
-    let b = read_small(p, MAX_CONFIG)?;
-    let lines = cfg_lines(&b);
+pub(crate) fn read_remap(b: &[u8]) -> Option<Remap> {
+    let lines = cfg_lines(b);
     let mut by_player: BTreeMap<i64, PlayerControls> = BTreeMap::new();
     let mut dev = BTreeMap::new();
     for (k, v) in &lines {
@@ -315,10 +313,9 @@ fn merge_hotkey(have: Option<Hotkey>, add: Hotkey) -> Hotkey {
     out
 }
 
-pub(crate) fn read_config(p: &Path) -> Option<ControlSet> {
+pub(crate) fn read_config(b: &[u8]) -> Option<ControlSet> {
     let mut s = ControlSet::default();
-    let b = read_small(p, MAX_CONFIG)?;
-    let lines = cfg_lines(&b);
+    let lines = cfg_lines(b);
     let mut players: BTreeMap<i64, PlayerControls> = BTreeMap::new();
     let mut any = false;
     for (k, v) in &lines {
@@ -531,20 +528,12 @@ fn go_quote(v: &str) -> String {
     o
 }
 
-/// Sets lines in a key = "value" file, keeping every other line, and writes it when anything
-/// changed. A file that can't be read whole is left alone.
-pub(crate) fn merge_config_file(p: &Path, set: &BTreeMap<String, String>) -> Result<bool, String> {
-    if set.is_empty() {
-        return Ok(false);
-    }
-    let mut old = Vec::new();
-    if std::fs::symlink_metadata(p).is_ok() {
-        old = read_small(p, MAX_CONFIG).ok_or_else(|| format!("{} can't be read: left alone", p.display()))?;
-    }
+/// A key = "value" file with lines set and every other line kept. `None`: nothing changes.
+pub(crate) fn merge_config(old: &[u8], set: &BTreeMap<String, String>) -> Option<Vec<u8>> {
     let mut done = BTreeSet::new();
     let mut out = String::new();
     let mut changed = false;
-    for line in String::from_utf8_lossy(&old).lines() {
+    for line in String::from_utf8_lossy(old).lines() {
         if let Some((k, _)) = line.split_once('=') {
             let k = k.trim();
             if let Some(v) = set.get(k)
@@ -567,9 +556,5 @@ pub(crate) fn merge_config_file(p: &Path, set: &BTreeMap<String, String>) -> Res
             changed = true;
         }
     }
-    if !changed {
-        return Ok(false);
-    }
-    write_atomic(p, out.as_bytes()).map_err(|e| e.to_string())?;
-    Ok(true)
+    changed.then(|| out.into_bytes())
 }

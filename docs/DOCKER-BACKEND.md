@@ -27,21 +27,20 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 +------------+           +-------------------+           +---------------------------+       +--------------------------------+
 ```
 
-| Package | What it does |
+| Crate | What it does |
 | --- | --- |
-| `emulators` | The built-in list (`manifest.json`), the installer, and settings as data (`settings.go`). |
-| `sandbox/docker` | The `Runtime` interface, the hardened `Build` and `Check`, the `Lifecycle`, the `KasmProxy`, the backend's settings, and a `Fake` for tests. |
-| `sandbox/docker/engine` | The only package that imports the Docker Engine SDK. |
-| `sandbox/local` | The same `Runtime` without Docker: bubblewrap under a systemd scope. Linux only. |
-| `sandbox/docker/inputagent`, `cmd/wittyplay-input-agent` | The agent beside the emulator: input in, bitrate requests, and for the local sandbox the picture and sound out. |
-| `stream/relay.go`, `stream/ratelad.go` | RTP into WebRTC, and the bitrate ladder. |
-| `rpc/docker.go` | Routes, the launch, diagnostics, installs as background jobs. |
+| `wittyplay-emulators` | The built-in list (`manifest.json`), the installer, and settings as data. |
+| `wittyplay-docker` | The `Runtime` interface, the hardened `Build` and `Check`, the `Lifecycle`, the `KasmProxy`, the backend's settings, and a `Fake` for tests. Its `engine` module is the only place that talks to the Docker Engine. |
+| `wittyplay-local` | The same `Runtime` without Docker: bubblewrap under a systemd scope. Linux only. |
+| `wittyplay-inputagent` | The agent beside the emulator: input in, bitrate requests, and for the local sandbox the picture and sound out. |
+| `wittyplay-stream` (`relay`, `ratelad`) | RTP into WebRTC, and the bitrate ladder. |
+| `wittyplay` (`play::docker`) | Routes, the launch, diagnostics, installs as background jobs. |
 | `docker/images/` | The base image and its entrypoint, an example emulator image, and how to build and pin them. |
 
 ## Playing a game
 
-1. The game's page asks `GET /api/v1/modules/wittyplay/games/{id}/emulators`. The server checks the account may see the game and passes the request to WittyPlay, which answers (`docker.Offers`) which installed emulators play its console and whether each is ready, with a sentence when it isn't.
-2. **Play with PCSX2** posts `POST /api/v1/modules/wittyplay/games/{id}/play/emulator` `{"emulator":"pcsx2"}`. The server checks the account may play that game and passes it on; WittyPlay finds the game's file from the item the route names (unpacking an archive if need be), and calls its own `docker.Launch` with the file, the account and the emulator's name. **A browser never names a file and never reaches the launch itself.**
+1. The game's page asks `GET /api/v2/modules/wittyplay/games/{id}/emulators`. The server checks the account may see the game and passes the request to WittyPlay, which answers (`docker.Offers`) which installed emulators play its console and whether each is ready, with a sentence when it isn't.
+2. **Play with PCSX2** posts `POST /api/v2/modules/wittyplay/games/{id}/play/emulator` `{"emulator":"pcsx2"}`. The server checks the account may play that game and passes it on; WittyPlay finds the game's file from the item the route names (unpacking an archive if need be), and calls its own `docker.Launch` with the file, the account and the emulator's name. **A browser never names a file and never reaches the launch itself.**
 3. WittyPlay refuses politely, in a sentence the page shows, when: the backend is off, the emulator isn't installed or was turned off, its download was never verified, no image is pinned, the runtime isn't reachable, the machine is too small, firmware is missing, or as many emulators are running as are allowed.
 4. Otherwise it writes this person's settings into the emulator's own files, starts the container, and answers with where to connect, pause, resume and stop.
 5. The player connects the same way it does to a core's game: a WebRTC offer with `input` and `events` data channels to `…/docker/sessions/{sid}/connect`.
@@ -50,7 +49,7 @@ Opening the same game again while it's running rejoins it. Starting a different 
 
 ## Routes
 
-On the module's own service, behind the service token; the server passes them through under `/api/v1/modules/wittyplay` and says who is asking in `X-Witty-User` and `X-Witty-Admin`, which it strips from anything a browser sends. A request without them is refused.
+On the module's own service, behind the service token; the server passes them through under `/api/v2/modules/wittyplay` and says who is asking in `X-Witty-User` and `X-Witty-Admin`, which it strips from anything a browser sends. A request without them is refused.
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
@@ -251,7 +250,7 @@ The agent turns the browser's input into X key and mouse events with `xdotool`. 
 The tests in this repository run against `docker.Fake`, which applies the same `Check` the engine does. One test needs a daemon:
 
 ```
-go test -tags docker_integration -run Integration -v ./sandbox/docker/engine/
+cargo test -p wittyplay-docker -- --ignored
 ```
 
 It pulls busybox by digest, creates a container from `Build`'s spec, reads the hardening back through Docker's own inspect, and removes everything.

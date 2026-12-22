@@ -1,21 +1,20 @@
-//! The scan's tests, ported from the Go package's. Everything in them is made up.
+//! The scan's tests. Everything in them is made up.
 
 mod archives;
-mod cancel;
 mod detect;
+mod folder;
 mod games;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, Once};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use wittyplay_gameid::fixture;
 use wittyplay_store::Db;
 
-use crate::detect::{GameVerdict, REVIEW_BLOCKED, REVIEW_NEEDS, fresh_consoles};
+use crate::detect::{GameVerdict, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_NEEDS};
+use crate::folder::{Batch, Note};
 use crate::gopath;
-use crate::index::{ArchiveIndex, GameFileNote};
-use crate::sets::Candidate;
-use crate::{Cancel, Scan, ScanError, ScanFile, ScanIdentified, ScanLibrary};
+use crate::{Claim, PIECE, Scan, ScanFile, ScanLibrary, Source};
 
 /// Tests that change the owner's order of regions run one at a time.
 static REGIONS: Mutex<()> = Mutex::new(());
@@ -24,98 +23,114 @@ pub(crate) fn region_lock() -> MutexGuard<'static, ()> {
     REGIONS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Points the archive crate at its worker program, which is built beside the test program. False
-/// (with a note) when it hasn't been.
-pub(crate) fn archive_worker() -> bool {
-    use std::sync::OnceLock;
-    static FOUND: OnceLock<bool> = OnceLock::new();
-    *FOUND.get_or_init(|| {
-        let exe = std::env::current_exe().unwrap();
-        let name = format!("wittyplay-archive-worker{}", std::env::consts::EXE_SUFFIX);
-        match exe.parent().and_then(|d| d.parent()).map(|d| d.join(&name)) {
-            Some(p) if p.exists() => {
-                wittyplay_archive::set_worker_program(p);
-                true
-            }
-            _ => {
-                eprintln!("skipped: build the archive worker first (cargo build -p wittyplay-archive --bins)");
-                false
-            }
-        }
-    })
+/// Points the archive crate at its worker program.
+pub(crate) fn archive_worker() {
+    wittyplay_archive::set_worker_program(wittyplay_testbins::program("wittyplay-archive", "wittyplay-archive-worker"));
 }
 
-/// A path as the crate hands paths out: native separators, even where a test joined with `/`.
-pub(crate) fn s(p: &Path) -> String {
-    crate::gopath::native(&p.to_string_lossy())
+/// A folder on this machine as a source.
+pub(crate) struct OnDisk {
+    pub root: PathBuf,
+    /// The time there is to answer in.
+    pub left: std::time::Duration,
 }
 
-/// Lists a folder as the server's scan walk sends it: every regular file, in the order found,
-/// leaving out names that start with "." or "$" and following no linked folder.
-pub(crate) fn walk(root: &Path) -> Vec<ScanFile> {
-    fn go(dir: &Path, root: &Path, out: &mut Vec<ScanFile>) {
+impl OnDisk {
+    pub fn new(root: &Path) -> OnDisk {
+        OnDisk { root: root.into(), left: std::time::Duration::from_secs(60) }
+    }
+}
+
+impl Source for OnDisk {
+    fn read_at(&self, path: &str, buf: &mut [u8], off: u64) -> std::io::Result<usize> {
+        assert!(buf.len() <= PIECE, "a read of {} bytes at once", buf.len());
+        wittyplay_gameid::ReadAt::read_at(&std::fs::File::open(self.root.join(path))?, buf, off)
+    }
+    fn size(&self, path: &str) -> Option<i64> {
+        std::fs::metadata(self.root.join(path)).ok().filter(|m| m.is_file()).map(|m| m.len() as i64)
+    }
+    fn time_left(&self) -> std::time::Duration {
+        self.left
+    }
+}
+
+/// Lists a library as the server sends it: each folder's files, in the order of the walk, leaving
+/// out names that start with "." or "$" and following no link.
+pub(crate) fn walk(root: &Path) -> Vec<(String, Vec<ScanFile>)> {
+    fn go(dir: &Path, rel: &str, out: &mut Vec<(String, Vec<ScanFile>)>) {
         let Ok(rd) = std::fs::read_dir(dir) else { return };
         let mut entries: Vec<_> = rd.flatten().collect();
         entries.sort_by_key(|e| e.file_name());
+        let (mut files, mut dirs) = (Vec::new(), Vec::new());
         for e in entries {
             let name = e.file_name().to_string_lossy().into_owned();
             if name.starts_with('.') || name.starts_with('$') {
                 continue;
             }
+            let path = if rel.is_empty() { name } else { format!("{rel}/{name}") };
             let Ok(t) = e.file_type() else { continue };
             if t.is_dir() {
-                go(&e.path(), root, out);
+                dirs.push((e.path(), path));
             } else if t.is_file() {
                 let Ok(m) = e.metadata() else { continue };
-                let mtime =
-                    m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0);
-                out.push(ScanFile { path: s(&e.path()), root: s(root), size: m.len() as i64, mtime });
+                let mtime = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
+                let crc = crc32fast::hash(&std::fs::read(e.path()).unwrap());
+                files.push(ScanFile { path, size: m.len() as i64, mtime, crc });
             }
+        }
+        if !files.is_empty() {
+            out.push((rel.into(), files));
+        }
+        for (d, rel) in dirs {
+            go(&d, &rel, out);
         }
     }
     let mut out = Vec::new();
-    go(root, root, &mut out);
+    go(root, "", &mut out);
     out
+}
+
+/// A game a scan of a whole folder found.
+#[derive(Debug, Clone)]
+pub(crate) struct Got {
+    pub path: String,
+    pub claim: Claim,
+}
+
+/// Runs every folder under a root through a scan.
+pub(crate) fn feed(scan: &mut Scan, root: &Path) -> Vec<Got> {
+    let mut out = Vec::new();
+    for (folder, files) in walk(root) {
+        let claims = scan.folder(&OnDisk::new(root), &folder, &files).unwrap();
+        assert_eq!(claims.len(), files.len());
+        out.extend(files.into_iter().zip(claims).filter_map(|(f, c)| Some(Got { path: f.path, claim: c? })));
+    }
+    out
+}
+
+fn library(id: i64, console: &str) -> ScanLibrary {
+    ScanLibrary { id, console: console.into(), home: String::new() }
 }
 
 /// Makes the database, in a folder of the test's own.
 pub(crate) fn test_db() -> (tempfile::TempDir, Arc<Db>) {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(crate::store::register);
     let dir = tempfile::tempdir().unwrap();
-    let db = Arc::new(Db::open(dir.path()).unwrap());
+    let db = Arc::new(Db::open(dir.path(), &[crate::store::SCHEMA]).unwrap());
     (dir, db)
 }
 
-impl ArchiveIndex {
-    /// What a scan of one root finds: the files sent in one batch.
-    pub(crate) fn discover(&mut self, root: &Path, console: &str) -> Result<Vec<Candidate>, ScanError> {
-        self.discover_with(&Cancel::new(), root, console)
-    }
-
-    pub(crate) fn discover_with(&mut self, cancel: &Cancel, root: &Path, console: &str) -> Result<Vec<Candidate>, ScanError> {
-        fresh_consoles();
-        self.add(cancel, console, &walk(root))?;
-        let found = self.game_files(&gopath::clean(&s(root)), console, None);
-        Ok(self.merge_games(found, None))
-    }
-}
-
 /// Lists the games under a root, remembering nothing.
-pub(crate) fn discover_games(root: &Path, console: &str) -> Vec<Candidate> {
-    let mut ix = ArchiveIndex::new(None, 0);
-    let c = ix.discover(root, console).unwrap();
-    ix.close();
-    c
+pub(crate) fn discover_games(root: &Path, console: &str) -> Vec<Got> {
+    feed(&mut Scan::new(None, library(0, console)), root)
 }
 
 /// Counts, by extension, game-like files a library can't use. An archive that can't be read at all
 /// counts by why instead.
 pub(crate) fn skipped_game_files(root: &Path, console: &str) -> std::collections::BTreeMap<String, usize> {
-    let mut ix = ArchiveIndex::new(None, 0);
-    let _ = ix.discover(root, console);
+    let mut scan = Scan::new(None, library(0, console));
+    feed(&mut scan, root);
     let mut out = std::collections::BTreeMap::new();
-    for n in &ix.notes {
+    for n in &scan.notes {
         if n.kind == REVIEW_NEEDS || n.kind == REVIEW_BLOCKED {
             let mut key = gopath::file_ext(&n.path).to_lowercase();
             if let Some(code) = problem_code(&n.reason) {
@@ -124,7 +139,6 @@ pub(crate) fn skipped_game_files(root: &Path, console: &str) -> std::collections
             *out.entry(key).or_default() += 1;
         }
     }
-    ix.close();
     out
 }
 
@@ -136,27 +150,16 @@ fn problem_code(reason: &str) -> Option<&'static str> {
         .find(|c| reason == crate::detect::archive_problem(c))
 }
 
-/// Runs a whole scan of a library through begin, add and finish, the files sent in batches as the
-/// server sends them.
-pub(crate) fn scan_library(db: &Arc<Db>, lib: &ScanLibrary) -> ScanIdentified {
-    let c = Cancel::new();
-    let sc = Scan::begin(Some(db.clone()), "test", lib.clone(), None);
-    let mut files = Vec::new();
-    for root in &lib.paths {
-        files.extend(walk(Path::new(root)));
-    }
-    for batch in files.chunks(3) {
-        // small batches: a sheet can come after what it names
-        sc.add(&c, batch, 0).unwrap();
-    }
-    let out = sc.finish(&c, &[]).unwrap();
-    sc.close();
-    out
+/// Runs a whole scan of a library. Its games, and how many tiles they make.
+pub(crate) fn scan_library(db: &Arc<Db>, id: i64, console: &str, root: &Path) -> (Vec<Got>, usize) {
+    let mut scan = Scan::new(Some(db.clone()), library(id, console));
+    let got = feed(&mut scan, root);
+    (got, scan.finish(true).unwrap())
 }
 
-/// What a scan's candidates are, as "relative path=console", sorted.
-pub(crate) fn names(c: &[Candidate], root: &Path) -> Vec<String> {
-    let mut out: Vec<String> = c.iter().map(|x| format!("{}={}", gopath::rel(&s(root), &x.path).unwrap_or_default(), x.console)).collect();
+/// What a scan's games are, as "path=console", sorted.
+pub(crate) fn names(c: &[Got]) -> Vec<String> {
+    let mut out: Vec<String> = c.iter().map(|x| format!("{}={}", x.path, x.claim.console)).collect();
     out.sort();
     out
 }
@@ -223,17 +226,21 @@ fn header_bytes(name: &str) -> Vec<u8> {
     }
 }
 
-pub(crate) fn notes_by_rel(ix: &ArchiveIndex, root: &Path) -> std::collections::HashMap<String, GameFileNote> {
-    ix.notes.iter().map(|n| (gopath::rel(&s(root), &n.path).unwrap_or_default(), n.clone())).collect()
+/// What a scan of a root finds, and what it said about the rest.
+pub(crate) fn discovered(root: &Path, console: &str) -> (Vec<String>, std::collections::HashMap<String, Note>) {
+    let mut scan = Scan::new(None, library(0, console));
+    let got = feed(&mut scan, root);
+    (names(&got), scan.notes.iter().map(|n| (n.path.clone(), n.clone())).collect())
 }
 
-/// What a scan of a root finds, and what it said about the rest.
-pub(crate) fn discovered(root: &Path, console: &str) -> (Vec<String>, std::collections::HashMap<String, GameFileNote>) {
-    let mut ix = ArchiveIndex::new(None, 0);
-    let c = ix.discover(root, console).unwrap();
-    let notes = notes_by_rel(&ix, root);
-    ix.close();
-    (names(&c, root), notes)
+/// What one file under a root is taken for.
+pub(crate) fn judge_file(root: &Path, rel: &str, console: &str) -> GameVerdict {
+    let source = OnDisk::new(root);
+    let dir = gopath::dir(rel);
+    let files: Vec<ScanFile> = walk(root).into_iter().filter(|(d, _)| gopath::clean(d) == dir).flat_map(|(_, f)| f).collect();
+    let batch = Batch::new(&source, &dir, &files, false);
+    let size = batch.file(rel).map_or(0, |f| f.size);
+    Judge::new(&batch, &mut None).judge(rel, rel, console, size)
 }
 
 pub(crate) fn verdict_ok(v: &GameVerdict, console: &str) -> bool {

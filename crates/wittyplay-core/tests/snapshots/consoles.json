@@ -1,0 +1,1047 @@
+[
+  {
+    "id": "nes",
+    "name": "Nintendo Entertainment System",
+    "short": "NES",
+    "extensions": [
+      ".nes",
+      ".fds",
+      ".unf",
+      ".unif"
+    ],
+    "cores": [
+      {
+        "id": "fceumm",
+        "name": "FCEUmm",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "nestopia",
+        "name": "Nestopia UE",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "mesen",
+        "name": "Mesen",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "quicknes",
+        "name": "QuickNES",
+        "license": "LGPL-2.1-or-later"
+      }
+    ],
+    "bios": [
+      {
+        "file": "disksys.rom",
+        "for": "Famicom Disk System games",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "nes",
+      "famicom",
+      "nintendoentertainmentsystem",
+      "nintendonintendoentertainmentsystem",
+      "fc",
+      "famicomdisksystem",
+      "fds"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "snes",
+    "name": "Super Nintendo",
+    "short": "SNES",
+    "extensions": [
+      ".sfc",
+      ".smc",
+      ".fig",
+      ".swc",
+      ".bs",
+      ".gd3",
+      ".gd7",
+      ".dx2",
+      ".bsx"
+    ],
+    "cores": [
+      {
+        "id": "mednafen_supafaust",
+        "name": "Beetle Supafaust",
+        "license": "GPL-2.0-or-later"
+      },
+      {
+        "id": "bsnes2014_performance",
+        "name": "bsnes 2014 Performance",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "mesen-s",
+        "name": "Mesen-S",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "bsnes",
+        "name": "bsnes",
+        "license": "GPL-3.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "BS-X.bin",
+        "for": "Satellaview games in .bs files, on Mesen-S; nothing else needs it",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "snes",
+      "sfc",
+      "supernintendo",
+      "superfamicom",
+      "supernes",
+      "nintendosupernintendoentertainmentsystem",
+      "supernintendoentertainmentsystem"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "gb",
+    "name": "Game Boy and Game Boy Color",
+    "short": "Game Boy",
+    "extensions": [
+      ".gb",
+      ".gbc",
+      ".dmg",
+      ".cgb",
+      ".sgb"
+    ],
+    "cores": [
+      {
+        "id": "gambatte",
+        "name": "Gambatte",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "sameboy",
+        "name": "SameBoy",
+        "license": "MIT"
+      },
+      {
+        "id": "mgba",
+        "name": "mGBA",
+        "license": "MPL-2.0"
+      },
+      {
+        "id": "gearboy",
+        "name": "Gearboy",
+        "license": "GPL-3.0"
+      }
+    ],
+    "aliases": [
+      "gb",
+      "gbc",
+      "gameboy",
+      "gameboycolor",
+      "gameboycolour",
+      "nintendogameboy",
+      "nintendogameboycolor"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "gba",
+    "name": "Game Boy Advance",
+    "short": "GBA",
+    "extensions": [
+      ".gba"
+    ],
+    "cores": [
+      {
+        "id": "mgba",
+        "name": "mGBA",
+        "license": "MPL-2.0"
+      },
+      {
+        "id": "vba_next",
+        "name": "VBA Next",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "vbam",
+        "name": "VBA-M",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "gpsp",
+        "name": "gpSP",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "gba_bios.bin",
+        "for": "better accuracy; games run without it",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "gba",
+      "gameboyadvance",
+      "nintendogameboyadvance"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "md",
+    "name": "Sega Mega Drive / Genesis",
+    "short": "Mega Drive",
+    "extensions": [
+      ".md",
+      ".gen",
+      ".smd",
+      ".68k",
+      ".sgd"
+    ],
+    "shared": [
+      ".bin"
+    ],
+    "cores": [
+      {
+        "id": "blastem",
+        "name": "BlastEm",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "clownmdemu",
+        "name": "ClownMDEmu",
+        "license": "AGPL-3.0"
+      }
+    ],
+    "aliases": [
+      "md",
+      "genesis",
+      "megadrive",
+      "segagenesis",
+      "segamegadrive",
+      "segamegadrivegenesis"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "sms",
+    "name": "Sega Master System",
+    "short": "Master System",
+    "extensions": [
+      ".sms"
+    ],
+    "cores": [
+      {
+        "id": "gearsystem",
+        "name": "Gearsystem",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "smsplus",
+        "name": "SMS Plus GX",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "sms",
+      "mastersystem",
+      "segamastersystem",
+      "segamastersystemmarkiii",
+      "markiii"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "gg",
+    "name": "Sega Game Gear",
+    "short": "Game Gear",
+    "extensions": [
+      ".gg"
+    ],
+    "cores": [
+      {
+        "id": "gearsystem",
+        "name": "Gearsystem",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "smsplus",
+        "name": "SMS Plus GX",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "gg",
+      "gamegear",
+      "segagamegear"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "ps1",
+    "name": "Sony PlayStation",
+    "short": "PlayStation",
+    "extensions": [
+      ".pbp"
+    ],
+    "shared": [
+      ".cue",
+      ".chd",
+      ".m3u",
+      ".iso",
+      ".img",
+      ".toc",
+      ".ccd",
+      ".bin"
+    ],
+    "cores": [
+      {
+        "id": "pcsx_rearmed",
+        "name": "PCSX ReARMed",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "mednafen_psx",
+        "name": "Beetle PSX",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "swanstation",
+        "name": "SwanStation (graphics card)",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "mednafen_psx_hw",
+        "name": "Beetle PSX HW (graphics card)",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "scph5501.bin",
+        "for": "US consoles; PCSX ReARMed runs most games without one",
+        "required": false
+      },
+      {
+        "file": "scph5500.bin",
+        "for": "Japanese consoles",
+        "required": false
+      },
+      {
+        "file": "scph5502.bin",
+        "for": "European consoles",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "ps1",
+      "psx",
+      "psone",
+      "playstation",
+      "playstation1",
+      "sonyplaystation"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "pce",
+    "name": "PC Engine / TurboGrafx-16",
+    "short": "PC Engine",
+    "extensions": [
+      ".pce"
+    ],
+    "shared": [
+      ".cue",
+      ".chd",
+      ".ccd",
+      ".toc",
+      ".m3u"
+    ],
+    "cores": [
+      {
+        "id": "mednafen_pce_fast",
+        "name": "Beetle PCE Fast",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "mednafen_pce",
+        "name": "Beetle PCE",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "mednafen_supergrafx",
+        "name": "Beetle SuperGrafx",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "syscard3.pce",
+        "for": "CD games",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "pce",
+      "pcengine",
+      "turbografx16",
+      "turbografx",
+      "tg16",
+      "necpcenginetg16",
+      "pcenginecd"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "a2600",
+    "name": "Atari 2600",
+    "short": "Atari 2600",
+    "extensions": [
+      ".a26"
+    ],
+    "shared": [
+      ".bin"
+    ],
+    "cores": [
+      {
+        "id": "stella2014",
+        "name": "Stella 2014",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "stella",
+        "name": "Stella",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "a2600",
+      "atari2600",
+      "2600",
+      "atari"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "a7800",
+    "name": "Atari 7800",
+    "short": "Atari 7800",
+    "extensions": [
+      ".a78"
+    ],
+    "shared": [
+      ".bin"
+    ],
+    "cores": [
+      {
+        "id": "prosystem",
+        "name": "ProSystem",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "7800 BIOS (U).rom",
+        "for": "the Atari start-up screen; optional",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "a7800",
+      "atari7800",
+      "7800"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "lynx",
+    "name": "Atari Lynx",
+    "short": "Lynx",
+    "extensions": [
+      ".lnx",
+      ".lyx"
+    ],
+    "cores": [
+      {
+        "id": "handy",
+        "name": "Handy",
+        "license": "Zlib"
+      },
+      {
+        "id": "mednafen_lynx",
+        "name": "Beetle Lynx",
+        "license": "GPL-2.0 AND Zlib"
+      }
+    ],
+    "bios": [
+      {
+        "file": "lynxboot.img",
+        "for": "most games need it",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "lynx",
+      "atarilynx"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "ws",
+    "name": "WonderSwan and WonderSwan Color",
+    "short": "WonderSwan",
+    "extensions": [
+      ".ws",
+      ".wsc",
+      ".pc2"
+    ],
+    "cores": [
+      {
+        "id": "mednafen_wswan",
+        "name": "Beetle WonderSwan",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "ws",
+      "wsc",
+      "wonderswan",
+      "wonderswancolor",
+      "bandaiwonderswan"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "ngp",
+    "name": "Neo Geo Pocket and Color",
+    "short": "Neo Geo Pocket",
+    "extensions": [
+      ".ngp",
+      ".ngc",
+      ".ngpc",
+      ".npc"
+    ],
+    "cores": [
+      {
+        "id": "mednafen_ngp",
+        "name": "Beetle NeoPop",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "race",
+        "name": "RACE",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "ngp",
+      "ngpc",
+      "neogeopocket",
+      "neogeopocketcolor",
+      "snkneogeopocket"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "vb",
+    "name": "Virtual Boy",
+    "short": "Virtual Boy",
+    "extensions": [
+      ".vb",
+      ".vboy"
+    ],
+    "cores": [
+      {
+        "id": "mednafen_vb",
+        "name": "Beetle VB",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "vb",
+      "virtualboy",
+      "nintendovirtualboy"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "n64",
+    "name": "Nintendo 64",
+    "short": "N64",
+    "extensions": [
+      ".n64",
+      ".z64",
+      ".v64"
+    ],
+    "cores": [
+      {
+        "id": "mupen64plus_next",
+        "name": "Mupen64Plus-Next",
+        "license": "GPL-2.0"
+      },
+      {
+        "id": "parallel_n64",
+        "name": "ParaLLEl N64",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "n64",
+      "nintendo64"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "nds",
+    "name": "Nintendo DS",
+    "short": "DS",
+    "extensions": [
+      ".nds"
+    ],
+    "cores": [
+      {
+        "id": "melonds",
+        "name": "melonDS",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "desmume",
+        "name": "DeSmuME",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "bios7.bin",
+        "for": "melonDS: better accuracy; games run without it",
+        "required": false
+      },
+      {
+        "file": "bios9.bin",
+        "for": "melonDS: better accuracy; games run without it",
+        "required": false
+      },
+      {
+        "file": "firmware.bin",
+        "for": "melonDS: the DS's own start-up menu",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "nds",
+      "ds",
+      "nintendods"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "3ds",
+    "name": "Nintendo 3DS",
+    "short": "3DS",
+    "extensions": [
+      ".3ds",
+      ".3dsx",
+      ".cci",
+      ".cxi",
+      ".cia",
+      ".zcci",
+      ".zcxi",
+      ".z3dsx",
+      ".bcci",
+      ".bcxi"
+    ],
+    "shared": [
+      ".app",
+      ".elf",
+      ".axf"
+    ],
+    "cores": [
+      {
+        "id": "azahar",
+        "name": "Azahar",
+        "license": "GPL-2.0-or-later"
+      },
+      {
+        "id": "panda3ds",
+        "name": "Panda3DS",
+        "license": "GPL-3.0"
+      }
+    ],
+    "aliases": [
+      "3ds",
+      "n3ds",
+      "nintendo3ds"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "ps2",
+    "name": "Sony PlayStation 2",
+    "short": "PS2",
+    "extensions": [],
+    "shared": [
+      ".iso",
+      ".bin",
+      ".cue",
+      ".chd",
+      ".cso",
+      ".zso",
+      ".ciso",
+      ".gz",
+      ".img",
+      ".mdf",
+      ".nrg",
+      ".m3u"
+    ],
+    "cores": [
+      {
+        "id": "pcsx2",
+        "name": "LRPS2 (PCSX2)",
+        "license": "GPL-3.0"
+      },
+      {
+        "id": "play",
+        "name": "Play!",
+        "license": "MIT"
+      }
+    ],
+    "bios": [
+      {
+        "file": "scph39001.bin",
+        "for": "LRPS2 needs one BIOS from a PlayStation 2 you own, and any region will do; Play! runs without one",
+        "required": true
+      }
+    ],
+    "aliases": [
+      "ps2",
+      "playstation2",
+      "sonyplaystation2",
+      "pstwo"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "psp",
+    "name": "PlayStation Portable",
+    "short": "PSP",
+    "extensions": [
+      ".cso"
+    ],
+    "shared": [
+      ".iso",
+      ".pbp",
+      ".chd"
+    ],
+    "cores": [
+      {
+        "id": "ppsspp",
+        "name": "PPSSPP",
+        "license": "GPL-2.0"
+      }
+    ],
+    "aliases": [
+      "psp",
+      "playstationportable",
+      "sonyplaystationportable"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "dc",
+    "name": "Sega Dreamcast",
+    "short": "Dreamcast",
+    "extensions": [
+      ".gdi",
+      ".cdi"
+    ],
+    "shared": [
+      ".chd",
+      ".cue",
+      ".m3u"
+    ],
+    "cores": [
+      {
+        "id": "flycast",
+        "name": "Flycast",
+        "license": "GPL-2.0"
+      }
+    ],
+    "bios": [
+      {
+        "file": "dc/dc_boot.bin",
+        "for": "better compatibility; most games run without it",
+        "required": false
+      },
+      {
+        "file": "dc/dc_flash.bin",
+        "for": "the console's settings",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "dc",
+      "dreamcast",
+      "segadreamcast"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "gc",
+    "name": "Nintendo GameCube",
+    "short": "GameCube",
+    "extensions": [
+      ".gcm",
+      ".tgc"
+    ],
+    "shared": [
+      ".iso",
+      ".gcz",
+      ".rvz",
+      ".wia",
+      ".ciso",
+      ".dol",
+      ".elf",
+      ".m3u"
+    ],
+    "cores": [
+      {
+        "id": "dolphin",
+        "name": "Dolphin",
+        "license": "GPL-2.0-or-later"
+      }
+    ],
+    "emulators": [
+      "dolphin"
+    ],
+    "bios": [
+      {
+        "file": "dolphin-emu/Sys/GC/USA/IPL.bin",
+        "for": "the GameCube's own start-up animation; games run without it",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "gc",
+      "gcn",
+      "ngc",
+      "gamecube",
+      "nintendogamecube"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "wii",
+    "name": "Nintendo Wii",
+    "short": "Wii",
+    "extensions": [
+      ".wbfs"
+    ],
+    "shared": [
+      ".iso",
+      ".gcz",
+      ".rvz",
+      ".wia",
+      ".ciso",
+      ".dol",
+      ".elf",
+      ".wad",
+      ".m3u"
+    ],
+    "cores": [
+      {
+        "id": "dolphin",
+        "name": "Dolphin",
+        "license": "GPL-2.0-or-later"
+      }
+    ],
+    "emulators": [
+      "dolphin"
+    ],
+    "aliases": [
+      "wii",
+      "nintendowii"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "wiiu",
+    "name": "Nintendo Wii U",
+    "short": "Wii U",
+    "extensions": [
+      ".wux",
+      ".wud",
+      ".wua",
+      ".rpx"
+    ],
+    "cores": [],
+    "emulators": [
+      "cemu"
+    ],
+    "bios": [
+      {
+        "file": "keys.txt",
+        "for": "Cemu: the disc keys of games you own, to read .wud and .wux images",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "wiiu",
+      "nintendowiiu"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "ps3",
+    "name": "Sony PlayStation 3",
+    "short": "PS3",
+    "extensions": [
+      ".sfb"
+    ],
+    "shared": [
+      ".iso",
+      ".pkg"
+    ],
+    "cores": [],
+    "emulators": [
+      "rpcs3"
+    ],
+    "bios": [
+      {
+        "file": "PS3UPDAT.PUP",
+        "for": "RPCS3: the PlayStation 3's system software, which RPCS3 installs before any game starts",
+        "required": true
+      }
+    ],
+    "aliases": [
+      "ps3",
+      "playstation3",
+      "sonyplaystation3"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "xbox",
+    "name": "Microsoft Xbox",
+    "short": "Xbox",
+    "extensions": [
+      ".xiso",
+      ".xbe"
+    ],
+    "shared": [
+      ".iso"
+    ],
+    "cores": [],
+    "emulators": [
+      "xemu"
+    ],
+    "bios": [
+      {
+        "file": "mcpx_1.0.bin",
+        "for": "xemu: the boot ROM from an Xbox you own",
+        "required": true
+      },
+      {
+        "file": "Complex_4627.bin",
+        "for": "xemu: the Xbox's BIOS, from an Xbox you own",
+        "required": true
+      },
+      {
+        "file": "xbox_hdd.qcow2",
+        "for": "xemu: the Xbox's hard disk image",
+        "required": true
+      }
+    ],
+    "aliases": [
+      "xbox",
+      "microsoftxbox",
+      "originalxbox",
+      "xboxoriginal"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "switch",
+    "name": "Nintendo Switch",
+    "short": "Switch",
+    "extensions": [
+      ".nsp",
+      ".xci",
+      ".nsz",
+      ".xcz",
+      ".nro"
+    ],
+    "cores": [],
+    "emulators": [
+      "ryujinx",
+      "lichii"
+    ],
+    "bios": [
+      {
+        "file": "prod.keys",
+        "for": "the keys from a Switch you own, which a Switch emulator needs",
+        "required": true
+      },
+      {
+        "file": "title.keys",
+        "for": "the title keys of games you own, for some games",
+        "required": false
+      }
+    ],
+    "aliases": [
+      "switch",
+      "nintendoswitch",
+      "ns",
+      "nx"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "switch2",
+    "name": "Nintendo Switch 2",
+    "short": "Switch 2",
+    "extensions": [
+      ".nup"
+    ],
+    "shared": [
+      ".xci",
+      ".nsp",
+      ".nsz",
+      ".xcz"
+    ],
+    "cores": [],
+    "emulators": [
+      "lichii"
+    ],
+    "bios": [
+      {
+        "file": "prod.keys",
+        "for": "the keys from a Switch 2 you own, which a Switch 2 emulator needs",
+        "required": true
+      }
+    ],
+    "aliases": [
+      "switch2",
+      "nintendoswitch2",
+      "ns2",
+      "nx2"
+    ],
+    "hidden": false
+  },
+  {
+    "id": "wittytest",
+    "name": "WittyPlay test console",
+    "short": "Test",
+    "extensions": [
+      ".wittytest"
+    ],
+    "cores": [],
+    "aliases": [
+      "wittytest"
+    ],
+    "hidden": true
+  }
+]

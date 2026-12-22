@@ -5,7 +5,7 @@
 // (operations.ts) and asks the host to make that call over the view bridge (witty.call). A page holds no token.
 //
 // Routes the module doesn't own yet (a library's scan, a game's edit and artwork, the people, the secrets) are PENDING: they
-// go out as the operationIds named here, and docs/port/web.md lists the api.json entries they need.
+// go out as the operationIds named here.
 import { call, type Query } from './bridge'
 import { OPERATIONS } from './operations'
 

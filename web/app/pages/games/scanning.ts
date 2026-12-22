@@ -12,8 +12,8 @@ export type GamesFinding = {
   name: string
   found: number // games in the files sorted so far
   consoles: Record<string, number> // of those, how many for each console
-  files: number
-  total: number
+  files: number // looked at so far
+  items: number // of those, taken into the library
 }
 
 // Asked again every 2 seconds while a scan goes on, and every 15 while none does (one may start).
@@ -57,9 +57,9 @@ export function findingWords(f: GamesFinding): string {
   return f.found > 0 ? `Finding your games: ${count(f.found)} found so far in ${f.name}` : `Finding your games in ${f.name}…`
 }
 
-// findingDetail: how far the sorting has got, "Sorting files: 4,851 of 12,709".
+// findingDetail: how far the sorting has got, "4,851 files looked at".
 export function findingDetail(f: GamesFinding): string {
-  return f.total > 0 ? `Sorting files: ${count(f.files)} of ${count(f.total)}. Each console shows as its first games are sorted.` : 'Looking through its files.'
+  return f.files > 0 ? `${count(f.files)} ${f.files === 1 ? 'file' : 'files'} looked at. Each console shows as its first games are sorted.` : 'Looking through its files.'
 }
 
 // foundFor: what the scans going on have found for each console.
