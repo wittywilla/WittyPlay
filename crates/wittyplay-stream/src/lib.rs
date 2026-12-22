@@ -26,6 +26,7 @@ pub mod ownsystem;
 pub mod probe;
 pub mod ratelad;
 pub mod relay;
+mod relayws;
 pub mod rtc;
 pub mod runner;
 pub mod sandbox;

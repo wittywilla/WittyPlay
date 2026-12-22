@@ -158,7 +158,7 @@ fn code_to_cfg() -> &'static BTreeMap<String, String> {
     })
 }
 
-/// Go's `strconv.Unquote` for the quoted forms a .cfg holds.
+/// Reads a quoted value of a .cfg, with its escapes; `None` when it isn't one.
 fn unquote(v: &str) -> Option<String> {
     let b = v.as_bytes();
     if b.len() < 2 || b[0] != b[b.len() - 1] {

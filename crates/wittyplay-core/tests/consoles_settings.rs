@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go consoles, controls, corefixes, settings and cheats tests.
+//! Consoles, controls, core fixes, settings and cheats.
 
 use std::collections::BTreeMap;
 
@@ -232,6 +232,22 @@ fn every_setting_is_sound() {
         for (k, v) in &p.values {
             let s = setting_for(k).unwrap_or_else(|| panic!("preset {} sets unknown {k}", p.name));
             clean_value(s, v).unwrap_or_else(|e| panic!("preset {}: {k}: {e}", p.name));
+        }
+    }
+}
+
+/// Every effect names settings that exist, and its "off" is one the setting takes.
+#[test]
+fn every_effect_has_its_setting() {
+    for e in EFFECTS["steps"].as_array().unwrap() {
+        let one = e["setting"].as_str().into_iter();
+        let keys: Vec<&str> = one.chain(e["settings"].as_array().into_iter().flatten().filter_map(|k| k.as_str())).collect();
+        assert!(!keys.is_empty() && !e["does"].as_str().unwrap_or("").is_empty(), "{e}");
+        for k in keys {
+            let s = setting_for(k).unwrap_or_else(|| panic!("{e}: no setting {k}"));
+            if !e["off"].is_null() {
+                clean_value(s, &e["off"]).unwrap_or_else(|why| panic!("{k}: {why}"));
+            }
         }
     }
 }

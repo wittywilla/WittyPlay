@@ -11,7 +11,7 @@
 //! The server treats everything a runner says as hostile. A core may have been taken over by a bad
 //! ROM, so every message has a size limit, read here before any memory is set aside.
 //!
-//! The byte format is identical to the Go implementation: a five byte header (type, then a u32
+//! A message is a five byte header (type, then a u32
 //! little-endian length) and the payload.
 
 use std::collections::BTreeMap;
@@ -116,7 +116,7 @@ pub fn limit(t: u8) -> usize {
     }
 }
 
-/// What can go wrong reading or parsing the protocol. The words are the Go ones.
+/// What can go wrong reading or parsing the protocol.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// The pipe failed or ended.
@@ -796,7 +796,7 @@ pub struct Motion {
 
 /// Reads one player's motion, in the units libretro's cores take: metres a second squared and
 /// radians a second, as RetroArch passes on a phone's sensors.
-#[allow(clippy::approx_constant)] // the wire format's own value of pi, kept as the Go has it
+#[allow(clippy::approx_constant)] // the wire format's own value of pi, which both ends must agree on
 pub fn parse_motion(p: &[u8]) -> Option<Motion> {
     if p.len() != MOTION_SIZE || p[0] != MOTION_MARK {
         return None;

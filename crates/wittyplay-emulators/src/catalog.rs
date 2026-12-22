@@ -313,7 +313,7 @@ impl Emulator {
     }
 }
 
-/// The platform's operating system as Go names it (`GOOS`).
+/// The platform's operating system as the emulator list names it: `darwin` for macOS.
 pub fn go_os() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
@@ -321,7 +321,7 @@ pub fn go_os() -> &'static str {
     }
 }
 
-/// The platform's processor as Go names it (`GOARCH`).
+/// The platform's processor as the emulator list names it: `amd64`, `arm64`.
 pub fn go_arch() -> &'static str {
     match std::env::consts::ARCH {
         "x86_64" => "amd64",

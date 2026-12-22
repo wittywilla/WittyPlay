@@ -101,7 +101,7 @@ pub const RUNTIME_LOCAL: &str = "local";
 /// This machine's own desktop and sandbox: macOS and Windows.
 pub const RUNTIME_HOST: &str = "host";
 
-/// Go's name for this operating system (`darwin`, `windows`, `linux`, `freebsd`), which settings and the
+/// This operating system's name (`darwin`, `windows`, `linux`, `freebsd`), which settings and the
 /// per-system choices use.
 pub fn go_os() -> &'static str {
     match std::env::consts::OS {
@@ -111,7 +111,7 @@ pub fn go_os() -> &'static str {
 }
 
 /// What a new server starts with: this machine's own sandbox where there is one that needs no daemon, Docker on
-/// Linux (whose own sandbox needs bubblewrap installed). `goos` is Go's name for the system.
+/// Linux (whose own sandbox needs bubblewrap installed). `goos` is the system, as [`go_os`] names it.
 pub fn default_runtime(goos: &str) -> &'static str {
     match goos {
         "darwin" | "windows" => RUNTIME_HOST,

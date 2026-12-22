@@ -499,7 +499,7 @@ async fn serve(shared: Arc<Shared>, mut s: TcpStream) {
     let Ok(Ok(head)) = tokio::time::timeout(Duration::from_secs(10), http::peek_head(&s)).await else { return };
     if head.method == "GET" && head.path == "/stream" && head.is_upgrade() {
         let Ok(ws) = tokio_tungstenite::accept_async(s).await else { return };
-        shared.session().serve_stream(PageSocket(ws), false).await;
+        shared.session().serve_stream(PageSocket(ws), false, None).await;
         return;
     }
     let Ok(Ok(req)) = tokio::time::timeout(Duration::from_secs(60), http::read_request(&mut s)).await else { return };

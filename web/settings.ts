@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // A person's settings, as the server holds them: the same data for this player, the
-// settings page and any other client (GET /api/games/settings, docs/GAMING-API.md).
+// settings page and any other client (getGameSettings in api.json).
 
 export type Choice = { value: string; label: string }
 export type SettingDef = {

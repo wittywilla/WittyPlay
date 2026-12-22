@@ -176,7 +176,7 @@ fn parse_rdb_hostile() {
     }
 }
 
-/// Fixed mutations in place of the Go fuzz test: every parser takes any bytes and any text.
+/// Fixed mutations: every parser takes any bytes and any text.
 #[test]
 fn game_parsers_survive_mutations() {
     let seeds: Vec<(Vec<u8>, &str)> = vec![

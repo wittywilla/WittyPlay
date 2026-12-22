@@ -228,7 +228,7 @@ pub(crate) fn decompress(how: &str, f: File) -> Result<Box<dyn Read>> {
     }
 }
 
-/// The name in a gzip's header, the way the Go reader gives it (Latin-1 as UTF-8), or an error if
+/// The name in a gzip's header (Latin-1, given as UTF-8), or an error if
 /// the header isn't one. Nothing is read past the header.
 pub(crate) fn gz_header_name(f: &mut File) -> Result<String> {
     let bad = || Error::Archive(ERR_DAMAGED);

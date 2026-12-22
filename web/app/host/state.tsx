@@ -26,8 +26,6 @@ export type AppState = {
 
 const Ctx = createContext<AppState>(null!)
 export const useApp = () => useContext(Ctx)
-/** For a test that draws a part of a page without the app around it. */
-export const AppContext = Ctx
 
 const asUser = (p: Hello['person']): User | null => {
   if (!p) return null

@@ -382,12 +382,12 @@ pub fn path_escape(s: &str) -> String {
     percent_encoding::utf8_percent_encode(s, PATH_SEGMENT).to_string()
 }
 
-/// Escapes a string for use in a query, as Go's `url.QueryEscape` does (a space is `+`).
+/// Escapes a string for use in a query (a space is `+`).
 pub fn query_escape(s: &str) -> String {
     percent_encoding::utf8_percent_encode(s, QUERY_COMPONENT).to_string().replace("%20", "+")
 }
 
-/// Builds a query string from pairs, sorted by key as Go's `url.Values.Encode` does.
+/// Builds a query string from pairs, sorted by key.
 pub fn encode_query(pairs: &[(&str, &str)]) -> String {
     let mut v: Vec<(&str, &str)> = pairs.to_vec();
     v.sort_by(|a, b| a.0.cmp(b.0));

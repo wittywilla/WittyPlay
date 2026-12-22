@@ -190,7 +190,7 @@ fn json_shapes_match_the_go() {
 
 /// Input arrives from people watching a game, over the network, and goes on to the runner. Every
 /// reader of it must refuse what doesn't fit rather than panic, and never hand back a player or a
-/// count out of range. (The Go fuzz test, run over fixed mutations.)
+/// count out of range. Run over fixed mutations.
 #[test]
 fn input_messages_survive_mutations() {
     let seeds: Vec<Vec<u8>> = vec![

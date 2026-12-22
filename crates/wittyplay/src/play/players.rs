@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! How many players a console takes, for a room's seats (the controller ports of Go's `consoleTraitsTable`,
-//! api/consoles.go). A console the table doesn't have takes 0: its seats are left to the game.
+//! How many players a console takes, for a room's seats (its controller ports). A console the table doesn't have takes 0: its seats are left to the game.
 
 /// The controller ports of each console that has an entry in the traits table.
 const PORTS: &[(&str, i64)] = &[

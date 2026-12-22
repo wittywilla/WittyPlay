@@ -424,6 +424,32 @@ pub fn review_list(db: &Db, library: i64, kind: &str, limit: usize, offset: usiz
     Ok(out)
 }
 
+/// One line of a library's review list, by its id, if it is still on it.
+pub fn review_line(db: &Db, library: i64, id: i64) -> Result<Option<GameReviewItem>, ScanError> {
+    let row = db
+        .lock()
+        .query_row(
+            "SELECT r.path, r.size, r.kind, r.reason, r.suggest, IFNULL(i.item, 0) FROM game_review r
+             LEFT JOIN game_items i ON i.library = r.library AND i.path = r.path WHERE r.id = ? AND r.library = ?",
+            params![id, library],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, i64>(5)?,
+                ))
+            },
+        )
+        .optional()?;
+    Ok(row.map(|(p, size, kind, reason, sug, item_id)| {
+        let ids: Vec<String> = serde_json::from_str(&sug).unwrap_or_default();
+        GameReviewItem { id, name: paths::file_base(&p), path: p, size, kind, reason, suggest: suggestions_for(&ids), item_id }
+    }))
+}
+
 /// Names consoles, and adds the others people can pick from after them.
 fn suggestions_for(ids: &[String]) -> Vec<GameSuggestion> {
     let t = consoles();

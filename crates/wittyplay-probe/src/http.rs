@@ -164,7 +164,7 @@ fn escape(s: &str) -> String {
     out
 }
 
-/// Joins query pairs as Go's `url.Values.Encode` does: sorted by name, each escaped.
+/// Joins query pairs: sorted by name, each escaped.
 pub fn encode_query(pairs: &[(String, String)]) -> String {
     let mut sorted: Vec<&(String, String)> = pairs.iter().collect();
     sorted.sort_by(|a, b| a.0.cmp(&b.0));

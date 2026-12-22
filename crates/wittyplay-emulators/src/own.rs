@@ -124,7 +124,7 @@ pub fn check_own(mut o: Own, console_ok: Option<&dyn Fn(&str) -> bool>) -> Resul
     Ok(o)
 }
 
-/// Go's `filepath.Clean` of an absolute path.
+/// An absolute path folded by its text alone.
 fn clean(p: &Path) -> PathBuf {
     use std::path::Component;
     let mut out = PathBuf::new();

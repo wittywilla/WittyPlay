@@ -55,7 +55,7 @@ pub fn docker_for(app: &App, who_dir: &str) -> Result<Arc<Docker>, Fail> {
 }
 
 /// The server's BIOS folder, which this module can't ask for: it's `<data>/bios` here until the server says
-/// otherwise (see the port notes).
+/// otherwise.
 pub fn system_dir(app: &App) -> String {
     app.data_dir().map(|d| d.join("bios").to_string_lossy().into_owned()).unwrap_or_default()
 }

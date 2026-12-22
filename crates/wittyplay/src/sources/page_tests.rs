@@ -31,7 +31,7 @@ use witty_screens::{
 const FORMS: [(&str, &str); 5] = [("web", "web"), ("tvos", "tv"), ("ios", "phone"), ("android", "tablet"), ("desktop", "desktop")];
 
 fn viewer(id: i64, admin: bool, kind: &str) -> Viewer {
-    Viewer { id, admin, kind: kind.into(), cannot: vec![], limited: kind == "kids" }
+    Viewer { id, admin, kind: kind.into(), cannot: vec![], limited: kind == "kids", web: false }
 }
 fn owner() -> Viewer {
     viewer(1, true, "adult")
@@ -671,7 +671,7 @@ async fn a_friends_game_is_joined_from_the_games_page() {
         ..Default::default()
     });
     let page = w.open(&alex(), "/item/7");
-    assert_eq!(row(section(&page, "friends").unwrap(), "sam invites you to play")["action"]["to"], format!("/game/7?invite={}", sent.id));
+    assert_eq!(row(section(&page, "friends").unwrap(), "sam invites you to play")["action"], json!({"type": "command", "op": "wittyplay:invite.accept", "item": sent.id}));
     let room = row(section(&page, "rooms").unwrap(), "Star Tide · 1 of 2");
     // Where that goes is shown with a real game by crate::api::games' playing_a_game.
     assert_eq!(button(room, "Join"), &json!({"type": "command", "op": "wittyplay:room.join", "item": "s1"}));

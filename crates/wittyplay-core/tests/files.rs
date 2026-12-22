@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `threeds_test.go`, `encrypted_test.go`, and `libdragon_test.go`.
+//! What game files are, by their own bytes, and the encrypted ones that are refused.
 
 use std::fs;
 use std::path::{Path, PathBuf};

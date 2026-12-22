@@ -109,7 +109,7 @@ fn jpeg(b: &[u8]) -> Option<Config> {
                 }
                 return Some(Config { format: "jpeg", width: w, height: h });
             }
-            0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf => return None, // frame types Go can't read
+            0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf => return None, // frame types no picture reader here can draw
             _ => {}
         }
         i += len;

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The crate's tests, ported from the Go ones (emulators_test, more_test, manual_test,
-//! safeurl_test, settings_test) plus tests for the pieces Rust adds (7z, xz, own programs).
 //! Downloads come from an in-memory [`Fetcher`]; nothing touches the network.
 
 use std::collections::BTreeMap;
@@ -238,7 +236,7 @@ fn builtin_manifest_is_valid() {
     }
 }
 
-/// Each emulator's row in the parity list (PLAY-187 to PLAY-197): its version, licence, builds and
+/// Each emulator: its version, licence, builds and
 /// the number of entries in its settings schema.
 #[test]
 fn builtin_emulator_rows() {

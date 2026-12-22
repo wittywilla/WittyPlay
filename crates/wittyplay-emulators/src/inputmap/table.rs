@@ -146,7 +146,7 @@ pub(super) fn pcsx2_key(goos: &str, k: &HostKey) -> String {
 // "<group>/<name> = <expression>" (ControllerEmu/ControlGroup/ControlGroup.cpp) and an
 // expression names a key between backticks (ControlReference/ExpressionParser.cpp).
 //
-// A Wii game gets a sideways Wii Remote with a Nunchuk, the pad layout controls.go gives "wii":
+// A Wii game gets a sideways Wii Remote with a Nunchuk, the pad layout the controls table gives "wii":
 // "Options/Sideways Wiimote" turns the D-pad to suit (WiimoteEmu.cpp), Extension = Nunchuk
 // selects the attachment, whose controls are "Nunchuk/<group>/<name>"
 // (ControlGroup/Attachments.cpp). Remotes 2-4 default to Source = 0, none (Config/

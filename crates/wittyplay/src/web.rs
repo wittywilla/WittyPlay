@@ -54,7 +54,7 @@ impl Who {
     }
 }
 
-/// A refusal or a failure, answered as a problem with the Go module's `error` field too (what the
+/// A refusal or a failure, answered as a problem, with the words in an `error` field too (what the
 /// views read).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fail {
@@ -62,7 +62,7 @@ pub struct Fail {
     pub status: u16,
     /// A code for programs.
     pub code: &'static str,
-    /// What to tell the person: the Go message, word for word.
+    /// What to tell the person.
     pub message: String,
 }
 
@@ -72,12 +72,12 @@ impl Fail {
         Self { status, code, message: message.into() }
     }
 
-    /// 400, with Go's words.
+    /// 400: what was asked can't be done as it was asked.
     pub fn bad(message: impl Into<String>) -> Self {
         Self::new(400, "PLAY400", message)
     }
 
-    /// 404, with Go's words.
+    /// 404: it isn't here, or the person may not know that it is.
     pub fn not_found(message: impl Into<String>) -> Self {
         Self::new(404, "PLAY404", message)
     }

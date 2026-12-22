@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The command line: the flags the Go tool had, read the way Go's `flag` package read them
+//! The command line: flags with one dash or two
 //! (`-name value`, `-name=value`, `--name`, and a bare boolean means true).
 
 use std::collections::BTreeMap;

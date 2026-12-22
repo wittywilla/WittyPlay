@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "about": "The picture's effects, in the order they are done, on one frame the size of the game (sw by sh game pixels) drawn into a picture of pw by ph screen pixels. u is the place in the picture, 0 to 1 from its top left corner; g is the same place in the game's frame after cropping; c is the colour, 0 to 1 a channel; l is c's brightness, 0.299 r + 0.587 g + 0.114 b, taken once after glow. v is the setting's value and the other names are the step's numbers. A step whose value is its 'off' is left out.",
+  "steps": [
+    { "id": "curve", "setting": "display.curve", "off": 0, "numbers": { "bend": 0.18 }, "does": "k = 2u - 1; u = k * (1 + k.yx * k.yx * v * bend) / 2 + 1/2; outside 0 to 1 is black" },
+    { "id": "crop", "settings": ["display.cropX", "display.cropY"], "off": 0, "numbers": {}, "does": "g = v/100 + u * (1 - 2v/100), across with cropX and down with cropY" },
+    { "id": "sample", "setting": "display.scaling", "numbers": {}, "does": "c = the frame at g: 'pixel' takes the nearest game pixel, 'smooth' blends between pixels, 'sharp' blends only across the seam: p = g * size; s = max(picture / size, 1); n = floor(p) + 1/2; g = (n + clamp((p - n) * s, -1/2, 1/2)) / size, then blended" },
+    { "id": "blend", "setting": "display.blend", "off": 0, "numbers": {}, "does": "c = mix(c, the frame before at g, v)" },
+    { "id": "glow", "setting": "display.glow", "off": 0, "numbers": { "distance": 1.5, "amount": 0.6 }, "does": "c = c + v * amount * the mean of the frame 'distance' game pixels left, right, above and below g" },
+    { "id": "scanlines", "setting": "display.scanlines", "off": 0, "numbers": { "narrow": 0.28, "wide": 0.46, "gain": 0.35, "from": 1, "to": 2 }, "does": "y = fract(g.y * sh) - 1/2; w = mix(narrow, wide, l); beam = exp(-y * y / (2 * w * w)); s = v * smoothstep(from, to, ph / sh); c = c * mix(1, beam * (1 + gain * s), s)" },
+    { "id": "lcdGrid", "setting": "display.lcdGrid", "off": 0, "numbers": { "line": 1.2, "least": 0.02, "most": 0.5, "depth": 0.7 }, "does": "f = fract(g * size); e = min(f, 1 - f); w = clamp(line * sh / ph, least, most); c = c * mix(1 - v * depth, 1, smoothstep(0, w, e.x) * smoothstep(0, w, e.y))" },
+    { "id": "mask", "setting": "display.mask", "off": 0, "numbers": { "low": 0.7, "gain": 1.15 }, "does": "by screen pixel across, in threes: t = (1, low, low), (low, 1, low), (low, low, 1); c = c * mix(1, t * gain, v)" },
+    { "id": "vignette", "setting": "display.vignette", "off": 0, "numbers": { "scale": 16, "power": 0.35 }, "does": "k = u * (1 - u); c = c * mix(1, clamp((k.x * k.y * scale) ^ power, 0, 1), v)" },
+    { "id": "flicker", "setting": "display.flicker", "off": 0, "motion": true, "numbers": { "depth": 0.03, "ms": 70 }, "does": "c = c * (1 - v * (1/2 + sin(time in milliseconds / ms) / 2) * depth); never when the device asks for less motion" },
+    { "id": "contrast", "setting": "display.contrast", "off": 1, "numbers": {}, "does": "c = (c - 1/2) * v + 1/2" },
+    { "id": "brightness", "setting": "display.brightness", "off": 1, "numbers": {}, "does": "c = c * v" },
+    { "id": "saturation", "setting": "display.saturation", "off": 1, "numbers": {}, "does": "c = mix(brightness of c, c, v)" },
+    { "id": "gamma", "setting": "display.gamma", "off": 1, "numbers": {}, "does": "c = max(c, 0) ^ (1 / v)" }
+  ]
+}

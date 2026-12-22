@@ -5,6 +5,7 @@ import { SELECT, START, type ControlsData, type SaveControl } from './consoles'
 import { DisplayEngine } from './display'
 import { HOLD_ACTIONS, Hotkeys, type HotAction } from './hotkeys'
 import { deviceId, InputManager, onTV, padSupport } from './input'
+import { useGameRemote } from './app/host/remote/pageTargets'
 import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 import { computeLayout } from './layout'
 import type { ControllerData } from './mapping'
@@ -29,7 +30,7 @@ import './play.css'
 // and passes controllers along. Everything it needs from the app comes through
 // PlayHost, so the module works in any app that can provide one.
 
-export type SessionInfo = { id: string; itemId: number; title: string; console: string; core: string; width: number; height: number; aspect: number; fps: number; sampleRate: number; resumed: boolean; encoder?: string; renderer?: string; turns?: number; disc?: number; discs?: number; modes: { id: string; stream?: number }[]; devices?: PortChoice[]; safeMode?: boolean; maxSpeed?: number; notices?: string[] }
+export type SessionInfo = { id: string; itemId: number; title: string; console: string; core: string; width: number; height: number; aspect: number; fps: number; sampleRate: number; resumed: boolean; encoder?: string; renderer?: string; turns?: number; disc?: number; discs?: number; modes: { id: string; stream?: number }[]; devices?: PortChoice[]; safeMode?: boolean; maxSpeed?: number; notices?: string[]; screens?: { layouts: string[]; layout: string; swapped: boolean }; memoryCards?: number }
 export type { SaveSlot } from './saves'
 export type PrepareStatus = { state: 'ready' | 'waiting' | 'reading' | 'unpacking'; done: number; total: number }
 
@@ -49,7 +50,7 @@ export interface PlayHost extends SettingsHost {
   start(resume: boolean, safeMode: boolean): Promise<SessionInfo>
   relaunch(opts: { resume: boolean; safeMode: boolean }): void // start this game again
   stop(sessionId: string, save: boolean): Promise<void> // save false: Quit without saving, the resume state isn't written
-  // The stream (the server's docs/GAMING-STREAM.md): WebRTC's hello and offer in, the stream
+  // The stream (docs/CLIENTS.md): WebRTC's hello and offer in, the stream
   // and the answer out; and the WebSocket, opened by the host (the stream route's socket).
   stream(sessionId: string, hello: Hello, sdp: string): Promise<{ stream: StreamInfo; sdp: string }>
   openStream(sessionId: string): Promise<WebSocket>
@@ -62,7 +63,7 @@ export interface PlayHost extends SettingsHost {
   report?(level: 'error' | 'warn', message: string): void // for the app's error log, if it keeps one
 }
 
-type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'hotkeys'
+type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'controller' | 'hotkeys'
 type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved'
 // What Back goes to from each screen. Anything not listed goes to the game menu.
 const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'settings', hotkeys: 'settings', core: 'settings', cheats: 'settings', patches: 'settings', json: 'settings', connection: 'more', discs: 'more' }
@@ -90,7 +91,7 @@ function mayRestart(): boolean {
 
 // The screens that want the game in view, so that a change can be seen as it's made.
 const SIDE_PANELS: Panel[] = ['display', 'osd', 'audio', 'core', 'save', 'load']
-const GROUP_TITLES: Record<SettingsGroup, string> = { display: 'Picture', osd: 'On-screen numbers', emulation: 'Speed and rewind', audio: 'Sound', states: 'Saves', hotkeys: 'Shortcuts' }
+const GROUP_TITLES: Record<SettingsGroup, string> = { display: 'Picture', osd: 'On-screen numbers', emulation: 'Speed and rewind', audio: 'Sound', states: 'Saves', controller: 'Controller', hotkeys: 'Shortcuts' }
 
 // prepared waits for a game that has to be unpacked before it can start, saying how
 // that's going. A large disc can take minutes on a small server.
@@ -219,10 +220,13 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   }, [safe, schema, settings.view])
   const valuesRef = useRef(values)
   valuesRef.current = values
+  input.rumbleLevel = typeof values['controller.rumble'] === 'number' ? values['controller.rumble'] as number : 1
+  input.lightsLevel = typeof values['controller.lights'] === 'number' ? values['controller.lights'] as number : 1
   const setLevel = (l: Level) => { setLevelState(l); void setUserPref(forDevice(LEVEL_KEY), l) }
 
   const onEvent = useCallback((e: PlayEvent) => {
     if (e.type === 'rumble') input.rumble(e.port || 0, e.strength || 0, e.effect || 0, e.ms || 0)
+    else if (e.type === 'led') input.light(e.index || 0, !!e.state)
     else if (e.type === 'error' && e.code === 'seat-taken' && e.text) say(e.text)
     else if (e.type === 'message' && e.text) say(e.text)
     else if (e.type === 'shutdown') { say('The game has ended'); leave() }
@@ -299,7 +303,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
           void host.action(s.id, 'load', host.startSlot).then(() => say(`Loaded slot ${host.startSlot}`), (e) => say(e?.message || 'That save couldn’t be loaded'))
         }
         // A picture has arrived, so the real size of the game's pixels is known now.
-        host.request<SessionInfo>('GET', `/modules/wittyplay/play/${s.id}?client=browser`).then((now) => setInfo((i) => i && ({ ...i, width: now.width, height: now.height }))).catch(() => {})
+        host.request<SessionInfo>('GET', `/modules/wittyplay/play/${s.id}?client=browser`).then((now) => setInfo((i) => i && ({ ...i, width: now.width, height: now.height, screens: now.screens }))).catch(() => {})
         return
       } catch (e: any) {
         t.close()
@@ -419,6 +423,27 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const quitUnsaved = useCallback(() => leaveThen(() => host.close(), false), [host, leaveThen])
   const leaveRef = useRef(leave)
   leaveRef.current = leave
+  // A remote. Stopping saves first, and a game that couldn't be saved stays on. Only whoever's game it is can stop or
+  // pause it for everyone: for someone who joined, stopping leaves their seat.
+  useGameRemote(async (ask) => {
+    const s = sessionRef.current
+    if (ask === 'stop') {
+      if (s && !host.joined) {
+        try {
+          await host.action(s.id, 'keep')
+        } catch (e: any) {
+          // A game that has already gone has nothing left to save.
+          if (e?.status !== 404) { say(`Your progress couldn’t be saved, so the game is still on. ${e?.message || ''}`); return false }
+        }
+      }
+      leave()
+      return true
+    }
+    if (!s || host.joined) return false
+    if (ask === 'play') setPanel(null)
+    setFrozen(ask === 'pause')
+    return true
+  })
 
   // Menus stop the game and take the keyboard. So does stepping away, when that's the
   // setting. Pausing by hand leaves the controls alone, so that a frame can be stepped
@@ -745,7 +770,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const tile = { onClickCapture: noteTile }
   const rewindOn = values['emulation.rewind'] === true
   return (
-    <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}`}>
+    <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}${values['controller.hints'] === false ? ' wp-no-hints' : ''}`}>
       <div ref={areaRef} className="wp-video-area" style={bezel === 'color' ? { background: String(values['display.bezelColor'] || '#000') } : undefined}>
         {bezel === 'image' && !!values['display.bezelImage'] && <BezelImage className="wp-bezel-img" id={String(values['display.bezelImage'])} />}
         <div className={'wp-stage' + (hasPointer ? ' wp-has-pointer' : '') + (hasPointer && values['display.crosshair'] === false ? ' wp-no-crosshair' : '')} style={{ width: layout.boxW, height: layout.boxH }}
@@ -858,6 +883,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="emulation" icon="speed" label="Speed and rewind" onClick={() => setPanel('emulation')} />
                   <Tile id="states" icon="saves" label="Saves" sub="Slots, resuming" onClick={() => setPanel('states')} />
                   <Tile id="cheats" icon="cheat" label="Cheats" onClick={() => setPanel('cheats')} />
+                  <Tile id="controller" icon="pad" label="Controller" sub="Vibration, lights, hints" onClick={() => setPanel('controller')} />
                   <Tile id="hotkeys" icon="keys" label="Shortcuts" onClick={() => setPanel('hotkeys')} />
                   <Tile id="osd" icon="numbers" label="On-screen numbers" onClick={() => setPanel('osd')} />
                   <Tile id="core" icon="core" label="Core options" sub="Advanced" onClick={() => setPanel('core')} />
@@ -871,6 +897,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
               <MenuFrame title="More" sub={host.title}>
                 <TileGrid label="More">
                   {(info?.discs || 0) > 1 && <Tile id="disc" icon="disc" label="Change disc" sub={`Disc ${(info?.disc || 0) + 1} of ${info?.discs}`} onClick={() => setPanel('discs')} />}
+                  {info?.screens && <Tile id="swap" icon="picture" label="Swap screens" pressed={info.screens.swapped} onClick={() => act('swap').then((r) => { const s = (r as { screens?: SessionInfo['screens'] } | null)?.screens; if (s) setInfo((i) => i && ({ ...i, screens: s })); setPanel(null) }, (e) => say(e?.message || 'That didn’t work'))} />}
                   <Tile id="undo" icon="reset" label="Undo load" onClick={() => act('undo').then(() => { say('Undone'); setPanel(null) }, (e) => say(e?.message || 'There’s nothing to undo'))} />
                   <Tile id="pause" icon="pause" label={frozen ? 'Unpause' : 'Pause'} pressed={frozen} onClick={() => { setFrozen((x) => !x); setPanel(null) }} />
                   <Tile id="slow" icon="slow" label={slow ? 'Normal speed' : 'Slow motion'} pressed={slow} onClick={() => { setPanel(null); window.setTimeout(() => setSlow((x) => !x), 50) }} />
@@ -974,9 +1001,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
 
 // The same screen away from a game, for setting things up in peace. It reads controllers
 // but sends them nowhere.
-export function ControllersPage({ profiles, controls, controllers, consoles, consoleId, onConsole, saveControl, onClose }: {
+export function ControllersPage({ profiles, controls, controllers, consoles, consoleId, onConsole, saveControl, onProfiles, onClose }: {
   profiles: ProfileHost; controls: (consoleId: string, device: string) => Promise<ControlsData>; controllers: () => Promise<ControllerData>; consoles: { id: string; short: string; name: string }[]
-  consoleId: string; onConsole: (id: string) => void; saveControl: (consoleId: string, s: SaveControl) => Promise<void>; onClose: () => void
+  consoleId: string; onConsole: (id: string) => void; saveControl: (consoleId: string, s: SaveControl) => Promise<void>; onProfiles: () => void; onClose: () => void
 }) {
   const [data, setData] = useState<ControlsData | null>(null)
   const [known, setKnown] = useState<ControllerData | null>(null)
@@ -1020,7 +1047,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
     <div className="wp-page">
       {touch
         ? <TouchEditor data={data} orientation={orientation} onClose={() => setTouch(false)} onSave={async (l) => { await saveControl(consoleId, { kind: 'touch', key: deviceId(), orientation, data: l }); await refresh() }} />
-        : <ControllerStudio key={data.console} host={profiles} data={data} known={known} input={input} consoleName={current?.short || consoleId} refresh={refresh} onClose={onClose} onTouch={onTV() ? undefined : () => setTouch(true)}
+        : <ControllerStudio key={data.console} host={profiles} data={data} known={known} input={input} consoleName={current?.short || consoleId} refresh={refresh} onClose={onClose} onProfiles={onProfiles} onTouch={onTV() ? undefined : () => setTouch(true)}
             consolePicker={(
               <ConsoleChips consoles={consoles} chosen={consoleId} onChoose={onConsole} />
             )} />}

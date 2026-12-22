@@ -13,13 +13,12 @@ import type { PlayHost, PrepareStatus, SessionInfo } from '../../Player'
 import type { ProfileHost } from '../../Studio'
 import type { Background, ControlsData, SaveControl } from '../../consoles'
 import type { ControllerData, Profile } from '../../mapping'
-import { useGameRemote } from '../host/remote/pageTargets'
-import { type PlayStart, startQuery } from '../shell/playPaths'
+import { type PlayStart, startQuery } from '../playStart'
 import { joinedGame } from '../shell/invites'
 import { stopPath } from '../../saves'
 import './games.css'
 
-// Games: what the game pages share, and the page that holds the player (the `player` view and the `controllers` view
+// Games: what the game pages share, and the page that holds the player (the `player` view and the `mapping` view
 // draw these). The library and a game's own page are in games/.
 // The player itself is the files at the top of web/ (Player.tsx), loaded only when a game is opened.
 
@@ -92,7 +91,7 @@ export function GamePage({ start }: { start: PlayStart }) {
       itemId: it.id, title: it.title, consoleId: it.console || '', consoleName: consoleName(it.console || ''), resume: !!opts.resume, safeMode: !!opts.safe,
       startSlot: opts.slot, cover: cover || undefined,
       // An administrator installs a core where the cores are.
-      openSettings: () => { void bridge().navigate({ view: 'store' }) },
+      openSettings: () => { void bridge().navigate({ page: 'wittyplay-store' }) },
       chooseCore: user?.isAdmin ? () => new Promise<CoreChoiceAnswer>((answer) => setChoosing({ answer })) : undefined,
       joined: !!seat,
       prepare: seat ? undefined : () => api.post<PrepareStatus>(`${M}/games/${it.id}/prepare`, {}),
@@ -119,7 +118,7 @@ export function GamePage({ start }: { start: PlayStart }) {
         if (seat) await api.del(`${M}/play/${encodeURIComponent(sid)}/seats/me`).catch(() => {})
         else await api.del(stopPath(sid, save))
       },
-      // The stream, the same for every device: docs/GAMING-STREAM.md.
+      // The stream, the same for every device: docs/CLIENTS.md.
       stream: (sid, hello, sdp) => api.post(`${M}/play/${encodeURIComponent(sid)}/stream`, { hello, sdp }),
       // The WebSocket of the stream, opened by the host as the person (api.json openPlayStreamSocket).
       openStream: (sid) => socket('openPlayStreamSocket', { path: { sid } }),
@@ -129,8 +128,6 @@ export function GamePage({ start }: { start: PlayStart }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [it, settingsHost, user?.isAdmin, joined, opts.resume, opts.safe, opts.slot, cover])
-  // Another device can see that a game is on here, and stop it (docs/REMOTE-PROTOCOL.md).
-  useGameRemote(it?.id || 0, () => host?.close())
   if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => window.location.reload()} /><p className="muted">{err}</p></div>
   if (!host) return <Spinner />
   if (opts.emulator && it) return <Suspense fallback={<Spinner />}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>
@@ -147,19 +144,20 @@ export function GamePage({ start }: { start: PlayStart }) {
   )
 }
 
-// The controller screen on a page of its own: the game menu has the same one.
-export function ControllersScreen({ initial }: { initial?: string }) {
+// Choosing buttons by pressing them, and the touch layout editor, on a page of their own: the game menu has the same ones. Who is on
+// which player, the list of profiles and the background are the app's own pages.
+export function MappingScreen({ initial }: { initial?: string }) {
   const [params, setParams] = useSearchParams()
   const consoles = useConsoles()
   const consoleId = params.get('console') || initial || consoles.find((c) => c.ready)?.id || consoles[0]?.id || ''
   const controls = useMemo(() => (id: string, device: string) => api.get<ControlsData>(`${M}/consoles/${encodeURIComponent(id)}/controls?device=${encodeURIComponent(device)}`), [])
-  if (!consoleId) return <><h1 className="sr-only">Controllers</h1><Spinner /></>
+  if (!consoleId) return <><h1 className="sr-only">Choose buttons by pressing them</h1><Spinner /></>
   return (
     <Suspense fallback={<Spinner />}>
-      <h1 className="sr-only">Controllers</h1>
+      <h1 className="sr-only">Choose buttons by pressing them</h1>
       <Controllers profiles={profileHost} controls={controls} controllers={getControllers} consoles={consoles} consoleId={consoleId}
         onConsole={(id: string) => setParams({ console: id }, { replace: true })} saveControl={async (id: string, s: SaveControl) => { await api.put(`${M}/consoles/${id}/controls`, s) }}
-        onClose={() => { void bridge().close() }} />
+        onProfiles={() => { void bridge().navigate({ page: 'wittyplay-profiles' }) }} onClose={() => { void bridge().close() }} />
     </Suspense>
   )
 }

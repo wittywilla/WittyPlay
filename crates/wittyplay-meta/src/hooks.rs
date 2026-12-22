@@ -1,7 +1,5 @@
 //! What working out a game's identity borrows from WittyPlay's game identification
-//! (`wittyplay-gameid`). The Go set these from outside so that the package needn't depend on it;
-//! here they are the same calls, kept as a pair of functions so that a caller can still replace
-//! them.
+//! (`wittyplay-gameid`): a pair of functions, so that a caller can replace them.
 
 use std::io;
 use std::sync::RwLock;

@@ -3,7 +3,7 @@
 //
 // A frame a core drew with Vulkan, turned into NV12 on the graphics card, so a third of the
 // bytes come back and the encoder takes them as they are: BT.709, limited range, which is what
-// the stream is tagged with (stream/encoder.go).
+// the stream is tagged with (wittyplay-stream, encoder.rs).
 //
 // Each invocation does a block of 4 by 2 pixels: two 32-bit words of luma (four pixels of each
 // row) and one of chroma (two blocks of 2 by 2, as U, V, U, V). The frame is padded to a width

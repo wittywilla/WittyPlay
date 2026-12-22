@@ -1,6 +1,6 @@
 # Which game cores libretro's build server publishes for each platform: y, or n for none. A core
 # with no build here isn't offered to install. FreeBSD and Windows on ARM have no prebuilt cores.
-# Kept true by scripts/corebuilds, which CI runs every week: go run ./scripts/corebuilds -write <this file>
+# Read against the build server when a release is made (scripts/pin-native.mjs).
 #                        windows/x64 linux/x64 linux/arm64 linux/arm32 macos/x64 macos/arm64
 fceumm                 y y y y y y
 nestopia               y y y y y y

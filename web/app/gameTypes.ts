@@ -5,30 +5,6 @@
 // app's api. The app's item types (Item, Library) stay the app's.
 import type { CoreSupport } from './pages/games/platforms'
 
-// What's known about a game beyond what its item holds (GET /modules/wittyplay/games/{id}/metadata).
-export type GameScore = { source: string; kind: 'critic' | 'user' | string; value: number; votes?: number; url?: string }
-export type GameDetailsInfo = {
-  itemId: number; status: 'pending' | 'done' | string; locked: boolean; matchSource: string; matchMethod: string; confidence: number
-  tags: string; released: string; developer: string; publisher: string; franchise: string; players: number
-  scores: GameScore[]; ages: { system: string; value: string; age: number | null }[]; art: { kind: string; url: string }[]
-  credits: { source: string; name: string; site: string; text: string; license: string; url?: string }[]
-  crcs?: string; serial?: string
-  // How its console was worked out, why it can't play if it can't, and its discs.
-  detectedBy?: string; detectSure?: number; detectWhy?: string; problem?: string; problemText?: string; entry?: string
-  discs?: { disc: number; name: string }[]
-}
-// Files in a games library that a scan wasn't sure about (GET /modules/wittyplay/libraries/{id}/games/review).
-export type GameReviewItem = { id: number; path: string; name: string; size: number; kind: string; reason: string; suggest: { console: string; name: string; short: string }[]; itemId?: number }
-export type GameReview = { items: GameReviewItem[]; counts: Record<string, number>; total: number }
-export type GameImport = {
-  scanning: boolean; scan: { files: number; items: number; found: number; consoles: Record<string, number> } | null; lookup: GameMetaStatus
-  review: Record<string, number>; games: Record<string, number>
-}
-export type GameVersion = { id?: number; entry?: string; label: string; current?: boolean; altered?: boolean }
-export type GameVersions = { versions: GameVersion[]; inside?: GameVersion[]; discs?: { disc: number; name: string }[] }
-export type GameCandidate = { source: string; id: string; title: string; year?: number; console?: string; poster?: string; score: number }
-export type GameFacet = { value: string; count: number }
-export type GameFacets = { genres: GameFacet[]; decades: GameFacet[]; players: GameFacet[]; rated: number; series: GameFacet[]; letters: GameFacet[] }
 export type GameMetaStatus = {
   running: boolean; phase: string; total: number; pending: number; matched: number; byChecksum: number; pictures: number; withPoster: number; withDetails: number
   consoles: Record<string, { total: number; matched: number; byChecksum: number }>; paused: { source: string; until: number; why: string }[]; keysSet: boolean
@@ -55,11 +31,11 @@ export type GameConsole = {
   softwareWhy?: 'no-card' | 'card-fault'; playsOn?: string; biosMissing?: string
   // Where each core on offer runs, how it draws there, and here: see pages/games/platforms.tsx.
   coreSupport?: Record<string, CoreSupport>
-  // What each core on offer is good at beside the console's others (docs/GAMING-API.md, Choosing a core).
+  // What each core on offer is good at beside the console's others.
   coreAbout?: Record<string, { strength?: 'accuracy' | 'speed' | 'balanced'; about: string }>
   customCores?: GameCore[]; defaultCore?: string; shared?: string[]; padLike?: string; logoName?: string
   pad: { face: { id: number; label: string }[]; shoulder?: { id: number; label: string }[]; meta: { id: number; label: string }[]; sticks?: boolean; pointer?: boolean; art?: string }
-  // Its era and years, how its games come, and what it can do (docs/GAMING-API.md, Consoles).
+  // Its era and years, how its games come, and what it can do.
   era?: 'first' | '8-bit' | '16-bit' | 'early-3d' | 'disc' | 'pocket'; launched?: number; ended?: number; media?: 'cart' | 'pocket' | 'disc'
   capabilities?: GameCapabilities
   // How its games stand on a shelf: its case and its cartridge or disc, as shapes to draw around a cover.
@@ -73,5 +49,3 @@ export type GameCapabilities = {
   play: { rumble?: boolean; rewindByDefault?: boolean }
   picture: { aspect: string; integer?: boolean; look: string }
 }
-// What this account is playing now, and where (GET /modules/wittyplay/games/playing).
-export type GamePlaying = { id: string; itemId: number; title: string; console: string; device?: string; startedAt?: number; seats?: { userId: number; name: string; seat: number }[] }

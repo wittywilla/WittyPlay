@@ -29,7 +29,13 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     match name {
         "wittyplay.game" => play_rows(c, &game).await,
         "wittyplay.gameFacts" => fact_rows(c, &game).await,
-        "wittyplay.gameLinks" => super::keep::links(c, &game),
+        "wittyplay.gameLinks" => {
+            let mut rows = super::keep::links(c, &game)?;
+            // After "How it plays", whose rows are the cores' and the player's.
+            let at = rows.iter().position(|r| r["id"] == "to-options").map_or(rows.len(), |n| n + 1);
+            rows.splice(at..at, super::consoles::emulator_options(c, &game.console, game.id).await);
+            Ok(rows)
+        }
         _ => version_rows(c, &game).await,
     }
 }

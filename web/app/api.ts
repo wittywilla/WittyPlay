@@ -113,11 +113,6 @@ export function binaryUrl(path: string, version?: string | number): Promise<stri
   return p
 }
 
-/** Forgets a picture the module changed (a save's thumbnail, the background), so the next ask is fresh. */
-export function forgetBinary(prefix: string) {
-  for (const k of [...blobs.keys()]) if (k.startsWith(prefix)) blobs.delete(k)
-}
-
 /**
  * A request body of one file (a picture, a save, a core): the bridge's call takes the File or Blob as `body` for a
  * route whose api.json requestBody is application/octet-stream. One file per call, no multipart.

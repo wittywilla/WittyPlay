@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The errors a caller shows to people. The words are the Go ones.
+//! The errors a caller shows to people.
 
 /// What can go wrong running a game.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

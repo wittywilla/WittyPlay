@@ -354,7 +354,11 @@ impl Session {
         if !ok {
             return Err(Error::msg("this core doesn't offer that option or value"));
         }
-        self.send_option(key, value)
+        self.send_option(key, value)?;
+        if let Some(o) = self.ctl.lock().options.iter_mut().find(|o| o.key == key) {
+            o.value = value.to_string(); // the runner says the same in a moment
+        }
+        Ok(())
     }
 
     fn send_option(&self, key: &str, value: &str) -> Result<(), Error> {
@@ -501,6 +505,28 @@ impl Session {
         write_atomic(&Path::new(&self.opt.save_dir).join(format!("{name}.state")), &b)?;
         self.write_thumb(&name);
         self.write_slot_meta(&name);
+        Ok(())
+    }
+
+    /// Writes the resume state now, before a game is stopped from somewhere else, so a failure is known while the game
+    /// is still on. It does nothing where stopping keeps none (automatic saving off, or a core with no save states).
+    pub async fn keep_for_leaving(&self) -> Result<(), Error> {
+        if self.ctl.no_auto_save.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        let b = self.request_state(Duration::from_secs(20)).await?;
+        if b.is_empty() {
+            return Ok(());
+        }
+        if save_dir_size(Path::new(&self.opt.save_dir)) + b.len() as u64 > MAX_SAVE_BYTES {
+            return Err(Error::SaveFull);
+        }
+        self.keep_prev_auto();
+        write_atomic(&Path::new(&self.opt.save_dir).join("auto.state"), &b)?;
+        // What is there now is this game's own, so the state written on the way out takes its place.
+        self.resumed.store(true, Ordering::Release);
+        self.write_thumb("auto");
+        self.write_slot_meta("auto");
         Ok(())
     }
 

@@ -97,7 +97,7 @@ pub fn is_volume_of(name: &str, first: &str) -> bool {
         && name.as_bytes()[stem..].iter().all(u8::is_ascii_digit)
 }
 
-/// What the Go `filepath.Ext` gives: from the last dot after the last slash.
+/// A name's ending: from the last dot after the last slash.
 pub(crate) fn ext(name: &str) -> &str {
     let sep = |c: char| c == '/' || (cfg!(windows) && c == '\\');
     for (i, c) in name.char_indices().rev() {
@@ -111,7 +111,7 @@ pub(crate) fn ext(name: &str) -> &str {
     ""
 }
 
-/// What the Go `path.Ext` gives: from the last dot after the last slash, for a slash path.
+/// A slash path's ending: from the last dot after the last slash.
 pub(crate) fn path_ext(name: &str) -> &str {
     let base_start = name.rfind('/').map_or(0, |i| i + 1);
     match name[base_start..].rfind('.') {

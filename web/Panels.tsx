@@ -9,6 +9,7 @@ import { useBinaryUrl } from './app/pictures'
 import { fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
 import { saveData, saveRoute } from './app/host/download'
 import { HelpLink } from './app/host/components/HelpLink'
+import { padHasLight } from './input'
 
 // The panels of the game menu and of the settings page. They're drawn from what the
 // server describes, and every control works with touch, a mouse, arrow keys, a TV remote
@@ -99,6 +100,7 @@ const shownWhen: Record<string, (v: Record<string, unknown>) => boolean> = {
   'osd.size': (v) => v['osd.on'] === true,
   'emulation.rewindSeconds': (v) => v['emulation.rewind'] === true,
   'hotkeys.padModifier': (v) => v['hotkeys.padCombos'] !== false,
+  'controller.lights': () => padHasLight(),
 }
 
 function KeyCapture({ def, value, onChange }: { def: SettingDef; value: string; onChange: (v: string) => void }) {

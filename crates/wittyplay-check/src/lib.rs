@@ -7,7 +7,7 @@
 //! up with its frame rate, and could save and restore a state, including across a restart.
 //!
 //! The report goes in a folder of your choosing, which must be outside the repository: it names
-//! your games. Output on the terminal uses numbers only. `docs/GAMING.md` explains how to use it.
+//! your games. Output on the terminal uses numbers only.
 
 use std::process::ExitCode;
 

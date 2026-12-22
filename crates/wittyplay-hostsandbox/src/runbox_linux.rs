@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Linux: what Go's `SysProcAttr` gave the runner (`Pdeathsig`, `Setpgid`, `Cloneflags` of
-//! `CLONE_NEWUSER | CLONE_NEWNET | CLONE_NEWIPC` with the account mapped to itself and setgroups
-//! denied, and for a private shared memory folder `CLONE_NEWNS` and `CAP_SYS_ADMIN` as an ambient
-//! capability), done in the child between `fork` and `exec`.
+//! Linux: what is done in the child between `fork` and `exec`. The runner gets a parent-death signal, a
+//! process group of its own, and new user, network and IPC namespaces with the account mapped to itself
+//! and setgroups denied; for a private shared memory folder also a mount namespace and `CAP_SYS_ADMIN`
+//! as an ambient capability.
 //!
-//! Go made the namespaces with `clone` and wrote the id maps from the parent. Here the child makes
-//! them itself with `unshare` and writes its own maps, which the kernel allows for a single mapping
+//! The child makes the namespaces itself with `unshare` and writes its own id maps, which the kernel allows for a single mapping
 //! of its own ids. Only system calls that allocate nothing run there, as a forked child of a
 //! multithreaded program may only do.
 

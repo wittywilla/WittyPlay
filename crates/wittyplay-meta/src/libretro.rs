@@ -385,7 +385,6 @@ impl Libretro {
         if have && let Some(etag) = read_kept(&with_ext(".etag")) {
             let etag = String::from_utf8_lossy(&etag).trim().to_string();
             if !etag.is_empty() && etag.len() < 200 {
-                // Go compared the raw length, before trimming; the stored value is one header.
                 req.set_header("If-None-Match", &etag);
             }
         }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Ports of the Go `traits_test.go`.
+//! What each console and core needs to run well.
 
 use std::fs;
 use std::path::Path;

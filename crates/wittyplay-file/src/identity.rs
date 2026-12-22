@@ -19,7 +19,7 @@ pub enum Verdict {
 }
 
 impl Verdict {
-    /// The word the Go wrote: "same", "other" or "unknown".
+    /// The word a .wittyplay's reader is given: "same", "other" or "unknown".
     pub fn as_str(self) -> &'static str {
         match self {
             Verdict::Same => "same",

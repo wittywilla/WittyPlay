@@ -88,6 +88,7 @@ async fn a_library_is_scanned_and_written_beside() {
             library: LIBRARY.into(),
             kind: "games".into(),
             path: "SNES/Made Up Quest (USA).sfc".into(),
+            ..Default::default()
         })
         .await
         .unwrap();

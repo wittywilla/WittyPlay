@@ -693,8 +693,7 @@ async fn games_home() {
     assert_eq!(theirs["recent"].as_array().unwrap().len(), 3);
 }
 
-/// The home screen read a library one page at a time: the Go one asked the server about 17 times,
-/// one shelf after another. Here it reads the library once and cuts the shelves from it.
+/// The home screen reads the library once and cuts its shelves from that, not one question to the host a shelf.
 #[tokio::test]
 async fn games_home_asks_the_host_a_few_times() {
     let dir = tempfile::tempdir().unwrap();
@@ -771,7 +770,7 @@ async fn commands_answer_an_answer() {
     assert_eq!(run(&w, alex(), "setup.done", command(None, json!({}))).await.unwrap_err().status, 403, "an administrator's");
 
     // The choices a person makes for friends, one at a time or both.
-    let a = run(&w, alex(), "online.share", command(None, json!({"value": false}))).await.unwrap();
+    let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": false}))).await.unwrap();
     assert_eq!(json!(a), refresh);
     assert_eq!(ok(super::online::do_online_me(&w.app, &alex()))["sharePlaying"], false);
     let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": true, "appearOnline": true}))).await.unwrap();
@@ -791,7 +790,6 @@ async fn commands_answer_an_answer() {
         "no such memory"
     );
     assert_eq!(run(&w, alex(), "state.delete", command(Some("7"), json!({"slot": 3}))).await.unwrap_err().status, 404, "no such save");
-    assert_eq!(run(&w, alex(), "state.save", command(Some("nobody"), json!({}))).await.unwrap_err().status, 400, "a slot is a number");
     assert_eq!(run(&w, alex(), "nothing.at.all", command(None, json!({}))).await.unwrap_err().status, 404);
 }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Route tests for what the parity list called "partial": the actions of a running game, its
+//! Route tests: the actions of a running game, its
 //! screenshots, accepting an invite to a running game, installing and removing a core, choosing a
 //! console's core, the controller-profile routes and the picture behind the controller screen. Each
 //! test calls the route's own handler over a host reached through a local socket, as the other route
@@ -222,6 +222,7 @@ async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
         (json!(sid), json!(1), json!(7), json!("wittytest"), json!("sam"), json!(join_route(7, &sid))),
         "{v}"
     );
+    assert_eq!(v["userId"], json!(t.alex.id), "who took the seat: {v}");
     assert!(t.app.play.seats.holds(&sid, t.alex.id), "alex holds the seat");
     assert_eq!(do_get_play(&t.app, &t.alex, &sid, "", "").unwrap().0, 200, "the game can be watched from that seat");
     assert_eq!(do_invite_accept(&t.app, &t.host, &t.alex, &first).await.unwrap_err().status, 404, "an invite is used once");
@@ -231,6 +232,7 @@ async fn accepting_an_invite_to_a_running_game_takes_a_seat() {
     let second = sent["id"].as_str().unwrap().to_string();
     let (s, v) = do_invite_accept(&t.app, &t.host, &t.owner, &second).await.unwrap();
     assert!(s == 200 && v["seat"] == 2 && v["sid"] == json!(sid), "{v}");
+    assert_eq!(v["userId"], json!(t.owner.id), "{v}");
     assert_eq!(do_stop_play(&t.app, &t.sam, &sid, None).await.unwrap().0, 200);
 }
 

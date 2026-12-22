@@ -24,7 +24,7 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-/// One game on one core. The field names are the report's, and the same as the Go tool wrote.
+/// One game on one core. The field names are the report's, which other programs read.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct CheckResult {

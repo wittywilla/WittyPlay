@@ -73,7 +73,7 @@ pub async fn settings(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         out.push(looks(&at));
     }
     let bezels = if group == GROUP_DISPLAY && !at.level.starts_with(LEVEL_SERVER) { game_bezels(c.app, c.who.id)? } else { vec![] };
-    for s in SETTINGS.iter().filter(|s| s.group == group) {
+    for s in SETTINGS.iter().filter(|s| s.group == group && !(c.who.web && s.key == "controller.lights")) {
         let value = &at.now.values[&s.key];
         let control = if s.kind == KIND_BEZEL {
             if bezels.is_empty() {

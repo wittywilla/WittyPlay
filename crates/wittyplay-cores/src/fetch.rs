@@ -62,7 +62,7 @@ pub trait NativeVerify: Send + Sync {
     fn verify(&self, file: &Path) -> Result<PathBuf, String>;
 }
 
-/// The status line Go printed for a status, such as `404 Not Found`.
+/// A status as a line, such as `404 Not Found`.
 pub(crate) fn status_line(code: u16) -> String {
     let text = match code {
         200 => "OK",

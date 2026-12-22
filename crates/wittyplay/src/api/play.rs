@@ -5,8 +5,7 @@
 //! what it is, stopping it, connecting to its stream (WebRTC, or the WebSocket), what a player does to it, its
 //! numbers and a picture of it.
 //!
-//! The apps call these, so every answer keeps the shape the server gave: docs/GAMING-API.md and
-//! docs/GAMING-STREAM.md in WittyMediaServer.
+//! docs/CLIENTS.md says what each answer and message is, for every app that plays games.
 
 use super::AppState;
 use crate::app::App;
@@ -18,6 +17,7 @@ use bytes::Bytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use crate::consoles::ScreensNow;
 use std::sync::Arc;
 use witty::web::{HeaderMap, IntoResponse, Path, Query, Response, Router, State, StatusCode, get, header, post};
 use witty::{Cx, Message, Problem, Socket};
@@ -63,10 +63,44 @@ pub fn session_for(app: &App, user: i64, item: i64) -> Option<Arc<Session>> {
 
 // ---------------------------------------------------------------- the game being played
 
-fn with_modes(app: &App, s: &Session, client: &str, reached: &str) -> Value {
+/// A game as a device is told of it: what it is, what it can do here, and how this device can connect.
+pub(super) fn with_modes(app: &App, s: &Session, client: &str, reached: &str) -> Value {
     let mut info = s.info();
     info.modes = app.play.manager.modes_at(reach::client(client), reached);
-    serde_json::to_value(info).unwrap_or(Value::Null)
+    let mut out = serde_json::to_value(info).unwrap_or(Value::Null);
+    if let Some(m) = crate::consoles::capabilities(&s.info().console).map(|c| c.media.memory_cards).filter(|n| *n > 0) {
+        out["memoryCards"] = json!(m);
+    }
+    if let Some(n) = screens_now(s) {
+        out["screens"] = json!(n);
+    }
+    out
+}
+
+/// How the game's core lays out a console's two screens, by its options.
+fn screen_options(s: &Session) -> Option<(crate::consoles::ScreenOptions, Vec<&'static str>)> {
+    let c = crate::consoles::capabilities(&s.info().console)?.screens;
+    Some((c.options.get(s.core_id())?.clone(), c.layouts))
+}
+
+/// How a game's two screens are shown now: `None` for one screen, or a core that can't change it.
+fn screens_now(s: &Session) -> Option<ScreensNow> {
+    let (o, layouts) = screen_options(s)?;
+    let set = s.core_options();
+    let (layout, swapped) = o.now(|k| set.iter().find(|x| x.key == k).map(|x| x.value.clone()))?;
+    Some(ScreensNow { layouts, layout, swapped })
+}
+
+/// Shows a game's two screens in another layout, or the other way round.
+fn set_screens(s: &Session, layout: &str, swap: bool) -> Result<ScreensNow, StreamErr> {
+    let cannot = || StreamErr::msg("this game's screens can't be moved here");
+    let now = screens_now(s).ok_or_else(cannot)?;
+    let (o, _) = screen_options(s).ok_or_else(cannot)?;
+    let layout = if layout.is_empty() { now.layout } else { layout };
+    for (k, v) in o.set(layout, now.swapped != swap).ok_or_else(|| StreamErr::msg("there is no such layout of the screens"))? {
+        s.set_option(k, v)?;
+    }
+    screens_now(s).ok_or_else(cannot)
 }
 
 /// GET /play/{sid}: what the game is, and how a device can connect to it.
@@ -89,7 +123,7 @@ pub async fn do_stop_play(app: &App, who: &Who, sid: &str, save: Option<&str>) -
     Ok((200, json!({"ok": true})))
 }
 
-/// What a refused connection says: docs/GAMING-STREAM.md, Errors.
+/// What a refused connection says: docs/CLIENTS.md, Refusals.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refused {
     /// The status.
@@ -128,6 +162,16 @@ struct Offer {
     sdp: String,
 }
 
+/// The players someone who joined with a code has: the seat it gave them, or none for one who only watches. `None`
+/// for the game's own account, whose devices choose.
+fn guest_seats(app: &App, who: &Who, s: &Session) -> Option<Vec<i32>> {
+    if s.user_id() == who.id {
+        return None;
+    }
+    let seat = app.play.seats.seat_of(s.id(), who.id).unwrap_or(-1);
+    Some(joined_seats(seat).into_iter().map(|n| n as i32).collect())
+}
+
 /// POST /play/{sid}/stream: connects a device over WebRTC: its hello and its offer in, what it gets and the
 /// answer out.
 pub async fn do_offer_stream(app: &App, who: &Who, sid: &str, raw: &[u8], reached: &str, away: bool) -> Result<Value, Refused> {
@@ -149,10 +193,8 @@ pub async fn do_offer_stream(app: &App, who: &Who, sid: &str, raw: &[u8], reache
         return Err(Refused::new(400, "bad-hello", &format!("This server speaks version {STREAM_VERSION} of the stream.")));
     }
     // Someone who joined with a code drives the seat it gave them (seats).
-    if s.user_id() != who.id
-        && let Some(seat) = app.play.seats.seat_of(s.id(), who.id)
-    {
-        hello.seats = Some(joined_seats(seat).into_iter().map(|n| n as i32).collect());
+    if let Some(seats) = guest_seats(app, who, &s) {
+        hello.guest_of(seats);
     }
     hello.reached = reached.to_string(); // the server's word, never the device's
     match s.connect(hello, &sdp, away).await {
@@ -181,7 +223,7 @@ struct Action {
 }
 
 /// POST /play/{sid}/action: what a player does to the game (save, load, reset, pause, disc, device, speed,
-/// rewind, advance, undo, option). Only the host's own.
+/// rewind, advance, undo, option, swap, screens). Only the host's own.
 pub async fn do_play_action(app: &App, who: &Who, sid: &str, raw: &[u8]) -> Done {
     let s = session(app, who, sid).ok_or_else(|| Fail::not_found("not found"))?;
     let b: Action = body(raw, 64 << 10)?;
@@ -197,6 +239,7 @@ pub async fn do_play_action(app: &App, who: &Who, sid: &str, raw: &[u8]) -> Done
                 }
             }
         }
+        "keep" => s.keep_for_leaving().await,
         "load" => s.load_state(b.slot).await,
         "reset" => s.reset(),
         "pause" => s.pause(b.on),
@@ -210,6 +253,10 @@ pub async fn do_play_action(app: &App, who: &Who, sid: &str, raw: &[u8]) -> Done
         "advance" => s.advance((b.value as i32).max(1)),
         "undo" => s.undo().await,
         "option" => s.set_option(&b.key, &b.text),
+        "swap" | "screens" => match set_screens(&s, if b.r#type == "swap" { "" } else { &b.text }, b.r#type == "swap") {
+            Ok(now) => return Ok((200, json!({"ok": true, "screens": now}))),
+            Err(e) => Err(e),
+        },
         _ => return Err(Fail::bad("unknown action")),
     };
     r.map_err(|e| Fail::new(422, "PLAY422", e.to_string()))?;
@@ -284,7 +331,7 @@ async fn stop_play(State(app): AppState, cx: Cx, Path(sid): Path<String>, Query(
 
 async fn offer_stream(State(app): AppState, cx: Cx, Path(sid): Path<String>, h: HeaderMap, raw: Bytes) -> Response {
     let who = signed_in!(app, cx);
-    match do_offer_stream(&app, &who, &sid, &raw, &reach::reached(&h), reach::away(&h)).await {
+    match do_offer_stream(&app, &who, &sid, &raw, &reach::reached(&h), cx.away()).await {
         Ok(v) => crate::web::reply(200, &v),
         Err(r) => r.into_response(),
     }
@@ -333,14 +380,14 @@ async fn games_playing(State(app): AppState, cx: Cx) -> Response {
 // ---------------------------------------------------------------- the socket
 
 /// The socket the host gives a view, as the stream's WebSocket.
-struct HostSocket(Socket);
+pub(super) struct HostSocket(pub(super) Socket);
 
-struct HostReader {
+pub(super) struct HostReader {
     socket: Socket,
     first: bool,
 }
 
-struct HostWriter(witty::Sender);
+pub(super) struct HostWriter(witty::Sender);
 
 impl WebSocket for HostSocket {
     type Reader = HostReader;
@@ -395,8 +442,7 @@ async fn refuse(socket: &Socket, r: &Refused) {
 }
 
 /// The stream's fallback: the same messages on a WebSocket (`openPlayStreamSocket`). Someone who joined with a
-/// code may connect here too: the hello on this socket goes straight to the stream, so their seat is the one
-/// their app asks for (GAMING-API.md, Seats).
+/// code may connect here too, for the seat it gave them.
 pub async fn play_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Problem> {
     let who = caller(&app, &cx)?;
     if let Some(f) = super::refused(&who.limits) {
@@ -411,7 +457,7 @@ pub async fn play_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Pr
         refuse(&socket, &Refused::new(429, "busy", "Too many connections to this game. Try again in a minute.")).await;
         return Ok(());
     };
-    s.serve_stream(HostSocket(socket), false).await;
+    s.serve_stream(HostSocket(socket), cx.away(), guest_seats(&app, &who, &s)).await;
     Ok(())
 }
 

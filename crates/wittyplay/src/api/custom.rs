@@ -4,7 +4,7 @@
 //! Custom cores: an administrator's own libretro cores, and custom consoles to play with them. A core is native code that will run on this machine, so:
 //!
 //! - only an adult administrator gets here, and adding one asks for the password again: the host
-//!   asks for it on the routes that carry `x-witty-confirm`, so a call that reaches these has it;
+//!   checks it on the routes that carry `x-witty-confirm`, and each of them refuses a call without it;
 //! - it is test-loaded in a runner process, boxed in like a game, before anyone can approve it, and
 //!   always runs in one afterwards. This process never loads it;
 //! - its SHA-256 is approved, and a file that no longer matches doesn't run again until an
@@ -410,6 +410,31 @@ fn find_stage(app: &App, who: &Who, token: &str) -> Option<(wittyplay_cores::Sta
         return None;
     }
     Some((st.s.clone(), st.report.clone(), st.replaces.clone()))
+}
+
+/// A core of somebody's that waits for their answer.
+pub struct Waiting {
+    /// What approves it.
+    pub token: String,
+    /// What its test found.
+    pub report: CoreReport,
+    /// The core it replaces, or "".
+    pub replaces: String,
+}
+
+/// What this person has waiting for an answer.
+pub fn staged_for(app: &App, who: &Who) -> Vec<Waiting> {
+    if !who.admin {
+        return Vec::new();
+    }
+    let Ok(e) = app.engine() else { return Vec::new() };
+    let mine: Vec<String> = {
+        let staged = e.custom.staged.lock().unwrap_or_else(PoisonError::into_inner);
+        staged.iter().filter(|(_, s)| s.owner == who.id).map(|(t, _)| t.clone()).collect()
+    };
+    mine.into_iter()
+        .filter_map(|token| find_stage(app, who, &token).map(|(_, report, replaces)| Waiting { token, report, replaces }))
+        .collect()
 }
 
 /// `DELETE /gaming/custom/staged/{token}`.
@@ -940,6 +965,15 @@ pub async fn do_console_delete(app: &App, host: &HostClient, who: &Who, id: &str
 
 // ---- the handlers ----
 
+/// The code of a refusal that the person's password lifts.
+pub const NEEDS_PASSWORD: &str = "confirm-password";
+
+/// These routes say `x-witty-confirm`: the host checks a password given with the call, and says here only that it was
+/// right. A call without one is let through to the module, which has to refuse it.
+fn password_given(cx: &Cx) -> Result<(), Fail> {
+    if cx.confirmed() { Ok(()) } else { Err(Fail::new(403, NEEDS_PASSWORD, "This takes your password.")) }
+}
+
 async fn custom_get(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
     Ok(done(do_get(&app, cx.host(), &who).await.map(|(s, v)| (s, drop_false_lock(v)))))
@@ -947,11 +981,19 @@ async fn custom_get(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
 
 async fn custom_enable(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    // Only turning it on takes the password: turning it off just makes things safer.
+    let on = serde_json::from_slice::<EnableBody>(&raw).is_ok_and(|b| b.enabled);
+    if on && let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_enable(&app, cx.host(), &who, &raw).await))
 }
 
 async fn stage_upload(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     let r = do_stage_upload(
         &app,
         cx.host(),
@@ -967,11 +1009,17 @@ async fn stage_upload(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String,
 
 async fn stage_url(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_stage_url(&app, cx.host(), &who, &raw).await))
 }
 
 async fn stage_placed(State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_stage_placed(&app, cx.host(), &who, &raw).await))
 }
 
@@ -997,11 +1045,17 @@ async fn core_delete(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Re
 
 async fn core_reapprove(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_reapprove(&app, cx.host(), &who, &id).await))
 }
 
 async fn core_rollback(State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_rollback(&app, cx.host(), &who, &id, &raw).await))
 }
 
@@ -1013,6 +1067,9 @@ async fn core_files(
     raw: Bytes,
 ) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
+    if let Err(f) = password_given(&cx) {
+        return Ok(done(Err(f)));
+    }
     Ok(done(do_files(&app, cx.host(), &who, &id, first(&q, "name").unwrap_or(""), raw).await))
 }
 

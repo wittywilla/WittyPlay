@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Small helpers shared by the modules: path rules, globbing and atomic writes, each as the Go
-//! standard library has them.
+//! Small helpers shared by the modules: path rules, globbing and atomic writes.
 
 use std::fs;
 use std::io::Write;
@@ -10,7 +9,7 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::error::{Error, Result};
 
-/// Go's `filepath.IsLocal`: a relative path that stays inside the folder it's joined to.
+/// A relative path that stays inside the folder it's joined to.
 pub fn is_local(p: &str) -> bool {
     if p.is_empty() {
         return false;
@@ -48,7 +47,7 @@ fn is_reserved_name(n: &str) -> bool {
         || ((base.starts_with("COM") || base.starts_with("LPT")) && base.len() == 4 && base.as_bytes()[3].is_ascii_digit())
 }
 
-/// Go's `path.Clean` of a slash path.
+/// A slash path with its `.`, `..` and doubled slashes folded, by its text alone.
 pub fn clean_slash(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
@@ -80,7 +79,7 @@ pub fn clean_slash(p: &str) -> String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BadPattern;
 
-/// Checks a pattern's syntax the way Go's `path.Match` does.
+/// Checks a pattern's syntax, as [`path_match`] reads it.
 fn check_pattern(p: &[char]) -> std::result::Result<(), BadPattern> {
     let mut i = 0;
     while i < p.len() {
@@ -181,7 +180,7 @@ fn matches_here(p: &[char], n: &[char]) -> bool {
     }
 }
 
-/// Go's `path.Match`: `*`, `?` and `[class]` over a slash path, with `\` escaping. A malformed
+/// Matches a pattern: `*`, `?` and `[class]` over a slash path, with `\` escaping. A malformed
 /// pattern is an error whatever the name.
 pub fn path_match(pattern: &str, name: &str) -> std::result::Result<bool, BadPattern> {
     let p: Vec<char> = pattern.chars().collect();
@@ -194,7 +193,7 @@ fn has_meta(s: &str) -> bool {
     s.contains(['*', '?', '['])
 }
 
-/// Go's `filepath.Glob`: the paths that match a pattern whose parts may hold `*`, `?` and
+/// The paths that match a pattern whose parts may hold `*`, `?` and
 /// `[class]`, sorted within each folder. A part without any is taken as it is and must exist.
 pub fn glob(pattern: &str) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = vec![PathBuf::new()];
@@ -234,7 +233,7 @@ pub fn glob(pattern: &str) -> Vec<PathBuf> {
     paths
 }
 
-/// Go's `os.Expand` with the environment: `$NAME` and `${NAME}`.
+/// Fills in the environment: `$NAME` and `${NAME}`.
 pub fn expand_env(s: &str) -> String {
     let mut out = String::new();
     let b: Vec<char> = s.chars().collect();

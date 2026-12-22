@@ -55,9 +55,6 @@ export const emulatorsApi = {
   play: (itemId: number, emulator: string, device?: string) => api.post<EmulatorSession>(`/modules/wittyplay/games/${itemId}/play/emulator`, { emulator, ...(device ? { device } : {}) }),
 }
 
-// The server's code for a refusal ("in-use", "license", "no-session"), where it gave one.
-export const codeOf = (e: unknown): string => (e instanceof ApiError ? e.code : '')
-
 // A refusal as the player wants it: with the status and the code beside the sentence, which is
 // how it tells a game that has ended from a connection that failed.
 function forPlayer(e: unknown): never {

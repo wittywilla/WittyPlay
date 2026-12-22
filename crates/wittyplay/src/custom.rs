@@ -20,8 +20,7 @@ pub const SETTING_CUSTOM_CORES: &str = "gamingCustomCores";
 /// Keeps custom cores off whatever the settings say, for whoever runs the machine when that isn't
 /// the same person as this server's administrator.
 pub const LOCK_CUSTOM_CORES: &str = "WMS_GAMING_NO_CUSTOM_CORES";
-/// The capability the host grants a module it lets run native code: what Go's "machine switch"
-/// (`WMS_GAMING_CUSTOM_CORES`, in the host's hello) became under module API 7.
+/// The capability the host grants a module it lets run native code.
 pub const NATIVE_RUN: &str = "native.run";
 
 /// How long a stage waits to be approved.
@@ -505,7 +504,7 @@ pub async fn notice_change(app: &App, host: &HostClient, c: &CustomCore, state: 
 
 /// The last thing between an approved file and a game starting. It reads the whole file, every
 /// time: on a low-end machine that's a moment against a game's load, and it's the promise this
-/// feature makes. Go's `CheckCustomCore`; the play group calls it before a core starts.
+/// feature makes. It is called before every start of a custom core.
 pub async fn check_custom_core(app: &App, host: &HostClient, core: &Core) -> Result<(), String> {
     let Some(c) = custom_core_row(app, &core.id) else { return Err("this core isn't approved".into()) };
     let e = app.engine().map_err(|f| f.message)?;

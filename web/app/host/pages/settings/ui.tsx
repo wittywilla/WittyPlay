@@ -2,7 +2,6 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { cloneElement, isValidElement, useId, useLayoutEffect, type ReactElement, type ReactNode } from 'react'
 import { Input, Select, Textarea } from '../../ui/Field'
-import { t } from '../../i18n'
 
 // The building blocks of every settings page: a page header, section cards,
 // rows (what a setting is and does on the left, its control on the right),
@@ -70,14 +69,3 @@ export function Row({ label, desc, badge, children, stack, dim }: { label: React
 }
 
 export { Switch } from '../../ui/Field'
-
-export function SaveBar({ dirty, busy, save, discard }: { dirty: boolean; busy: boolean; save: () => void; discard: () => void }) {
-  if (!dirty) return null
-  return (
-    <div className="set-savebar" role="region" aria-label={t('Unsaved changes')}>
-      <span><i className="set-dot" />{t('You have unsaved changes')}</span>
-      <button className="btn ghost sm" onClick={discard} disabled={busy}>{t('Discard')}</button>
-      <button className="btn primary sm" onClick={save} disabled={busy}>{busy ? t('Saving…') : t('Save changes')}</button>
-    </div>
-  )
-}

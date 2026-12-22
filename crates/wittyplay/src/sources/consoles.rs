@@ -88,7 +88,7 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
 }
 
 /// Where a console's own pages are: how its games play, and for an administrator, adding games and setting it up.
-pub fn links(c: &Ctx<'_>) -> Vec<Row> {
+pub async fn links(c: &Ctx<'_>) -> Vec<Row> {
     let id = c.ask.str("console");
     let Some(console) = wittyplay_core::consoles::by_id(&id).filter(|k| crate::consoles::console_known(&k.id)) else { return vec![] };
     let name = super::online::query_escape(&console.name);
@@ -99,6 +99,7 @@ pub fn links(c: &Ctx<'_>) -> Vec<Row> {
             .route(format!("/page/wittyplay-options?of={id}&name={name}"))
             .done(),
     ];
+    out.extend(emulator_options(c, &id, 0).await);
     if c.who.admin {
         out.push(
             item("defaults", "view", "What everyone starts with on it")
@@ -116,4 +117,13 @@ pub fn links(c: &Ctx<'_>) -> Vec<Row> {
         );
     }
     out
+}
+
+/// The way to a person's own settings of each standalone emulator that plays this console here, for one game of it or
+/// for all.
+pub async fn emulator_options(c: &Ctx<'_>, console: &str, game: i64) -> Vec<Row> {
+    let Ok(e) = c.app.engine() else { return vec![] };
+    let offers = e.offers.console_offers(&e.system).await;
+    let ready = offers.get(console).into_iter().flatten().filter(|o| o.ready);
+    ready.map(|o| super::emulators::options_row(&o.id, &o.name, game)).collect()
 }

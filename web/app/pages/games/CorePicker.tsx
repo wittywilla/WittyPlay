@@ -15,7 +15,7 @@ import './corepicker.css'
 // isn't installed yet. Choosing one that isn't installed installs it, with its progress, and then
 // uses it. During a game, choosing another offers to restart on it. It's a sheet: ×, Escape, a
 // controller's B or a remote's Back, or a tap outside closes it. Administrators only; the server
-// answers 403 to anyone else. The API is docs/GAMING-API.md, "Choosing a core".
+// answers 403 to anyone else.
 
 export type CoreChoice = {
   id: string; name: string; license: string; nonCommercial?: boolean

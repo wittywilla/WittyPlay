@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Windows. As in the Go server, the save folder is labelled for low integrity
+//! Windows. The save folder is labelled for low integrity
 //! (`wittyplay_hostsandbox::lowlabel`) and the runner then lives in a job object (a memory limit, no
 //! child processes, dying with the server), made by `wittyplay_hostsandbox::lock_down` after the start.
 //! The low-integrity token is the runner's own: the standard library can't start a process with a

@@ -61,7 +61,7 @@ impl From<rusqlite::Error> for Bad {
     }
 }
 
-/// Go's profileError: no profile is 404, too many 409, anything else is logged and 500.
+/// How a refusal is answered: no profile is 404, too many 409, anything else is logged and 500.
 fn bad(b: Bad) -> Fail {
     match b {
         Bad::NoProfile => Fail::not_found("not found"),

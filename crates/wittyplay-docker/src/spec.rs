@@ -218,7 +218,7 @@ fn is_abs(p: &str) -> bool {
     std::path::Path::new(p).is_absolute()
 }
 
-/// Go's `path.Clean`: lexical, with slashes.
+/// A slash path folded by its text alone.
 pub fn clean_slash(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
@@ -246,13 +246,13 @@ pub fn clean_slash(p: &str) -> String {
     }
 }
 
-/// Go's `filepath.Clean` on this system.
+/// A path of this system folded by its text alone.
 #[cfg(not(windows))]
 pub(crate) fn clean(p: &str) -> String {
     clean_slash(p)
 }
 
-/// Go's `filepath.Clean`, lexically, for Windows paths.
+/// A Windows path folded by its text alone.
 #[cfg(windows)]
 pub(crate) fn clean(p: &str) -> String {
     if p.is_empty() {

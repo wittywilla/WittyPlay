@@ -207,7 +207,7 @@ mod tests {
         assert_eq!(app.config::<Vec<String>>("k").unwrap(), None);
     }
 
-    /// With no data folder, a route answers 503 as Go's did.
+    /// With no data folder, a route answers 503.
     #[test]
     fn no_folder_is_unavailable() {
         assert_eq!(App::new(None).db().err().map(|f| f.status), Some(503));

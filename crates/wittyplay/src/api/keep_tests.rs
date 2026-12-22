@@ -92,7 +92,7 @@ impl World {
     }
     async fn rows(&self, who: &Who, name: &str, params: Value) -> Vec<Value> {
         self.who.store(who.id, Ordering::SeqCst);
-        let v = Viewer { id: who.id, admin: who.admin, kind: who.profile.clone(), cannot: vec![], limited: who.limited };
+        let v = Viewer { id: who.id, admin: who.admin, kind: who.profile.clone(), cannot: vec![], limited: who.limited, web: false };
         let ask = Ask { params: params.as_object().cloned().unwrap_or_default(), offset: 0, limit: 0 };
         let c = Ctx { app: &self.app, host: &self.host, module: &self.host, who: &v, ask: &ask };
         answer_for(&c, name).await.unwrap().items.into_iter().map(|r| json!(r)).collect()

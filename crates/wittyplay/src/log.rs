@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay's log topics. Go's `rpc/log.go` wrote slog text lines to stderr, kept those at the level
-//! `WITTYMODULE_LOG` named and those of a topic `WITTYMODULE_LOG_TOPICS` turned on, and always kept
-//! audit records. Under module API 7 the SDK does all of that: it writes JSON lines to stderr from
-//! `tracing` (level by `WITTY_LOG`), and the host keeps them, with the topics an administrator turned
-//! on (`declares.logTopics` in witty.json) and the audit records (`HostClient::add_audit`).
+//! WittyPlay's log topics. The SDK writes JSON lines to stderr from `tracing` (level by `WITTY_LOG`), and the
+//! host keeps them, with the topics an administrator turned on (`declares.logTopics` in witty.json) and the
+//! audit records (`HostClient::add_audit`).
 //!
 //! What stays here is the topic ids: a record says which it is for with a `topic` field
 //! (`tracing::debug!(topic = log::CORE, ...)`), and the games' records say `cat = "games"` (libretro

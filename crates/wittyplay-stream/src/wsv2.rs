@@ -140,9 +140,10 @@ impl Session {
     }
 
     /// Serves the stream's WebSocket: the hello comes first, as text, and the stream's description
-    /// goes back. `away` is the server's word on where the device is. It returns when the viewer
+    /// goes back. `away` is the server's word on where the device is, and `guest` the players of someone
+    /// who joined with a code. It returns when the viewer
     /// has gone.
-    pub async fn serve_stream<S: WebSocket>(self: &Arc<Self>, ws: S, away: bool) {
+    pub async fn serve_stream<S: WebSocket>(self: &Arc<Self>, ws: S, away: bool, guest: Option<Vec<i32>>) {
         let (mut rd, mut wr) = ws.split();
         async fn refuse<W: WsWrite>(wr: &mut W, e: &StreamError) {
             let b = serde_json::to_vec(&serde_json::json!({"type": "error", "code": e.code, "text": e.text})).unwrap_or_default();
@@ -175,7 +176,12 @@ impl Session {
             }
         };
         let hello = match clean_hello(hello) {
-            Ok(h) => h,
+            Ok(mut h) => {
+                if let Some(seats) = guest {
+                    h.guest_of(seats);
+                }
+                h
+            }
             Err(e) => {
                 refuse(&mut wr, &e).await;
                 return;

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // The player view: one game, full window. What opened it comes in the hello's params ({ item, resume, slot, safe, emulator,
-// join, invite }: shell/playPaths.ts startOf); closing the game goes to the game's own page in the app.
+// join, invite }: playStart.ts startOf); closing the game goes to the game's own page in the app.
 import { boot } from '../boot'
 import { GamePage } from '../pages/Games'
-import { startOf } from '../shell/playPaths'
+import { startOf } from '../playStart'
 
 void boot('/', (hello) => {
   const start = startOf(hello.params)

@@ -302,7 +302,7 @@ pub(crate) fn dial(s: &Arc<Session>, video: &str, audio: &str) -> Client {
 pub(crate) fn dial_hello(s: &Arc<Session>, first: &str) -> Client {
     let (client, server) = pair();
     let s = s.clone();
-    tokio::spawn(async move { s.serve_stream(server, false).await });
+    tokio::spawn(async move { s.serve_stream(server, false, None).await });
     let (ctx, crx) = client.split();
     let c = Client { tx: crx.0, rx: ctx.0, held: Vec::new(), binaries: 0 };
     // Queued before this returns, so nothing the caller sends can come ahead of it.

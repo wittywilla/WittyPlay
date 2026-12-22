@@ -106,7 +106,7 @@ fn u32be(b: &[u8], i: usize) -> u32 {
 }
 
 /// Reads the headers of what `f` holds, for a server of this operating system and processor
-/// (named as Go does).
+/// (named as the build list does).
 pub fn parse_binary<R: Read + Seek>(f: &mut R, goos: &str, goarch: &str) -> Result<Binary> {
     let mut head = [0u8; 64];
     let n = read_at(f, &mut head, 0)?;

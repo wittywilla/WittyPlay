@@ -8,10 +8,18 @@
 // the moment it arrives, using a small shader of our own. Where WebGL isn't there, or
 // goes away, plain CSS does what it can: colour, scanlines and the grid.
 
+import effects from '../crates/wittyplay-core/data/effects.json'
+
 export type DisplayValues = Record<string, unknown>
 type Media = HTMLVideoElement | HTMLCanvasElement
 
 const num = (v: DisplayValues, k: string, d = 0) => { const n = v[k]; return typeof n === 'number' ? n : d }
+
+// The effects' own numbers, from the file every app draws them by. GLSL wants a point in each.
+const at = (id: string, name: string) => {
+  const v = (effects.steps.find((s) => s.id === id)?.numbers as Record<string, number> | undefined)?.[name] ?? 0
+  return Number.isInteger(v) ? v + '.' : String(v)
+}
 
 const VERT = `attribute vec2 p; varying vec2 uv;
 void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`
@@ -28,7 +36,7 @@ uniform float sharp, blend, scan, curve, mask, glow, vignette, grid, flicker, br
 vec2 bend(vec2 u) {
   if (curve <= 0.) return u;
   vec2 c = u * 2. - 1.;
-  vec2 k = c.yx * c.yx * curve * .18;
+  vec2 k = c.yx * c.yx * curve * ${at('curve', 'bend')};
   return (c * (1. + k)) * .5 + .5;
 }
 vec3 fetch(sampler2D t, vec2 u) {
@@ -47,36 +55,37 @@ void main() {
   vec3 c = fetch(tex, cu);
   if (blend > 0.) c = mix(c, fetch(prev, cu), blend);
   if (glow > 0.) {
-    vec2 d = 1.5 / src;
+    vec2 d = ${at('glow', 'distance')} / src;
     vec3 g = texture2D(tex, cu + vec2(d.x, 0.)).rgb + texture2D(tex, cu - vec2(d.x, 0.)).rgb + texture2D(tex, cu + vec2(0., d.y)).rgb + texture2D(tex, cu - vec2(0., d.y)).rgb;
-    c += g * .25 * glow * .6;
+    c += g * .25 * glow * ${at('glow', 'amount')};
   }
   float l = dot(c, vec3(.299, .587, .114));
   if (scan > 0.) {
     float scale = screen.y / src.y;
     float y = fract(cu.y * src.y) - .5;
-    float w = mix(.28, .46, clamp(l, 0., 1.));
+    float w = mix(${at('scanlines', 'narrow')}, ${at('scanlines', 'wide')}, clamp(l, 0., 1.));
     float beam = exp(-(y * y) / (2. * w * w));
-    float s = scan * smoothstep(1., 2., scale);
-    c *= mix(1., beam * (1. + .35 * s), s);
+    float s = scan * smoothstep(${at('scanlines', 'from')}, ${at('scanlines', 'to')}, scale);
+    c *= mix(1., beam * (1. + ${at('scanlines', 'gain')} * s), s);
   }
   if (grid > 0.) {
     vec2 f = fract(cu * src);
     vec2 e = min(f, 1. - f);
-    float w = clamp(1.2 * src.y / screen.y, .02, .5);
+    float w = clamp(${at('lcdGrid', 'line')} * src.y / screen.y, ${at('lcdGrid', 'least')}, ${at('lcdGrid', 'most')});
     float g = smoothstep(0., w, e.x) * smoothstep(0., w, e.y);
-    c *= mix(1. - grid * .7, 1., g);
+    c *= mix(1. - grid * ${at('lcdGrid', 'depth')}, 1., g);
   }
   if (mask > 0.) {
+    const float low = ${at('mask', 'low')};
     float m = mod(gl_FragCoord.x, 3.);
-    vec3 t = m < 1. ? vec3(1., .7, .7) : m < 2. ? vec3(.7, 1., .7) : vec3(.7, .7, 1.);
-    c *= mix(vec3(1.), t * 1.15, mask);
+    vec3 t = m < 1. ? vec3(1., low, low) : m < 2. ? vec3(low, 1., low) : vec3(low, low, 1.);
+    c *= mix(vec3(1.), t * ${at('mask', 'gain')}, mask);
   }
   if (vignette > 0.) {
     vec2 v = u * (1. - u);
-    c *= mix(1., clamp(pow(v.x * v.y * 16., .35), 0., 1.), vignette);
+    c *= mix(1., clamp(pow(v.x * v.y * ${at('vignette', 'scale')}, ${at('vignette', 'power')}), 0., 1.), vignette);
   }
-  if (flicker > 0.) c *= 1. - flicker * .03;
+  if (flicker > 0.) c *= 1. - flicker * ${at('flicker', 'depth')};
   c = (c - .5) * contrast + .5;
   c *= bright;
   c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, sat);
@@ -374,7 +383,7 @@ export class DisplayEngine {
       // A slow wobble of brightness, never more than a small part of it, and never for
       // anyone whose device asks for less motion.
       const fl = reducedMotion() ? 0 : num(v, 'display.flicker')
-      gl.uniform1f(u.flicker, fl > 0 ? fl * (0.5 + 0.5 * Math.sin(performance.now() / 70)) : 0)
+      gl.uniform1f(u.flicker, fl > 0 ? fl * (0.5 + 0.5 * Math.sin(performance.now() / Number(at('flicker', 'ms')))) : 0)
       gl.uniform1f(u.bright, num(v, 'display.brightness', 1))
       gl.uniform1f(u.contrast, num(v, 'display.contrast', 1))
       gl.uniform1f(u.sat, num(v, 'display.saturation', 1))

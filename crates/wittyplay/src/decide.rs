@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Which core plays a game (the parts of Go's api/decide.go the cores and consoles routes need:
-//! `PreferredCores`, `PreferredCore`, `PickCore`, `gameCoreChoice` and `NoteCorePlay`; the rest of
-//! that file, `PlanGame` and `CheckGame`, belongs to the play group).
+//! Which core plays a game: a console's preferred core, a game's own choice, and what is remembered of each time a
+//! core played. Planning and checking a start are in `play`.
 
 use crate::app::App;
 use crate::platforms::{SOFTWARE_NOTICE, all_offered_need_card, card_fault, card_fault_notice, cpu_drawing_on, keeps_on_cpu};

@@ -12,25 +12,31 @@
 pub mod consoles;
 #[cfg(test)]
 mod consoles_tests;
+pub mod custom;
 pub mod edit;
+pub mod emulators;
+pub mod file;
 pub mod game;
 pub mod keep;
 pub mod library;
+pub mod looks;
 pub mod online;
 pub mod options;
 #[cfg(test)]
 mod page_tests;
 pub mod profiles;
+pub mod review;
 pub mod store;
 #[cfg(test)]
 mod tests;
 
 use crate::app::App;
 use crate::scans::Scan;
+use crate::web::Who;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use witty::host::{HostClient, Library};
-use witty::module::{SourceAnswer, SourceRequest};
+use witty::module::{DevicePlatform, SourceAnswer, SourceRequest};
 use witty::{Cx, Problem};
 
 /// A row of a source: the one shape every card reads (`id`, `kind`, `title`, ...).
@@ -70,22 +76,53 @@ pub const NAMES: &[&str] = &[
     "wittyplay.background",
     "wittyplay.storeConsoles",
     "wittyplay.storeEmulators",
+    "wittyplay.emulatorHost",
+    "wittyplay.emulatorPrograms",
+    "wittyplay.emulatorSettings",
+    "wittyplay.customCores",
+    "wittyplay.stagedCore",
+    "wittyplay.customConsoles",
+    "wittyplay.serverFacts",
     "wittyplay.setup",
     "wittyplay.refresh",
     "wittyplay.consolePhotos",
     "wittyplay.performance",
+    "wittyplay.review",
+    "wittyplay.reviewFile",
+    "wittyplay.matches",
+    "wittyplay.looks",
+    "wittyplay.file",
+    "wittyplay.convert",
 ];
 
 /// The sources only an administrator is given rows of.
 const STORE: &[&str] = &[
     "wittyplay.gameEdit",
     "wittyplay.gamePictures",
+    "wittyplay.review",
+    "wittyplay.reviewFile",
+    "wittyplay.matches",
+    "wittyplay.looks",
+    "wittyplay.file",
+    "wittyplay.convert",
     "wittyplay.storeConsoles",
     "wittyplay.storeEmulators",
+    "wittyplay.emulatorHost",
+    "wittyplay.emulatorPrograms",
+    "wittyplay.customCores",
+    "wittyplay.stagedCore",
+    "wittyplay.customConsoles",
+    "wittyplay.serverFacts",
     "wittyplay.setup",
     "wittyplay.refresh",
     "wittyplay.consolePhotos",
     "wittyplay.performance",
+    "wittyplay.review",
+    "wittyplay.reviewFile",
+    "wittyplay.matches",
+    "wittyplay.looks",
+    "wittyplay.file",
+    "wittyplay.convert",
 ];
 
 /// Who a source is answering for.
@@ -101,6 +138,8 @@ pub struct Viewer {
     pub cannot: Vec<String>,
     /// The profile has limits: what it may see of a library is asked of the host, game by game.
     pub limited: bool,
+    /// The page is drawn in a browser, which has no way to light a controller from here.
+    pub web: bool,
 }
 
 impl Viewer {
@@ -113,6 +152,7 @@ impl Viewer {
                 kind: p.profile.clone().unwrap_or_default(),
                 cannot: p.limits.clone(),
                 limited: p.limited,
+                web: cx.device().is_some_and(|d| d.platform == DevicePlatform::Web),
             },
             None => Viewer::default(),
         }
@@ -378,12 +418,26 @@ pub struct Ctx<'a> {
     pub ask: &'a Ask,
 }
 
+impl Ctx<'_> {
+    /// The person, as the module's routes know them.
+    pub fn asker(&self) -> Who {
+        Who {
+            id: self.who.id,
+            admin: self.who.admin,
+            profile: self.who.kind.clone(),
+            limits: self.who.cannot.clone(),
+            limited: self.who.limited,
+            ..Default::default()
+        }
+    }
+}
+
 /// A card for each games library (or the one named) being scanned now that the person may open, saying how far it has
 /// got: what a page shows while it has no game to list.
 async fn scanning_cards(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, crate::web::Fail> {
     let card = |(l, s): (Library, Scan)| {
         let found = format!("{} {} found so far", thousands(s.found as i64), plural(s.found as i64, "game", "games"));
-        item(format!("scan-{}", l.id), "view", format!("Scanning {}", l.name)).sub(found).icon("refresh").done()
+        item(format!("scan-{}", l.id), "view", format!("Scanning {}", l.name)).sub(found).icon("history").done()
     };
     Ok(scans_seen(c, library).await?.into_iter().map(card).collect())
 }
@@ -419,12 +473,26 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
             page(keep::rows(c, name).await?, c.ask.offset, c.ask.limit)
         }
         "wittyplay.gameEdit" | "wittyplay.gamePictures" => page(edit::rows(c, name).await?, c.ask.offset, c.ask.limit),
-        "wittyplay.consoleLinks" => page(consoles::links(c), c.ask.offset, c.ask.limit),
+        "wittyplay.storeEmulators" | "wittyplay.emulatorHost" | "wittyplay.emulatorPrograms" | "wittyplay.emulatorSettings" => {
+            let rows = emulators::rows(c, name).await?;
+            let refresh_sec = emulators::under_way(&rows).then_some(emulators::AGAIN);
+            SourceAnswer { refresh_sec, ..page(rows, c.ask.offset, c.ask.limit) }
+        }
+        "wittyplay.customCores" | "wittyplay.stagedCore" | "wittyplay.customConsoles" => {
+            page(custom::rows(c, name).await?, c.ask.offset, c.ask.limit)
+        }
+        "wittyplay.consoleLinks" => page(consoles::links(c).await, c.ask.offset, c.ask.limit),
         "wittyplay.playSettings" => page(options::settings(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.coreOptions" => page(options::core(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.controllerProfiles" => page(profiles::profiles(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.profileButtons" => page(profiles::buttons(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.gameFacts" | "wittyplay.gameVersions" | "wittyplay.gameLinks" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.review" => review::review(c).await?,
+        "wittyplay.reviewFile" => page(review::review_file(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.matches" => page(review::matches(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.looks" => page(looks::rows(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.file" => page(file::file(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.convert" => file::convert(c).await?,
         _ if STORE.contains(&name) => page(store::rows(c, name).await?, c.ask.offset, c.ask.limit),
         _ => page(online::rows(c, name).await?, c.ask.offset, c.ask.limit),
     };

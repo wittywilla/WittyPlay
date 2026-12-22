@@ -5,7 +5,6 @@
 //   1. WebRTC: lowest latency, the normal case
 //   2. WebSocket with WebCodecs: when UDP is blocked or only HTTP gets through
 //   3. WebSocket with JPEG: when nothing else works
-// docs/GAMING.md has the reasoning.
 
 import { ArrivalDelay } from './arrival'
 import { countFrames, Watchdog } from './watchdog'
@@ -32,7 +31,7 @@ const AUDIO_HOLD: Record<AudioBuffer_, number> = { lowest: 0, balanced: 0.06, sm
 
 export type PlayEvent = { type: string; port?: number; strength?: number; text?: string; effect?: number; aspect?: number; width?: number; height?: number; turns?: number; index?: number; count?: number; code?: string; seats?: Seat[]; ms?: number; motor?: string; state?: number }
 
-// The stream (the server's docs/GAMING-STREAM.md): one way in, the same messages over WebRTC
+// The stream (docs/CLIENTS.md): one way in, the same messages over WebRTC
 // and the WebSocket.
 export type Hello = {
   v: 2; app?: string; device?: string; name?: string; watch?: boolean; video?: string[]; audio?: string[]; seats?: number[]

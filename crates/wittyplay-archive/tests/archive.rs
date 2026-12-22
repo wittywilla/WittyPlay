@@ -131,8 +131,8 @@ fn small_files_decode_whatever_the_compression() {
     }
 }
 
-/// A 7z packed with zstd or brotli (the 7-Zip-zstd methods) opens, as it did in the Go. The fixtures were
-/// made with py7zr.
+/// A 7z packed with zstd or brotli (the 7-Zip-zstd methods) opens. The fixtures were made with
+/// py7zr.
 #[test]
 fn a_7z_packed_with_zstd_or_brotli_unpacks() {
     setup();

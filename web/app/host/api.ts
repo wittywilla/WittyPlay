@@ -9,10 +9,6 @@ import { api, ApiError, upload } from '../api'
 export { api, ApiError, upload }
 
 export type User = { id: number; name: string; displayName?: string; showUsername?: boolean; isAdmin: boolean; createdAt?: number; kind?: 'adult' | 'kids' | 'guest'; hasPassword?: boolean; twoFactor?: boolean; avatar?: string }
-// `name` is the username; a profile name is what people are called around the app.
-export const profileName = (u: Pick<User, 'name' | 'displayName'>) => u.displayName || u.name
-// What the corner of the screen says, which is each person's choice.
-export const cornerName = (u: Pick<User, 'name' | 'displayName' | 'showUsername'>) => (u.showUsername ? u.name : profileName(u))
 
 export type KindLimit = { maxAge: number; allowUnrated: boolean }
 export type Access = {
@@ -25,7 +21,6 @@ export type Access = {
   off?: string[]
   pinToLeave?: boolean
 }
-export type UserView = User & { access: Access | null }
 
 export type Library = {
   id: number; name: string; type: string; console?: string; paths: string[]; createdAt: number
@@ -57,11 +52,3 @@ export type Item = {
   titles?: { native?: string; english?: string; romanized?: string }
   cdDisc?: number
 }
-
-export type ArtCandidate = { url: string; source: 'local' | 'tmdb' | 'tvdb' | 'tvmaze' | 'anilist' | 'current' | string }
-
-/** A date and time for people. */
-export const fmtDateTime = (when: number | string | Date) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(typeof when === 'number' && when < 1e11 ? when * 1000 : new Date(when))
-
-// Kept so a page can tell a failure from the host's: the bridge's own errors have a message and nothing more.
-export const isHostError = (e: unknown) => !(e instanceof ApiError) && e instanceof Error

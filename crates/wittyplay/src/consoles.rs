@@ -89,6 +89,45 @@ pub struct ScreenOptions {
     pub swap_values: Option<[&'static str; 2]>,
 }
 
+/// How a console with two screens shows them in a game being played.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ScreensNow {
+    /// The layouts there are, in order.
+    pub layouts: Vec<&'static str>,
+    /// The one shown.
+    pub layout: &'static str,
+    /// The two screens have changed places.
+    pub swapped: bool,
+}
+
+impl ScreenOptions {
+    /// The layout a core's options say now, and whether the screens have changed places: `None` when the core is
+    /// set to something that isn't one of ours.
+    pub fn now(&self, value: impl Fn(&str) -> Option<String>) -> Option<(&'static str, bool)> {
+        let v = value(self.layout)?;
+        let (layout, pair) = self.values.iter().find(|(_, pair)| pair.contains(&v.as_str()))?;
+        let swapped = match self.swap_values {
+            Some(two) => value(self.swap).is_some_and(|s| s == two[1]),
+            None => v == pair[1],
+        };
+        Some((layout, swapped))
+    }
+
+    /// The options that show a layout this way round.
+    pub fn set(&self, layout: &str, swapped: bool) -> Option<Vec<(&'static str, &'static str)>> {
+        let mut out = vec![(self.layout, self.values.get(layout)?[usize::from(swapped)])];
+        if let Some(two) = self.swap_values {
+            out.push((self.swap, two[usize::from(swapped)]));
+        }
+        Some(out)
+    }
+}
+
+/// What a console can do, built in or added.
+pub fn capabilities(console: &str) -> Option<ConsoleCapabilities> {
+    console_traits_table(console).or_else(|| by_id(console).and_then(|c| traits_for(&c))).map(|t| t.caps)
+}
+
 /// What a player can hold.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct InputCaps {
@@ -916,6 +955,21 @@ mod tests {
     use crate::platforms::CORE_BUILDS;
 
     /// Every row says enough for a client to lay out its games and build its game menu.
+    /// Each core's screens read back as they were set, in every layout and both ways round.
+    #[test]
+    fn screens_change_places_and_back() {
+        for o in [melonds_screens(), azahar_screens()] {
+            for layout in TWO_SCREEN_LAYOUTS {
+                for swapped in [false, true] {
+                    let set: BTreeMap<_, _> = o.set(layout, swapped).unwrap().into_iter().collect();
+                    assert_eq!(o.now(|k| set.get(k).map(|v| v.to_string())), Some((layout, swapped)), "{}", o.layout);
+                }
+            }
+            assert!(o.set("nonsense", false).is_none());
+            assert_eq!(o.now(|_| None), None);
+        }
+    }
+
     #[test]
     fn every_console_row_is_complete() {
         let eras = [ERA_FIRST, ERA_8BIT, ERA_16BIT, ERA_EARLY_3D, ERA_DISC, ERA_POCKET];

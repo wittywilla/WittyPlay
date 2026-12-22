@@ -53,6 +53,10 @@ pub struct Hello {
     /// [`clean_hello`] keeps it only when it's a plain IP address.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reached: String,
+    /// It joined another account's game with a code. The module says so, never the device: such a device
+    /// is the players it was given and no other.
+    #[serde(skip)]
+    pub guest: bool,
 }
 
 fn is_zero(v: &i32) -> bool {
@@ -82,6 +86,12 @@ impl Hello {
     /// Whether it is shown the game.
     pub fn watching(&self) -> bool {
         self.watch.unwrap_or(true)
+    }
+
+    /// Makes it the hello of someone who joined with a code, for these players and no others.
+    pub fn guest_of(&mut self, seats: Vec<i32>) {
+        self.seats = Some(seats);
+        self.guest = true;
     }
 
     /// Says which of two codecs a hello lists first; "" if it lists neither.

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
-//! `routes()` that this file merges, so groups can be ported side by side.
+//! `routes()` that this file merges.
 
 pub mod achievements;
 pub mod background;
@@ -13,7 +13,7 @@ mod consoles;
 mod controls;
 pub mod convert;
 pub mod cores;
-mod custom;
+pub(crate) mod custom;
 pub mod docker;
 pub mod emulators;
 pub mod games;
@@ -24,6 +24,7 @@ mod invites;
 mod keep;
 pub mod library;
 pub mod listing;
+mod manage;
 pub mod online;
 pub mod options;
 pub mod patches;
@@ -32,9 +33,10 @@ pub mod play;
 pub mod profiles;
 pub mod saves;
 mod seats;
+pub(crate) mod server_pages;
 mod setup;
 pub mod shots;
-mod sidecar;
+pub(crate) mod sidecar;
 
 use crate::app::App;
 use crate::sources::games_off;
@@ -137,11 +139,10 @@ fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
 #[cfg(test)]
-pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket", "desktopSoundSocket", "desktopInputSocket"];
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket", "desktopSoundSocket", "desktopInputSocket", "openDockerSessionSocket"];
 
-/// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
-/// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
-/// and it is empty when the port is done.
+/// The `api.json` operations that have no route yet: (method, path, operationId). The test
+/// `every_operation_has_a_route` keeps this list exact.
 #[cfg(test)]
 pub const PENDING: &[(&str, &str, &str)] = &[];
 
@@ -153,6 +154,8 @@ mod custom_tests;
 mod limits_tests;
 #[cfg(test)]
 mod log_tests;
+#[cfg(test)]
+mod manage_tests;
 #[cfg(test)]
 mod pages_tests;
 #[cfg(test)]

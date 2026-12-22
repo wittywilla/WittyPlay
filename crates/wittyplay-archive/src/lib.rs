@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Reads the archives game collections come in, and unpacks them to play. See `docs/GAMING.md`.
+//! Reads the archives game collections come in, and unpacks them to play.
 //!
 //! Archives are treated as hostile. Everything that decodes one runs in a short-lived child
 //! process ([`worker`]), because the decoders can be made to ask for enormous amounts of memory by a

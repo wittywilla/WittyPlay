@@ -161,7 +161,7 @@
     "gamingUdpPort": {
       "type": "integer",
       "title": "UDP port for WebRTC",
-      "description": "One UDP port every game shares for its stream. 0: each game picks its own. Open the same number in a container or a firewall; the manifest allows UDP ports 40000 to 40999.",
+      "description": "One UDP port every game shares for its stream. 0: each game picks its own. Open the same number in a container or a firewall: 40000 to 40999.",
       "minimum": 0,
       "maximum": 65535,
       "default": 0,
@@ -276,157 +276,6 @@
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
-    },
-    "docker.enabled": {
-      "type": "boolean",
-      "title": "Run standalone emulators",
-      "description": "Off by default. Libretro cores always run in WittyPlay's own sandbox, whatever this says.",
-      "default": false,
-      "x-witty-page": "gaming"
-    },
-    "docker.runtime": {
-      "type": "string",
-      "title": "Where they run",
-      "description": "docker: Docker or Podman containers. local: this machine's own sandbox (bubblewrap and a display of its own; FreeBSD: limits only). host: this machine's own desktop and sandbox (macOS and Windows). The default is docker on Linux, local on FreeBSD, host on macOS and Windows. Reaching a Docker daemon that runs as root is as good as being root on this machine. A rootless daemon, Podman, or the local sandbox isn't.",
-      "enum": [
-        "docker",
-        "local",
-        "host"
-      ],
-      "default": "docker",
-      "x-witty-page": "gaming"
-    },
-    "docker.network": {
-      "type": "string",
-      "title": "Docker network",
-      "description": "The name of WittyPlay's own network. Not host, bridge or none, and no / : @ or space.",
-      "maxLength": 64,
-      "pattern": "^[^/:@ ]+$",
-      "default": "wittyplay",
-      "x-witty-page": "gaming"
-    },
-    "docker.internal": {
-      "type": "boolean",
-      "title": "No internet for emulators",
-      "description": "Makes WittyPlay's network internal. Needs a host that reaches container addresses directly (Linux without Docker Desktop).",
-      "default": false,
-      "x-witty-page": "gaming"
-    },
-    "docker.publishLoopback": {
-      "type": "boolean",
-      "title": "Publish on 127.0.0.1 (Docker Desktop)",
-      "default": false,
-      "x-witty-page": "gaming"
-    },
-    "docker.maxContainers": {
-      "type": "integer",
-      "title": "Emulators at once",
-      "description": "Each person plays one at a time. 0 means 2.",
-      "minimum": 0,
-      "maximum": 32,
-      "default": 2,
-      "x-witty-page": "gaming"
-    },
-    "docker.memoryMB": {
-      "type": "integer",
-      "title": "Memory for each (MB)",
-      "description": "0 means 4096. An emulator that needs more than this, or than the machine has, isn't started.",
-      "minimum": 0,
-      "maximum": 65536,
-      "default": 4096,
-      "x-witty-page": "gaming"
-    },
-    "docker.cpus": {
-      "type": "number",
-      "title": "Processors for each",
-      "description": "0 means 2.",
-      "minimum": 0,
-      "maximum": 64,
-      "default": 2,
-      "x-witty-page": "gaming"
-    },
-    "docker.pids": {
-      "type": "integer",
-      "title": "Processes for each",
-      "description": "0 means 512.",
-      "minimum": 0,
-      "maximum": 65536,
-      "default": 512,
-      "x-witty-page": "gaming"
-    },
-    "docker.idleMinutes": {
-      "type": "integer",
-      "title": "Stop after no input for (minutes)",
-      "minimum": 0,
-      "maximum": 1440,
-      "default": 10,
-      "x-witty-page": "gaming"
-    },
-    "docker.maxHours": {
-      "type": "integer",
-      "title": "Longest session (hours)",
-      "minimum": 0,
-      "maximum": 48,
-      "default": 6,
-      "x-witty-page": "gaming"
-    },
-    "docker.gpu": {
-      "type": "object",
-      "title": "Graphics card passed through",
-      "description": "Off unless you turn it on. A graphics driver is a large thing to hand to a program that reads untrusted files. DRI: Intel and AMD (/dev/dri). Nvidia: NVIDIA (its container toolkit).",
-      "properties": {
-        "DRI": {
-          "type": "boolean",
-          "title": "Intel and AMD (/dev/dri)"
-        },
-        "Nvidia": {
-          "type": "boolean",
-          "title": "NVIDIA (its container toolkit)"
-        }
-      },
-      "additionalProperties": false,
-      "default": {},
-      "x-witty-page": "gaming"
-    },
-    "docker.backend": {
-      "type": "object",
-      "title": "How each emulator is shown",
-      "description": "By emulator id: docker+webrtc (in a container, streamed), docker+kasmvnc (in a container, as a desktop) or process (not offered).",
-      "additionalProperties": {
-        "enum": [
-          "docker+webrtc",
-          "docker+kasmvnc",
-          "process"
-        ]
-      },
-      "default": {},
-      "x-witty-page": "gaming"
-    },
-    "docker.images": {
-      "type": "object",
-      "title": "Your own image for each (pinned by digest)",
-      "description": "By emulator id: repo/name:tag@sha256:… as pushed to a registry, or sha256:… for an image built on this machine.",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "default": {},
-      "x-witty-page": "gaming"
-    },
-    "docker.hostPaths": {
-      "type": "object",
-      "title": "This server's folders on the Docker host",
-      "description": "Only when WittyMediaServer itself runs in a container: where each of its folders is on the machine Docker runs on, as in your compose file's volumes (/srv/wms/config, /volume1/media). /config is the server's data, /media your games. Docker finds what it mounts there.",
-      "properties": {
-        "/config": {
-          "type": "string"
-        },
-        "/media": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "default": {},
-      "x-witty-page": "gaming"
     },
     "display.scaling": {
       "title": "Scaling",
@@ -1913,15 +1762,6 @@
       "description": "Fast-forward, rewind, quick save and quick load, beside the menu button. (Group hotkeys, Touch.)",
       "x-witty-scope": "person",
       "x-witty-page": "games"
-    },
-    "customCoreUrl": {
-      "type": "string",
-      "format": "uri",
-      "title": "Custom core address",
-      "description": "The address an administrator gives to fetch a custom core from. \"Add a custom core from an address\" reads it; empty: none. The core is staged, checked and approved before anything runs it.",
-      "default": "",
-      "x-witty-egress": true,
-      "x-witty-page": "gaming"
     }
   },
   "additionalProperties": false

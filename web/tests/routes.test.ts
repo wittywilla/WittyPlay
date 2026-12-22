@@ -11,7 +11,7 @@ import { useHost } from '../app/bridge'
 import { safeName, saveData, saveRoute } from '../app/host/download'
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
-const FILES = ['../Player.tsx', '../Panels.tsx', '../Osd.tsx', '../settings.ts', '../saves.ts', '../app/pages/Games.tsx', '../app/pages/games/emulatorsApi.ts', '../app/pages/games/EmulatorPlay.tsx', '../app/pages/games/CorePicker.tsx', '../app/pages/games/scanning.ts', '../app/pages/games/consoles.tsx']
+const FILES = ['../Player.tsx', '../Panels.tsx', '../Osd.tsx', '../settings.ts', '../saves.ts', '../app/pages/Games.tsx', '../app/pages/games/emulatorsApi.ts', '../app/pages/games/EmulatorPlay.tsx', '../app/pages/games/CorePicker.tsx', '../app/pages/CustomCores.tsx', '../app/pages/games/consoles.tsx']
 
 // The method a call names, with the path after it: api.get('/x'), api.post(`/x`), host.request('PUT', '/x'), host.upload('POST', `/x`).
 function calls(raw: string): { method: string; path: string; where: string }[] {

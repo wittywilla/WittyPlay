@@ -25,7 +25,7 @@ pub enum Error {
     Other(String),
 }
 
-/// `ErrSource` of the Go: the patch was made for a different copy of the game.
+/// The patch was made for a different copy of the game.
 pub const ERR_SOURCE: Error = Error::Source;
 
 impl fmt::Display for Error {

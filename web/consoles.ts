@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import type { Binding, KeyMap, PadMap, Profile, ProfileOptions } from './mapping'
+import type { KeyMap, PadMap, Profile, ProfileOptions } from './mapping'
 
 // A console's controller comes from the server as data, so a TV app and this player
-// read the same thing (GET /api/v2/modules/wittyplay/consoles/{console}/controls, docs/GAMING-API.md). Only
+// read the same thing (GET /api/v2/modules/wittyplay/consoles/{console}/controls). Only
 // the RetroPad's button numbers are written down here.
 
 export const SELECT = 2, START = 3, UP = 4, DOWN = 5, LEFT = 6, RIGHT = 7
 
 export type Control = { key: string; id: number; label: string; kind: 'dpad' | 'stick' | 'face' | 'shoulder' | 'meta'; stick?: boolean }
 export type Target = { id: number; label: string; group: 'dpad' | 'face' | 'shoulder' | 'meta' | 'stick' }
-export type PadBinding = Binding
 export type { KeyMap, PadMap }
 export type Placement = { x: number; y: number; size: number; opacity: number; hidden?: boolean }
 export type Layout = Record<string, Placement>

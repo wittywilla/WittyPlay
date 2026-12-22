@@ -139,6 +139,20 @@ pub async fn do_unmatch(app: &App, host: &HostClient, who: &Who, id: i64) -> Don
     Ok((200, json!({"ok": true})))
 }
 
+/// "Find it automatically again": a choice made by hand is forgotten, the match is unlocked, and the game is looked up
+/// from its file as if nobody had said anything.
+pub async fn do_rematch(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
+    who.admin_only()?;
+    let g = game_of(host, id, "game not found").await?;
+    app.ensure_row(&g)?;
+    app.exec("DELETE FROM wittyplay_game_answers WHERE method = 'manual' AND item_id = ?", &[&g.id])?;
+    app.exec(
+        "UPDATE wittyplay_game_details SET locked = 0, query_title = '', match_source = '', match_id = '', match_method = '', confidence = 0 WHERE item_id = ?",
+        &[&g.id],
+    )?;
+    do_game_refresh(app, host, who, id).await
+}
+
 /// POST /games/{id}/metadata/refresh: ask the sources about this game again.
 pub async fn do_game_refresh(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     who.admin_only()?;

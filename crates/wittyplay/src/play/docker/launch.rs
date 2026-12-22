@@ -238,6 +238,7 @@ impl Session {
         });
         if self.relay.is_some() {
             v["connect"] = json!(format!("{base}/connect"));
+            v["socket"] = json!(format!("{base}/stream"));
         }
         let ticket = lock(&self.desktop).clone();
         if !ticket.is_empty() {

@@ -306,9 +306,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     if let Err(e) = note_game_played(app, who.id, game.id) {
         tracing::warn!(cat = "games", session = %sess.id(), err = %e.message, "recording a play");
     }
-    let mut info = sess.info();
-    info.modes = app.play.manager.modes_at(reach::client(&b.client), &req.reached);
-    Ok((201, serde_json::to_value(info).unwrap_or(Value::Null)))
+    Ok((201, super::play::with_modes(app, &sess, &b.client, &req.reached)))
 }
 
 /// Notes a game started on a core, waits for it to end and notes how it did.
@@ -494,7 +492,7 @@ mod tests {
         assert_eq!(hidden.unwrap_err().status, 403, "a profile the game is hidden from joined");
         assert_eq!(do_play_join(&app, &host, &pat, &body(json!({"code": "ZZZZ"}))).await.unwrap_err().status, 404, "a wrong code");
         let (s, j) = do_play_join(&app, &host, &pat, &body(json!({"code": code.to_lowercase()}))).await.unwrap();
-        assert!(s == 200 && j["seat"] == 1 && j["host"] == "willow", "join: {j}");
+        assert!(s == 200 && j["seat"] == 1 && j["host"] == "willow" && j["userId"] == 9, "join: {j}");
         assert_eq!(do_get_play(&app, &pat, &sid, "", "").unwrap().0, 200, "watching a game joined");
         assert_eq!(act(pat.clone(), json!({"type": "reset"})).await.unwrap_err().status, 404, "someone who joined reset the host's game");
         assert_eq!(do_stop_play(&app, &pat, &sid, None).await.unwrap_err().status, 404, "someone who joined stopped the host's game");
@@ -505,7 +503,12 @@ mod tests {
         assert_eq!(do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 0}))).unwrap_err().status, 400, "to the host's seat");
         assert_eq!(playing_now(&app, 9).map(|p| p.0), Some(7), "someone who joined isn't playing");
         assert_eq!(do_leave_seat(&app, &kit, &sid, "9").unwrap_err().status, 404, "someone outside the game freed a seat");
-        do_leave_seat(&app, &pat, &sid, "9").unwrap();
+        // `me` is whoever asks: someone outside has no seat to give up, and it never names another's.
+        assert_eq!(do_leave_seat(&app, &kit, &sid, "me").unwrap_err().status, 404, "someone outside the game left it");
+        assert_eq!(do_leave_seat(&app, &me, &sid, "me").unwrap_err().status, 404, "the host has no seat to give up");
+        assert!(app.play.seats.holds(&sid, pat.id), "someone else's `me` freed a seat");
+        assert_eq!(do_move_seat(&app, &pat, &sid, "me", &body(json!({"seat": 2}))).unwrap_err().status, 404, "a guest moved itself");
+        do_leave_seat(&app, &pat, &sid, "me").unwrap();
         assert_eq!(do_get_play(&app, &pat, &sid, "", "").unwrap_err().status, 404, "watching after leaving");
         // Joining again, by the command a page runs: the app goes to the game.
         let r = witty::module::CommandRequest { params: [("code".to_string(), json!(code))].into(), ..Default::default() };

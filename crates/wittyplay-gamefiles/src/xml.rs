@@ -65,7 +65,7 @@ pub(crate) fn raw_node(r: &mut Reader<&[u8]>, src: &str, e: &BytesStart<'_>, emp
     Ok(n)
 }
 
-/// Escapes text as Go's `xml.EscapeText` does.
+/// Escapes text for XML: the five marks, tabs and line ends as numbers, and what XML can't hold as U+FFFD.
 pub(crate) fn escape(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {

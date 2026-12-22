@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// The Go meant these for the systems that have bubblewrap and systemd-run (Linux, FreeBSD): their fixtures are Unix paths,
+// These are for the systems that have bubblewrap and systemd-run (Linux, FreeBSD): their fixtures are Unix paths,
 // which are not absolute on Windows, where the checks rightly refuse them.
 #![cfg_attr(not(unix), allow(unused_imports, dead_code))]
 

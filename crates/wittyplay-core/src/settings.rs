@@ -52,6 +52,8 @@ pub const GROUP_EMULATION: &str = "emulation";
 pub const GROUP_AUDIO: &str = "audio";
 /// Saved states.
 pub const GROUP_STATES: &str = "states";
+/// What a controller gives back, and what is said about its buttons.
+pub const GROUP_CONTROLLER: &str = "controller";
 /// Shortcuts.
 pub const GROUP_HOTKEYS: &str = "hotkeys";
 
@@ -284,6 +286,9 @@ pub static SETTINGS: LazyLock<Vec<Setting>> = LazyLock::new(|| {
     Setting::new("emulation.pauseHidden", GROUP_EMULATION, "Pause when this tab is hidden", KIND_TOGGLE, json!(true)).section("When you step away"),
     Setting::new("audio.volume", GROUP_AUDIO, "Volume", KIND_SLIDER, json!(1.0)).range(0.0, 1.0, 0.05),
     Setting::new("audio.mute", GROUP_AUDIO, "Mute", KIND_TOGGLE, json!(false)),
+    Setting::new("controller.rumble", GROUP_CONTROLLER, "Vibration", KIND_SLIDER, json!(1.0)).help("How strongly a controller or phone shakes. The least is off.").range(0.0, 1.0, 0.05),
+    Setting::new("controller.lights", GROUP_CONTROLLER, "Controller lights", KIND_SLIDER, json!(1.0)).help("How bright a game may make the lights of a controller that has them. The least is off.").range(0.0, 1.0, 0.05),
+    Setting::new("controller.hints", GROUP_CONTROLLER, "Button hints", KIND_TOGGLE, json!(true)).help("Shows which button does what, in the menus and as a game starts."),
     Setting::new("audio.latency", GROUP_AUDIO, "Sound buffer", KIND_CHOICE, json!("lowest")).help("A bigger buffer stops crackling on a poor connection, and puts the sound a little behind the picture.").choices(&["lowest", "Lowest delay", "balanced", "Balanced", "smooth", "Smoothest"]),
     Setting::new("states.autoSave", GROUP_STATES, "Save automatically on exit", KIND_TOGGLE, json!(true)),
     Setting::new("states.resume", GROUP_STATES, "When a game is opened", KIND_CHOICE, json!("ask")).choices(&["ask", "Offer to resume", "always", "Always resume", "never", "Start from the beginning"]),
@@ -369,6 +374,11 @@ pub static BUILTIN_PRESETS: LazyLock<Vec<Preset>> = LazyLock::new(|| {
     ]
 });
 
+/// The picture's effects as numbers and formulas, in the order they are done, so that every app draws the same picture:
+/// the browser's shader is made from this file too.
+pub static EFFECTS: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../data/effects.json")).expect("the effects file is part of the build"));
+
 static SETTING_INDEX: LazyLock<BTreeMap<&'static str, usize>> =
     LazyLock::new(|| SETTINGS.iter().enumerate().map(|(i, s)| (s.key.as_str(), i)).collect());
 
@@ -379,7 +389,7 @@ pub fn setting_for(key: &str) -> Option<&'static Setting> {
 
 static COLOR_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^#[0-9a-fA-F]{6}$").expect("colour pattern"));
 
-/// Go's `strconv.Quote` for the plain text a choice holds.
+/// Puts the plain text a choice holds in quotes, with what needs it escaped.
 pub(crate) fn quote(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {

@@ -546,7 +546,7 @@ impl App {
 mod tests {
     use super::*;
 
-    /// Sets and checksums are kept the way Go kept them.
+    /// Sets and checksums are kept as they were given.
     #[test]
     fn formats() {
         assert_eq!(list_of(&set_of("b,a,,b")), "a,b");

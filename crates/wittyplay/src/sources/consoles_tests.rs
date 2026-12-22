@@ -54,7 +54,7 @@ impl World {
     /// The ids of the consoles the row shows for a person, and whether any carries "Not yet".
     async fn row(&self, only: &str, limit: usize) -> (Vec<String>, bool) {
         let ask = Ask { params: json!({"only": only}).as_object().cloned().unwrap(), offset: 0, limit };
-        let who = Viewer { id: 2, admin: false, kind: "adult".into(), cannot: vec![], limited: false };
+        let who = Viewer { id: 2, admin: false, kind: "adult".into(), cannot: vec![], limited: false, web: false };
         let c = Ctx { app: &self.app, host: &self.host, module: &self.host, who: &who, ask: &ask };
         let got = answer_for(&c, "wittyplay.consoles").await.unwrap_or_else(|e| panic!("{e:?}"));
         let rows: Vec<Value> = got.items.into_iter().map(|r| serde_json::to_value(r).unwrap()).collect();

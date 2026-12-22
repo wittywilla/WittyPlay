@@ -8,7 +8,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-/// What went wrong, in the words a person is shown. The messages are the Go ones.
+/// What went wrong, in the words a person is shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error(pub String);
 
@@ -73,7 +73,7 @@ pub fn file_name(id: &str) -> String {
     format!("{id}_libretro{}", library_ext())
 }
 
-/// The operating system as Go named it, which is what the messages and the build list use.
+/// The operating system as the messages and the build list name it: `darwin` for macOS.
 pub(crate) fn go_os() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
@@ -81,7 +81,7 @@ pub(crate) fn go_os() -> &'static str {
     }
 }
 
-/// The processor as Go named it.
+/// The processor as the messages and the build list name it: `amd64`, `arm64`.
 pub(crate) fn go_arch() -> &'static str {
     match std::env::consts::ARCH {
         "x86_64" => "amd64",
@@ -158,7 +158,7 @@ pub(crate) fn path_exists(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok()
 }
 
-/// A text's characters in Go's `unicode.Cf` (format characters such as a right-to-left override).
+/// Whether a character is a format character (Unicode's Cf), such as a right-to-left override.
 pub(crate) fn is_format_char(c: char) -> bool {
     matches!(c as u32,
         0xAD | 0x600..=0x605 | 0x61C | 0x6DD | 0x70F | 0x890..=0x891 | 0x8E2 | 0x180E | 0x200B..=0x200F | 0x202A..=0x202E

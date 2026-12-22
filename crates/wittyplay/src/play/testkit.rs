@@ -193,7 +193,7 @@ pub fn who(id: i64, name: &str, kind: &str) -> Who {
     Who { id, name: name.into(), admin: id == 1, profile: kind.into(), ..Default::default() }
 }
 
-/// The server's profiles as the Go tests have them: an owner, two adults, two Kids profiles and a guest.
+/// The server's profiles in the tests: an owner, two adults, two Kids profiles and a guest.
 pub async fn crowd() -> (tempfile::TempDir, tempfile::TempDir, Arc<App>, HostClient, LiveHost, [Who; 6]) {
     let (data, server, app, host, live) = setup(vec![game(7, "snes", "/games/a.sfc"), game(12, "snes", "/games/b.sfc")]).await;
     let people = [
