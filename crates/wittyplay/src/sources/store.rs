@@ -2,22 +2,19 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The sources behind WittyPlay's screens for the Apple TV and Android TV apps (and the phone apps),
-//! which have no web view: the store of cores and emulators, setup, refresh, console
-//! photos and the performance profile.
+//! which have no web view: the store of cores, setup, refresh, console photos, the performance profile
+//! and what this server plays games with. Standalone emulators are in `emulators.rs`, custom cores in
+//! `custom.rs`.
 //!
 //! Every action is one of WittyPlay's own commands (`screens.json` "commands"), which run its own
-//! routes, and those check again that the person is an administrator. What needs a password or a
-//! file (custom cores) stays on a computer, and a row says so.
+//! routes, and those check again that the person is an administrator.
 
-use super::Row;
-use super::online::console_short;
-use super::{Ctx, cmd, cmd_confirm, cmd_with, item, nav, plural, switch, thousands};
+use super::{Ctx, Row, cmd, cmd_confirm, item, nav, plural, switch, thousands};
 use crate::api::cores::CoreChoice;
 use crate::api::library::details::{game_refresh_words, library_refresh_state, refresh_words};
 use crate::api::library::photos::photos_on;
 use crate::consoles::ConsoleView;
 use crate::meta_sources::wikidata_on;
-use crate::play::docker::catalog::CatalogEntry;
 use crate::web::Fail;
 use serde_json::json;
 
@@ -34,10 +31,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         "wittyplay.refresh" => refresh_rows(c).await?,
         "wittyplay.consolePhotos" => console_photo_rows(c).await,
         "wittyplay.performance" => performance_rows(c).await,
-        "wittyplay.storeEmulators" => match c.app.play.docker(c.app)?.catalog() {
-            Ok(entries) => emulator_rows(c, &entries),
-            Err(e) => return Err(Fail::new(500, "PLAY500", e)),
-        },
+        "wittyplay.serverFacts" => server_facts(c).await?,
         _ => vec![],
     })
 }
@@ -130,17 +124,13 @@ async fn store_consoles(c: &Ctx<'_>) -> Vec<Row> {
             item(format!("console-{}", v.console.id), "view", &v.console.name).sub(line).trailing(word).icon("game").action(nav(to)).done(),
         );
     }
-    out.push(on_a_computer(
-        "custom",
-        "Custom cores and consoles",
-        "Adding a core of your own needs your password and a file upload: open WittyPlay's Settings, Cores & emulators, in a browser.",
-    ));
+    out.push(custom_row("Cores of your own, and consoles WittyPlay doesn't know."));
     out
 }
 
-/// A row for something done only in a browser: it says where, and does nothing.
-fn on_a_computer(id: &str, what: &str, how: &str) -> Row {
-    item(format!("computer-{id}"), "view", format!("On a computer: {what}")).sub(how).icon("info").done()
+/// The way to custom cores and consoles.
+fn custom_row(words: &str) -> Row {
+    item("custom", "view", "Custom cores and consoles").sub(words).icon("plug").action(nav("/page/wittyplay-custom")).done()
 }
 
 /// One console's rows: the core it plays on, as a choice of those installed; each of its cores, with
@@ -217,11 +207,7 @@ async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
                 .done(),
         );
     }
-    out.push(on_a_computer(
-        &format!("custom-{}", v.console.id),
-        &format!("a core of your own for {}", v.console.short),
-        "Adding or changing a custom core needs your password and a file upload: WittyPlay's Settings, Cores & emulators, in a browser.",
-    ));
+    out.push(custom_row(&format!("Play {} games on a core of your own.", v.console.short)));
     out
 }
 
@@ -249,7 +235,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     let trailing = if k.installed && k.source == "installed" {
         "Installed"
     } else if k.installed && k.source == "retroarch" {
-        "In RetroArch's folder"
+        "From another program's folder"
     } else if k.installed {
         "Found on this server"
     } else if not_for_here(k) {
@@ -344,124 +330,65 @@ async fn performance_rows(c: &Ctx<'_>) -> Vec<Row> {
     out
 }
 
-// ---------------------------------------------------------------- the store: standalone emulators
+// ---------------------------------------------------------------- what this server plays with
 
-/// How big a download is, to start a row's line, when known.
-pub fn size_words(n: i64) -> String {
-    if n <= 0 { String::new() } else { format!("A {} MB download. ", (n >> 20).max(1)) }
-}
-
-fn upper_first(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
-}
-
-/// A row for each standalone emulator (its consoles, licence, firmware and whether it is here), then
-/// what can be done with it: accept its licence and install it, update it, stop a download, remove
-/// it. One that's never downloaded says it is installed on a computer.
-pub fn emulator_rows(c: &Ctx<'_>, entries: &[CatalogEntry]) -> Vec<Row> {
-    let mut out = vec![];
-    for e in entries {
-        let systems: Vec<String> = e.systems.iter().map(|s| console_short(c, s)).collect();
-        let mut sub = vec![];
-        if !systems.is_empty() {
-            sub.push(format!("Plays {}.", systems.join(", ")));
+/// What games are played with here: the runner, the card, the encoders games may use, the folders, the room unpacked
+/// games take, and what the runner puts right for some cores.
+async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
+    let who = c.asker();
+    let (_, v) = crate::api::cores::do_gaming(c.app, c.host, &who).await?;
+    let (_, fixes) = crate::api::gaming::do_core_fixes(c.app, c.host, &who).await?;
+    let fact = |id: &str, title: &str, sub: &str, icon: &str| item(id, "view", title).icon(icon).sub(sub);
+    let runner = v["runner"].as_str().unwrap_or("");
+    let mut out = vec![if runner.is_empty() {
+        fact("runner", "Game runner", "It is missing from this install, and games can't start without it. Install WittyPlay again.", "warning").done()
+    } else {
+        fact("runner", "Game runner", runner, "check").done()
+    }];
+    let gpu = &v["gpu"];
+    out.push(match (gpu["name"].as_str().unwrap_or(""), gpu["error"].as_str().unwrap_or("")) {
+        ("", "") => fact("gpu", "Graphics card", "It is being checked.", "history").done(),
+        ("", why) => fact("gpu", "Graphics card", &format!("None this server can use: {why}"), "warning").done(),
+        (name, _) => fact("gpu", "Graphics card", name, "check").done(),
+    });
+    match v["encoders"].as_array() {
+        None => out.push(fact("encoders", "Hardware encoders", "The server couldn't say which it has.", "warning").done()),
+        Some(list) if list.is_empty() => {
+            out.push(fact("encoders", "Hardware encoders", "None works here, so the processor makes the picture for the stream.", "info").done());
         }
-        sub.push(format!("Licence: {}.", non_empty(&[&e.license, "not known"])));
-        if !e.bios.is_empty() {
-            sub.push(format!("Firmware: {} of {} found.", e.bios.iter().filter(|b| b.present).count(), e.bios.len()));
-        }
-        let mut info = item(format!("emulator-{}", e.id), "view", &e.name).icon("game");
-        if e.experimental {
-            info = info.badges(["Experimental"]);
-        }
-        let running = e.job.as_ref().is_some_and(|j| j.state == "running");
-        let trailing = if let Some(j) = e.job.as_ref().filter(|j| j.state == "running") {
-            if !j.phase.is_empty() && j.phase != "downloading" { "Installing".to_string() } else { percent(j.got, j.total) }
-        } else if let Some(j) = e.job.as_ref().filter(|j| j.state == "failed") {
-            sub.push(j.error.clone());
-            "Didn't install".into()
-        } else if e.installed.is_some() && e.update_available {
-            format!("Update to {}", e.version)
-        } else if let Some(v) = &e.installed {
-            non_empty(&[&format!("Installed {}", v.version), "Installed"]).to_string()
-        } else if !e.installable {
-            if e.manual.is_none() && !e.why.is_empty() {
-                sub.push(format!("{}.", upper_first(&e.why)));
-            }
-            "Can't install here".into()
-        } else {
-            "Not installed".into()
-        };
-        if e.installed.is_some() && !e.why_not.is_empty() {
-            sub.push(e.why_not.clone());
-        }
-        out.push(info.sub(sub.join(" ")).trailing(trailing).done());
-
-        let install = cmd_with("wittyplay:emulator.install", &e.id, json!({"license": e.license}));
-        if running {
-            out.push(
-                item(format!("cancel-{}", e.id), "view", format!("Stop installing {}", e.name))
-                    .icon("warning")
-                    .action(cmd("wittyplay:emulator.cancel", &e.id))
-                    .done(),
-            );
-            continue;
-        }
-        if let (Some(m), None) = (&e.manual, &e.installed) {
-            let m = &m.download;
-            out.push(on_a_computer(
-                &format!("emulator-{}", e.id),
-                &format!("installing {}", e.name),
-                &format!(
-                    "{} is never downloaded: install it from {m}, then add it in WittyPlay's Settings, Standalone emulators, in a browser.",
-                    e.name
-                ),
-            ));
-        } else if e.installable && e.installed.is_none() {
-            out.push(
-                item(
-                    format!("install-{}", e.id),
-                    "view",
-                    format!("Accept {} and install {}", non_empty(&[&e.license, "its licence"]), e.name),
-                )
-                .icon("download")
-                .sub(format!(
-                    "{}It is its authors' work, under its own licence, and runs as a separate program.",
-                    size_words(e.download_bytes)
-                ))
-                .action(install)
-                .done(),
-            );
-        } else if e.installable && e.update_available {
-            out.push(
-                item(
-                    format!("update-{}", e.id),
-                    "view",
-                    format!("Accept {} and update to {}", non_empty(&[&e.license, "its licence"]), e.version),
-                )
-                .icon("download")
-                .sub(format!("{}Its settings and saves stay.", size_words(e.download_bytes)))
-                .action(install)
-                .done(),
-            );
-        }
-        if e.installed.is_some() {
-            out.push(
-                item(format!("remove-{}", e.id), "view", format!("Remove {}", e.name))
-                    .icon("warning")
-                    .sub("Saves stay. Install it again any time.")
-                    .action(cmd("wittyplay:emulator.remove", &e.id))
-                    .done(),
-            );
-        }
+        Some(list) => out.extend(list.iter().map(|e| {
+            let (name, label) = (e["name"].as_str().unwrap_or(""), e["label"].as_str().unwrap_or(""));
+            fact(&format!("encoder-{name}"), &format!("Encode with {label}"), "It makes a game's picture for the stream, and leaves the processor to the game.", "chart")
+                .control(switch("", e["on"] == json!(true)))
+                .action(cmd("wittyplay:encoder.set", name))
+                .done()
+        })),
     }
-    out.push(on_a_computer(
-        "emulators",
-        "container images, your own emulator programs and each emulator's settings",
-        "These are set in WittyPlay's Settings, Standalone emulators, in a browser.",
-    ));
-    out
+    out.push(fact("running", "Games being played", "", "play").trailing(v["running"].as_i64().unwrap_or(0).to_string()).done());
+    let used = v["unpackedBytes"].as_i64().unwrap_or(0);
+    let unpacked = fact("unpacked", "Unpacked games", "Games in archives are unpacked when played, and kept for the next time.", "folder");
+    out.push(if used > 0 {
+        unpacked
+            .trailing(format!("{:.1} GB", used as f64 / 1_073_741_824.0))
+            .action(cmd_confirm("wittyplay:unpacked.empty", "", "Empty it? The games in it unpack again when they are next played."))
+            .done()
+    } else {
+        unpacked.trailing("Empty").done()
+    });
+    out.push(fact("cores-folder", "Cores folder", v["coresDir"].as_str().unwrap_or(""), "folder").done());
+    out.push(fact("bios-folder", "BIOS folder", v["systemDir"].as_str().unwrap_or(""), "folder").done());
+    if fixes["on"] == json!(true) {
+        out.extend(fixes["fixes"].as_array().into_iter().flatten().map(|f| {
+            fact(
+                &format!("fix-{}", f["id"].as_str().unwrap_or("")),
+                &format!("Put right as it runs: {}", f["title"].as_str().unwrap_or("")),
+                f["about"].as_str().unwrap_or(""),
+                "check",
+            )
+            .done()
+        }));
+    }
+    Ok(out)
 }
 
 // ---------------------------------------------------------------- setup

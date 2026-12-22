@@ -1,0 +1,11 @@
+.custom-ask { max-width: 44rem; margin: 0 auto; padding: var(--sp-4); display: grid; gap: var(--sp-3); }
+.custom-ask h1 { margin: 0; font-size: var(--text-lg); }
+.custom-ask p { margin: 0; }
+.custom-field { display: grid; gap: 4px; border: 0; margin: 0; padding: 0; min-width: 0; font-size: var(--text-sm); }
+.custom-field small { font-size: var(--text-xs); }
+.custom-placed { display: flex; gap: var(--sp-3); align-items: center; min-height: 44px; }
+.custom-placed span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.custom-warning, .custom-fail { padding: var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--warn); background: var(--warn-soft); font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.custom-fail { border-color: var(--danger); background: var(--danger-soft); }
+.custom-ask-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: flex-end; }
+.custom-ask-actions .btn { min-height: 44px; }

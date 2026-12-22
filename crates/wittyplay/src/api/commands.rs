@@ -97,6 +97,21 @@ pub const NAMES: &[&str] = &[
     "game.split",
     "game.leaveOut",
     "game.picture",
+    "emulators.set",
+    "emulator.add",
+    "emulator.setting",
+    "emulatorProgram.save",
+    "emulatorProgram.remove",
+    "emulatorGame.stop",
+    "customCores.off",
+    "customCore.set",
+    "customCore.remove",
+    "customCore.approve",
+    "customCore.cancel",
+    "customConsole.save",
+    "customConsole.remove",
+    "encoder.set",
+    "unpacked.empty",
 ];
 
 /// How long `game.play` waits for a game to be unpacked before it says how far that has got: well inside the time the
@@ -255,7 +270,10 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             background::do_delete(app, who)?;
             Ok(Answer::refresh().with_message("The controller screen is back to its usual look", "success"))
         }
-        other => super::keep::run(app, host, module, who, other, r).await,
+        other => match super::server_pages::run(app, host, who, other, r).await {
+            Some(done) => done,
+            None => super::keep::run(app, host, module, who, other, r).await,
+        },
     }
 }
 
@@ -327,7 +345,7 @@ async fn play_game(app: &App, host: &HostClient, who: &Who, id: &str, resume: bo
 }
 
 /// The app goes there.
-fn go(to: &str) -> Result<Answer, Fail> {
+pub(super) fn go(to: &str) -> Result<Answer, Fail> {
     // `witty` doesn't hand out its Action, so the follow-up is read from its wire form
     serde_json::from_value(json!({"go": {"type": "navigate", "to": to}})).map_err(|e| Fail::bad(e.to_string()))
 }

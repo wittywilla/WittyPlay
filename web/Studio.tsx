@@ -53,6 +53,7 @@ type Props = {
   setDevice?: (port: number, id: number) => Promise<void>
   refresh: () => Promise<void> // profiles or the background changed
   onTouch?: () => void
+  onProfiles?: () => void // the app's own page of profiles: this screen then keeps to the buttons
   onClose: () => void
 }
 
@@ -169,7 +170,7 @@ export function ControllerStudio(props: Props) {
     ...(!isKeys ? [['sticks', 'Sticks and triggers'] as [Section, string]] : []),
     ...(!isKeys && data.pad.aim ? [['pointer', 'Pointer'] as [Section, string]] : []),
     ...(!isKeys ? [['vibration', 'Vibration'] as [Section, string]] : []),
-    ['players', 'Players'], ['profiles', 'Profiles'], ['background', 'Background'],
+    ...(props.onProfiles ? [] : [['players', 'Players'], ['profiles', 'Profiles'], ['background', 'Background']] as [Section, string][]),
   ]
   const [section, setSection] = useState<Section>('buttons')
   useEffect(() => { if (!sections.some(([s]) => s === section)) setSection('buttons') }) // eslint-disable-line react-hooks/exhaustive-deps
@@ -207,7 +208,7 @@ export function ControllerStudio(props: Props) {
         </nav>
         <main className="wsc-main">
           <div className="wps-note" role="status" aria-live="polite">{note}</div>
-          {['buttons', 'sticks', 'pointer', 'vibration'].includes(section) && <ProfileBar ed={ed} props={props} say={say} goProfiles={() => setSection('profiles')} />}
+          {['buttons', 'sticks', 'pointer', 'vibration'].includes(section) && <ProfileBar ed={ed} props={props} say={say} goProfiles={() => (props.onProfiles ? props.onProfiles() : setSection('profiles'))} />}
           {section === 'buttons' && <ButtonsSection ed={ed} props={props} say={say} goSticks={() => setSection(data.pad.aim && ed.options.pointerStick !== 'off' ? 'pointer' : 'sticks')} />}
           {section === 'sticks' && <SticksSection ed={ed} props={props} say={say} />}
           {section === 'pointer' && <PointerSection ed={ed} />}

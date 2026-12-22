@@ -8,8 +8,6 @@ import type { PadFamily } from './words'
 // 16 the home button and 17 a pad's extra one (a touchpad's click, a capture button). The
 // shapes are plain geometry drawn here, with no maker's marks.
 
-export const PHYS_COUNT = 18
-
 const NAMES: Record<PadFamily, string[]> = {
   playstation: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right', 'Home', 'Touchpad'],
   xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Left stick click', 'Right stick click', 'Up', 'Down', 'Left', 'Right', 'Home', 'Share'],
@@ -26,9 +24,6 @@ const SHORT: Record<PadFamily, string[]> = {
 
 // The name of a controller's button, as its family calls it: "Cross", "LB", "Plus".
 export const physName = (family: PadFamily, i: number) => NAMES[family][i] ?? `Button ${i}`
-
-// A stick's direction, and what a D-pad reported as one axis calls its directions.
-export const STICK_DIR = [['Left stick left', 'Left stick right'], ['Left stick up', 'Left stick down'], ['Right stick left', 'Right stick right'], ['Right stick up', 'Right stick down']]
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 

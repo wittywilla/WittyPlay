@@ -14,13 +14,9 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 export const views = {
   player: { title: 'Game player', entry: 'web/app/views/player.tsx' },
-  games: { title: 'Games', entry: 'web/app/views/games.tsx' },
-  controllers: { title: 'Controllers', entry: 'web/app/views/controllers.tsx' },
-  couch: { title: 'Couch mode', entry: 'web/app/views/couch.tsx' },
-  store: { title: 'Games & emulators', entry: 'web/app/views/store.tsx' },
+  mapping: { title: 'Choose buttons by pressing them', entry: 'web/app/views/mapping.tsx' },
+  'custom-cores': { title: 'Custom cores', entry: 'web/app/views/custom-cores.tsx' },
   metadata: { title: 'Game metadata', entry: 'web/app/views/metadata.tsx' },
-  preferences: { title: 'My game settings', entry: 'web/app/views/preferences.tsx' },
-  setup: { title: 'Games setup', entry: 'web/app/views/setup.tsx' },
 }
 
 const page = (title) => `<!doctype html>

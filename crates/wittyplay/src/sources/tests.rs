@@ -6,7 +6,8 @@
 //! play group's real state in the app, and the consoles and cores are the real ones, with core files put where an
 //! administrator would.
 
-use super::store::{emulator_rows, percent, size_words, standing};
+use super::emulators::{about, join_line, list, size_words, split_line};
+use super::store::{percent, standing};
 use super::{Ask, Ctx, Viewer, answer_for, thousands};
 use crate::api::online::{Presence, set_kids_friends, set_presence};
 use crate::app::App;
@@ -489,7 +490,7 @@ async fn the_consoles_rows_say_where_each_stands() {
     assert_eq!(s(nes, "trailing"), "Plays here");
     assert!(s(nes, "subtitle").starts_with("1 game · Plays with "), "{nes}");
     assert!(s(&nes["action"], "to").starts_with("/page/wittyplay-store-console?item=nes&name="));
-    assert_eq!(s(all.last().unwrap(), "id"), "computer-custom");
+    assert_eq!(s(all.last().unwrap(), "id"), "custom");
 }
 
 #[tokio::test]
@@ -499,7 +500,7 @@ async fn one_consoles_rows_hold_its_cores_and_bios() {
     let rows = w.rows(&owner(), "wittyplay.storeConsoles", json!({"console": "nes"})).await;
     let ids: Vec<String> = rows.iter().map(|r| s(r, "id")).collect();
     assert_eq!(ids[..2], ["standing", "plays-with"]);
-    assert_eq!(ids.last().map(String::as_str), Some("computer-custom-nes"));
+    assert_eq!(ids.last().map(String::as_str), Some("custom"));
     for want in ["core-fceumm", "update-fceumm", "remove-fceumm"] {
         assert!(ids.iter().any(|i| i == want), "{want} in {ids:?}");
     }
@@ -542,38 +543,46 @@ async fn emulator_rows_offer_what_can_be_done() {
     let mut manual = emulator("e");
     manual.installable = false;
     manual.manual = Some(crate::play::docker::catalog::ManualSummary { download: "example.org".into(), notes: String::new() });
-    let rows = emulator_rows(&c, &[emulator("a"), have, running, failed, manual]);
-    let ids: Vec<String> = rows.iter().map(|r| s(&serde_json::to_value(r).unwrap(), "id")).collect();
+    let all = [emulator("a"), have, running, failed, manual];
+    let ids = |rows: &[super::Row]| -> Vec<String> { rows.iter().map(|r| r["id"].as_str().unwrap_or("").into()).collect() };
+    let rows = list(&c, &all);
+    assert_eq!(ids(&rows), ["emulator-a", "emulator-b", "emulator-c", "emulator-d", "emulator-e", "host", "programs"]);
+    assert_eq!(rows[0]["subtitle"], "Plays SNES, NES. Licence: GPL-3.0.");
+    let ends: Vec<&str> = rows[..5].iter().map(|r| r["trailing"].as_str().unwrap()).collect();
+    assert_eq!(ends, ["Not installed", "Update to 2.0", "50%", "Didn't install", "Add it yourself"]);
+
+    let one = |n: usize| about(&c, &all[n]);
+    assert_eq!(ids(&one(0)), ["emulator-a", "install-a"]);
+    assert_eq!(ids(&one(1)), ["emulator-b", "update-b", "remove-b", "settings-b"]);
+    assert_eq!(ids(&one(2)), ["emulator-c", "cancel-c"]);
+    assert_eq!(ids(&one(3)), ["emulator-d", "install-d"]);
+    assert_eq!(ids(&one(4)), ["emulator-e", "get-e", "program-e", "find-e"]);
+    let install = &one(0)[1];
     assert_eq!(
-        ids,
-        [
-            "emulator-a",
-            "install-a",
-            "emulator-b",
-            "update-b",
-            "remove-b",
-            "emulator-c",
-            "cancel-c",
-            "emulator-d",
-            "install-d",
-            "emulator-e",
-            "computer-emulator-e",
-            "computer-emulators"
-        ]
-    );
-    let r = |i: usize| serde_json::to_value(&rows[i]).unwrap();
-    assert_eq!(s(&r(0), "subtitle"), "Plays SNES, NES. Licence: GPL-3.0.");
-    assert_eq!(
-        r(1)["action"],
+        install["action"],
         json!({"type": "command", "op": "wittyplay:emulator.install", "item": "a", "params": {"license": "GPL-3.0"}})
     );
-    assert_eq!(s(&r(1), "subtitle"), "A 40 MB download. It is its authors' work, under its own licence, and runs as a separate program.");
-    assert_eq!(
-        (s(&r(2), "trailing"), s(&r(5), "trailing"), s(&r(7), "trailing")),
-        ("Update to 2.0".into(), "50%".into(), "Didn't install".into())
-    );
-    assert!(s(&r(7), "subtitle").ends_with("no space"));
-    assert_eq!(r(9)["trailing"], "Can't install here");
+    assert!(one(3)[0]["subtitle"].as_str().unwrap().ends_with("no space"));
+}
+
+/// A command line keeps its words, whatever is in them, when it is shown and read back.
+#[test]
+fn a_command_line_reads_back() {
+    let args: Vec<String> = ["--fullscreen", "{game}", "a b", "it's", ""].map(String::from).to_vec();
+    assert_eq!(split_line(&join_line(&args)), args);
+    assert_eq!(split_line("  a   \"b c\" "), ["a", "b c"]);
+}
+
+/// How emulators run, programs of an administrator's own and custom cores are nobody else's to see.
+#[tokio::test]
+async fn setting_the_server_up_is_an_administrators() {
+    let w = world().await;
+    for name in super::NAMES.iter().filter(|n| super::STORE.contains(n)) {
+        for show in ["", "form", "settings", "playing", "consoles"] {
+            assert!(w.rows(&kit(), name, json!({"show": show})).await.is_empty(), "{name} {show}");
+        }
+    }
+    assert!(w.rows(&kit(), "wittyplay.emulatorSettings", json!({"item": "a", "for": "server"})).await.is_empty());
 }
 
 #[tokio::test]

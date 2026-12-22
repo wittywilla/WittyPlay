@@ -252,6 +252,7 @@ fn identify_folder(
             group: c.group,
             files: all,
             artwork: (artwork != Artwork::default()).then_some(artwork),
+            ..Default::default()
         };
         consoles.push(c.console);
     }
@@ -491,7 +492,7 @@ mod tests {
                 it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None, ..Default::default() });
             }
             lock(&self.server.items).insert(it.id.clone(), it);
-            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into() };
+            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into(), ..Default::default() };
             describe(&self.app, &self.host, &d).await.unwrap()
         }
 
@@ -506,7 +507,7 @@ mod tests {
         let f = fixture(false).await;
         let it = Item { id: "9".into(), kind: "movie".into(), library: "1".into(), ..Default::default() };
         lock(&f.server.items).insert(it.id.clone(), it);
-        let d = Describe { item: "9".into(), library: "1".into(), kind: LIBRARY_KIND.into(), path: "a.txt".into() };
+        let d = Describe { item: "9".into(), library: "1".into(), kind: LIBRARY_KIND.into(), path: "a.txt".into(), ..Default::default() };
         let said = describe(&f.app, &f.host, &d).await.unwrap();
         assert_eq!(said.fields.get(FACET_CONSOLE), Some(&json!("")));
     }

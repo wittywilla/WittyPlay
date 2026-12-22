@@ -106,20 +106,15 @@
 .wps h3 { margin: 0; font-size: var(--text-lg, 17px); font-weight: 650; }
 .wps-head { display: flex; align-items: center; gap: var(--sp-3, 12px); }
 .wps-head { position: sticky; top: 0; z-index: 3; margin-top: calc(-1 * var(--sp-4, 16px)); padding-block: var(--sp-4, 16px) var(--sp-2, 8px); background: var(--bg, #0d0f14); }
-/* The Controllers page on its own (/controllers) is a layer over the whole window, the app's top bar included, so its
-   heading sticks at the very top: kept below a bar it covers, it left an empty band there. */
 /* Opened from the server's Settings menu (Controllers), the page is drawn inside Settings, beside its menu (WittyMediaServer
    #763): a column of that page, not a layer over the whole window, and its heading stays in its place. */
-.set-opened .wp-page { position: relative; inset: auto; z-index: auto; display: block; background: none; }
-.set-opened .wps { position: static; inset: auto; padding: 0; }
-.set-opened .wps-head { position: static; margin-top: 0; padding-top: 0; background: none; }
 .wps-title { flex: 1; min-width: 0; margin: 0; font-size: var(--page-title, 1.75rem); letter-spacing: var(--tracking-display, normal); overflow-wrap: anywhere; }
 .wps-title .wp-muted { font-size: var(--text-md, 1rem); font-weight: 400; letter-spacing: normal; }
 @media (max-width: 600px) { .wps-title { font-size: var(--text-xl, 1.25rem); } }
 /* Three kinds of thing to press up here, in the app's own shapes: tabs along a line, a row of
    chips to choose from, and buttons for doing something. */
-.wp-tabs, .wps-tabs { display: flex; flex: none; gap: var(--sp-1, 4px); max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; box-shadow: inset 0 -1px var(--border-strong, rgba(127, 127, 127, .4)); }
-.wp-tabs::-webkit-scrollbar, .wps-tabs::-webkit-scrollbar, .wp-scroller::-webkit-scrollbar { display: none; }
+.wp-tabs { display: flex; flex: none; gap: var(--sp-1, 4px); max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; box-shadow: inset 0 -1px var(--border-strong, rgba(127, 127, 127, .4)); }
+.wp-tabs::-webkit-scrollbar, .wp-scroller::-webkit-scrollbar { display: none; }
 .wp-tab { flex: none; min-height: var(--control-h-lg, 46px); padding: 0 var(--sp-3, 12px); background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--wp-muted); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .wp-tab:hover { color: var(--wp-fg); }
 .wp-tab[aria-selected=true] { color: var(--wp-fg); border-bottom-color: var(--wp-accent); }
@@ -127,20 +122,11 @@
 /* A row that scrolls, rather than a wall of buttons pushing everything down. */
 .wp-scroller { display: flex; flex: none; gap: var(--sp-2, 8px); padding: var(--sp-1, 4px) var(--wps-gutter, 4px); margin: calc(var(--sp-1, 4px) * -1) calc(var(--wps-gutter, 4px) * -1); max-width: none; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-8, 32px); }
 .wp-scroller > * { flex: none; }
-.wps-choices, .wps-profiles, .wps-seats, .wps-row { display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px); align-items: center; }
 .wps-note { padding: var(--sp-2, 8px) var(--sp-3, 12px); border-radius: var(--r-md, 8px); background: var(--bg-3, #262a35); font-size: var(--text-sm, 13px); }
 .wps-note:empty { display: none; }
-.wps-body-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(20rem, 1fr); grid-template-rows: auto 1fr; gap: var(--sp-4, 16px); align-items: start; padding-bottom: var(--sp-4, 16px); }
-.wps-left { grid-column: 1; grid-row: 1; }
-.wps-right { grid-column: 2; grid-row: 1 / 3; }
-.wps-map-card { grid-column: 1; grid-row: 2; }
-.wps-left, .wps-right { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; }
-.wps-card { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; padding: var(--sp-4, 16px); background: var(--bg-2, #171a22); border: 1px solid var(--border, rgba(127, 127, 127, .2)); border-radius: var(--r-lg, 12px); }
 .wps-para { margin: 0; font-size: var(--text-sm, 13px); line-height: 1.45; }
 .wps-warn { border: 1px solid var(--wp-line); border-radius: var(--r-md, 8px); padding: var(--sp-2, 8px) var(--sp-3, 12px); }
 .wps-small { min-height: var(--control-h-sm, 32px); padding: 0 var(--sp-3, 12px); font-size: var(--text-sm, 13px); }
-.wps-seat { min-width: var(--control-h-sm, 36px); padding: 0; }
-.wps-tag { margin-left: var(--sp-2, 8px); font-size: var(--text-xs, 11.5px); font-weight: 600; opacity: .85; }
 .wps-group { display: flex; flex-direction: column; gap: var(--sp-2, 8px); }
 .wps-stepper { display: flex; align-items: center; gap: var(--sp-2, 8px); min-height: var(--control-h, 40px); }
 .wps-stepper .wp-btn { flex: none; width: var(--control-h, 40px); padding: 0; font-size: var(--text-lg, 17px); }
@@ -148,18 +134,14 @@
 .wps-toggle { display: flex; align-items: center; gap: var(--sp-3, 12px); min-height: var(--control-h, 40px); padding: var(--sp-2, 8px) var(--sp-3, 12px); margin-inline: calc(var(--sp-3, 12px) * -1); border-radius: var(--r-md, 8px); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .wps-toggle small { display: block; font-size: var(--text-xs, 12px); overflow-wrap: anywhere; }
 .wps-toggle:hover { background: var(--bg-3, rgba(127, 127, 127, .16)); }
-.wps-toggle:focus-visible, .wps-hot:focus-visible, .wps-name:focus-visible { outline: var(--focus-width, 2px) solid var(--focus, var(--wp-fg)); outline-offset: var(--focus-offset, 2px); }
+.wps-toggle:focus-visible, .wps-hot:focus-visible { outline: var(--focus-width, 2px) solid var(--focus, var(--wp-fg)); outline-offset: var(--focus-offset, 2px); }
 /* A switch, drawn the same whether it's a button here or a checkbox in the panels. */
 .wp-switch, .wp-toggle input { position: relative; flex: none; display: block; width: 2.5rem; height: 1.375rem; margin: 0; border-radius: var(--r-full, 999px); background: var(--bg-4, #333845); box-shadow: inset 0 0 0 1px var(--wp-line); appearance: none; -webkit-appearance: none; cursor: pointer; }
 .wp-switch::after, .wp-toggle input::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--wp-fg); }
 .wps-toggle.on .wp-switch, .wp-toggle input:checked { background: var(--wp-accent); box-shadow: none; }
 .wps-toggle.on .wp-switch::after, .wp-toggle input:checked::after { left: 1.3125rem; background: var(--wp-accent-fg); }
 @media (prefers-reduced-motion: no-preference) { .wp-switch::after, .wp-toggle input::after { transition: left var(--dur-2, .15s) ease; } }
-.wps-turbo { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px); }
-.wps-turbo legend { padding: 0 0 var(--sp-2, 8px); font-size: var(--text-md, 14px); font-weight: 600; }
-.wps-turbo .wps-stepper { flex-basis: 100%; }
 .wps-problems { margin: 0; padding: var(--sp-2, 8px) var(--sp-3, 12px) var(--sp-2, 8px) var(--sp-6, 26px); border: 1px solid var(--wp-line); border-radius: var(--r-md, 8px); font-size: var(--text-sm, 13px); }
-.wps-name { width: 100%; }
 /* The stage: a person's picture, faded towards the theme, with the controller on top */
 .wps-stage { position: relative; border-radius: var(--r-lg, 12px); overflow: hidden; background: radial-gradient(120% 90% at 50% 0, var(--bg-3, #262a35), var(--bg-2, #171a22) 70%); border: 1px solid var(--border, rgba(127, 127, 127, .2)); isolation: isolate; }
 .wps-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; }
@@ -178,23 +160,8 @@
 .wps-hot:hover { filter: brightness(1.15); }
 .wps-hot[data-on], .wps-hot.listening { background: var(--wp-accent); color: var(--wp-accent-fg); border-color: var(--wp-fg); }
 .wps-hot.listening { outline: 3px solid var(--wp-fg); outline-offset: 2px; }
-.wps-caption { position: relative; margin: 0; padding: var(--sp-2, 8px) var(--sp-4, 16px); background: var(--bg-2, #171a22); color: var(--wp-fg); font-size: var(--text-md, 14px); border-top: 1px solid var(--border, rgba(127, 127, 127, .2)); display: flex; gap: var(--sp-2, 8px); flex-wrap: wrap; }
-/* The same mappings as a plain list */
-.wps-map { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); column-gap: var(--sp-6, 24px); }
-.wps-map li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1, 4px) var(--sp-2, 8px); padding: var(--sp-2, 8px) 0; box-shadow: inset 0 -1px var(--border, rgba(127, 127, 127, .2)); }
-.wps-map-name { flex: 0 0 6.5rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.wps-map-src { flex: 1 1 5rem; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm, 13px); }
-.wps-clash { display: inline-flex; align-items: center; gap: var(--sp-2, 8px); font-size: var(--text-sm, 12.5px); font-weight: 600; padding: 2px var(--sp-2, 8px); border: 1px dashed var(--wp-fg); border-radius: var(--r-md, 8px); }
-.wps-players { display: flex; flex-direction: column; gap: var(--sp-4, 16px); max-width: 60rem; padding-bottom: var(--sp-4, 16px); }
-.wps-players .wp-list { gap: 0; }
-.wps-players .wp-list li { padding: var(--sp-3, 12px) 0; box-shadow: inset 0 -1px var(--border, rgba(127, 127, 127, .2)); }
-.wps-players .wp-list li:last-child { box-shadow: none; }
 /* What the buttons do, for a controller, remote or keyboard. Stays in view along the bottom. */
 .wps-prompts { position: sticky; bottom: var(--tabbar-space, 0px); z-index: 2; flex: none; margin: auto calc(var(--wps-gutter) * -1) 0; padding: var(--sp-2, 8px) var(--wps-gutter) max(var(--sp-2, 8px), env(safe-area-inset-bottom)); background: var(--bg, #0d0f14); box-shadow: 0 -1px var(--border, rgba(127, 127, 127, .2)); }
-@media (max-width: 900px) {
-  .wps-body-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .wps-left, .wps-right, .wps-map-card { grid-column: 1; grid-row: auto; }
-}
 @media (prefers-reduced-motion: no-preference) { .wps-hot { transition: background-color .06s linear; } }
 @media (forced-colors: active) {
   .wps-hot[data-on], .wps-hot.listening { outline: 3px solid Highlight; }
@@ -205,8 +172,6 @@
 /* Menus */
 .wp-menu-back { position: absolute; inset: 0; z-index: 10; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; padding: 12px; touch-action: auto; }
 .wp-menu { width: min(460px, 100%); max-height: 100%; overflow: auto; background: var(--wp-panel); color: var(--wp-fg); border: 1px solid var(--wp-line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; user-select: text; -webkit-user-select: text; }
-/* Every sheet over the game keeps its ways out in view however far it scrolls: Back a level, and ×
-   straight back to the game. Esc, a controller's B, Back and a tap outside do the same. */
 /* The bar is pulled up over the menu's top padding by a negative margin, and stays there as the
    menu scrolls. A sticky element sticks inside its scroller's padding, so with top: 0 the bar was
    pushed back down by the padding's height and covered the top of what came next (the pause
@@ -458,9 +423,6 @@
 .wp-screen .wp-setting { min-height: 3.25rem; padding-block: var(--sp-2, 8px); }
 .wp-screen .wp-setting-text small { font-size: var(--text-sm, 13px); line-height: 1.4; }
 .wp-screen .wps-prompts { margin-inline: 0; padding-inline: 0; }
-/* Couch mode has its own bar along the top and prompts along the bottom. */
-html.gm-couch .wp-screen { --wp-screen-top: 4.375rem; }
-html.gm-couch .wp-screen .wps-prompts { display: none; }
 /* With room, a slider sits beside its name, like every other control. */
 @container (min-width: 34rem) {
   .wp-screen .wp-kind-slider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }

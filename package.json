@@ -1,7 +1,7 @@
 {
   "name": "@wittywilla/wittyplay",
   "version": "0.10.0-alpha",
-  "description": "The pages of WittyPlay: the game player, games library, controllers, couch mode and settings, as views of module API 7.",
+  "description": "The views of WittyPlay, module API 7: the game player, choosing buttons by pressing them, adding custom cores, and game details.",
   "license": "AGPL-3.0-or-later",
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "ops": "node scripts/gen-ops.mjs",
     "pretest": "npm run build",
-    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/pointerChoose.test.mjs web/libraryFor.test.mjs web/playPaths.test.mjs web/saves.test.mjs && node --experimental-strip-types --test scripts/test-web.mjs && node scripts/test-units.mjs",
+    "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/playStart.test.mjs web/saves.test.mjs && node --experimental-strip-types --test scripts/test-web.mjs && node scripts/test-units.mjs",
     "browser": "npm run build && node --test \"web/browser/*.test.mjs\""
   },
   "repository": "github:wittywilla/WittyPlay",

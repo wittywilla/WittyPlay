@@ -30,10 +30,10 @@ test("no stylesheet restyles the server's Settings frame", () => {
   assert.deepEqual(found, [])
 })
 
-// The Controllers page on its own is a layer over the whole window, the top bar included: a heading kept below the
+// The mapping page is a layer over the whole window, the top bar included: a heading kept below the
 // bar it covers left an empty band across the top. And the 0.9 server always sets --bar-space, so nothing falls back
 // to the older --topbar-h.
-test('the Controllers page heading sits at the top, and --bar-space has no old fallback', () => {
+test('the mapping page heading sits at the top, and --bar-space has no old fallback', () => {
   const found = []
   for (const f of css(web)) {
     const text = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -43,46 +43,12 @@ test('the Controllers page heading sits at the top, and --bar-space has no old f
   assert.deepEqual(found, [])
 })
 
-// A shelf tile's title is clamped to two lines, and a clamped box is cut at its padding's edge: padding below it let
-// half of a third line show under the two (TV mode, "240p Test Suite (PC… Engine)").
-test('a shelf tile title has no padding below its clamped lines', () => {
-  const text = readFileSync(join(web, 'app/shell/playChrome.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-  const rule = text.match(/\.wplay \.sdui-shelf \.card \.title,[^{]*\{([^}]*)\}/)
-  assert.ok(rule, 'the shelf title rule is there')
-  const pad = rule[1].match(/(?:^|;)\s*padding:\s*([^;]+)/)
-  assert.ok(pad, 'it sets its padding')
-  // padding: <block> <inline> [<bottom>]: only two values, the block one 0, means nothing below.
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of pad[1].trim()) {
-    if (ch === '(') depth++
-    if (ch === ')') depth--
-    if (/\s/.test(ch) && depth === 0) { if (cur) parts.push(cur); cur = '' } else cur += ch
-  }
-  if (cur) parts.push(cur)
-  assert.equal(parts.length, 2, `padding: ${pad[1]}`)
-  assert.equal(parts[0], '0')
-})
-
-// On a touch screen of any width (a phone on its side, a tablet) what is pressed in WittyPlay's own frame is at least
-// 44 high: the sizes chosen by the window's width gave a wide touch screen a pointer's 40px dock, 37px tabs and 40px
-// layout switch, and a phone 40px bar buttons.
-test('a touch screen of any width gets 44px things to press in WittyPlay', () => {
-  const text = readFileSync(join(web, 'app/shell/playChrome.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-  const at = text.lastIndexOf('@media (pointer: coarse)')
-  assert.ok(at > 0, 'no rules for a touch screen')
-  const block = text.slice(at)
-  const px = (re) => { const m = re.exec(block); return m ? parseInt(m[1], 10) : 0 }
-  assert.ok(px(/--wp-dock:\s*clamp\((\d+)px/) >= 44, 'the dock')
-  assert.ok(px(/\.play-sys\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the bar buttons')
-  assert.ok(px(/\.tabs > a\s*\{[^}]*min-block-size:\s*(\d+)px/) >= 44, 'the tabs')
-  assert.ok(px(/\.wplay-layout-switch button\s*\{[^}]*block-size:\s*(\d+)px/) >= 44, 'the layout switch')
+// On a touch screen of any width (a phone on its side, a tablet) what is pressed over a game is at least 44 high.
+test('a touch screen of any width gets 44px things to press over a game', () => {
   // The player's own two corner buttons, the game menu and hiding the touch controls.
   const play = readFileSync(join(web, 'play.css'), 'utf8')
   const corner = /@media \(pointer: coarse\) \{\s*\.wp-menu-btn, \.wp-touch-hide \{ width: (\d+)px; height: (\d+)px; \}/.exec(play)
   assert.ok(corner && +corner[1] >= 44 && +corner[2] >= 44, 'the corner buttons')
-  // And nothing after it takes them back.
-  assert.ok(!/min-block-size:\s*40px/.test(block), 'a 40px rule after the touch rules')
   // TV mode: a slider is 48 tall.
   assert.ok(/html\.tv-mode \.wp-slider input \{ height: 48px; \}/.test(play), 'a slider in TV mode')
 })

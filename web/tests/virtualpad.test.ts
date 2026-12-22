@@ -8,7 +8,7 @@ import type { ControlsData } from '../consoles'
 // A virtual gamepad plays an NES game through the browser's Gamepad API: navigator.getGamepads
 // hands the web player a standard pad, its buttons and stick are pressed, and what the player
 // sends the game is checked, state by state, against testdata/virtual-pad.json. The game runner's
-// side (host/virtualpad_test.go) plays those same states into a game and checks it took them, so
+// side (crates/wittyplay-runner/src/tests/virtualpad.rs) plays those same states into a game and checks it took them, so
 // between the two the whole way from a pad to a game is covered with no server. Run with: npm test
 
 type Step = { say: string; pad: { buttons?: number[]; axes?: number[] }; sends: string; buttons: string[]; frames: number }
@@ -65,7 +65,7 @@ describe('a virtual gamepad playing an NES game', () => {
   })
 
   // The controls the server sends for the NES (GET /consoles/nes/controls), for someone who has
-  // changed nothing. The fixture's part is checked against the Go tables in host/virtualpad_test.go.
+  // changed nothing. The fixture's part is checked against the module's own tables in crates/wittyplay-runner/src/tests/virtualpad.rs.
   const controls = (): ControlsData => ({
     ...fixture.controls,
     defaults: { ...fixture.controls.defaults, touch: { landscape: {}, portrait: {} } },
@@ -94,7 +94,7 @@ describe('a virtual gamepad playing an NES game', () => {
         // A change goes out on the frame it happens, not on a later heartbeat.
         if (step.buttons.length) assert.ok(sent.length > before, `${step.say}: sent at once`)
         assert.deepEqual(asTheGameReadsIt(now), { port: 0, held: step.buttons }, step.say)
-        assert.equal(hex(now), step.sends, `${step.say}: the bytes the game runner is played in host/virtualpad_test.go`)
+        assert.equal(hex(now), step.sends, `${step.say}: the bytes the game runner is played in crates/wittyplay-runner/src/tests/virtualpad.rs`)
       }
     } finally {
       m.stop()

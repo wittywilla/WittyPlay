@@ -76,22 +76,22 @@ fn abilities() -> Vec<Ability> {
         ),
         (
             "PLAY-254",
-            "the Games settings say where consoles are set up, and the Consoles & cores screen is reachable",
+            "the Games settings say where consoles are set up, and that page is in the menu",
             |d| {
                 let note = &one(&d.witty["settingsPages"], "gaming")["notes"][0];
                 let menu = one(&d.witty["extends"]["menus"], "gaming");
-                json!([note["label"], note["text"].as_str().is_some_and(|t| t.contains("Consoles & cores")), menu["run"], menu["admin"]])
+                json!([note["label"], note["text"].as_str().is_some_and(|t| t.contains("Games & emulators")), menu["run"], menu["admin"]])
             },
-            json!(["Setting up consoles", true, {"view": "store"}, true]),
+            json!(["Setting up consoles", true, {"page": "wittyplay-store"}, true]),
         ),
         (
             "PLAY-255",
-            "WittyPlay's own screens may take the whole screen",
+            "the player may take the whole screen, and the views are those a page or a menu opens",
             |d| {
-                let full = |v: &str| strings(&d.witty["views"][v]["features"]).contains(&"fullscreen");
-                json!([full("games"), full("player"), full("couch")])
+                let views: Vec<&String> = d.witty["views"].as_object().unwrap().keys().collect();
+                json!([strings(&d.witty["views"]["player"]["features"]).contains(&"fullscreen"), views])
             },
-            json!([true, true, true]),
+            json!([true, ["player", "mapping", "custom-cores", "metadata"]]),
         ),
         (
             "PLAY-259",
@@ -118,12 +118,12 @@ fn abilities() -> Vec<Ability> {
             |d| {
                 let p = one(&d.witty["settingsPages"], "gaming");
                 let on = on_page(d, "gaming");
-                json!([p["title"], p["after"], p["keywords"], on.len() > 20, on.iter().all(|(_, scope)| *scope == "server")])
+                json!([p["title"], p["after"], p["keywords"], on.len() > 15, on.iter().all(|(_, scope)| *scope == "server")])
             },
             json!([
                 "Games & emulators",
                 "channels",
-                ["cores", "BIOS", "region order", "custom cores", "game streaming", "PCSX2", "Dolphin", "RPCS3", "firmware", "emulators"],
+                ["cores", "BIOS", "region order", "custom cores", "game streaming", "firmware", "emulators", "standalone emulators"],
                 true,
                 true
             ]),
@@ -139,7 +139,7 @@ fn abilities() -> Vec<Ability> {
             json!([
                 "Game metadata",
                 "metadata",
-                ["IGDB", "ScreenScraper", "RAWG", "TheGamesDB", "RetroAchievements", "libretro", "game keys", "box art", "age ratings"],
+                ["game details", "game keys", "box art", "age ratings", "achievements", "scores"],
                 true,
                 true
             ]),
@@ -259,7 +259,7 @@ fn abilities() -> Vec<Ability> {
                     programs.contains(&"tool:ffmpeg") && programs.contains(&"wittyplay-game-runner"),
                     w["native"],
                     by_hash,
-                    d.settings["properties"]["docker.enabled"]["type"],
+                    page(d, "wittyplay-emulators")["id"],
                 ])
             },
             json!([
@@ -270,7 +270,7 @@ fn abilities() -> Vec<Ability> {
                 true,
                 "native.json",
                 true,
-                "boolean"
+                "wittyplay-emulators"
             ]),
         ),
     ]

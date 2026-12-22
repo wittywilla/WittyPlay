@@ -211,51 +211,23 @@
         "autoplay"
       ]
     },
-    "games": {
-      "root": "web/dist/games",
-      "title": "Games",
-      "fallback": "wittyplay",
-      "features": [
-        "fullscreen",
-        "gamepad"
-      ]
-    },
-    "controllers": {
-      "root": "web/dist/controllers",
-      "title": "Controllers",
-      "fallback": "wittyplay-controllers",
+    "mapping": {
+      "root": "web/dist/mapping",
+      "title": "Choose buttons by pressing them",
+      "fallback": "wittyplay-profiles",
       "features": [
         "gamepad"
       ]
     },
-    "couch": {
-      "root": "web/dist/couch",
-      "title": "Couch mode",
-      "fallback": "wittyplay",
-      "features": [
-        "fullscreen",
-        "gamepad"
-      ]
-    },
-    "store": {
-      "root": "web/dist/store",
-      "title": "Games & emulators",
-      "fallback": "wittyplay-store"
+    "custom-cores": {
+      "root": "web/dist/custom-cores",
+      "title": "Custom cores",
+      "fallback": "wittyplay-custom"
     },
     "metadata": {
       "root": "web/dist/metadata",
       "title": "Game metadata",
       "fallback": false
-    },
-    "preferences": {
-      "root": "web/dist/preferences",
-      "title": "My game settings",
-      "fallback": "wittyplay-settings"
-    },
-    "setup": {
-      "root": "web/dist/setup",
-      "title": "Games setup",
-      "fallback": "wittyplay-setup"
     }
   },
   "extends": {
@@ -524,7 +496,7 @@
         "label": "Games & emulators",
         "admin": true,
         "run": {
-          "view": "store"
+          "page": "wittyplay-store"
         }
       },
       {
@@ -541,7 +513,7 @@
         "id": "games",
         "label": "My game settings",
         "run": {
-          "view": "preferences"
+          "page": "wittyplay-settings"
         }
       }
     ]
@@ -643,16 +615,14 @@
         "region order",
         "custom cores",
         "game streaming",
-        "PCSX2",
-        "Dolphin",
-        "RPCS3",
         "firmware",
-        "emulators"
+        "emulators",
+        "standalone emulators"
       ],
       "notes": [
         {
           "label": "Setting up consoles",
-          "text": "Consoles, cores and standalone emulators are set up in Settings, Consoles & cores and Standalone emulators."
+          "text": "Consoles, cores and standalone emulators are set up in Games & emulators, in the menu."
         }
       ]
     },
@@ -661,15 +631,12 @@
       "title": "Game metadata",
       "after": "metadata",
       "keywords": [
-        "IGDB",
-        "ScreenScraper",
-        "RAWG",
-        "TheGamesDB",
-        "RetroAchievements",
-        "libretro",
+        "game details",
         "game keys",
         "box art",
-        "age ratings"
+        "age ratings",
+        "achievements",
+        "scores"
       ]
     },
     {

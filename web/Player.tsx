@@ -974,9 +974,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
 
 // The same screen away from a game, for setting things up in peace. It reads controllers
 // but sends them nowhere.
-export function ControllersPage({ profiles, controls, controllers, consoles, consoleId, onConsole, saveControl, onClose }: {
+export function ControllersPage({ profiles, controls, controllers, consoles, consoleId, onConsole, saveControl, onProfiles, onClose }: {
   profiles: ProfileHost; controls: (consoleId: string, device: string) => Promise<ControlsData>; controllers: () => Promise<ControllerData>; consoles: { id: string; short: string; name: string }[]
-  consoleId: string; onConsole: (id: string) => void; saveControl: (consoleId: string, s: SaveControl) => Promise<void>; onClose: () => void
+  consoleId: string; onConsole: (id: string) => void; saveControl: (consoleId: string, s: SaveControl) => Promise<void>; onProfiles: () => void; onClose: () => void
 }) {
   const [data, setData] = useState<ControlsData | null>(null)
   const [known, setKnown] = useState<ControllerData | null>(null)
@@ -1020,7 +1020,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
     <div className="wp-page">
       {touch
         ? <TouchEditor data={data} orientation={orientation} onClose={() => setTouch(false)} onSave={async (l) => { await saveControl(consoleId, { kind: 'touch', key: deviceId(), orientation, data: l }); await refresh() }} />
-        : <ControllerStudio key={data.console} host={profiles} data={data} known={known} input={input} consoleName={current?.short || consoleId} refresh={refresh} onClose={onClose} onTouch={onTV() ? undefined : () => setTouch(true)}
+        : <ControllerStudio key={data.console} host={profiles} data={data} known={known} input={input} consoleName={current?.short || consoleId} refresh={refresh} onClose={onClose} onProfiles={onProfiles} onTouch={onTV() ? undefined : () => setTouch(true)}
             consolePicker={(
               <ConsoleChips consoles={consoles} chosen={consoleId} onChoose={onConsole} />
             )} />}

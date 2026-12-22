@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
-//! `routes()` that this file merges, so groups can be ported side by side.
+//! `routes()` that this file merges.
 
 pub mod achievements;
 pub mod background;
@@ -13,7 +13,7 @@ mod consoles;
 mod controls;
 pub mod convert;
 pub mod cores;
-mod custom;
+pub(crate) mod custom;
 pub mod docker;
 pub mod emulators;
 pub mod games;
@@ -32,6 +32,7 @@ pub mod play;
 pub mod profiles;
 pub mod saves;
 mod seats;
+pub(crate) mod server_pages;
 mod setup;
 pub mod shots;
 mod sidecar;

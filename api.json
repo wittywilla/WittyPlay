@@ -4364,6 +4364,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "replaces",
+            "in": "query",
+            "description": "The ID of the custom core it replaces.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "query",
+            "description": "What its SHA-256 must be.",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -4372,7 +4388,7 @@
       "post": {
         "operationId": "stageCustomUrl",
         "summary": "Stages a custom core from an address.",
-        "description": "Asks for the administrator's password (confirm). May take up to 30m. The address is the setting customCoreUrl; the body names only the checksum and what it replaces.",
+        "description": "Asks for the administrator's password (confirm). May take up to 30m. The body names the address, the checksum it must have and the core it replaces.",
         "x-witty-auth": "admin",
         "x-witty-confirm": true,
         "x-witty-time-limit": "30m",
@@ -4614,16 +4630,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReapproveCustomCoreBody"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -7422,9 +7428,6 @@
         "properties": {
           "enabled": {
             "type": "boolean"
-          },
-          "password": {
-            "type": "string"
           }
         },
         "additionalProperties": true,
@@ -7435,6 +7438,9 @@
       "StageCustomUrlBody": {
         "type": "object",
         "properties": {
+          "url": {
+            "type": "string"
+          },
           "sha256": {
             "type": "string"
           },
@@ -7442,7 +7448,10 @@
             "type": "string"
           }
         },
-        "additionalProperties": true
+        "additionalProperties": true,
+        "required": [
+          "url"
+        ]
       },
       "StageCustomPlacedBody": {
         "type": "object",
@@ -7492,31 +7501,15 @@
         },
         "additionalProperties": true
       },
-      "ReapproveCustomCoreBody": {
-        "type": "object",
-        "properties": {
-          "password": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": true,
-        "required": [
-          "password"
-        ]
-      },
       "RollbackCustomCoreBody": {
         "type": "object",
         "properties": {
-          "password": {
-            "type": "string"
-          },
           "sha256": {
             "type": "string"
           }
         },
         "additionalProperties": true,
         "required": [
-          "password",
           "sha256"
         ]
       },

@@ -6,9 +6,9 @@
 // away, and makes no sound (--mute-audio). Nothing here waits for a set time: everything waits for a
 // condition.
 //
-//   scenario('the consoles page hides what does not play', { view: 'games', params, routes }, async (page) => {
-//     await page.click('checkbox', 'Only consoles that play here')
-//     await page.gone('Test console B')
+//   scenario('the player says why a game did not start', { view: 'player', params, routes }, async (page) => {
+//     await page.see('It needs firmware of your own.')
+//     await page.click('button', 'Back')
 //   })
 //
 // A scenario fails when the page logs an error, has a request blocked by its content rules, calls a

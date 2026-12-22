@@ -145,7 +145,7 @@ export const DESKTOP_AGAIN_MS = [0, 1000, 2000, 4000, 8000]
 // ---- controls ----
 
 // The usual controller, for when the app has none of a console's own to give: the layout the
-// server gives a console it knows nothing more about (controls.go, DefaultGamepad and
+// server gives a console it knows nothing more about (wittyplay-core's controls.rs, DefaultGamepad and
 // DefaultKeyboard), with both sticks.
 export function usualControls(): ControlsData {
   const labels = ['B', 'Y', 'Select', 'Start', 'Up', 'Down', 'Left', 'Right', 'A', 'X', 'L', 'R', 'L2', 'R2', 'L3', 'R3',

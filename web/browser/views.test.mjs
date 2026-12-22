@@ -25,12 +25,3 @@ for (const name of Object.keys(views)) {
     page.session.errors.length = 0
   })
 }
-
-scenario('a first launch asks which buttons to show, and Continue closes it', () => ({ ...everyView('games'), params: {}, firstLaunch: true }), async (page) => {
-  await page.see('Which buttons should we show?')
-  await page.click('radio', /^Keyboard/)
-  await page.click('button', /Continue$/)
-  await page.gone('Which buttons should we show?')
-  await page.click('button', /Got it$/)
-  await page.none('dialog')
-})

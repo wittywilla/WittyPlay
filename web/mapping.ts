@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // How a controller's raw state becomes a console's buttons. No browser objects in
 // here, so tests can feed it simulated pads. Which profile applies mirrors Resolve in
-// profiles.go; testdata/resolve.json keeps the two the same.
+// wittyplay-core's profiles.rs; testdata/resolve.json keeps the two the same.
 
 export const SELECT = 2, START = 3, UP = 4, DOWN = 5, LEFT = 6, RIGHT = 7, L2 = 12, R2 = 13
 // Everything a controller can press: 16 buttons, then each stick's four directions.

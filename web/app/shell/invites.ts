@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-// Invites from friends (the module's api/invites.go), as the status bar and the game page use them.
+// Invites from friends (the module's api/invites.rs), as the player uses them.
 // No browser in here.
 
 // An invite as GET /games/online/invites answers it.
 export type InviteView = { id: string; from: number; fromName: string; to: number; sid: string; itemId: number; title: string; console?: string; sentAt: number; expiresAt: number }
-
-// Where the invites are listed: WittyPlay Online's Together tab.
-export const PLAY_TOGETHER = '/page/wittyplay-online?tab=together'
 
 // inviteWords is what an invite says: "sam invites you to play Star Tide".
 export const inviteWords = (i: Pick<InviteView, 'fromName' | 'title'>) => `${i.fromName || 'A friend'} invites you to play ${i.title || 'a game'}`
