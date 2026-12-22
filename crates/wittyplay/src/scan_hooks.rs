@@ -553,6 +553,9 @@ mod tests {
     /// for a library without one.
     #[tokio::test]
     async fn a_scan_puts_versions_in_the_librarys_order() {
+        if !crate::testhost::alone() {
+            return;
+        }
         let f = fixture(false).await;
         for (region, inside) in [("USA", "QUEST U"), ("Japan", "QUEST J"), ("Europe", "QUEST E")] {
             f.put(&format!("A/Made Up Quest ({region}).sfc"), &fixture::snes(inside));

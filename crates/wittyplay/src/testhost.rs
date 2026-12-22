@@ -29,6 +29,23 @@ impl HostApi for Bare {
     type Ctx = ();
 }
 
+/// Whether a test that sets something of the whole process's (the order of regions) has the process to itself. Where other
+/// tests run beside it, it is run again in a process of its own, whose result is this one's, and the answer is no.
+pub fn alone() -> bool {
+    const ALONE: &str = "WITTYPLAY_TEST_ALONE";
+    let thread = std::thread::current();
+    // One test at a time runs on the main thread.
+    let name = thread.name().unwrap_or("main");
+    if name == "main" || std::env::var_os(ALONE).is_some() {
+        return true;
+    }
+    let mut again = std::process::Command::new(std::env::current_exe().unwrap());
+    let done = again.args([name, "--exact", "--nocapture"]).env(ALONE, "1").output().unwrap();
+    let said = String::from_utf8_lossy(&done.stdout);
+    assert!(done.status.success() && said.contains("1 passed"), "{said}{}", String::from_utf8_lossy(&done.stderr));
+    false
+}
+
 /// People 1 to 99 of the server have those numbers here too, so a test can name them either way.
 pub fn seed_people(db: &wittyplay_store::Db) {
     let sql = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99)
