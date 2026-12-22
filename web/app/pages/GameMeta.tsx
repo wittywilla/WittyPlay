@@ -244,7 +244,7 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
 // A source's keys are WittyPlay's secrets on this server. A view can neither read nor write them: an administrator types
 // them on the server's own Settings page (Game metadata), and no key ever passes through here.
 // GET /modules/wittyplay/gamemeta/sources says only which of a source's fields are saved.
-export const openKeySettings = () => host().navigate({ page: 'settings', params: { module: 'wittyplay', section: 'game-metadata' } })
+export const openKeySettings = () => host().navigate({ page: 'module-settings', params: { module: 'wittyplay' } })
 
 // Which of a source's keys are saved, the way to the page they are typed on, and a test that says plainly whether
 // the saved ones work.

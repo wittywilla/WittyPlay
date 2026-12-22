@@ -82,7 +82,7 @@ scenario('a change the server refuses is said and the list is read again', () =>
   await page.until('the order as the server has it', async () => (await rowNames(page))[2] === 'libretro database')
 })
 
-const SETTINGS = { page: 'settings', params: { module: 'wittyplay', section: 'game-metadata' } }
+const SETTINGS = { page: 'module-settings', params: { module: 'wittyplay' } }
 const keyFields = (page) => page.eval("document.querySelectorAll('.gm-key input').length")
 
 scenario('keys are typed on the server’s Settings page, never on this one', () => world(), async (page) => {

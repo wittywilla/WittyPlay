@@ -89,7 +89,7 @@ scenario('keys are entered in the server’s Settings, and a saved one can be tr
   assert.deepEqual([t.path, t.body], [{ id: 'rawg' }, { fields: {} }])
   await page.see('It works.')
   await page.click('button', 'Enter keys in Settings')
-  assert.deepEqual(await page.askedFor('navigate'), { page: 'settings', params: { module: 'wittyplay', section: 'game-metadata' } })
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'module-settings', params: { module: 'wittyplay' } })
 })
 
 scenario('Continue still moves on when something cannot be saved', () => world({ more: { putGamePictures: problem(500, 'PLAY500', 'It could not be kept.') } }), async (page) => {
