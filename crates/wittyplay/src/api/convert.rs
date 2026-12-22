@@ -200,7 +200,7 @@ pub fn count_convert(app: &App, library: i64) -> Result<Counts, Fail> {
 }
 
 /// GET /games/wittyplay/convert[?library=]: the counts, and the conversion running or last run.
-pub async fn do_counts(app: &Arc<App>, who: &Who, q: &[(String, String)]) -> Done {
+pub async fn do_counts(app: &App, who: &Who, q: &[(String, String)]) -> Done {
     who.admin_only()?;
     let library = first(q, "library").and_then(|l| l.parse::<i64>().ok()).unwrap_or(0);
     let n = count_convert(app, library)?;

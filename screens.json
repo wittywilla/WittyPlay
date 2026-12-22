@@ -3635,7 +3635,7 @@
               }
             },
             {
-              "id": "plays",
+              "id": "what-plays",
               "component": "ListItem",
               "props": {
                 "icon": "game",
@@ -3652,6 +3652,36 @@
                 "subtitle": "How games play until someone changes it for themselves",
                 "title": "What everyone starts with",
                 "to": "/page/wittyplay-defaults"
+              }
+            },
+            {
+              "id": "review",
+              "component": "ListItem",
+              "props": {
+                "icon": "warning",
+                "title": "Files to check",
+                "subtitle": "What a scan wasn’t sure about, and matches that rest on a name",
+                "to": "/page/wittyplay-review"
+              }
+            },
+            {
+              "id": "looks",
+              "component": "ListItem",
+              "props": {
+                "icon": "photo",
+                "title": "How games are pictured",
+                "subtitle": "Box art, cartridges and cases, for every game or one console",
+                "to": "/page/wittyplay-looks"
+              }
+            },
+            {
+              "id": "convert",
+              "component": "ListItem",
+              "props": {
+                "icon": "history",
+                "title": "Game files",
+                "subtitle": "Make .wittyplay files, or write them out for other programs",
+                "to": "/page/wittyplay-convert"
               }
             }
           ]
@@ -3892,7 +3922,7 @@
               "id": "facts",
               "component": "Tab",
               "props": {
-                "icon": "server",
+                "icon": "info",
                 "label": "This server"
               },
               "children": [
@@ -3943,6 +3973,36 @@
                         "title": "What everyone starts with",
                         "subtitle": "How games play until someone changes it for themselves",
                         "to": "/page/wittyplay-defaults"
+                      }
+                    },
+                    {
+                      "id": "review",
+                      "component": "ListItem",
+                      "props": {
+                        "icon": "warning",
+                        "title": "Files to check",
+                        "subtitle": "What a scan wasn’t sure about, and matches that rest on a name",
+                        "to": "/page/wittyplay-review"
+                      }
+                    },
+                    {
+                      "id": "looks",
+                      "component": "ListItem",
+                      "props": {
+                        "icon": "photo",
+                        "title": "How games are pictured",
+                        "subtitle": "Box art, cartridges and cases, for every game or one console",
+                        "to": "/page/wittyplay-looks"
+                      }
+                    },
+                    {
+                      "id": "convert",
+                      "component": "ListItem",
+                      "props": {
+                        "icon": "history",
+                        "title": "Game files",
+                        "subtitle": "Make .wittyplay files, or write them out for other programs",
+                        "to": "/page/wittyplay-convert"
                       }
                     }
                   ]
@@ -4687,7 +4747,8 @@
           "source": {
             "type": "wittyplay.emulatorSettings",
             "item": "$item",
-            "for": "server"
+            "for": "server",
+            "filterable": true
           },
           "when": {
             "admin": true
@@ -4785,7 +4846,8 @@
           "source": {
             "type": "wittyplay.emulatorSettings",
             "item": "$item",
-            "game": "$of"
+            "game": "$of",
+            "filterable": true
           }
         },
         {
@@ -5318,7 +5380,7 @@
       "id": "wittyplay-custom-add",
       "kind": "custom",
       "title": "{title}",
-      "icon": "lock",
+      "icon": "plug",
       "description": "For administrators: what changes a custom core's program, which takes the password: turning them on, adding or replacing one (?of=file, address or placed~<file>), approving a changed file (reapprove), going back (rollback~<version>) and adding files (files), for the core of ?item=.",
       "scope": "wittyplay",
       "sections": [
@@ -5592,96 +5654,6 @@
       }
     },
     {
-      "id": "wittyplay-quick",
-      "kind": "custom",
-      "title": "Menu",
-      "icon": "game",
-      "scope": "wittyplay",
-      "sections": [
-        {
-          "id": "items",
-          "component": "List",
-          "props": {
-            "title": ""
-          },
-          "children": [
-            {
-              "id": "resume",
-              "component": "ListItem",
-              "props": {
-                "back": true,
-                "icon": "play",
-                "title": "Resume"
-              }
-            },
-            {
-              "id": "room",
-              "component": "ListItem",
-              "props": {
-                "icon": "users",
-                "subtitle": "Your room, its code and its players",
-                "title": "Invite a friend",
-                "to": "/page/wittyplay-room"
-              }
-            },
-            {
-              "id": "pads",
-              "component": "ListItem",
-              "props": {
-                "icon": "devices",
-                "title": "Controllers",
-                "to": "/page/wittyplay-controllers"
-              }
-            },
-            {
-              "id": "memories",
-              "component": "ListItem",
-              "props": {
-                "icon": "photo",
-                "subtitle": "Save states and screenshots",
-                "title": "Memories",
-                "to": "/page/wittyplay-online?tab=memories"
-              }
-            }
-          ]
-        },
-        {
-          "id": "dock",
-          "component": "Dock",
-          "props": {
-            "legend": true
-          }
-        }
-      ],
-      "variants": [
-        {
-          "id": "off",
-          "when": {
-            "not": {
-              "can": "games"
-            }
-          },
-          "sections": [
-            {
-              "id": "games-off",
-              "component": "Notice",
-              "props": {
-                "icon": "game",
-                "title": "Games are turned off for this profile",
-                "text": "An administrator can turn them on in this profile’s limits.",
-                "tone": "info"
-              },
-              "when": {
-                "not": {
-                  "can": "games"
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "wittyplay-room",
       "kind": "custom",
       "title": "Your room",
@@ -5786,88 +5758,6 @@
               }
             }
           ]
-        },
-        {
-          "id": "dock",
-          "component": "Dock",
-          "props": {
-            "legend": true
-          }
-        }
-      ],
-      "variants": [
-        {
-          "id": "off",
-          "when": {
-            "not": {
-              "can": "games"
-            }
-          },
-          "sections": [
-            {
-              "id": "games-off",
-              "component": "Notice",
-              "props": {
-                "icon": "game",
-                "title": "Games are turned off for this profile",
-                "text": "An administrator can turn them on in this profile’s limits.",
-                "tone": "info"
-              },
-              "when": {
-                "not": {
-                  "can": "games"
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "wittyplay-keep",
-      "kind": "custom",
-      "title": "Keep this screenshot",
-      "icon": "photo",
-      "scope": "wittyplay",
-      "sections": [
-        {
-          "id": "choice",
-          "component": "List",
-          "props": {
-            "title": ""
-          },
-          "children": [
-            {
-              "id": "keep",
-              "component": "ListItem",
-              "props": {
-                "icon": "check",
-                "item": "$item",
-                "op": "wittyplay:screenshot.keep",
-                "subtitle": "Saved to Memories with the game and the time.",
-                "title": "Keep"
-              }
-            },
-            {
-              "id": "not-now",
-              "component": "ListItem",
-              "props": {
-                "back": true,
-                "title": "Not now"
-              }
-            }
-          ]
-        },
-        {
-          "id": "memories",
-          "component": "Shelf",
-          "props": {
-            "title": "In Memories"
-          },
-          "source": {
-            "limit": 8,
-            "type": "wittyplay.memories"
-          }
         },
         {
           "id": "dock",
@@ -6190,6 +6080,972 @@
       ],
       "frame": "fullscreen",
       "tv": "full",
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-review",
+      "kind": "custom",
+      "title": "Files to check",
+      "icon": "warning",
+      "scope": "wittyplay",
+      "description": "For administrators: what a library's scan wasn't sure about, to add, choose a console for, or leave out, and the games matched by name alone. Opened with ?item=<library>; with none, the libraries.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator checks a library's files.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "tabs",
+          "component": "Tabs",
+          "props": {
+            "default": "needs",
+            "style": "tabs"
+          },
+          "children": [
+            {
+              "id": "needs",
+              "component": "Tab",
+              "props": {
+                "icon": "warning",
+                "label": "To check"
+              },
+              "children": [
+                {
+                  "id": "needs-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "Nothing to check."
+                  },
+                  "source": {
+                    "type": "wittyplay.review",
+                    "item": "$item",
+                    "show": "needs"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "blocked",
+              "component": "Tab",
+              "props": {
+                "icon": "close",
+                "label": "Can’t play"
+              },
+              "children": [
+                {
+                  "id": "blocked-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "No file is turned away."
+                  },
+                  "source": {
+                    "type": "wittyplay.review",
+                    "item": "$item",
+                    "show": "blocked"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "left",
+              "component": "Tab",
+              "props": {
+                "icon": "history",
+                "label": "Left out"
+              },
+              "children": [
+                {
+                  "id": "left-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "Nothing is left out."
+                  },
+                  "source": {
+                    "type": "wittyplay.review",
+                    "item": "$item",
+                    "show": "left"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "names",
+              "component": "Tab",
+              "props": {
+                "icon": "search",
+                "label": "Names to check"
+              },
+              "children": [
+                {
+                  "id": "names-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "No match rests on a name alone."
+                  },
+                  "source": {
+                    "type": "wittyplay.review",
+                    "item": "$item",
+                    "show": "names"
+                  }
+                }
+              ]
+            }
+          ],
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-review-file",
+      "kind": "custom",
+      "title": "Which console?",
+      "icon": "game",
+      "scope": "wittyplay",
+      "description": "For administrators: one file from the review list, and the console it is for. Opened with ?item=<library>&name=<line>.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator checks a library's files.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "consoles",
+          "component": "List",
+          "props": {
+            "title": "",
+            "focusable": true,
+            "empty": "message",
+            "emptyText": "This file isn’t on the list any more."
+          },
+          "source": {
+            "type": "wittyplay.reviewFile",
+            "library": "$item",
+            "line": "$name"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-match",
+      "kind": "custom",
+      "title": "Match it by hand",
+      "icon": "search",
+      "scope": "wittyplay",
+      "description": "For administrators: what a game is matched with, a search of the sources, and the ways back. Opened with ?item=<game>.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator matches games.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "find",
+          "component": "SearchBox",
+          "props": {
+            "placeholder": "Search by another name",
+            "target": "found"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "found",
+          "component": "List",
+          "props": {
+            "title": "",
+            "focusable": true,
+            "empty": "message",
+            "emptyText": "This game isn’t here any more."
+          },
+          "source": {
+            "type": "wittyplay.matches",
+            "item": "$item",
+            "filterable": true
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-looks",
+      "kind": "custom",
+      "title": "How games are pictured",
+      "icon": "photo",
+      "scope": "wittyplay",
+      "description": "For administrators: box art, a filled tile or a cartridge or case, and what goes on its label. Opened with ?item=<game>, ?of=<console>, or neither for every game.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator chooses how games are pictured for everyone.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "look",
+          "component": "List",
+          "props": {
+            "title": "",
+            "focusable": true,
+            "empty": "message",
+            "emptyText": "Nothing to choose here."
+          },
+          "source": {
+            "type": "wittyplay.looks",
+            "item": "$item",
+            "console": "$of"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-file",
+      "kind": "custom",
+      "title": "Its .wittyplay file",
+      "icon": "list",
+      "scope": "wittyplay",
+      "description": "For administrators: everything a game's own .wittyplay file says, its pictures, and bringing one in or sharing it. Opened with ?item=<game>.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator edits a game's file.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "tabs",
+          "component": "Tabs",
+          "props": {
+            "default": "about",
+            "style": "tabs"
+          },
+          "children": [
+            {
+              "id": "about",
+              "component": "Tab",
+              "props": {
+                "icon": "info",
+                "label": "File"
+              },
+              "children": [
+                {
+                  "id": "about-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "This game isn’t here any more."
+                  },
+                  "source": {
+                    "type": "wittyplay.file",
+                    "item": "$item",
+                    "part": "about"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "details",
+              "component": "Tab",
+              "props": {
+                "icon": "list",
+                "label": "Details"
+              },
+              "children": [
+                {
+                  "id": "details-form",
+                  "component": "Form",
+                  "props": {
+                    "title": "Details",
+                    "op": "wittyplay:file.save",
+                    "item": "$item",
+                    "submitLabel": "Save"
+                  },
+                  "children": [
+                    {
+                      "id": "details-form-rows",
+                      "component": "List",
+                      "props": {
+                        "title": "",
+                        "focusable": true
+                      },
+                      "source": {
+                        "type": "wittyplay.file",
+                        "item": "$item",
+                        "part": "details"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "play",
+              "component": "Tab",
+              "props": {
+                "icon": "settings",
+                "label": "How it plays"
+              },
+              "children": [
+                {
+                  "id": "play-form",
+                  "component": "Form",
+                  "props": {
+                    "title": "How it plays",
+                    "op": "wittyplay:file.save",
+                    "item": "$item",
+                    "submitLabel": "Save"
+                  },
+                  "children": [
+                    {
+                      "id": "play-form-rows",
+                      "component": "List",
+                      "props": {
+                        "title": "",
+                        "focusable": true
+                      },
+                      "source": {
+                        "type": "wittyplay.file",
+                        "item": "$item",
+                        "part": "play"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "extras",
+              "component": "Tab",
+              "props": {
+                "icon": "plug",
+                "label": "Cheats and saves"
+              },
+              "children": [
+                {
+                  "id": "extras-form",
+                  "component": "Form",
+                  "props": {
+                    "title": "Cheats, saves and notes",
+                    "op": "wittyplay:file.save",
+                    "item": "$item",
+                    "submitLabel": "Save"
+                  },
+                  "children": [
+                    {
+                      "id": "extras-form-rows",
+                      "component": "List",
+                      "props": {
+                        "title": "",
+                        "focusable": true
+                      },
+                      "source": {
+                        "type": "wittyplay.file",
+                        "item": "$item",
+                        "part": "extras"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "pictures",
+              "component": "Tab",
+              "props": {
+                "icon": "photo",
+                "label": "Pictures"
+              },
+              "children": [
+                {
+                  "id": "pictures-list",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true,
+                    "empty": "message",
+                    "emptyText": "No pictures yet."
+                  },
+                  "source": {
+                    "type": "wittyplay.file",
+                    "item": "$item",
+                    "part": "pictures"
+                  }
+                }
+              ]
+            }
+          ],
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-convert",
+      "kind": "custom",
+      "title": "Game files",
+      "icon": "history",
+      "scope": "wittyplay",
+      "description": "For administrators: making .wittyplay files from the files beside games, and writing them out as standard files.",
+      "sections": [
+        {
+          "id": "admins",
+          "component": "Notice",
+          "props": {
+            "text": "Only an administrator converts game files.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": false
+          }
+        },
+        {
+          "id": "convert",
+          "component": "List",
+          "props": {
+            "title": "",
+            "focusable": true
+          },
+          "source": {
+            "type": "wittyplay.convert"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
+          }
+        }
+      ],
+      "regions": {
+        "statusBar": [
+          {
+            "id": "me",
+            "kind": "profile",
+            "text": "WittyPlay Online"
+          },
+          {
+            "id": "server",
+            "kind": "server"
+          }
+        ],
+        "systemDock": [
+          {
+            "id": "search",
+            "label": "Search",
+            "icon": "search",
+            "route": "/search"
+          },
+          {
+            "id": "together",
+            "label": "Together",
+            "icon": "users",
+            "route": "/page/wittyplay-online?tab=together"
+          },
+          {
+            "id": "controllers",
+            "label": "Controllers",
+            "icon": "devices",
+            "route": "/page/wittyplay-controllers",
+            "as": "layer"
+          },
+          {
+            "id": "memories",
+            "label": "Memories",
+            "icon": "photo",
+            "route": "/page/wittyplay-online?tab=memories"
+          },
+          {
+            "id": "settings",
+            "label": "Settings",
+            "icon": "settings",
+            "route": "/page/wittyplay-settings"
+          }
+        ]
+      },
       "variants": [
         {
           "id": "off",
@@ -7499,6 +8355,11 @@
           "label": "Search",
           "help": "Only settings whose name holds this.",
           "maxLength": 80
+        },
+        {
+          "name": "filterable",
+          "type": "bool",
+          "label": "Follows the page's search"
         }
       ],
       "yields": [
@@ -7635,6 +8496,193 @@
       "cardStyle": "tile",
       "paged": false,
       "title": "This server"
+    },
+    {
+      "type": "wittyplay.review",
+      "label": "Files to check",
+      "description": "For an administrator: a library's review list, a tab of it at a time; with no library, the libraries.",
+      "icon": "warning",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Library",
+          "help": "$item on the page."
+        },
+        {
+          "name": "show",
+          "type": "enum",
+          "label": "Which",
+          "default": "needs",
+          "options": [
+            {
+              "value": "needs",
+              "label": "To check"
+            },
+            {
+              "value": "blocked",
+              "label": "Can't play"
+            },
+            {
+              "value": "left",
+              "label": "Left out"
+            },
+            {
+              "value": "names",
+              "label": "Names to check"
+            }
+          ]
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Files to check"
+    },
+    {
+      "type": "wittyplay.reviewFile",
+      "label": "One file to check",
+      "description": "For an administrator: the consoles a file can be said to be for.",
+      "icon": "game",
+      "category": "",
+      "params": [
+        {
+          "name": "library",
+          "type": "ref",
+          "label": "Library"
+        },
+        {
+          "name": "line",
+          "type": "string",
+          "label": "Line",
+          "maxLength": 20
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Which console?"
+    },
+    {
+      "type": "wittyplay.matches",
+      "label": "Match a game by hand",
+      "description": "For an administrator: what a game is matched with and what a search of the sources finds.",
+      "icon": "search",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a page about it."
+        },
+        {
+          "name": "filterable",
+          "type": "bool",
+          "label": "Follows the page's search"
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Matches"
+    },
+    {
+      "type": "wittyplay.looks",
+      "label": "How games are pictured",
+      "description": "For an administrator: the look of one game, a console's games, or every game.",
+      "icon": "photo",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a page about it."
+        },
+        {
+          "name": "console",
+          "type": "string",
+          "label": "Console",
+          "maxLength": 40
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "How games are pictured"
+    },
+    {
+      "type": "wittyplay.file",
+      "label": "A game's .wittyplay",
+      "description": "For an administrator: one part of a game's own file, as rows to read or a form's fields.",
+      "icon": "list",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a page about it."
+        },
+        {
+          "name": "part",
+          "type": "enum",
+          "label": "Part",
+          "default": "about",
+          "options": [
+            {
+              "value": "about",
+              "label": "The file"
+            },
+            {
+              "value": "details",
+              "label": "Details"
+            },
+            {
+              "value": "play",
+              "label": "How it plays"
+            },
+            {
+              "value": "extras",
+              "label": "Cheats, saves and notes"
+            },
+            {
+              "value": "pictures",
+              "label": "Pictures"
+            }
+          ]
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Its file"
+    },
+    {
+      "type": "wittyplay.convert",
+      "label": "Convert game files",
+      "description": "For an administrator: making .wittyplay files and writing them out, and how far the running one is.",
+      "icon": "history",
+      "category": "",
+      "params": [],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Game files"
     }
   ],
   "navigation": [
@@ -7822,37 +8870,6 @@
       ]
     },
     {
-      "op": "wittyplay:state.save",
-      "label": "Save the game",
-      "description": "WittyPlay: saves the game being played (item: its session) into params.slot, named params.name when it has one.",
-      "params": [
-        {
-          "name": "slot",
-          "type": "int",
-          "label": "Slot",
-          "required": true
-        },
-        {
-          "name": "name",
-          "type": "string",
-          "label": "Name"
-        }
-      ]
-    },
-    {
-      "op": "wittyplay:state.load",
-      "label": "Load the save",
-      "description": "WittyPlay: loads params.slot into the game being played (item: its session).",
-      "params": [
-        {
-          "name": "slot",
-          "type": "int",
-          "label": "Slot",
-          "required": true
-        }
-      ]
-    },
-    {
       "op": "wittyplay:state.rename",
       "label": "Rename the save",
       "description": "WittyPlay: names the profile's save in params.slot of the game (item: the game's ID, not a session); an empty name takes the name away. A name that can't be kept is the name field's error.",
@@ -7915,11 +8932,6 @@
           "required": true
         }
       ]
-    },
-    {
-      "op": "wittyplay:screenshot.keep",
-      "label": "Keep the screenshot",
-      "description": "WittyPlay: keeps a screenshot of the game being played (item: its session) in the profile's Memories, and closes the layer it was asked from."
     },
     {
       "op": "wittyplay:memory.delete",
@@ -8467,7 +9479,7 @@
         },
         {
           "name": "game",
-          "type": "number",
+          "type": "int",
           "label": "Game"
         },
         {
@@ -8660,6 +9672,257 @@
       "op": "wittyplay:unpacked.empty",
       "label": "Empty the unpacked games",
       "description": "Administrators: deletes the unpacked copies of games in archives, apart from those being played."
+    },
+    {
+      "op": "wittyplay:review.add",
+      "label": "Add as a game",
+      "description": "Administrators: a file on the review list is a game of this console (item: the library).",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "label": "Line"
+        },
+        {
+          "name": "console",
+          "type": "string",
+          "label": "Console"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "label": "Console chosen"
+        },
+        {
+          "name": "close",
+          "type": "bool",
+          "label": "Close the layer"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:review.ignore",
+      "label": "Leave it out",
+      "description": "Administrators: a file on the review list isn't a game (item: the library).",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "label": "Line"
+        },
+        {
+          "name": "close",
+          "type": "bool",
+          "label": "Close the layer"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:review.forget",
+      "label": "Look at it again",
+      "description": "Administrators: takes back what was decided about a file (item: the library).",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "label": "Line"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:match.pick",
+      "label": "This one",
+      "description": "Administrators: the game is this one of a source's (item: the game).",
+      "params": [
+        {
+          "name": "source",
+          "type": "string",
+          "label": "Source"
+        },
+        {
+          "name": "match",
+          "type": "string",
+          "label": "Its id there"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:match.accept",
+      "label": "That's right",
+      "description": "Administrators: keeps the match the game has (item: the game)."
+    },
+    {
+      "op": "wittyplay:match.lock",
+      "label": "Keep this match",
+      "description": "Administrators: whether looking details up again may change the match (item: the game).",
+      "params": [
+        {
+          "name": "on",
+          "type": "bool",
+          "label": "Keep it"
+        },
+        {
+          "name": "value",
+          "type": "bool",
+          "label": "Switch"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:match.wrong",
+      "label": "This match is wrong",
+      "description": "Administrators: takes away what the sources filled in (item: the game)."
+    },
+    {
+      "op": "wittyplay:match.auto",
+      "label": "Find it automatically",
+      "description": "Administrators: forgets a choice made by hand and looks the game up again (item: the game)."
+    },
+    {
+      "op": "wittyplay:look.set",
+      "label": "Choose a look",
+      "description": "Administrators: one choice of how a game, a console's games or every game is pictured (item: the game, the console or all).",
+      "params": [
+        {
+          "name": "level",
+          "type": "string",
+          "label": "Which"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "label": "Choice"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "label": "Chosen"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:look.import",
+      "label": "Bring in looks",
+      "description": "Administrators: a .wittyplay of looks for this server.",
+      "params": [
+        {
+          "name": "upload",
+          "type": "string",
+          "label": "Upload"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:file.save",
+      "label": "Save the file",
+      "description": "Administrators: the fields of a game's .wittyplay form (item: the game)."
+    },
+    {
+      "op": "wittyplay:file.picture",
+      "label": "Add a picture",
+      "description": "Administrators: a picture into a game's file (item: the game).",
+      "params": [
+        {
+          "name": "upload",
+          "type": "string",
+          "label": "Upload"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "label": "Kind"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:file.pictureFirst",
+      "label": "Show this picture",
+      "description": "Administrators: the picture shown first of its kind (item: the game).",
+      "params": [
+        {
+          "name": "role",
+          "type": "string",
+          "label": "Kind"
+        },
+        {
+          "name": "picture",
+          "type": "string",
+          "label": "Picture"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:file.pictureRemove",
+      "label": "Remove the picture",
+      "description": "Administrators: takes a picture out of a game's file (item: the game).",
+      "params": [
+        {
+          "name": "role",
+          "type": "string",
+          "label": "Kind"
+        },
+        {
+          "name": "picture",
+          "type": "string",
+          "label": "Picture"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:file.import",
+      "label": "Bring in a .wittyplay",
+      "description": "Administrators: a .wittyplay someone shared, for this game (item: the game).",
+      "params": [
+        {
+          "name": "upload",
+          "type": "string",
+          "label": "Upload"
+        },
+        {
+          "name": "force",
+          "type": "bool",
+          "label": "Made for another copy"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:file.writeout",
+      "label": "Write it out",
+      "description": "Administrators: a game's file as standard files beside it (item: the game).",
+      "params": [
+        {
+          "name": "overwrite",
+          "type": "bool",
+          "label": "Replace earlier ones"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:convert.start",
+      "label": "Convert",
+      "description": "Administrators: starts making or writing out game files.",
+      "params": [
+        {
+          "name": "direction",
+          "type": "string",
+          "label": "Direction"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "label": "From"
+        },
+        {
+          "name": "overwrite",
+          "type": "bool",
+          "label": "Do them all again"
+        }
+      ]
+    },
+    {
+      "op": "wittyplay:convert.stop",
+      "label": "Stop converting",
+      "description": "Administrators: stops after the game it is on."
     }
   ]
 }

@@ -24,6 +24,7 @@ mod invites;
 mod keep;
 pub mod library;
 pub mod listing;
+mod manage;
 pub mod online;
 pub mod options;
 pub mod patches;
@@ -35,7 +36,7 @@ mod seats;
 pub(crate) mod server_pages;
 mod setup;
 pub mod shots;
-mod sidecar;
+pub(crate) mod sidecar;
 
 use crate::app::App;
 use crate::sources::games_off;
@@ -153,6 +154,8 @@ mod custom_tests;
 mod limits_tests;
 #[cfg(test)]
 mod log_tests;
+#[cfg(test)]
+mod manage_tests;
 #[cfg(test)]
 mod pages_tests;
 #[cfg(test)]

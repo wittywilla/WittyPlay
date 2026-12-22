@@ -252,6 +252,9 @@ pub fn links(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     ];
     if c.who.admin {
         out.push(to("edit", "Edit this game", "Its details, pictures, console and core, for everyone", "settings", String::new(), page("edit")));
+        out.push(to("match", "Match it by hand", "Which game it is, when its details are wrong or missing", "search", String::new(), page("match")));
+        out.push(to("looks", "How it’s pictured", "Box art, or a cartridge or case, and its label", "photo", String::new(), page("looks")));
+        out.push(to("file", "Its .wittyplay file", "Everything about it in one file, to edit, bring in or share", "list", String::new(), page("file")));
     }
     Ok(out)
 }

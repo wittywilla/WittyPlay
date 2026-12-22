@@ -790,7 +790,6 @@ async fn commands_answer_an_answer() {
         "no such memory"
     );
     assert_eq!(run(&w, alex(), "state.delete", command(Some("7"), json!({"slot": 3}))).await.unwrap_err().status, 404, "no such save");
-    assert_eq!(run(&w, alex(), "state.save", command(Some("nobody"), json!({}))).await.unwrap_err().status, 400, "a slot is a number");
     assert_eq!(run(&w, alex(), "nothing.at.all", command(None, json!({}))).await.unwrap_err().status, 404);
 }
 

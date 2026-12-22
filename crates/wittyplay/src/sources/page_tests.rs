@@ -31,7 +31,7 @@ use witty_screens::{
 const FORMS: [(&str, &str); 5] = [("web", "web"), ("tvos", "tv"), ("ios", "phone"), ("android", "tablet"), ("desktop", "desktop")];
 
 fn viewer(id: i64, admin: bool, kind: &str) -> Viewer {
-    Viewer { id, admin, kind: kind.into(), cannot: vec![], limited: kind == "kids" }
+    Viewer { id, admin, kind: kind.into(), cannot: vec![], limited: kind == "kids", web: false }
 }
 fn owner() -> Viewer {
     viewer(1, true, "adult")

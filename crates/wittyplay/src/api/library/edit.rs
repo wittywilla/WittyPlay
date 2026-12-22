@@ -65,7 +65,7 @@ fn decode(s: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn address(id: i64, reference: &str) -> String {
+pub(crate) fn address(id: i64, reference: &str) -> String {
     format!("/items/{id}/artwork/file?ref={}", encode(reference))
 }
 

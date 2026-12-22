@@ -510,7 +510,9 @@ async fn settings(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let own = v[layer].as_object().unwrap_or(&empty);
     let schema: Vec<&Value> = v["schema"].as_array().into_iter().flatten().filter(|s| server || s["scope"] != SCOPE_ADMIN).collect();
     let group_of = |s: &Value| s["group"].as_str().unwrap_or("").to_string();
-    let find = c.ask.str("query").trim().to_lowercase();
+    // What is typed in the page's search box, or the link's own query.
+    let typed = c.ask.params.get("filter").and_then(|f| f.get("search")).and_then(Value::as_str).unwrap_or("").to_string();
+    let find = if typed.is_empty() { c.ask.str("query") } else { typed }.trim().to_lowercase();
     let shown = schema.iter().filter(|s| {
         if find.is_empty() {
             return group_of(s) == group;

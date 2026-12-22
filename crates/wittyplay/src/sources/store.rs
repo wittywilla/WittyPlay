@@ -441,10 +441,16 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     }
     let st = library_refresh_state(c.app, library)?;
     let games = st["games"].as_i64().unwrap_or(0);
+    let check = item("review", "view", "Files to check")
+        .icon("warning")
+        .sub("What the scan wasn’t sure about, and matches that rest on a name.")
+        .route(format!("/page/wittyplay-review?item={library}"))
+        .done();
     if games == 0 {
-        return Ok(vec![]);
+        return Ok(vec![check]);
     }
     Ok(vec![
+        check,
         item("refresh", "view", "Refresh game details")
             .icon("history")
             .trailing(refresh_words(&st))

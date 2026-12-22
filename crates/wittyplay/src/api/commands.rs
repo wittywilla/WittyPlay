@@ -10,7 +10,8 @@
 //! item, and the params as the route's body. The routes keep answering their own JSON to the views.
 
 use super::invites::join_route;
-use super::{background, cores, docker, games, invites, library, online, performance, play, saves, seats, setup, shots};
+use super::manage;
+use super::{background, cores, docker, games, invites, library, online, performance, saves, seats, setup, shots};
 use crate::app::App;
 use crate::gameitem::{personal_game, route_game, visible_game};
 use crate::personal::set_game_meta_column;
@@ -49,13 +50,10 @@ pub const NAMES: &[&str] = &[
     "room.invite",
     "room.leave",
     "controller.assign",
-    "state.save",
-    "state.load",
     "state.rename",
     "state.delete",
     "online.set",
     "kids.friends",
-    "screenshot.keep",
     "memory.delete",
     "game.play",
     "game.favourite",
@@ -110,6 +108,24 @@ pub const NAMES: &[&str] = &[
     "customConsole.remove",
     "encoder.set",
     "unpacked.empty",
+    "review.add",
+    "review.ignore",
+    "review.forget",
+    "match.pick",
+    "match.accept",
+    "match.lock",
+    "match.wrong",
+    "match.auto",
+    "look.set",
+    "look.import",
+    "file.save",
+    "file.picture",
+    "file.pictureFirst",
+    "file.pictureRemove",
+    "file.import",
+    "file.writeout",
+    "convert.start",
+    "convert.stop",
 ];
 
 /// How long `game.play` waits for a game to be unpacked before it says how far that has got: well inside the time the
@@ -128,6 +144,10 @@ pub fn register(m: Module, app: &Arc<App>) -> Module {
 
 async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) -> Result<Answer, Problem> {
     let who = caller(&app, &cx)?;
+    // A conversion outlives its command, so it is the one command that needs the app to keep.
+    if name == "convert.start" {
+        return Ok(manage::convert_start(&app, cx.host_as_module(), &who, &req).await?);
+    }
     Ok(run(&app, cx.host(), cx.host_as_module(), &who, name, &req).await?)
 }
 
@@ -198,17 +218,6 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             refreshed(seats::do_move_seat(app, who, item(r)?, &text(r, "user"), &bytes(&body)))
         }
 
-        "state.save" => {
-            let mut body = json!({"type": "save", "slot": whole(r, "slot")?});
-            if r.params.contains_key("name") {
-                body["name"] = json!(text(r, "name"));
-            }
-            refreshed(play::do_play_action(app, who, item(r)?, &bytes(&body)).await)
-        }
-        "state.load" => {
-            let body = json!({"type": "load", "slot": whole(r, "slot")?});
-            refreshed(play::do_play_action(app, who, item(r)?, &bytes(&body)).await)
-        }
         "state.rename" => {
             // A form sends the name as its field; the field of a save's own page as the value it changed to.
             let body = json!({"name": text(r, if r.params.contains_key("value") { "value" } else { "name" })});
@@ -225,7 +234,6 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             refreshed(online::do_kids_friends_put(app, host, who, item(r)?, &bytes(&body)).await)
         }
 
-        "screenshot.keep" => closed(shots::do_keep_screenshot(app, who, item(r)?), "Kept in Memories"),
         "memory.delete" => {
             closed(shots::do_delete_shot(app, host, who, item(r)?, &text(r, "name")).await.map(|()| (200, Value::Null)), "Deleted")
         }
@@ -266,10 +274,15 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             background::do_delete(app, who)?;
             Ok(Answer::refresh().with_message("The controller screen is back to its usual look", "success"))
         }
-        other => match super::server_pages::run(app, host, who, other, r).await {
-            Some(done) => done,
-            None => super::keep::run(app, host, module, who, other, r).await,
-        },
+        other => {
+            if let Some(done) = manage::run(app, host, module, who, other, r).await {
+                return done;
+            }
+            match super::server_pages::run(app, host, who, other, r).await {
+                Some(done) => done,
+                None => super::keep::run(app, host, module, who, other, r).await,
+            }
+        }
     }
 }
 
