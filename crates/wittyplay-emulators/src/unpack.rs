@@ -210,7 +210,7 @@ fn unpack_zip(file: &Path, dir: &Path, entry: &str, limit: i64) -> Result<()> {
     let mut u = Unpacker::new(dir, entry, limit);
     for i in 0..zr.len() {
         let mut zf = zr.by_index(i).map_err(|e| Error::msg(e.to_string()))?;
-        let name = zf.name().to_string();
+        let name = zf.name().map_err(|e| Error::msg(e.to_string()))?.into_owned();
         let mode = zf.unix_mode().unwrap_or(0o644);
         let kind = mode & S_IFMT;
         if name.ends_with('/') || kind == S_IFDIR || zf.is_dir() {

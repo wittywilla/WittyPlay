@@ -420,7 +420,7 @@ impl Manager {
         }
         for i in 0..zr.len() {
             let mut f = zr.by_index(i).map_err(|e| Error(e.to_string()))?;
-            let fname = f.name().to_string();
+            let fname = f.name().map_err(|e| Error(e.to_string()))?.into_owned();
             if !is_local(&fname) {
                 return err(format!("the archive names a path outside its folder: {fname:?}"));
             }
@@ -537,7 +537,7 @@ pub(crate) fn extract_one(data: &[u8], name: &str) -> Result<Vec<u8>> {
     for i in 0..zr.len() {
         let size = {
             let f = zr.by_index_raw(i).map_err(|e| Error(e.to_string()))?;
-            if f.name() != name {
+            if f.name().map_err(|e| Error(e.to_string()))? != name {
                 continue;
             }
             f.size()

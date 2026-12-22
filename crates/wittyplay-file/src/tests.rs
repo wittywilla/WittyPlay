@@ -229,7 +229,7 @@ fn archive_round_trip() {
     assert!(man.starts_with(b"{\n  \"wittyplay\": 2,"));
     let mut zr = zip::ZipArchive::new(std::io::Cursor::new(&b)).unwrap();
     let f = zr.by_index(0).unwrap();
-    assert!(f.name() == MANIFEST_NAME && f.compression() == zip::CompressionMethod::Stored, "manifest.json comes first, stored");
+    assert!(f.name().unwrap() == MANIFEST_NAME && f.compression() == zip::CompressionMethod::Stored, "manifest.json comes first, stored");
 }
 
 /// Without parts version 2 added, a file is written as version 1.

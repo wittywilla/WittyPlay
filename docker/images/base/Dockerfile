@@ -11,15 +11,15 @@
 #   docker build -f docker/images/base/Dockerfile -t ghcr.io/wittywilla/wittyplay-emu-base:dev .
 
 # Both base images are pinned by digest (the multi-platform index, read from Docker Hub on
-# 2026-11-11), so a build can't be handed something else under the same tag. To move to newer
-# ones: docker buildx imagetools inspect rust:1.96-bookworm, and the same for debian.
-ARG RUST_IMAGE=rust:1.96-bookworm@sha256:a339861ae23e9abb272cea45dfafde21760d2ce6577a70f8a926153677902663
-ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
-# KasmVNC's own .deb for bookworm, checked against GitHub's digest for each asset. A build for
+# 2026-12-22), so a build can't be handed something else under the same tag. To move to newer
+# ones: docker buildx imagetools inspect rust:1.100-trixie, and the same for debian.
+ARG RUST_IMAGE=rust:1.100-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f
+ARG DEBIAN_IMAGE=debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+# KasmVNC's own .deb for trixie, checked against GitHub's digest for each asset. A build for
 # a platform with no hash here stops: nothing unchecked is ever installed.
 ARG KASMVNC_VERSION=1.5.2
-ARG KASMVNC_SHA256_AMD64=5f4bfda43e89178782eac37ae463b1d95d16ac5e45da8b7989ec75404e764993
-ARG KASMVNC_SHA256_ARM64=b847429cbcf95736fdd5c3be682eea38cae4d689f012eec9c2d5f221b175d1c2
+ARG KASMVNC_SHA256_AMD64=6ed957163275088a5ce52b525f82f145014e3289699d576ce26745a4249407f8
+ARG KASMVNC_SHA256_ARM64=904615b506c517242f3da3ff2eacd349013fc8cdb2dc205e5e4dad4ec6f62fa9
 
 # ---------------------------------------------------------------- the input agent
 FROM ${RUST_IMAGE} AS agent
@@ -45,14 +45,14 @@ RUN apt-get update \
       pulseaudio pulseaudio-utils \
       ffmpeg \
       libgl1 libopengl0 libegl1 libgles2 libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri \
-      libfuse2 fonts-dejavu-core tini \
+      libfuse2t64 fonts-dejavu-core tini \
  && case "${TARGETARCH}" in \
       amd64) kasm_sha="${KASMVNC_SHA256_AMD64}" ;; \
       arm64) kasm_sha="${KASMVNC_SHA256_ARM64}" ;; \
       *) echo "no checked KasmVNC download for ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
  && curl -fsSL --proto '=https' -o /tmp/kasmvnc.deb \
-      "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_bookworm_${KASMVNC_VERSION}_${TARGETARCH}.deb" \
+      "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_trixie_${KASMVNC_VERSION}_${TARGETARCH}.deb" \
  && echo "${kasm_sha}  /tmp/kasmvnc.deb" | sha256sum -c - \
  && apt-get install -y --no-install-recommends /tmp/kasmvnc.deb \
  && rm -f /tmp/kasmvnc.deb \

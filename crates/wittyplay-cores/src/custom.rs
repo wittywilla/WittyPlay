@@ -229,7 +229,15 @@ fn hash_and_scan(p: &Path) -> io::Result<(String, u64, bool)> {
 pub fn hash_file(p: &Path) -> io::Result<String> {
     let mut f = File::open(p)?;
     let mut h = Sha256::new();
-    io::copy(&mut f, &mut h)?;
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        match f.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => h.update(&buf[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
     Ok(hex(&h.finalize()))
 }
 
@@ -401,7 +409,7 @@ impl CustomStore {
             let (name, regular) = {
                 let f = zr.by_index_raw(i).map_err(|e| cant_read(&e))?;
                 let regular = f.unix_mode().is_none_or(|m| matches!(m & 0o170000, 0 | 0o100000));
-                (f.name().to_string(), regular)
+                (f.name().map_err(|e| cant_read(&e))?.into_owned(), regular)
             };
             let is_dir = name.ends_with('/');
             let clean = name.strip_suffix('/').unwrap_or(&name).to_string();
@@ -494,7 +502,7 @@ fn copy_out<R: Read + io::Seek>(
         fs::create_dir_all(parent)?;
     }
     let mut f = zr.by_index(index).map_err(|e| Error(format!("this .zip can't be read: {e}")))?;
-    let name = f.name().to_string();
+    let name = f.name().map_err(|e| Error(format!("this .zip can't be read: {e}")))?.into_owned();
     let mut out = create_new(to, 0o644)?;
     let copied = io::copy(&mut f.by_ref().take(limit.saturating_add(1)), &mut out).and_then(|n| out.flush().map(|_| n));
     drop(out);
@@ -977,7 +985,7 @@ impl CustomStore {
         for i in 0..zr.len() {
             let (name, regular) = {
                 let f = zr.by_index_raw(i).map_err(|e| cant_read(&e))?;
-                (f.name().to_string(), f.unix_mode().is_none_or(|m| matches!(m & 0o170000, 0 | 0o100000)))
+                (f.name().map_err(|e| cant_read(&e))?.into_owned(), f.unix_mode().is_none_or(|m| matches!(m & 0o170000, 0 | 0o100000)))
             };
             let clean = name.strip_suffix('/').unwrap_or(&name).to_string();
             if let Err(e) = check_entry_name(&clean) {

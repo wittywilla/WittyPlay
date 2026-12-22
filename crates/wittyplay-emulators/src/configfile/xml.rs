@@ -31,11 +31,10 @@ const MAX_DEPTH: usize = 64;
 
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9._-]*$").expect("a fixed pattern"));
 
-fn local(name: &[u8]) -> String {
-    let s = String::from_utf8_lossy(name);
-    match s.rsplit_once(':') {
+fn local(name: &str) -> String {
+    match name.rsplit_once(':') {
         Some((_, l)) => l.to_string(),
-        None => s.into_owned(),
+        None => name.to_string(),
     }
 }
 
@@ -52,10 +51,10 @@ fn scan(data: &[u8]) -> Result<Vec<Elem>> {
             Event::Decl(d) => {
                 if let Some(enc) = d.encoding() {
                     let enc = enc.map_err(Error::new)?;
-                    if !enc.eq_ignore_ascii_case(b"utf-8") {
+                    if !enc.eq_ignore_ascii_case("utf-8") {
                         return Err(Error::new(format!(
                             "xml: encoding \"{}\" declared but Decoder.CharsetReader is nil",
-                            String::from_utf8_lossy(&enc)
+                            enc
                         )));
                     }
                 }
@@ -97,22 +96,19 @@ fn scan(data: &[u8]) -> Result<Vec<Elem>> {
             }
             Event::Text(t) => {
                 if let Some(&top) = stack.last() {
-                    let s = std::str::from_utf8(&t).map_err(|_| Error::new("the file isn't UTF-8 text"))?;
-                    all[top].text.push_str(&s.replace("\r\n", "\n").replace('\r', "\n"));
+                    all[top].text.push_str(&t.replace("\r\n", "\n").replace('\r', "\n"));
                 }
             }
             Event::CData(t) => {
                 if let Some(&top) = stack.last() {
-                    let s = std::str::from_utf8(&t).map_err(|_| Error::new("the file isn't UTF-8 text"))?;
-                    all[top].text.push_str(s);
+                    all[top].text.push_str(&t);
                 }
             }
             Event::GeneralRef(rf) => {
                 let ch: String = if let Some(c) = rf.resolve_char_ref().map_err(Error::new)? {
                     c.to_string()
                 } else {
-                    let name = rf.decode().map_err(Error::new)?;
-                    match &*name {
+                    match &*rf {
                         "amp" => "&".into(),
                         "lt" => "<".into(),
                         "gt" => ">".into(),

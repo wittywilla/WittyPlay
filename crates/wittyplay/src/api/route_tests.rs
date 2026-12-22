@@ -342,7 +342,7 @@ async fn installer_pinned(dir: &Path, server: &Download, lib: Option<&[u8]>) -> 
     let native = dir.join("native");
     let mut app = test_app(dir);
     let (os, arch) = wittyplay_cores::builds::platform().expect("a system with cores");
-    let (sha, size) = lib.map(|l| (format!("{:x}", sha2::Sha256::digest(l)), l.len())).unwrap_or_default();
+    let (sha, size) = lib.map(|l| (sha2::Sha256::digest(l).iter().map(|b| format!("{b:02x}")).collect::<String>(), l.len())).unwrap_or_default();
     app.options.builds = Some(
         Builds::parse(&format!(
             r#"{{"builds":[{{"name":"fceumm","os":"{os}","arch":"{arch}","kind":"core","sha256":"{sha}","size":{size}}}]}}"#

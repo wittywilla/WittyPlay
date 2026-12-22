@@ -80,7 +80,7 @@ pub(crate) fn write_summary(c: &Config, all: &[CheckResult]) -> io::Result<()> {
         }
     }
     let mut b = String::new();
-    let now = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M").to_string();
+    let now = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M").to_string();
     let _ = writeln!(b, "wittyplay-check, {now}, {:.0} seconds a game, memory limit {} MB\n", c.seconds, c.memory_mb);
     for (k, (core, t)) in &mut by {
         let ok = t.outcomes.get(OUTCOME_OK).copied().unwrap_or(0);

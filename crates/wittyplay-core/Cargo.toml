@@ -9,9 +9,9 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-cap-fs-ext = "3"
-cap-std = "3"
-getrandom = "0.3"
+cap-fs-ext = "4"
+cap-std = "4"
+getrandom = "0.4"
 jsonc-parser = "0.34.2"
 regex = "1"
 serde.workspace = true

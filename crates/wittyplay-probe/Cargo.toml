@@ -19,8 +19,8 @@ path = "src/main.rs"
 [dependencies]
 base64.workspace = true
 futures-util = { version = "0.3", features = ["sink"] }
-getrandom = "0.3"
-jiff = "0.2"
+getrandom = "0.4"
+jiff = "1.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # The one TLS provider is ring, as in the module: it is installed when `install` starts.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -29,7 +29,7 @@ serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
-tokio-tungstenite = "0.29"
+tokio-tungstenite = "0.30"
 tracing.workspace = true
 tracing-subscriber = "0.3"
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }

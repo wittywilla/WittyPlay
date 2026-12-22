@@ -18,8 +18,8 @@ base64.workspace = true
 bytes.workspace = true
 crc32fast.workspace = true
 futures-util = "0.3"
-getrandom = "0.3"
-jiff = "0.2"
+getrandom = "0.4"
+jiff = "1.1"
 png = "0.18"
 regex = "1"
 rusqlite.workspace = true
@@ -27,7 +27,7 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "net", "io-util"] }
-tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 tokio-util = { version = "0.7", default-features = false }
 tracing.workspace = true
 md-5.workspace = true
@@ -63,14 +63,14 @@ wittyplay-testbins = { path = "../wittyplay-testbins" }
 # Its shared library is the real core the custom core routes are tested with.
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
-tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 witty-api.workspace = true
 witty-host.workspace = true
 witty-manifest.workspace = true
 # The server's own page renderer: the pages are tested as an app is sent them.
 witty-screens.workspace = true
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
-zip = { version = "4", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 http = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true
