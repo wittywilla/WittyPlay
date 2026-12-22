@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
-import { canPause, DESKTOP_AGAIN_MS, firstState, isGone, nextState, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type EmulatorHost, type EmulatorSession } from './emulator'
+import { canPause, DESKTOP_AGAIN_MS, firstState, isGone, nextState, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type EmulatorHost, type EmulatorSession, type Loudness } from './emulator'
 import type { Desktop } from './desktop'
+import { DesktopSound } from './desktopSound'
 import { deviceId, InputManager } from './input'
 import { Pads, padsOnly } from './pads'
+import { Slider } from './Panels'
 import { screenNow } from './refresh'
 import { ProblemScreen } from './Screens'
 import { make, type Hello, type PlayEvent, type Signal, type Transport } from './transport'
@@ -15,10 +17,12 @@ import './emulator.css'
 // slim bar to pause, stop or leave. There are no save states, cheats or core options here, as
 // the emulator keeps its own. A stream arrives as a core's game does (transport.ts, input.ts);
 // an emulator that can't be streamed that way is shown through its own desktop instead (desktop.ts),
-// which takes the keyboard, the pointer and touches itself, with the controllers beside it (pads.ts).
+// which takes the keyboard, the pointer and touches itself, with the controllers (pads.ts) and the sound
+// (desktopSound.ts) beside it.
 
 const BAR_MS = 3000 // how long the bar stays after the pointer last moved
 const NOTICE_MS = 12000
+const KEEP_MS = 400 // how long the volume stays put before it's kept
 const touch = window.matchMedia?.('(any-pointer: coarse)').matches ?? false
 
 type Props = { host: EmulatorHost; session: EmulatorSession; title: string; onExit: () => void }
@@ -227,6 +231,50 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
   const over = state.phase === 'failed' || state.phase === 'ended' || showing === 'none'
   useEffect(() => { input.setEnabled(playing && !paused && !asking && !barFocus) }, [input, playing, paused, asking, barFocus])
 
+  // ---- sound ----
+
+  // Nothing plays until it's known how loud: someone who muted their games hears none of this one.
+  const [loud, setLoud] = useState<Loudness | null>(null)
+  useEffect(() => {
+    let live = true
+    const usual = { volume: 1, muted: false }
+    if (!host.loudness) { setLoud(usual); return }
+    host.loudness().then((l) => { if (live) setLoud((now) => now ?? l) }, () => { if (live) setLoud((now) => now ?? usual) })
+    return () => { live = false }
+  }, [host])
+  const keeping = useRef<{ timer: number; loud: Loudness } | null>(null)
+  const keep = useCallback(() => {
+    const k = keeping.current
+    keeping.current = null
+    if (!k) return
+    window.clearTimeout(k.timer)
+    host.keepLoudness?.(k.loud).catch((e) => say(e?.message || 'The volume couldn’t be kept'))
+  }, [host, say])
+  useEffect(() => keep, [keep])
+  const setLoudness = (next: Loudness) => {
+    setLoud(next)
+    if (!next.muted) transport?.unmute() // a press is what the browser waited for
+    window.clearTimeout(keeping.current?.timer)
+    keeping.current = { timer: window.setTimeout(keep, KEEP_MS), loud: next }
+  }
+  const muted = loud?.muted ?? false
+  const volume = loud?.volume ?? 1
+  useEffect(() => { transport?.setVolume(volume, muted || !loud) }, [transport, volume, muted, loud])
+
+  const heard = useRef<DesktopSound | null>(null)
+  useEffect(() => {
+    if (showing !== 'desktop') return
+    const s = new DesktopSound((as) => host.sound(as))
+    s.onBlocked = setNeedsTap
+    heard.current = s
+    return () => { heard.current = null; s.close() }
+  }, [host, showing])
+  const audible = playing && !paused && !!loud && !muted && volume > 0
+  useEffect(() => {
+    heard.current?.setVolume(volume)
+    heard.current?.set(audible)
+  }, [host, showing, volume, audible])
+
   // ---- the bar ----
 
   const hideTimer = useRef(0)
@@ -329,7 +377,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
   // A press with a mouse or a finger gives the keys back to the game; one made from the
   // keyboard leaves the focus where it is, for the next.
   const pressed = (e: React.MouseEvent, f: () => void) => { f(); if (e.detail > 0) closeBar() }
-  const tap = () => { transport?.unmute(); setNeedsTap(false) }
+  const tap = () => { transport?.unmute(); heard.current?.unmute(); setNeedsTap(false) }
 
   // ---- a press on the picture ----
 
@@ -367,6 +415,8 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
             <span>{session.name}</span>
           </div>
           {canPause(session) && <button type="button" className="wp-btn" disabled={busy || (showing === 'stream' ? !transport : !playing && !paused)} aria-pressed={paused} onClick={(e) => pressed(e, () => void togglePause())}>{paused ? 'Resume' : 'Pause'}</button>}
+          <button type="button" className="wp-btn" disabled={!loud} aria-pressed={muted} onClick={(e) => pressed(e, () => setLoudness({ volume: volume || 1, muted: !muted }))}>Mute</button>
+          <Slider label="Volume" value={Math.round(volume * 100)} min={0} max={100} step={5} unit="%" onChange={(v) => setLoudness({ volume: v / 100, muted: false })} />
           {showing === 'desktop' && touch && <button type="button" className="wp-btn" onClick={() => typing.current?.focus()}>Keyboard</button>}
           <button type="button" className="wp-btn" aria-pressed={full} onClick={(e) => pressed(e, fullscreen)}>{full ? 'Leave full screen' : 'Full screen'}</button>
           <button type="button" className="wp-btn danger" disabled={busy} onClick={() => setAsking(true)}>Stop</button>
@@ -375,7 +425,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
 
       {showing === 'desktop' && !over && (
         <>
-          <p className="wp-emu-note">{session.name} is shown through its own desktop, without sound. Its keyboard and mouse are yours here. Press Ctrl+Alt+M to come back to these controls.</p>
+          <p className="wp-emu-note">{session.name} is shown through its own desktop. Its keyboard and mouse are yours here. Press Ctrl+Alt+M to come back to these controls.</p>
           <div ref={pic} className="wp-emu-desk" />
           <textarea ref={typing} className="wp-emu-typing" aria-label={`Type into ${session.name}`} tabIndex={-1} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false}
             defaultValue=" " onFocus={(e) => fresh(e.currentTarget)} onInput={typed} onCompositionEnd={(e) => { desktop.current?.type(e.data); fresh(e.currentTarget) }} />
@@ -402,7 +452,7 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
           <button type="button" className="wp-btn primary" disabled={busy} onClick={(e) => pressed(e, () => void togglePause())}>Resume</button>
         </div>
       )}
-      {needsTap && playing && !paused && <button type="button" className="wp-tap" onClick={(e) => pressed(e, tap)}>Tap to turn the sound on</button>}
+      {needsTap && playing && !paused && !muted && <button type="button" className="wp-tap" onClick={(e) => pressed(e, tap)}>Tap to turn the sound on</button>}
 
       {problem && (
         <ProblemScreen title={`${title} · ${session.name}`} problem={problem} onBack={() => onExit()}

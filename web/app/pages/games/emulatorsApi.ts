@@ -67,7 +67,7 @@ function forPlayer(e: unknown): never {
 
 // sessionHost is the player's way to one session, through the addresses the session itself
 // gave. One that's missing answers as a refusal would, rather than guessing an address.
-export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'controls' | 'controllers' | 'report'> = {}): EmulatorHost {
+export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'controls' | 'controllers' | 'loudness' | 'keepLoudness' | 'report'> = {}): EmulatorHost {
   const at = (url: string | undefined, what: string) => {
     const path = apiPath(url)
     if (!path) throw new Error(`The server gave no way to ${what} this game.`)
@@ -80,6 +80,7 @@ export function sessionHost(s: EmulatorSession, more: Pick<EmulatorHost, 'contro
     pause: async () => { try { await api.post(at(s.pause, 'pause'), {}) } catch (e) { forPlayer(e) } },
     resume: async () => { try { await api.post(at(s.resume, 'resume'), {}) } catch (e) { forPlayer(e) } },
     desktop: () => socket('kasmSocket', { path: { sid: s.id, ticket: s.desktop || '' } }),
+    sound: (as) => socket('desktopSoundSocket', { path: { sid: s.id, ticket: s.desktop || '' }, query: { as } }),
     pads: () => socket('desktopInputSocket', { path: { sid: s.id } }),
   }
 }

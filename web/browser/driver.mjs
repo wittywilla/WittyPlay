@@ -359,7 +359,7 @@ export function clean(page) {
 
 /**
  * Opens a view. `options`: view, params, routes ({ operationId: answer | ({ path, query, body, n }) => answer }),
- * sockets ({ operationId: (socket, { path }) => {} }), admin, device, platform, bridge ({ navigate: (params) => ... }),
+ * sockets ({ operationId: (socket, { path, query }) => {} }), admin, device, platform, bridge ({ navigate: (params) => ... }),
  * init (a script run in the view before its own), person (whose storage it is, to open another view as them), else choices
  * (what they chose before) and firstLaunch (the first-time tip opens).
  */

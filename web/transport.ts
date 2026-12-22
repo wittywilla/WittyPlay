@@ -10,6 +10,7 @@
 import { ArrivalDelay } from './arrival'
 import { countFrames, Watchdog } from './watchdog'
 import { DirectVideo, hasDirect } from './direct'
+import { MSG_OPUS, MSG_PCM, Sound } from './sound'
 import { PhaseLock, SteadinessWatch, TIMING_LATENCY, TIMING_SHIFT, TIMING_SUBSCRIBE, watchVideo, type LatencyMeter } from './latency'
 
 export type LatencyMode = 'auto' | 'fastest' | 'balanced' | 'steady'
@@ -593,17 +594,8 @@ function firstFrame(v: HTMLVideoElement, ms: number) {
 
 // ---- WebSocket ----
 
-const MSG_JPEG = 2, MSG_PCM = 3, MSG_VIDEO = 0x11, MSG_OPUS = 0x12
+const MSG_JPEG = 2, MSG_VIDEO = 0x11
 const REPORT_MS = 500 // how often the WebSocket says how late frames are arriving
-
-// Whether this browser can decode Opus by itself, for the WebSocket's sound.
-async function canOpus(): Promise<boolean> {
-  const AD = (window as any).AudioDecoder
-  if (!AD) return false
-  const r = await AD.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2 }).catch(() => null)
-  return !!r?.supported
-}
-
 
 class WSTransport implements Transport {
   readonly element: HTMLCanvasElement
@@ -613,8 +605,7 @@ class WSTransport implements Transport {
   private ws: WebSocket | null = null
   private ctx: CanvasRenderingContext2D
   private decoder: any = null
-  private audio: AudioContext | null = null
-  private audioAt = 0
+  private sound = new Sound()
   private frames = 0
   private bytes = 0
   private statT = performance.now()
@@ -623,13 +614,8 @@ class WSTransport implements Transport {
   private first: (() => void) | null = null
   private closed = false
   private drawing = false // JPEG: the newest image wins
-  private gain: GainNode | null = null
-  private volume = 1
-  private userMuted = false
-  private hold = 0
   private meter: LatencyMeter | null = null
   private link = new TimingLink((b) => { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(b) })
-  private opus: any = null
   private delay = new ArrivalDelay()
   private reportTimer = 0
   info: StreamInfo | null = null
@@ -645,8 +631,7 @@ class WSTransport implements Transport {
     const open = this.signal.openSocket
     if (!open) throw new Error('this game has no WebSocket to connect to')
     if (this.kind === 'ws-h264') await this.makeDecoder()
-    const opus = await canOpus()
-    if (opus) this.makeOpus()
+    const opus = await this.sound.ready()
     const ws = await open()
     await new Promise<void>((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('no picture arrived')), FIRST_FRAME_MS)
@@ -722,9 +707,8 @@ class WSTransport implements Transport {
         this.h264(b)
         break
       }
-      case MSG_OPUS: this.opusPacket(data); break
+      case MSG_OPUS: case MSG_PCM: this.sound.take(data); break
       case MSG_JPEG: this.jpeg(b); break
-      case MSG_PCM: this.pcm(data); break
     }
   }
 
@@ -736,30 +720,6 @@ class WSTransport implements Transport {
   }
 
   control(msg: object) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg)) }
-
-  private makeOpus() {
-    const AD = (window as any).AudioDecoder
-    this.opus = new AD({
-      output: (a: any) => {
-        const n = a.numberOfFrames
-        const l = new Float32Array(n), r = new Float32Array(n)
-        a.copyTo(l, { planeIndex: 0, format: 'f32-planar' })
-        a.copyTo(r, { planeIndex: a.numberOfChannels > 1 ? 1 : 0, format: 'f32-planar' })
-        const rate = a.sampleRate
-        a.close()
-        this.play(l, r, rate)
-      },
-      error: () => { this.opus = null },
-    })
-    this.opus.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2 })
-  }
-
-  private opusPacket(data: ArrayBuffer) {
-    if (!this.opus || this.opus.state !== 'configured' || data.byteLength < 6) return
-    const ts = new DataView(data).getUint32(1, true)
-    const Chunk = (window as any).EncodedAudioChunk
-    this.opus.decode(new Chunk({ type: 'key', timestamp: Math.round(ts * 1e6 / 48000), data: new Uint8Array(data, 5) }))
-  }
 
   // A frame: u8 flags (bit 0: keyframe), u32 frame number, u32 90 kHz timestamp, then Annex B.
   private h264(b: Uint8Array) {
@@ -802,60 +762,11 @@ class WSTransport implements Transport {
     }).catch(() => {}).finally(() => { this.drawing = false })
   }
 
-  // Sound is scheduled in small pieces. Falling too far behind means skipping
-  // ahead instead of letting delay grow.
-  private pcm(data: ArrayBuffer) {
-    const rate = new DataView(data).getUint32(1, true)
-    const n = Math.floor((data.byteLength - 5) / 4)
-    if (n === 0 || rate < 3000 || rate > 384000) return
-    const l = new Float32Array(n), r = new Float32Array(n)
-    const v = new DataView(data, 5)
-    for (let i = 0; i < n; i++) {
-      l[i] = v.getInt16(i * 4, true) / 32768
-      r[i] = v.getInt16(i * 4 + 2, true) / 32768
-    }
-    this.play(l, r, rate)
-  }
-
-  private play(l: Float32Array, r: Float32Array, rate: number) {
-    if (!this.audio) {
-      try { this.audio = new AudioContext({ latencyHint: 'interactive' }) } catch { return }
-    }
-    if (this.audio.state === 'suspended') return // waiting for a tap
-    const n = l.length
-    if (n === 0 || rate < 3000 || rate > 384000) return
-    const buf = this.audio.createBuffer(2, n, rate)
-    buf.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
-    buf.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
-    const now = this.audio.currentTime
-    const lead = 0.03 + this.hold
-    if (this.audioAt < now) this.audioAt = now + lead
-    if (this.audioAt > now + 0.25 + this.hold) this.audioAt = now + lead
-    if (!this.gain) {
-      this.gain = this.audio.createGain()
-      this.gain.connect(this.audio.destination)
-      this.applyVolume()
-    }
-    const src = this.audio.createBufferSource()
-    src.buffer = buf
-    src.connect(this.gain)
-    src.start(this.audioAt)
-    this.audioAt += n / rate
-  }
-
-  needsUnmute() { return !this.userMuted && (!this.audio || this.audio.state === 'suspended') }
-  setVolume(volume: number, muted: boolean) {
-    this.volume = Math.max(0, Math.min(1, volume))
-    this.userMuted = muted
-    this.applyVolume()
-  }
-  private applyVolume() { if (this.gain) this.gain.gain.value = this.userMuted ? 0 : this.volume }
-  setAudioBuffer(b: AudioBuffer_) { this.hold = AUDIO_HOLD[b] ?? 0 }
+  needsUnmute() { return this.sound.needsUnmute() }
+  unmute() { this.sound.unmute() }
+  setVolume(volume: number, muted: boolean) { this.sound.setVolume(volume, muted) }
+  setAudioBuffer(b: AudioBuffer_) { this.sound.setHold(AUDIO_HOLD[b] ?? 0) }
   captureStream() { return (this.element as any).captureStream?.(30) || null }
-  unmute() {
-    if (!this.audio) { try { this.audio = new AudioContext({ latencyHint: 'interactive' }) } catch { return } }
-    void this.audio.resume().catch(() => {})
-  }
 
   send(msg: Uint8Array) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(msg as Uint8Array<ArrayBuffer>)
@@ -867,8 +778,7 @@ class WSTransport implements Transport {
     window.clearInterval(this.reportTimer)
     this.ws?.close()
     try { this.decoder?.close() } catch { /* already closed */ }
-    try { this.opus?.close() } catch { /* already closed */ }
-    void this.audio?.close().catch(() => {})
+    this.sound.close()
   }
 
   async stats(): Promise<Stats> {

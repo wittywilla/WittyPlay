@@ -4,8 +4,8 @@
 // controllers beside them, a connection that drops, and the game's end.
 import assert from 'node:assert/strict'
 import { scenario } from './driver.mjs'
-import { GAMEPAD } from './fixtures/player.mjs'
-import { COLOUR, HEIGHT, onDesktop, StandIn, TICKET, WIDTH } from './fixtures/rfb.mjs'
+import { GAMEPAD, settings } from './fixtures/player.mjs'
+import { COLOUR, HEIGHT, HZ, onDesktop, StandIn, TICKET, WIDTH } from './fixtures/rfb.mjs'
 
 const SCREEN = /^Test game 1, in Test emulator$/
 
@@ -136,4 +136,108 @@ scenario('in full screen the picture has the whole screen, and the controls come
   await page.press('m', { ctrl: true, alt: true })
   await page.until('the bar to have the focus', () => page.eval("document.querySelector('.wp-emu-bar').contains(document.activeElement)"))
   await page.shot('desktop-full')
+})
+
+// Keeps what the page gives the browser to play, and how loud. The browser itself is muted (driver.mjs).
+const LISTEN = `
+  window.__heard = []
+  window.__gains = []
+  const copy = AudioBuffer.prototype.copyToChannel
+  AudioBuffer.prototype.copyToChannel = function (data, channel) { if (channel === 0) window.__heard.push(...data); return copy.apply(this, arguments) }
+  const gain = BaseAudioContext.prototype.createGain
+  BaseAudioContext.prototype.createGain = function () { const g = gain.apply(this, arguments); window.__gains.push(g); return g }
+`
+/** Waits for a third of a second of sound that is the tone. */
+const tone = async (page) => {
+  await page.eval('window.__heard.length = 0')
+  await page.until('the sound', () => page.eval('window.__heard.length > 24000'))
+  const hz = await page.eval(`(() => {
+    const a = window.__heard.slice(8000, 24000)
+    let n = 0
+    for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) n++
+    return (n * 48000) / a.length
+  })()`)
+  assert.ok(Math.abs(hz - HZ) < 10, `the tone is ${HZ} Hz, and ${hz} was heard`)
+}
+const loudness = { getGameSettings: settings({ 'audio.volume': 0.4 }), putGameSettings: settings({}) }
+
+const nine = new StandIn()
+scenario('a desktop’s sound is played, and nothing is asked for while it’s muted or paused', onDesktop(nine, { init: LISTEN, routes: loudness }), async (page) => {
+  await drawn(page)
+  await tone(page)
+  assert.deepEqual([nine.sounds.length, nine.sounds[0].path, nine.sounds[0].query], [1, { sid: 'd1', ticket: TICKET }, { as: 'opus' }])
+  assert.ok(Math.abs(await page.eval('window.__gains[0].gain.value') - 0.4) < 0.001, 'as loud as the person’s other games')
+
+  await page.click('button', 'Mute')
+  await page.until('the sound to be let go', () => !nine.sounds[0].open)
+  assert.deepEqual((await page.called('putGameSettings')).body, { level: 'person', settings: { 'audio.volume': 0.4, 'audio.mute': true }, coreOptions: {} })
+  await page.click('button', 'Mute')
+  await tone(page)
+  assert.equal(nine.sounds.length, 2)
+
+  await page.click('button', 'Pause')
+  await page.until('the sound to be let go', () => !nine.sounds[1].open)
+  await page.click('button', 'Resume')
+  await tone(page)
+  assert.equal(nine.sounds.length, 3)
+
+  // The volume is a slider the keys move.
+  await page.eval("document.querySelector('.wp-emu-bar input[type=range]').focus()")
+  await page.press('ArrowRight')
+  await page.until('it to be louder', () => page.eval('Math.abs(window.__gains[0].gain.value - 0.45) < 0.001'))
+  const kept = await page.called('putGameSettings', { where: (c) => c.body.settings['audio.volume'] === 0.45 })
+  assert.equal(kept.body.settings['audio.mute'], false)
+  await page.shot('desktop-sound')
+})
+
+const ten = new StandIn()
+scenario('the sound comes back after a connection that drops, the desktop’s or its own', onDesktop(ten, { init: LISTEN }), async (page) => {
+  await drawn(page)
+  await tone(page)
+  ten.last.close()
+  await page.until('another connection', () => ten.connections.length === 2)
+  await drawn(page)
+  await page.until('the sound to be asked for again', () => ten.sounds.length === 2)
+  await tone(page)
+  ten.sounds[1].socket.close()
+  await page.until('the sound to be asked for again', () => ten.sounds.length === 3)
+  await tone(page)
+  assert.equal(ten.connections.length, 2, 'the picture stayed')
+})
+
+const eleven = new StandIn()
+scenario('someone who muted their games hears none of a desktop’s sound', onDesktop(eleven, { init: LISTEN, routes: { ...loudness, getGameSettings: settings({ 'audio.mute': true }) } }), async (page) => {
+  await drawn(page)
+  await page.until('Mute to be on', () => page.eval("[...document.querySelectorAll('.wp-emu-bar button')].some((b) => b.textContent === 'Mute' && b.getAttribute('aria-pressed') === 'true')"))
+  await page.settled()
+  assert.equal(eleven.sounds.length, 0)
+  await page.click('button', 'Mute')
+  await tone(page)
+})
+
+const twelve = new StandIn()
+scenario('a browser that can’t decode Opus gets plain samples', onDesktop(twelve, { init: `${LISTEN}; delete window.AudioDecoder` }), async (page) => {
+  await drawn(page)
+  await tone(page)
+  assert.deepEqual(twelve.sounds.map((s) => s.query), [{ as: 'pcm' }])
+})
+
+// A browser that plays nothing before the page has been pressed.
+const WAITS = `${LISTEN}
+  let pressed = false
+  addEventListener('pointerdown', () => { pressed = true }, true)
+  window.AudioContext = class extends AudioContext {
+    constructor(o) { super(o); super.suspend() }
+    resume() { return pressed ? super.resume() : Promise.reject(new Error('not yet')) }
+  }
+`
+const thirteen = new StandIn()
+scenario('where the browser waits for a press, the player asks for one, and no sound is asked for before it', onDesktop(thirteen, { init: WAITS }), async (page) => {
+  await drawn(page)
+  await page.see('Tap to turn the sound on')
+  assert.equal(thirteen.sounds.length, 0)
+  await page.click('button', 'Tap to turn the sound on')
+  await tone(page)
+  await page.gone('Tap to turn the sound on')
+  assert.equal(thirteen.sounds.length, 1)
 })

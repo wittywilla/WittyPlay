@@ -50,7 +50,7 @@ The base image alone is enough for every emulator WittyPlay installs: the instal
 [`entrypoint.sh`](base/entrypoint.sh) runs the emulator it's given as arguments. `WITTYPLAY_STREAM` picks the output:
 
 - **`pipe`**: Xvfb draws the display at `WITTYPLAY_WIDTH` by `WITTYPLAY_HEIGHT`. FFmpeg captures it (`x11grab`) at `WITTYPLAY_FPS` and the PulseAudio null sink's monitor, then sends H.264 (baseline, a keyframe every second, `WITTYPLAY_KBPS` to start with; x264, or VA-API when `WITTYPLAY_ENCODER=vaapi`) and Opus as RTP to `WITTYPLAY_RTP_HOST` on `WITTYPLAY_RTP_VIDEO` and `WITTYPLAY_RTP_AUDIO`. WittyPlay relays both into WebRTC. FFmpeg runs in a loop: when WittyPlay asks for another bitrate, the agent writes it to `$XDG_RUNTIME_DIR/kbps` and stops the running FFmpeg, and the next starts at that rate.
-- **`kasmvnc`**: KasmVNC serves the display on `WITTYPLAY_KASM_PORT`. `WITTYPLAY_KASM_TOKEN` is the password. Clipboard and file transfer are off, and only WittyPlay's authenticated proxy can reach it.
+- **`kasmvnc`**: KasmVNC serves the display on `WITTYPLAY_KASM_PORT`. `WITTYPLAY_KASM_TOKEN` is the password. The input agent sends the PulseAudio null sink's monitor as Opus or samples over RTP to `WITTYPLAY_RTP_HOST` on `WITTYPLAY_RTP_AUDIO`, only while WittyPlay asks for it. Clipboard and file transfer are off, and only WittyPlay's authenticated proxy can reach it.
 
 In both cases the input agent listens on `WITTYPLAY_INPUT_PORT` and requires `WITTYPLAY_INPUT_TOKEN`; `WITTYPLAY_KEYS`, when set, is its key map. An image whose `CMD` is its own emulator is given the game as a last argument (`WITTYPLAY_ROM`). That token is removed from the environment before the emulator starts. When the emulator exits, the container stops.
 

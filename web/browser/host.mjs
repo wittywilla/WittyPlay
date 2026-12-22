@@ -119,7 +119,7 @@ export class Session {
     if (method === 'socket') {
       if (!known(params.operationId)) this.errors.push(`${params.operationId} is not an operation of api.json`)
       if (!this.sockets[params.operationId]) this.errors.push(`a socket with no fixture: ${params.operationId}`)
-      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operationId}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}` } }
+      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operationId}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}&query=${encodeURIComponent(JSON.stringify(params.query ?? {}))}` } }
     }
     if (method === 'save') return this.save(params)
     if (method === 'copy') return { result: { copied: true } }
@@ -274,7 +274,7 @@ export async function serve() {
     const socket = new Socket(stream)
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
-    handler(socket, { path: JSON.parse(url.searchParams.get('path') || '{}') })
+    handler(socket, { path: JSON.parse(url.searchParams.get('path') || '{}'), query: JSON.parse(url.searchParams.get('query') || '{}') })
   })
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
   const origin = `http://127.0.0.1:${server.address().port}`

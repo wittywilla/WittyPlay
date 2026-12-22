@@ -53,6 +53,8 @@ pub struct Agent {
     pub keys: Option<KeyMap>,
     /// Hears a request to change the encoder's bitrate, if set.
     pub bitrate: Option<Box<dyn FnMut(i32) + Send>>,
+    /// Hears how the sound is to be sent, if set. It is told to stop when a connection ends.
+    pub sound: Option<Box<dyn FnMut(ipc::SoundAs) + Send>>,
     held: [BTreeSet<String>; MAX_PLAYERS],
 }
 
@@ -64,7 +66,7 @@ impl Agent {
 
     /// [`Agent::new`] for a sink that's already boxed.
     pub fn boxed(sink: Box<dyn Sink>) -> Self {
-        Agent { sink, keys: None, bitrate: None, held: Default::default() }
+        Agent { sink, keys: None, bitrate: None, sound: None, held: Default::default() }
     }
 
     /// Sets the key map.
@@ -79,12 +81,24 @@ impl Agent {
         self
     }
 
+    /// Sets who hears how the sound is to be sent.
+    pub fn with_sound(mut self, f: impl FnMut(ipc::SoundAs) + Send + 'static) -> Self {
+        self.sound = Some(Box::new(f));
+        self
+    }
+
     /// Applies one message. Each of four players has keys of their own.
     pub fn handle(&mut self, p: &[u8]) -> Result<(), Error> {
         let keymap = self.keys.get_or_insert_with(default_keys).clone();
         if p.len() == CONTROL_SIZE && p[0] == CONTROL_MARK {
             if let Some(f) = self.bitrate.as_mut() {
                 f(i32::from(p[1]) | i32::from(p[2]) << 8);
+            }
+            return Ok(());
+        }
+        if let Some(want) = ipc::parse_sound(p) {
+            if let Some(f) = self.sound.as_mut() {
+                f(want);
             }
             return Ok(());
         }
@@ -144,8 +158,11 @@ impl Agent {
         first_error.map_or(Ok(()), Err)
     }
 
-    /// Lets go of everything, when a connection ends.
+    /// Lets go of everything and stops the sound, when a connection ends.
     pub fn release(&mut self) {
+        if let Some(f) = self.sound.as_mut() {
+            f(ipc::SoundAs::Off);
+        }
         for held in &mut self.held {
             for key in std::mem::take(held) {
                 let _ = self.sink.key(&key, false);
@@ -200,6 +217,18 @@ mod tests {
         assert_eq!(got.lock().unwrap().len(), 1, "a pad message changed the bitrate");
         assert_eq!(bitrate_message(0), [CONTROL_MARK, 1, 0]);
         assert_eq!(bitrate_message(100_000), [CONTROL_MARK, 255, 255]);
+    }
+
+    #[test]
+    fn the_sound_message() {
+        let got = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let g = got.clone();
+        let mut a = Agent::new(RecordingSink::default()).with_sound(move |s| g.lock().unwrap().push(s));
+        a.handle(&ipc::sound_message(ipc::SoundAs::Opus)).unwrap();
+        a.handle(&ipc::sound_message(ipc::SoundAs::Pcm)).unwrap();
+        assert!(a.handle(&[ipc::SOUND_MARK, 9]).is_err(), "no such way of sending it");
+        a.release();
+        assert_eq!(*got.lock().unwrap(), [ipc::SoundAs::Opus, ipc::SoundAs::Pcm, ipc::SoundAs::Off], "it stops with the connection");
     }
 
     #[test]

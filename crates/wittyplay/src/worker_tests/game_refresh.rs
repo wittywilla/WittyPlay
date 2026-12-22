@@ -172,3 +172,39 @@ async fn a_library_still_being_refreshed_is_not_queued_again() {
     let (s, v) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
     assert_eq!((s, v["waiting"].clone()), (202, json!(2)));
 }
+
+/// Waits for something the worker's own thread does.
+async fn until(what: &str, mut done: impl FnMut() -> bool) {
+    let by = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !done() {
+        assert!(std::time::Instant::now() < by, "waited for {what}");
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+}
+
+/// PLAY-565: a library's refresh an administrator cancelled in Tasks waits, and asking for it again carries it on from
+/// where it was, by the worker's own thread, without starting another.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancelled_library_refresh_carries_on_when_asked_again() {
+    let r = running_rig().await;
+    queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
+    queue(&r.app, 6, "Beta Run", "snes/Beta Run.sfc");
+    r.app.tasks.on_cancelled(&json!({"id": "t1"}));
+    let (s, first) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
+    assert_eq!((s, first["waiting"].clone()), (202, json!(2)));
+    until("the cancelled round to end", || r.tasks.0.lock().unwrap().len() == 1 && r.tasks.ended(0).1.starts_with("Stopped.")).await;
+    until("the worker to rest", || !r.worker.busy()).await;
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let st = library_refresh_state(&r.app, 1).unwrap();
+    assert_eq!((st["running"].clone(), st["waiting"].clone()), (json!(true), json!(2)), "it waits where it was");
+    assert!(r.source.asked.lock().unwrap().is_empty(), "nothing is asked while it is cancelled");
+
+    let (s, again) = do_library_refresh(&r.app, &admin(), 1).await.unwrap();
+    assert_eq!((s, again["started"].clone(), again["since"].clone()), (200, json!(false), first["since"].clone()));
+    until("the refresh to be over", || library_refresh_state(&r.app, 1).unwrap()["since"] == 0).await;
+    for id in [5, 6] {
+        assert_ne!(r.app.game_row(id).unwrap().unwrap().status, "pending", "game {id} was looked up");
+    }
+    assert_eq!(r.source.asked.lock().unwrap().len(), 2, "each game was asked about once");
+    r.worker.stop();
+}

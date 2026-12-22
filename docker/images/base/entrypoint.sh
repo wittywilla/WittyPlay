@@ -8,7 +8,8 @@
 #            RTP to WITTYPLAY_RTP_HOST:WITTYPLAY_RTP_VIDEO / WITTYPLAY_RTP_AUDIO, which WittyPlay
 #            relays into WebRTC.
 #   kasmvnc  KasmVNC serves the display on WITTYPLAY_KASM_PORT, with WITTYPLAY_KASM_TOKEN as the
-#            password. Only WittyPlay's authenticated proxy reaches it.
+#            password. Only WittyPlay's authenticated proxy reaches it. The input agent sends the
+#            sound, as RTP to WITTYPLAY_RTP_HOST:WITTYPLAY_RTP_AUDIO, while WittyPlay asks for it.
 #
 # The same script runs in the sandbox without Docker (sandbox/local), where WITTYPLAY_IO is set:
 # there's no network there, so the agent carries the RTP and the input through a socket instead.

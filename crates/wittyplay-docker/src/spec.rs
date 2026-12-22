@@ -91,7 +91,7 @@ pub struct Request {
     /// Publishes the stream port on 127.0.0.1, for a host that can't reach a container's address on the network
     /// (Docker Desktop). Never on another address.
     pub publish_loopback: bool,
-    /// Where the in-container FFmpeg sends RTP: the host's address on the network.
+    /// Where the in-container FFmpeg sends RTP: the host's address on the network. A desktop sends only its sound.
     pub rtp_host: String,
     /// The video RTP port.
     pub rtp_video: i64,
@@ -423,6 +423,11 @@ pub fn build(mut r: Request) -> Result<Spec, Error> {
             if r.kasm_token.len() < 32 {
                 return Err(err("KasmVNC needs a per-session secret"));
             }
+            if r.rtp_host.is_empty() || r.rtp_audio <= 0 {
+                return Err(err("a desktop needs somewhere to send its sound"));
+            }
+            env.push(format!("WITTYPLAY_RTP_HOST={}", r.rtp_host));
+            env.push(format!("WITTYPLAY_RTP_AUDIO={}", r.rtp_audio));
             env.push(format!("WITTYPLAY_KASM_PORT={KASM_PORT}"));
             env.push(format!("WITTYPLAY_KASM_TOKEN={}", r.kasm_token));
         }

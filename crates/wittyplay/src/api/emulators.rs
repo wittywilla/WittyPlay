@@ -301,6 +301,35 @@ pub async fn kasm_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(
     Ok(())
 }
 
+/// The sound of a game shown through its desktop (`desktopSoundSocket`), as the messages a core's game sends over a
+/// WebSocket. The desktop's ticket is the way in, as for its picture. The container encodes it only while one of these is
+/// open, so a page that is muted or paused closes its own.
+pub async fn desktop_sound_socket(app: Arc<App>, _cx: Cx, mut socket: Socket) -> Result<(), Problem> {
+    let session = match (socket.path("sid"), socket.path("ticket"), app.play.docker(&app)) {
+        (Some(sid), Some(ticket), Ok(docker)) if kasm_name(sid, 8, 64) && kasm_name(ticket, 64, 64) => {
+            docker.proxy.upstream(sid, ticket).and_then(|_| docker.session(sid)).filter(|_| app.play.live.has(sid))
+        }
+        _ => None,
+    };
+    let Some((session, sound)) = session.as_ref().and_then(|s| s.sound.as_ref().map(|sound| (s, sound))) else {
+        refuse(&socket).await;
+        return Ok(());
+    };
+    let mut listener = sound.listen(socket.query("as") == Some("pcm"));
+    let down = socket.sender();
+    loop {
+        tokio::select! {
+            m = socket.recv() => if m.is_none() { break },
+            m = listener.next() => if down.send(&*m).await.is_err() { break },
+            () = session.done() => {
+                say(&socket, "ended", "no-session", session.ended()).await;
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The controllers of a game shown through its desktop (`desktopInputSocket`): the same messages a streamed game's input
 /// takes, for the input agent beside the emulator. Only the player's own; what's held is let go when the page leaves.
 pub async fn desktop_input_socket(app: Arc<App>, cx: Cx, mut socket: Socket) -> Result<(), Problem> {
