@@ -279,6 +279,7 @@ impl Fields {
             title: self.title.clone(),
             year: self.year,
             fields: self.set.iter().map(|(k, v)| (format!("wittyplay.{k}"), v.clone())).collect(),
+            kind: None,
         }
     }
 }
