@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // The player's calls to the module and what a frame can do with a file. Every route the player's files write down (by method
-// and path, as the old pages called them) must be a route of api.json or one of the PENDING ones api.ts names, or the
+// and path, as the old pages called them) must be a route of api.json, or the
 // call would fail in the view with "is not a route this module has".
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from '../app/api'
 import { useHost } from '../app/bridge'
 import { safeName, saveData, saveRoute } from '../app/host/download'
@@ -74,4 +74,21 @@ test('a file the page made goes to the host to save, and what a route makes is n
   assert.equal(await saveData('x.txt', 'text/plain', 'x'), false)
   assert.equal(safeName('x'.repeat(200) + '.state').length, 120)
   assert.match(safeName('x'.repeat(200) + '.state'), /\.state$/)
+})
+
+test('every route the pages write down is a route of api.json', () => {
+  const root = new URL('../app/', import.meta.url)
+  const bad: string[] = []
+  let seen = 0
+  for (const f of readdirSync(root, { recursive: true }) as string[]) {
+    if (!/\.tsx?$/.test(f) || /(^|\/)(api|operations)\.ts$/.test(f)) continue
+    // Only calls of the module's own api: an address with its prefix, or one of the routes that were once the server's.
+    for (const c of calls(readFileSync(new URL(f, root), 'utf8'))) {
+      if (!/^\/(modules\/wittyplay|items|libraries|users|secrets)\b/.test(c.path)) continue
+      seen++
+      if (!resolve(c.method, c.path)) bad.push(`${f}: ${c.method} ${c.path}`)
+    }
+  }
+  assert.ok(seen > 60, `only ${seen} calls found: the scan lost its way`)
+  assert.deepEqual(bad, [])
 })

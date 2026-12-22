@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { api, PENDING, resolve } from '../app/api'
+import { api, resolve } from '../app/api'
 import { useHost } from '../app/bridge'
 import { ROUTE_SORTS } from '../app/pages/games/sorts'
 
@@ -34,7 +34,7 @@ test('the sorts the web code lists are the ones the route documents and the serv
   assert.deepEqual([...new Set(parsed)].sort(), [...sorts].sort(), 'the Sort enum of listing.rs')
 })
 
-test('the games list, a game and the libraries are routes of api.json, no longer pending', () => {
+test('the games list, a game and the libraries are routes of api.json', () => {
   assert.equal(resolve('GET', '/games?library=1&sort=title')?.op, 'listGames')
   assert.equal(resolve('GET', '/modules/wittyplay/games/12')?.op, 'getGame')
   assert.deepEqual(resolve('GET', '/games/12')?.path, { id: '12' })
@@ -42,8 +42,6 @@ test('the games list, a game and the libraries are routes of api.json, no longer
   // A literal route still beats the game's id.
   assert.equal(resolve('GET', '/games/home?library=1')?.op, 'getGamesHome')
   assert.equal(resolve('GET', '/games/facets?library=1')?.op, 'listGameFacets')
-  const pending = PENDING.map((p) => p[2])
-  for (const op of ['listGames', 'getGame', 'listGameLibraries']) assert.ok(!pending.includes(op), `${op} is still PENDING`)
   assert.equal(apiJson.paths['/games'].get.operationId, 'listGames')
   assert.equal(apiJson.paths['/games/{id}'].get.operationId, 'getGame')
   assert.equal(apiJson.paths['/libraries'].get.operationId, 'listGameLibraries')
@@ -90,7 +88,7 @@ test('no view asks for the server’s old item routes of a game any more', () =>
     const lines = readFileSync(p, 'utf8').split('\n')
     lines.forEach((l, i) => {
       if (l.trim().startsWith('//')) return
-      // A game's edit and artwork are still PENDING routes (PUT /items/{id}); reading one or listing them is not.
+      // A game's edit and artwork are the module's own routes (PUT /items/{id}, its artwork); reading or listing items is not.
       const reads = /api\.get(?:<[^(]*>)?\(\s*`\/items[/?]/.test(l) && !/artwork/.test(l)
       assert.ok(!reads, `${p}:${i + 1} reads /items: ${l.trim()}`)
       assert.ok(!/(?:kind=game|[&?]search=)/.test(l), `${p}:${i + 1} sends a parameter listGames does not have: ${l.trim()}`)

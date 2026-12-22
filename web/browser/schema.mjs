@@ -5,10 +5,6 @@
 import { readFileSync } from 'node:fs'
 
 const api = JSON.parse(readFileSync(new URL('../../api.json', import.meta.url), 'utf8'))
-const source = readFileSync(new URL('../app/api.ts', import.meta.url), 'utf8')
-/** The operations the pages call that api.json doesn't document yet (web/app/api.ts PENDING). */
-const pending = new Set([...source.matchAll(/\['(?:GET|PUT|POST|PATCH|DELETE)', '[^']+', '(\w+)'\]/g)].map((m) => m[1]))
-
 const operations = new Map()
 for (const methods of Object.values(api.paths)) {
   for (const o of Object.values(methods)) if (o?.operationId) operations.set(o.operationId, o)
@@ -41,7 +37,7 @@ export function problems(schema, value, at = '$') {
 }
 
 /** Whether a page may call this operation at all. */
-export const known = (operation) => operations.has(operation) || pending.has(operation)
+export const known = (operation) => operations.has(operation)
 
 const json = (content) => content?.['application/json']?.schema
 

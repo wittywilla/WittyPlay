@@ -14,7 +14,7 @@ import { Button, Menu, ask, btnClass, toast, type ButtonSize, type ButtonVariant
 export type ScanMode = 'changes' | 'full'
 // What GET /api/libraries/{id}/scan says of a scan going on. total is the phase's own count when it isn't the
 // files found (sorting, finding out), and detail the module's word on what it's working on (a console).
-export type ScanProgress = { done?: number; found?: number; total?: number; mode?: ScanMode; resumed?: boolean; phase?: string; detail?: string }
+export type ScanProgress = { done?: number; found?: number; items?: number; games?: number; total?: number; mode?: ScanMode; resumed?: boolean; phase?: string; detail?: string }
 
 // scanProgressText: "Scanning: 12,400 of 16,780 files", or "Full rescan: …"; then each later step in its own words, so a
 // scan whose files are all read never sits at 16,780 of 16,780 while the rest goes on.
@@ -36,6 +36,7 @@ export function scanProgressText(p: ScanProgress | null | undefined): string {
     if (detail) return full ? t('Full rescan, {detail}: {done} of {found} files', n) : t('Scanning {detail}: {done} of {found} files', n)
     return full ? t('Full rescan: {done} of {found} files', n) : t('Scanning: {done} of {found} files', n)
   }
+  if (p?.done && p.done > 0) return full ? t('Full rescan: {done} files looked at', n) : t('Scanning: {done} files looked at', n)
   return full ? t('Full rescan…') : t('Scanning…')
 }
 

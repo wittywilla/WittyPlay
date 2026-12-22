@@ -3,9 +3,6 @@
 // WittyPlay's own routes (api.json), as the pages call them. The pages keep calling a route by its method and
 // path (api.get('/modules/wittyplay/games/12/saves')); this finds the operationId in the table made from api.json
 // (operations.ts) and asks the host to make that call over the view bridge (witty.call). A page holds no token.
-//
-// Routes the module doesn't own yet (a library's scan, a game's edit and artwork, the people, the secrets) are PENDING: they
-// go out as the operationIds named here.
 import { call, type Query } from './bridge'
 import { OPERATIONS } from './operations'
 
@@ -20,16 +17,6 @@ export class ApiError extends Error {
     this.code = code
   }
 }
-
-/** Routes the pages call that api.json doesn't document yet: [method, the old path, the operationId they need]. */
-export const PENDING: readonly (readonly [string, string, string])[] = [
-  ['GET', '/libraries/{id}/scan', 'getGamesLibraryScan'],
-  ['POST', '/libraries/{id}/scan', 'startGamesLibraryScan'],
-  ['PUT', '/items/{id}', 'putGame'],
-  ['GET', '/items/{id}/artwork', 'listGameArtwork'],
-  ['GET', '/users', 'listGameUsers'],
-  ['PUT', '/secrets/{name}', 'putGameSecret'],
-]
 
 type Route = { method: string; op: string; names: string[]; re: RegExp; rank: number }
 
@@ -49,7 +36,7 @@ const compile = ([method, path, op]: readonly [string, string, string]): Route =
   return { method, op, names, re: new RegExp('^' + src + '$'), rank }
 }
 
-const routes: Route[] = [...OPERATIONS, ...PENDING].map(compile).sort((a, b) => b.rank - a.rank)
+const routes: Route[] = OPERATIONS.map(compile).sort((a, b) => b.rank - a.rank)
 
 /** The prefixes the old pages put before a module route. */
 // The module names its own routes with the server's current prefix (/api/v2/…, the Rust ROUTE_BASE); the pages' own use /v1.

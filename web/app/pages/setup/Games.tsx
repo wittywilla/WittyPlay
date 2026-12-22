@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import type { Library } from '../../host/api'
 import type { GameConsole, GameSource } from '../../gameTypes'
-import { GameKeyFields, saveGameKeys } from '../GameMeta'
+import { GameKeyFields } from '../GameMeta'
 import { IconCheck } from '../../host/icons'
 import { Button } from '../../host/ui/index'
 import { ChoiceCards, LaterNote, StepActions, StepHead, type StepProps } from '../../host/pages/setup/parts'
@@ -72,7 +72,6 @@ function useHeldLibraries(added: Library[]): [HeldLibrary[] | null, () => void] 
 // Belongs to WittyPlay, so it's only here when WittyPlay is.
 export function Games({ info, next, back, added, goTo }: StepProps & { added: Library[]; goTo: (id: 'media') => void }) {
   const [sources, setSources] = useState<GameSource[]>([])
-  const [keys, setKeys] = useState<Record<string, string>>({})
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [titles, setTitles] = useGameTitlePref()
@@ -84,8 +83,6 @@ export function Games({ info, next, back, added, goTo }: StepProps & { added: Li
   const [look, setLook] = useState<Look>({ picture: 'case' })
   const save = async () => {
     setBusy(true)
-    const body = Object.fromEntries(Object.entries(keys).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]))
-    try { await saveGameKeys(body) } catch { /* keys can be added later */ }
     try {
       const now = await api.get<{ server?: Record<string, unknown> }>('/modules/wittyplay/games/pictures')
       await api.put('/modules/wittyplay/games/pictures', { ...(now.server || {}), wittyplay: 1, default: cleanLook(look) })
@@ -136,7 +133,7 @@ export function Games({ info, next, back, added, goTo }: StepProps & { added: Li
                     <span className="op-add">{shown ? 'Hide' : 'Add a key'}</span>
                   </button>
                   <div className="muted op-note">{s.why}</div>
-                  {shown && <GameKeyFields source={s} values={keys} onChange={(k, v) => setKeys((c) => ({ ...c, [k]: v }))} />}
+                  {shown && <GameKeyFields source={s} />}
                 </div>
               )
             })}
