@@ -142,8 +142,9 @@ fn inside(dir: &str, full: &str) -> bool {
     full.starts_with(&format!("{dir}{sep}"))
 }
 
+/// The last part of a path: one of this machine's, or one of a library's, which has `/` on every system.
 fn base_name(p: &str) -> &str {
-    p.rsplit(MAIN_SEPARATOR).next().unwrap_or(p)
+    p.rsplit(['/', MAIN_SEPARATOR]).next().unwrap_or(p)
 }
 
 fn dir_name(p: &str) -> String {

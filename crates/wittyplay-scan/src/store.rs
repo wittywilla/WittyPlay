@@ -106,7 +106,7 @@ pub fn decide_reviewed(db: &Db, library: i64, review_id: i64, action: &str, cons
         .optional()?;
     let p = p.ok_or(ScanError::NotFound)?;
     decide(db, library, &p, action, console)?;
-    Ok(gopath::native(&p))
+    Ok(p)
 }
 
 /// Says which file in a game's archive someone chose, or "".
@@ -200,8 +200,8 @@ fn read_listed(r: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     let discs: String = r.get(5)?;
     let mut l = Listed {
         library: r.get(0)?,
-        path: gopath::native(&r.get::<_, String>(1)?),
-        version_of: gopath::native(&r.get::<_, String>(2)?),
+        path: r.get::<_, String>(1)?,
+        version_of: r.get::<_, String>(2)?,
         label: r.get(3)?,
         tagline: r.get(4)?,
         discs: Vec::new(),
@@ -210,8 +210,7 @@ fn read_listed(r: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     if !discs.is_empty()
         && let Ok(list) = serde_json::from_str::<Vec<SavedDisc>>(&discs)
     {
-        l.discs =
-            list.into_iter().map(|d| GameDisc { disc: d.disc, name: gopath::file_base(&d.path), path: gopath::native(&d.path) }).collect();
+        l.discs = list.into_iter().map(|d| GameDisc { disc: d.disc, name: gopath::file_base(&d.path), path: d.path }).collect();
     }
     Ok(l)
 }
@@ -282,7 +281,7 @@ pub fn match_item(db: &Db, library: i64, item: i64, files: &[(String, i64)]) -> 
     }
     let Some((_, path)) = best else { return Ok(None) };
     note_item(db, library, &path, item)?;
-    Ok(Some(gopath::native(&path)))
+    Ok(Some(path))
 }
 
 /// Which console the last scan took the game at a path to be for, or "".
