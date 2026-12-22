@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-use super::{PENDING, SOCKETS, for_players, refused, router};
+use super::{PENDING, SOCKETS, for_players, refused, router, router_for};
 use crate::app::App;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -85,4 +85,41 @@ fn games_turned_off_closes_every_players_route() {
     assert_eq!(refused(&limits(&["wittyplay.games"])).map(|f| f.status), Some(403));
     assert_eq!(refused(&limits(&["games", "music"])).map(|f| f.status), Some(403));
     assert_eq!(refused(&limits(&["music"])), None);
+}
+
+/// The router itself refuses play, saves, invites and streams to a person with games turned off, and lets the same
+/// calls through for anyone else. Stopping a game goes through for both.
+#[tokio::test]
+async fn the_router_refuses_a_person_with_games_turned_off() {
+    #[derive(Clone)]
+    struct Off(Vec<String>);
+    let r = router_for(Arc::new(App::new(None)), |req| req.extensions().get::<Off>().map(|o| o.0.clone()));
+    let ask = async |method: &str, path: &str, off: &[&str]| {
+        let mut req = http::Request::builder().method(method).uri(path).body(Body::empty()).unwrap();
+        req.extensions_mut().insert(Off(off.iter().map(|s| s.to_string()).collect()));
+        r.clone().oneshot(req).await.unwrap().status()
+    };
+    let players = [
+        ("GET", "/games/recent"),
+        ("GET", "/games/7"),
+        ("POST", "/games/7/play"),
+        ("POST", "/games/7/play/emulator"),
+        ("GET", "/games/7/saves"),
+        ("GET", "/games/7/saves/1/file"),
+        ("PUT", "/games/7/battery"),
+        ("GET", "/games/online/invites"),
+        ("POST", "/games/online/invites/a/accept"),
+        ("POST", "/play/join"),
+        ("GET", "/play/a"),
+        ("POST", "/play/a/stream"),
+        ("POST", "/play/a/action"),
+        ("POST", "/docker/sessions/a/connect"),
+    ];
+    for (method, path) in players {
+        assert_eq!(ask(method, path, &["games"]).await, StatusCode::FORBIDDEN, "{method} {path}");
+        assert_ne!(ask(method, path, &["music"]).await, StatusCode::FORBIDDEN, "{method} {path} with games on");
+    }
+    for path in ["/play/a", "/docker/sessions/a"] {
+        assert_ne!(ask("DELETE", path, &["games"]).await, StatusCode::FORBIDDEN, "stopping {path}");
+    }
 }

@@ -70,11 +70,21 @@ fn for_players(method: &str, path: &str) -> bool {
     }
 }
 
+/// Reads the limits of the person behind a request: none when nobody is signed in.
+type LimitsOf = fn(&axum::extract::Request) -> Option<Vec<String>>;
+
+fn limits_of(req: &axum::extract::Request) -> Option<Vec<String>> {
+    Some(req.extensions().get::<Cx>()?.person()?.limits.clone())
+}
+
 /// Holds every route to the profile's own limits, whatever the server says of the game itself.
-async fn only_players(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
-    let person = req.extensions().get::<Cx>().and_then(Cx::person);
-    if let Some(f) = person.and_then(|p| refused(&p.limits))
-        && for_players(req.method().as_str(), req.uri().path())
+async fn only_players(
+    axum::extract::State(limits): axum::extract::State<LimitsOf>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    if for_players(req.method().as_str(), req.uri().path())
+        && let Some(f) = limits(&req).and_then(|l| refused(&l))
     {
         return f.into_response();
     }
@@ -83,6 +93,11 @@ async fn only_players(req: axum::extract::Request, next: axum::middleware::Next)
 
 /// Every route, over the module's state.
 pub fn router(app: Arc<App>) -> Router {
+    router_for(app, limits_of)
+}
+
+/// [`router`], told how to read a person's limits (the tests have no host to say them).
+fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
     Router::new()
         .merge(consoles::routes())
         .merge(cores::routes())
@@ -114,7 +129,7 @@ pub fn router(app: Arc<App>) -> Router {
         .merge(convert::routes())
         .merge(sidecar::routes())
         .fallback(no_route)
-        .layer(axum::middleware::from_fn(only_players))
+        .layer(axum::middleware::from_fn_with_state(limits, only_players))
         .with_state(app)
 }
 
