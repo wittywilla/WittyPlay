@@ -26,7 +26,10 @@ const q = new URLSearchParams(location.search)
 const view = q.get('view')
 const frame = document.getElementById('v')
 const post = async (path, body) => (await fetch(path, { method: 'POST', body: JSON.stringify(body) })).json()
-const plain = async (body) => body instanceof Blob ? { file: { type: body.type, size: body.size, text: body.size < 65536 ? await body.text() : '' } } : body
+const plain = async (body) => {
+  const b = body instanceof ArrayBuffer ? new Blob([body]) : body
+  return b instanceof Blob ? { file: { type: b.type, size: b.size, text: b.size < 65536 ? await b.text() : '' } } : b
+}
 frame.addEventListener('load', () => {
   const { port1, port2 } = new MessageChannel()
   window.__emit = (method, params) => port1.postMessage({ jsonrpc: '2.0', method, params })
@@ -34,6 +37,7 @@ frame.addEventListener('load', () => {
     if (!m.method || m.id === undefined) return
     let params = m.params
     if (m.method === 'call' && params.body !== undefined) params = { ...params, body: await plain(params.body) }
+    if (m.method === 'save' && params.data !== undefined) params = { ...params, data: typeof params.data === 'string' ? params.data : await plain(params.data) }
     const r = await post('/bridge/' + m.method + '?page=' + q.get('page'), params || {})
     port1.postMessage(r.error ? { jsonrpc: '2.0', id: m.id, error: r.error } : { jsonrpc: '2.0', id: m.id, result: r.result })
   }
@@ -53,11 +57,42 @@ export const reply = (status, body) => new Reply(status, body)
 /** A failure as the module says one. */
 export const problem = (status, code, title, detail = title) => reply(status, { title, status, code, detail })
 
+/**
+ * A person, as the server knows them: what their views keep (witty.storage) is kept here, and follows them to every view a test
+ * opens as them. `choices` is what they chose before; unless it is their first launch, they have seen the first-time tip.
+ */
+export function person({ id = '1', name = 'Alex', admin = true, choices = {}, firstLaunch = false } = {}) {
+  const storage = new Map(Object.entries({ ...(!firstLaunch && { wittyplayExitTipSeen: true }), ...choices }))
+  return { id, name, admin, storage }
+}
+
+// What view-bridge.json allows of the requests the pages make, as a real host holds them to it.
+const WORD = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
+const FILE_NAME = /^[^/\\:*?"<>|\u0000-\u001f]{1,120}$/
+const MEDIA_TYPE = /^[a-z]+\/[a-z0-9.+-]+(; charset=utf-8)?$/
+const flat = (p) => p === undefined || (typeof p === 'object' && Object.values(p).every((v) => ['string', 'number', 'boolean'].includes(typeof v)))
+const one = (p, a, b) => (a in p) !== (b in p)
+const BRIDGE = {
+  navigate: (p) => one(p, 'view', 'page') && ('view' in p ? WORD.test(p.view) : p.page.length > 0 && p.page.length <= 200 && !/[?#/]/.test(p.page)) && flat(p.params),
+  play: (p) => one(p, 'item', 'stream') && (p.item === undefined || typeof p.item === 'string'),
+  image: (p) => typeof p.item === 'string' && [undefined, 'poster', 'backdrop', 'logo', 'thumbnail', 'motion'].includes(p.kind),
+  socket: (p) => typeof p.operationId === 'string',
+  save: (p) => FILE_NAME.test(p.name) && MEDIA_TYPE.test(p.type) && one(p, 'data', 'operationId'),
+  copy: (p) => typeof p.text === 'string',
+  open: (p) => typeof p.url === 'string' && /^(https?:\/\/|mailto:)\S+$/.test(p.url),
+  'storage.get': (p) => p.key?.length >= 1 && p.key.length <= 128,
+  'storage.set': (p) => p.key?.length >= 1 && p.key.length <= 128 && 'value' in p,
+  'storage.remove': (p) => p.key?.length >= 1 && p.key.length <= 128,
+}
+const size = (v) => Buffer.byteLength(JSON.stringify(v))
+
 /** One open view: what it asked of the host, and what the test answers it with. */
 export class Session {
-  constructor({ view, params = {}, routes = {}, sockets = {}, admin = true, platform = 'web', hello = {}, bridge = {} }) {
-    Object.assign(this, { view, routes, sockets, bridge })
-    this.hello = { api: 7, module: 'wittyplay', view, params, person: { name: 'Alex', admin }, platform, theme: { mode: 'dark', tokens: {} }, locale: 'en', ...hello }
+  constructor({ view, params = {}, routes = {}, sockets = {}, person: who = person(), device = 'web', platform = 'web', hello = {}, bridge = {} }) {
+    Object.assign(this, { view, routes, sockets, bridge, person: who })
+    this.hello = { api: '7', module: 'wittyplay', view, params, person: { id: who.id, name: who.name, admin: who.admin }, device, platform, theme: { mode: 'dark', tokens: {} }, locale: 'en', ...hello }
+    /** The files the person was given to keep: { name, type, text, bytes, operationId (of a route's file) }. */
+    this.saved = []
     /** The routes called, in order: { op, path, query, body }. */
     this.calls = []
     /** What else the view asked of the host: { method, params } (navigate, play, notify, close, save, socket, resize, image). */
@@ -70,19 +105,51 @@ export class Session {
   async answer(method, params) {
     if (method === 'hello') return { result: this.hello }
     if (method === 'call') return this.call(params)
+    if (BRIDGE[method] && !BRIDGE[method](params)) this.errors.push(`${method} was asked for what view-bridge.json refuses: ${JSON.stringify(params)}`)
+    if (method.startsWith('storage.')) return this.keep(method.slice('storage.'.length), params)
     this.asked.push({ method, params })
     const own = this.bridge[method]
     if (own) {
       const r = await own(params)
       return r instanceof Reply ? { error: failure(r) } : { result: r ?? {} }
     }
-    if (method === 'image') return { result: { url: `${this.origin}/api/items/${params.item}/image?w=${params.width || 0}&kind=${params.kind || 'primary'}` } }
+    if (method === 'image') return { result: { url: `${this.origin}/api/items/${params.item}/image?w=${params.width || 0}&kind=${params.kind || 'poster'}` } }
     if (method === 'socket') {
-      if (!this.sockets[params.operation]) this.errors.push(`a socket with no fixture: ${params.operation}`)
-      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operation}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}` } }
+      if (!this.sockets[params.operationId]) this.errors.push(`a socket with no fixture: ${params.operationId}`)
+      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operationId}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}` } }
     }
-    if (method === 'save') return { result: { saved: true } }
+    if (method === 'save') return this.save(params)
+    if (method === 'copy') return { result: { copied: true } }
+    if (method === 'open') return { result: { opened: true } }
     return { result: {} }
+  }
+
+  // witty.storage, with its limits.
+  keep(op, { key, value }) {
+    const kept = this.person.storage
+    if (op === 'keys') return { result: { keys: [...kept.keys()] } }
+    if (op === 'get') return { result: kept.has(key) ? { value: kept.get(key) } : {} }
+    if (op === 'remove') kept.delete(key)
+    else {
+      const total = size(Object.fromEntries([...kept, [key, value]]))
+      if (size(value) > 64 * 1024 || total > 1024 * 1024) return { error: { code: -32000, message: 'The module’s storage is full', data: { code: 'WM4021', status: 413 } } }
+      kept.set(key, value)
+    }
+    return { result: {} }
+  }
+
+  // witty.save: what the page made is the file; for a route, the host asks it as the person and saves what it answers.
+  async save({ name, type, data, operationId, path, query }) {
+    let text, bytes
+    if (operationId === undefined) { text = typeof data === 'string' ? data : data.file.text; bytes = typeof data === 'string' ? Buffer.byteLength(data) : data.file.size }
+    else {
+      const r = await this.call({ operation: operationId, path, query })
+      if (r.error) return r
+      text = r.result?.base64 !== undefined ? Buffer.from(r.result.base64, 'base64').toString() : typeof r.result === 'string' ? r.result : JSON.stringify(r.result)
+      bytes = Buffer.byteLength(text)
+    }
+    this.saved.push({ name, type, text, bytes, operationId })
+    return { result: { saved: true } }
   }
 
   async call({ operation: op, path = {}, query = {}, body }) {
@@ -178,10 +245,10 @@ export async function serve() {
     if (image) {
       const id = Number(image[1]) || 0
       if (!pictures.has(id)) pictures.set(id, png(48, 64, [40 + (id % 5) * 40, 90, 200 - (id % 4) * 30]))
-      // The views read a cover's colour from its picture, so the answer must be readable by a view, which has no origin.
-      return send(200, 'image/png', pictures.get(id), { 'access-control-allow-origin': '*' })
+      // As real hosts do, with no Access-Control-Allow-Origin: a view shows the picture and can't read it back.
+      return send(200, 'image/png', pictures.get(id))
     }
-    const bridge = /^\/bridge\/(\w+)$/.exec(url.pathname)
+    const bridge = /^\/bridge\/([\w.]+)$/.exec(url.pathname)
     if (!bridge || !session || url.searchParams.get('page') !== String(session.page)) return send(404, 'text/plain', 'no')
     const mine = session
     let body = ''

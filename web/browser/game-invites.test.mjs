@@ -4,11 +4,11 @@
 // running on another device; and what the player view does to start a standalone emulator (PLAY-615, 626).
 import assert from 'node:assert/strict'
 import { problem, scenario as raw } from './driver.mjs'
-import { routes, scenario, seen } from './fixtures/game.mjs'
+import { routes, scenario } from './fixtures/game.mjs'
 
 const hour = 1_790_000_000
 const invite = (id, fromName, more = {}) => ({ id, from: 2, fromName, to: 1, sid: 's-' + id, itemId: 301, title: 'Test game 1', console: 'nes', sentAt: hour, expiresAt: hour + 600, ...more })
-const library = (more = {}, o = {}) => seen({ view: 'games', routes: routes(more), ...o })
+const library = (more = {}, o = {}) => ({ view: 'games', routes: routes(more), ...o })
 const invites = (...received) => ({ received, sent: [] })
 
 // ---- invites in the status bar ----
@@ -16,12 +16,12 @@ const invites = (...received) => ({ received, sent: [] })
 scenario('an invite is said once, shown in the status bar and opens Together', library({ listOnlineInvites: invites(invite('a1', 'Sam')) }), async (page) => {
   await page.see('Sam invites you to play Test game 1')
   await page.click('link', '1 invite from Sam')
-  assert.deepEqual(await page.askedFor('navigate'), { page: 'wittyplay-online?tab=together' })
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'wittyplay-online', params: { tab: 'together' } })
 })
 
 scenario('“See invites” on the message opens Together too', library({ listOnlineInvites: invites(invite('a1', 'Sam')) }), async (page) => {
   await page.click('button', 'See invites')
-  assert.deepEqual(await page.askedFor('navigate'), { page: 'wittyplay-online?tab=together' })
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'wittyplay-online', params: { tab: 'together' } })
 })
 
 scenario('two invites are counted', library({ listOnlineInvites: invites(invite('a1', 'Sam'), invite('a2', 'Kit')) }), async (page) => {
@@ -55,7 +55,7 @@ const PLAYING = { id: 's9', itemId: 301, title: 'Test game 1', console: 'nes', d
 scenario('a game running elsewhere offers Continue here, which opens it where it was', library({ listGamesPlaying: PLAYING }, { params: { library: '7' } }), async (page) => {
   await page.find('region', 'Test game 1 is playing on Living room')
   await page.click('link', 'Continue here')
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { resume: '1', item: '301' } })
 })
 
 scenario('with nothing running there is no Continue here', library({}, { params: { library: '7' } }), async (page) => {
@@ -95,7 +95,7 @@ raw('an emulator that refuses says why, and Back returns to the game', emulator(
   assert.deepEqual((await page.called('playGameEmulator')).body, { emulator: 'test_emu' })
   await page.none('button', 'Try again')
   await page.click('button', 'Back')
-  assert.deepEqual(await page.askedFor('navigate'), { item: '301' })
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'detail', params: { item: '301' } })
   page.session.errors.length = 0
 })
 
@@ -117,7 +117,7 @@ raw('Cancel while it starts goes back to the game, and the game that then arrive
   await page.see('Starting Test game 1…')
   await page.called('playGameEmulator')
   await page.click('button', 'Cancel')
-  assert.deepEqual(await page.askedFor('navigate'), { item: '301' })
+  assert.deepEqual(await page.askedFor('navigate'), { page: 'detail', params: { item: '301' } })
   // The host takes the person away, which is what ends this view's page; here the game arrives late instead.
   answer(SESSION)
   assert.deepEqual((await page.called('stopDockerSession')).path, { sid: 'e-1' })

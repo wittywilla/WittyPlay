@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // My game settings (the preferences view): how games are named (PLAY-638), the layout, tabs and buttons (PLAY-641) and the
-// game settings. Each choice is also read back the way the games view draws with it, from what this device kept.
+// game settings. Each choice is also read back the way the games view draws with it, from what the host keeps for the person.
 import assert from 'node:assert/strict'
-import { problem, scenario } from './driver.mjs'
-import { deviceChoices, settingsSchema, settingsStore } from './fixtures/admin.mjs'
+import { test } from 'node:test'
+import { clean, open, person, problem, scenario } from './driver.mjs'
+import { settingsSchema, settingsStore } from './fixtures/admin.mjs'
 import { GAMES } from './fixtures/common.mjs'
 import { everyView } from './fixtures/views.mjs'
 
@@ -16,7 +17,7 @@ function world({ choices, admin = true, params, more = {} } = {}) {
     view: 'preferences',
     admin,
     params,
-    init: deviceChoices(choices),
+    choices,
     routes: { ...everyView('preferences').routes, getGameSettingsSchema: settingsSchema(), getGameSettings: store.get, putGameSettings: store.put, ...more },
   }
 }
@@ -27,12 +28,12 @@ function games({ choices, path = '/wittyplay/library/7' } = {}) {
   return {
     view: 'games',
     params: { path },
-    init: deviceChoices(choices),
+    choices,
     routes: { ...everyView('games').routes, listGames: { items: named, total: named.length } },
   }
 }
 
-const kept = (page, key) => page.eval(`JSON.parse(localStorage.getItem('wittyplay.ui.${key}'))`)
+const kept = async (page, key) => page.kept(key) ?? null
 const keeps = (page, key, want) => page.until(`${key} to be kept`, async () => JSON.stringify(await kept(page, key)) === JSON.stringify(want))
 const radio = (page, group, name) => page.click('radio', name, { within: ['radiogroup', group] })
 
@@ -120,6 +121,68 @@ scenario('the games view shows its tabs in that order, without the hidden ones',
   await page.until('the tabs', () => page.eval("!!document.querySelector('nav[aria-label=Views] a')"))
   const shown = await page.eval("[...document.querySelectorAll('nav[aria-label=Views] a')].map((a) => a.textContent)")
   assert.deepEqual(shown, ['Recent', 'All games', 'Consoles', 'Classics', 'Together'])
+})
+
+// ---- the choices follow the person ----
+
+/** Opens a view as `who`, uses it, checks that nothing broke, and closes it. */
+async function visit(who, options, use) {
+  const page = await open({ ...options, person: who })
+  try {
+    await page.settled()
+    await use(page)
+    await page.settled()
+    clean(page)
+  } finally {
+    await page.done()
+  }
+}
+
+const firstName = (page) => page.until('the game’s card', () => page.eval("document.querySelector('.wpl-game-name')?.textContent"))
+const layoutDrawn = (page, layout) => page.until(`the ${layout}`, () => page.eval(`!!document.querySelector('.wpl-line.layout-${layout}')`))
+const tabsDrawn = async (page) => {
+  await page.until('the tabs', () => page.eval("!!document.querySelector('nav[aria-label=Views] a')"))
+  return page.eval("[...document.querySelectorAll('nav[aria-label=Views] a')].map((a) => a.textContent)")
+}
+
+test('what is chosen in My game settings is how the games view draws for that person, and nobody else', { timeout: 90_000 }, async () => {
+  const alex = person()
+  await visit(alex, world(), async (page) => {
+    await radio(page, 'Game titles', 'Original')
+    await radio(page, 'Layout', /^List/)
+    await page.click('button', 'Show Memories')
+    await keeps(page, 'gameTitles', 'native')
+    await keeps(page, 'wittyplayLayout', 'list')
+    await page.until('the tab to be hidden', () => page.kept('wittyplayTabs')?.hidden.includes('memories'))
+  })
+  await visit(alex, games(), async (page) => {
+    assert.equal(await firstName(page), NAMES.native)
+    await layoutDrawn(page, 'list')
+  })
+  await visit(alex, games({ path: '/wittyplay/library' }), async (page) => {
+    assert.ok(!(await tabsDrawn(page)).includes('Memories'))
+  })
+  await visit(person({ id: '2', name: 'Sam' }), games(), async (page) => {
+    assert.equal(await firstName(page), NAMES.romanized)
+  })
+})
+
+test('a choice made in the games view is there the next time, and in My game settings', { timeout: 90_000 }, async () => {
+  const alex = person()
+  const panel = (page) => page.find('button', 'Details panel')
+  await visit(alex, games(), async (page) => {
+    assert.equal((await panel(page)).pressed, true)
+    await page.click('button', 'Details panel')
+    await keeps(page, 'wittyplayLibraryPanel', false)
+  })
+  await visit(alex, games(), async (page) => assert.equal((await panel(page)).pressed, false))
+})
+
+scenario('a view that is looked at again reads what another view changed', () => games(), async (page) => {
+  assert.equal(await firstName(page), NAMES.romanized)
+  page.session.person.storage.set('gameTitles', 'native')
+  await page.emit('visibility', { visible: true })
+  await page.until('the other name', async () => (await firstName(page)) === NAMES.native)
 })
 
 // ---- the game settings ----

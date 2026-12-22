@@ -65,11 +65,18 @@ const stream = (socket) => {
   })
 }
 
+// A stream that goes on sending pictures, as a game being played does: a recording needs them.
+const moving = (socket) => {
+  stream(socket)
+  const t = setInterval(() => socket.send(jpeg), 50)
+  socket.on('close', () => clearInterval(t))
+}
+
 /** The player with a game open. `values` are the person's settings, `routes` more or other answers. */
-export const playing = ({ values = {}, routes = {}, params = { item: '301' }, ...more } = {}) => ({
+export const playing = ({ values = {}, routes = {}, params = { item: '301' }, live = false, ...more } = {}) => ({
   view: 'player',
   params,
-  sockets: { openPlayStreamSocket: stream },
+  sockets: { openPlayStreamSocket: live ? moving : stream },
   routes: {
     ...everyView('player').routes,
     getGame: GAMES[0],

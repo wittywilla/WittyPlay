@@ -98,7 +98,7 @@ function averageColour(img: HTMLImageElement): [number, number, number] | null {
   if (!g) return null
   g.drawImage(img, 0, 0, size, size)
   let data: Uint8ClampedArray
-  try { data = g.getImageData(0, 0, size, size).data } catch { return null } // a picture from another address
+  try { data = g.getImageData(0, 0, size, size).data } catch { return null } // the host's picture addresses can't be read back: no tint
   let r = 0, gr = 0, b = 0, w = 0
   for (let i = 0; i < data.length; i += 4) {
     const R = data[i], G = data[i + 1], B = data[i + 2]
@@ -129,7 +129,6 @@ export function useCoverTint(url: string | null): string | null {
     let stale = false
     const img = new Image()
     img.decoding = 'async'
-    img.crossOrigin = 'anonymous'
     img.onload = () => { const t = averageColour(img); tints.set(url, t); if (!stale) setTint(t) }
     img.onerror = () => { tints.set(url, null); if (!stale) setTint(null) }
     img.src = url

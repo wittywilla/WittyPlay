@@ -3,12 +3,12 @@
 // What a game's page knows about the game (PLAY-648: pictures, ratings, credits and the administrator's match) and
 // looking games up again (PLAY-647).
 import assert from 'node:assert/strict'
-import { DETAILS, routes, scenario, seen } from './fixtures/game.mjs'
+import { DETAILS, routes, scenario } from './fixtures/game.mjs'
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const SHOTS = { ...DETAILS, art: [{ kind: 'screenshot', url: '/api/v2/modules/wittyplay/games/301/art/0' }] }
-const play = (more = {}, o = {}) => seen({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
-const item = (more = {}, o = {}) => seen({ view: 'games', params: { item: '301' }, routes: routes(more), ...o })
+const play = (more = {}, o = {}) => ({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
+const item = (more = {}, o = {}) => ({ view: 'games', params: { item: '301' }, routes: routes(more), ...o })
 const open = async (page) => page.click('DisclosureTriangle', /files and advanced/i)
 
 scenario('the page shows the game, its ratings for each board, its scores and who to credit', play(), async (page) => {
@@ -123,7 +123,7 @@ const libraries = [
 ]
 
 for (const [name, at] of libraries) {
-  scenario(`in ${name}, Cancel does not refresh`, seen({ view: 'games', ...at, routes: routes({ getLibraryRefresh: IDLE }) }), async (page) => {
+  scenario(`in ${name}, Cancel does not refresh`, ({ view: 'games', ...at, routes: routes({ getLibraryRefresh: IDLE }) }), async (page) => {
     await page.click('button', 'Refresh game details')
     await page.find('alertdialog', 'Refresh every game’s details?')
     await page.see('What people typed or chose stays.')
@@ -136,7 +136,7 @@ for (const [name, at] of libraries) {
   let started = false
   scenario(`in ${name}, confirming refreshes the library and says how far it is`, () => {
     started = false
-    return seen({ view: 'games', ...at, routes: routes({ getLibraryRefresh: () => (started ? RUNNING : IDLE), refreshLibraryDetails: () => { started = true; return { started: true, games: 6 } } }) })
+    return ({ view: 'games', ...at, routes: routes({ getLibraryRefresh: () => (started ? RUNNING : IDLE), refreshLibraryDetails: () => { started = true; return { started: true, games: 6 } } }) })
   }, async (page) => {
     await page.click('button', 'Refresh game details')
     await page.click('button', 'Refresh game details', { within: ['alertdialog', 'Refresh every game’s details?'] })
@@ -146,7 +146,7 @@ for (const [name, at] of libraries) {
   })
 }
 
-scenario('a library with no games known offers no refresh', seen({ view: 'games', routes: routes({ getLibraryRefresh: { ...IDLE, games: 0 } }) }), async (page) => {
+scenario('a library with no games known offers no refresh', ({ view: 'games', routes: routes({ getLibraryRefresh: { ...IDLE, games: 0 } }) }), async (page) => {
   await page.called('getLibraryRefresh')
   await page.see('Test game 1')
   await page.none('button', 'Refresh game details')

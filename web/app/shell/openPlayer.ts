@@ -8,7 +8,6 @@ import { startQuery, type PlayStart } from './playPaths'
 
 export function openPlayer(s: PlayStart): Promise<unknown> {
   const q = startQuery(s)
-  if (![...q.keys()].length) return host().play(String(s.item))
-  q.set('item', String(s.item))
-  return host().navigate({ view: `player?${q}` })
+  if (![...q.keys()].length) return host().play({ item: String(s.item) })
+  return host().navigate({ view: 'player', params: { ...Object.fromEntries(q), item: String(s.item) } })
 }

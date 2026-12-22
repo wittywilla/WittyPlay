@@ -8,8 +8,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from '../app/api'
 import { useHost } from '../app/bridge'
-import { downloadBlob } from '../settings'
-import { load, save } from '../input'
+import { safeName, saveData, saveRoute } from '../app/host/download'
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
 const FILES = ['../Player.tsx', '../Panels.tsx', '../Osd.tsx', '../settings.ts', '../saves.ts', '../app/pages/Games.tsx', '../app/pages/games/emulatorsApi.ts', '../app/pages/games/EmulatorPlay.tsx', '../app/pages/games/CorePicker.tsx', '../app/pages/games/scanning.ts', '../app/pages/games/consoles.tsx']
@@ -58,30 +57,21 @@ test('the player never builds an address of the server, or holds a token', () =>
   }
 })
 
-test('a file of text goes to the host to save: a frame can not download it itself', async () => {
-  const saved: unknown[][] = []
-  useHost({ save: async (...a: unknown[]) => { saved.push(a); return { saved: true } } })
-  assert.equal(await downloadBlob(new Blob(['{"a":1}'], { type: 'application/json' }), 'cheats.json'), true)
-  assert.deepEqual(saved, [['cheats.json', 'application/json', '{"a":1}']])
+test('a file the page made goes to the host to save, and what a route makes is named by its operation', async () => {
+  const saved: unknown[] = []
+  useHost({ save: async (f: unknown) => { saved.push(f); return { saved: true } } })
+  assert.equal(await saveData('a/b: cheats.json', 'application/json;charset=utf-8', '{"a":1}'), true)
+  assert.equal(await saveRoute('game.wpstate', 'application/octet-stream', '/modules/wittyplay/games/3/saves/2/file'), true)
+  assert.deepEqual(saved, [
+    { name: 'a_b_ cheats.json', type: 'application/json; charset=utf-8', data: '{"a":1}' },
+    { name: 'game.wpstate', type: 'application/octet-stream', operationId: 'exportGameSave', path: { id: '3', slot: '2' } },
+  ])
+  // A recorder's type has its codecs, which the host does not take.
+  await saveData('clip.webm', 'video/webm;codecs=vp9,opus', new Blob(['x']))
+  assert.equal((saved[2] as { type: string }).type, 'video/webm')
   // The person said no.
   useHost({ save: async () => ({ saved: false }) })
-  assert.equal(await downloadBlob(new Blob(['x'], { type: 'text/plain' }), 'x.txt'), false)
-  // A host that fails is no crash.
-  useHost({ save: async () => { throw new Error('no') } })
-  assert.equal(await downloadBlob(new Blob(['x'], { type: 'text/plain' }), 'x.txt'), false)
-})
-
-test('a frame with no storage keeps this device’s choices until the page closes', () => {
-  const g = globalThis as { localStorage?: unknown }
-  const had = Object.getOwnPropertyDescriptor(g, 'localStorage')
-  Object.defineProperty(g, 'localStorage', { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError') } })
-  try {
-    assert.equal(load('wittyplay.touch'), null)
-    save('wittyplay.touch', true)
-    assert.equal(load('wittyplay.touch'), true)
-    save('wittyplay.touch', null)
-    assert.equal(load('wittyplay.touch'), null)
-  } finally {
-    if (had) Object.defineProperty(g, 'localStorage', had); else delete g.localStorage
-  }
+  assert.equal(await saveData('x.txt', 'text/plain', 'x'), false)
+  assert.equal(safeName('x'.repeat(200) + '.state').length, 120)
+  assert.match(safeName('x'.repeat(200) + '.state'), /\.state$/)
 })

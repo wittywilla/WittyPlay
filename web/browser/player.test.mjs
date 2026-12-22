@@ -181,3 +181,34 @@ scenario('a screenshot the game cannot give is said so', playing({ routes: { kee
   await page.press('F8')
   await page.see('The game gave no picture to keep.')
 })
+
+// ---- files the player saves ----
+
+scenario('a save state is saved from the game menu, from its own file route', playing({ routes: { exportGameSave: { contentType: 'application/octet-stream', base64: Buffer.from('made-up state').toString('base64') } } }), async (page) => {
+  await started(page)
+  await menu(page)
+  await page.click('button', /^Save\s*Choose a slot/)
+  await page.click('button', 'Rename, download or delete…')
+  await page.click('button', 'Download Before the boss')
+  const file = await page.savedFile()
+  assert.deepEqual([file.name, file.operationId, file.text], ['Before the boss.wpstate', 'exportGameSave', 'made-up state'])
+})
+
+scenario('a recorded clip is saved as a video file', playing({ live: true }), async (page) => {
+  await started(page)
+  await menu(page)
+  await page.click('button', /^More/)
+  await page.click('button', /^Record a clip/)
+  await page.see('Recording, for up to a minute')
+  // A recorder hands over what it has once a second.
+  await page.eval('new Promise((r) => setTimeout(r, 1500))')
+  await menu(page)
+  // The menu opens where it was left, or at its first page.
+  if (!(await page.all('button', /^Stop the clip/)).length) await page.click('button', /^More/)
+  await page.click('button', /^Stop the clip/)
+  const file = await page.savedFile()
+  assert.deepEqual([file.name, file.operationId], ['Test game 1 clip.webm', undefined])
+  assert.match(file.type, /^video\/webm$/)
+  assert.ok(file.bytes > 100, `${file.bytes} bytes`)
+  await page.see('Clip saved')
+})

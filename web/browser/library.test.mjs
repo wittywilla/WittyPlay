@@ -28,7 +28,7 @@ scenario('the library has the tabs of the page, and All games is the one chosen'
   assert.deepEqual(tabs.map((t) => t.name), ['Recent', 'Consoles', 'All games', 'Classics', 'Together', 'Memories', 'Discover'])
   assert.equal(await page.eval("document.querySelector('nav[aria-label=Views] [aria-current=page]').textContent"), 'All games')
   await page.click('link', 'Classics', { within: ['navigation', 'Views'] })
-  assert.match(JSON.stringify(await page.askedFor('navigate')), /tab=classics/)
+  assert.match(JSON.stringify(await page.askedFor('navigate')), /"tab":"classics"/)
   await page.click('link', 'Consoles', { within: ['navigation', 'Views'] })
   await page.find('heading', 'Consoles with games')
 })

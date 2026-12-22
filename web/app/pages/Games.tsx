@@ -77,7 +77,7 @@ export function GamePage({ start }: { start: PlayStart }) {
   const [choosing, setChoosing] = useState<{ answer: (a: CoreChoiceAnswer) => void } | null>(null)
   const { user } = useApp()
   const settingsHost = useSettingsHost(!!user?.isAdmin)
-  const cover = useItemImage(it?.id, 'primary', 480)
+  const cover = useItemImage(it?.id, 'poster', 480)
   useEffect(() => { Promise.all([api.get<Item>(`/games/${id}`), getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short) }).catch(() => {})]).then(([i]) => setIt(i)).catch((e) => setErr(e.message)) }, [id])
   // A seat in someone else's game (join, or invite accepted first: shell/invites.ts): the player streams
   // their session, and leaving gives up the seat rather than stopping their game.
@@ -86,7 +86,7 @@ export function GamePage({ start }: { start: PlayStart }) {
     if (!it) return null
     const seat = joined.join || joined.invite
     let seatSid = joined.join // an invite, once accepted, is this seat: starting again doesn't accept it twice
-    const close = () => { void bridge().navigate({ item: String(it.id) }).catch(() => bridge().close()) }
+    const close = () => { void bridge().navigate({ page: 'detail', params: { item: String(it.id) } }).catch(() => bridge().close()) }
     return {
       ...settingsHost,
       itemId: it.id, title: it.title, consoleId: it.console || '', consoleName: consoleName(it.console || ''), resume: !!opts.resume, safeMode: !!opts.safe,

@@ -12,11 +12,16 @@ import { openPlayer } from './openPlayer'
 import { startOf, type PlayStart } from './playPaths'
 
 /** What the host is asked to do for an address outside the view. */
-export type Away = { to: { page: string } | { view: string } | { item: string } | { library: string } } | { play: PlayStart }
+type Params = Record<string, string>
+export type Away = { to: { page: string; params?: Params } | { view: string; params?: Params } } | { play: PlayStart }
 
-// A page or a view takes what the address asked as its params, after a `?` (the host passes it as the hello's params).
-const pageOf = (id: string, search: string): Away => ({ to: { page: id + search } })
-const viewOf = (id: string, search: string): Away => ({ to: { view: id + search } })
+// What the address asked (its query) goes as params: the view or page has them in its hello.
+const asked = (search: string) => {
+  const p: Params = Object.fromEntries(new URLSearchParams(search))
+  return Object.keys(p).length ? { params: p } : {}
+}
+const pageOf = (id: string, search: string): Away => ({ to: { page: id, ...asked(search) } })
+const viewOf = (id: string, search: string): Away => ({ to: { view: id, ...asked(search) } })
 
 /** The host's call for an address of the old app that this view does not draw, or null when it is not one of those. */
 export function outside(pathname: string, search = ''): Away | null {
@@ -26,8 +31,8 @@ export function outside(pathname: string, search = ''): Away | null {
     const start = startOf({ item: m[1], ...Object.fromEntries(new URLSearchParams(search)) })
     return start ? { play: start } : null
   }
-  if ((m = /^\/item\/(\d+)\/?$/.exec(pathname))) return { to: { item: m[1] } }
-  if ((m = /^\/library\/(\d+)\/?$/.exec(pathname))) return { to: { library: m[1] } }
+  if ((m = /^\/item\/(\d+)\/?$/.exec(pathname))) return { to: { page: 'detail', params: { item: m[1] } } }
+  if ((m = /^\/library\/(\d+)\/?$/.exec(pathname))) return { to: { page: 'library', params: { library: m[1] } } }
   if (pathname === '/big' || pathname.startsWith('/big/')) return viewOf('couch', '')
   if (pathname === '/controllers') return viewOf('controllers', search)
   if ((m = /^\/page\/([\w-]+)\/?$/.exec(pathname))) return pageOf(m[1], search)
