@@ -46,7 +46,7 @@ the stylesheet imports (see below). `node scripts/build.mjs player controllers` 
 ## api.json / bridge needs (for the lead)
 
 - **`DELETE /play/{sid}/seats/{user}`**: a view has no user number (`hello.person` has `name` and `admin`), so the player sends the word `me`. The route must take `me` for the caller.
-- **`GET /game-profiles/export`**: the old call repeated `id=1&id=2`; the bridge's query holds one value a key, so `api.ts` joins them: the route must accept `id=1,2`.
+- **`GET /game-profiles/export`**: the old call repeated `id=1&id=2`; the bridge's query holds one value a key and the route reads one value as one id, so the controllers view asks once per profile and puts the files together.
 - **Starting the player with options** from another view (Resume, a save slot, safe mode, a standalone emulator, a seat): `shell/openPlayer.ts` does `navigate({ view: 'player?item=12&resume=1' })`
   for lack of a `params` on `navigate`. The host must pass what follows `?` as the hello's `params` (as the library's `navigate({ page: 'x?item=1' })` does for pages), or `navigate` needs `params`.
   A plain Play is `witty.play(item)`, which `extends.players` sends to this view with `{ item }`.
