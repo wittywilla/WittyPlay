@@ -79,7 +79,7 @@ export class Session {
     if (method === 'image') return { result: { url: `${this.origin}/api/items/${params.item}/image?w=${params.width || 0}&kind=${params.kind || 'primary'}` } }
     if (method === 'socket') {
       if (!this.sockets[params.operation]) this.errors.push(`a socket with no fixture: ${params.operation}`)
-      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operation}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}` } }
+      return { result: { url: `${this.origin.replace('http', 'ws')}/ws/${params.operation}?path=${encodeURIComponent(JSON.stringify(params.path ?? {}))}&query=${encodeURIComponent(JSON.stringify(params.query ?? {}))}` } }
     }
     if (method === 'save') return { result: { saved: true } }
     return { result: {} }
@@ -204,7 +204,7 @@ export async function serve() {
     const socket = new Socket(stream)
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
-    handler(socket, { path: JSON.parse(url.searchParams.get('path') || '{}') })
+    handler(socket, { path: JSON.parse(url.searchParams.get('path') || '{}'), query: JSON.parse(url.searchParams.get('query') || '{}') })
   })
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
   const origin = `http://127.0.0.1:${server.address().port}`

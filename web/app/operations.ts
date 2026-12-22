@@ -71,6 +71,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["POST","/docker/sessions/{sid}/resume","resumeDockerSession"],
   ["DELETE","/docker/sessions/{sid}","stopDockerSession"],
   ["GET","/kasm/{sid}/{ticket}","kasmSocket"],
+  ["GET","/kasm/{sid}/{ticket}/sound","desktopSoundSocket"],
   ["GET","/games/settings/schema","getGameSettingsSchema"],
   ["GET","/games/settings","getGameSettings"],
   ["PUT","/games/settings","putGameSettings"],

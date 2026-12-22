@@ -359,7 +359,7 @@ export function clean(page) {
 
 /**
  * Opens a view. `options`: view, params, routes ({ operationId: answer | ({ path, query, body, n }) => answer }),
- * sockets ({ operationId: (socket, { path }) => {} }), admin, platform, bridge ({ navigate: (params) => ... }),
+ * sockets ({ operationId: (socket, { path, query }) => {} }), admin, platform, bridge ({ navigate: (params) => ... }),
  * init (a script run in the view before its own), firstLaunch (the first-time tip opens, as in a real frame).
  */
 export async function open({ init, firstLaunch, ...options }) {

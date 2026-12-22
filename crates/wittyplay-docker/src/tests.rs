@@ -117,6 +117,14 @@ fn build_refuses() {
         ("own variable", Box::new(|r| r.env = vec!["WITTYPLAY_STREAM=other".into()])),
         ("kasm without pw", Box::new(|r| r.stream = "kasmvnc".into())),
         ("pipe without rtp", Box::new(|r| r.rtp_host.clear())),
+        (
+            "a desktop with nowhere for its sound",
+            Box::new(|r| {
+                r.stream = "kasmvnc".into();
+                r.kasm_token = new_secret();
+                r.rtp_audio = 0;
+            }),
+        ),
     ];
     for (name, m) in muts {
         let mut r = request();

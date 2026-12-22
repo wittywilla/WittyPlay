@@ -26,6 +26,7 @@ use wittyplay_inputagent::{Forwarder, bitrate_message};
 use wittyplay_stream::Manager;
 use wittyplay_stream::hello::{END_EVICTED, END_IDLE, END_QUIT, END_STOPPED};
 use wittyplay_stream::relay::{Relay, RelayOptions};
+use wittyplay_stream::sound::Sound;
 
 /// This machine's own desktop, where an emulator can be run in its own window and captured.
 pub struct Desktop {
@@ -216,6 +217,8 @@ pub struct Session {
     /// Things to tell the player.
     pub notices: Vec<String>,
     pub(crate) relay: Option<Arc<Relay>>,
+    /// The desktop's sound, for one shown that way.
+    pub(crate) sound: Option<Sound>,
     /// Who has the desktop open, for one shown that way.
     pub(crate) watchers: Arc<Watchers>,
     fwd: Option<Arc<Sender_>>,
@@ -550,21 +553,28 @@ impl Docker {
                 let _ = std::fs::remove_dir_all(d);
             }
         };
+        let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        let (bind, rtp_host) = match net.gateway {
+            _ if host_rt => (loopback, "127.0.0.1".to_string()),
+            Some(gateway) if !local_rt && !set.publish_loopback => (gateway, gateway.to_string()),
+            _ => (loopback, "host.docker.internal".to_string()),
+        };
+        req.rtp_host = rtp_host;
+        let mut sound = None;
         if backend == Backend::DockerKasmVNC {
             req.stream = STREAM_KASMVNC.into();
             req.kasm_token = new_secret();
+            let to = fwd_slot.clone();
+            let heard = Sound::open(bind, move |want| {
+                if let Some(f) = lock(&to).as_ref() {
+                    f.send(&wittyplay_ipc::sound_message(want));
+                }
+            });
+            let heard = heard.await.map_err(failed)?;
+            req.rtp_audio = i64::from(heard.port());
+            sound = Some(heard);
         } else {
             req.stream = STREAM_PIPE.into();
-            let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
-            let mut bind = net.gateway;
-            req.rtp_host = bind.map(|b| b.to_string()).unwrap_or_default();
-            if host_rt {
-                bind = Some(loopback);
-                req.rtp_host = "127.0.0.1".into();
-            } else if local_rt || set.publish_loopback || bind.is_none() {
-                bind = Some(loopback);
-                req.rtp_host = "host.docker.internal".into();
-            }
             let (f1, f2, lc2, sid2) = (fwd_slot.clone(), fwd_slot.clone(), lc.clone(), sid.clone());
             let opt = RelayOptions {
                 user_id: o.user_id,
@@ -575,7 +585,7 @@ impl Docker {
                 width: w,
                 height: h,
                 fps: f64::from(fps),
-                bind,
+                bind: Some(bind),
                 kbps,
                 input: Some(Arc::new(move |p: Vec<u8>| {
                     lc2.touch(&sid2);
@@ -593,7 +603,7 @@ impl Docker {
             let rl = self.mgr.start_relay(opt).await.map_err(failed)?;
             req.rtp_video = i64::from(rl.video_port());
             req.rtp_audio = i64::from(rl.audio_port());
-            tracing::info!(cat = "emulators", session = %sid, emulator = %emu.id, backend = %backend, size = %format!("{w}x{h}"), fps, kbps, bind = ?bind, "stream relay started");
+            tracing::info!(cat = "emulators", session = %sid, emulator = %emu.id, backend = %backend, size = %format!("{w}x{h}"), fps, kbps, bind = %bind, "stream relay started");
             relay = Some(rl);
         }
         #[cfg(unix)]
@@ -697,10 +707,13 @@ impl Docker {
             let f = Arc::new(Forwarder::new(addr, req.input_token.clone()));
             let f2 = f.clone();
             *lock(&fwd_slot) = Some(Sender_::new(move |p| f.send(&p), move || f2.close()));
-            if let (Some(r), Some(ip)) = (&relay, c.info.ip)
-                && !set.publish_loopback
-            {
-                r.allow_from(ip);
+            if let Some(ip) = c.info.ip.filter(|_| !set.publish_loopback) {
+                if let Some(r) = &relay {
+                    r.allow_from(ip);
+                }
+                if let Some(s) = &sound {
+                    s.allow_from(ip);
+                }
             }
         }
         let mut desktop = String::new();
@@ -740,6 +753,7 @@ impl Docker {
             players,
             notices,
             relay,
+            sound,
             watchers: Arc::default(),
             fwd,
             io_dir,

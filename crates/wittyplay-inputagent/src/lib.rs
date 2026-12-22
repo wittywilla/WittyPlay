@@ -24,6 +24,7 @@
 
 mod agent;
 mod bridge;
+mod encoder;
 mod forwarder;
 mod keys;
 mod serve;
@@ -33,6 +34,7 @@ pub use agent::{Agent, CONTROL_MARK, CONTROL_SIZE, Error, MAX_FRAME, Sink, bitra
 #[cfg(unix)]
 pub use bridge::{Host, bridge};
 pub use bridge::{KIND_AUDIO, KIND_VIDEO, MAX_PACKET};
+pub use encoder::SoundEncoder;
 pub use forwarder::Forwarder;
 pub use keys::{BUTTONS, KeyMap, MAX_PLAYERS, default_keys, key_name_ok, parse_keys};
 pub use serve::{serve, serve_with};

@@ -96,7 +96,7 @@ pub struct Relay {
     last_input: AtomicI64,
     packets: AtomicI64,
     seq: AtomicU64,
-    from: Mutex<Option<IpAddr>>,
+    source: Source,
     /// Unix nanoseconds since nobody has been connected; 0 while someone is.
     unwatched: AtomicI64,
     rate: Mutex<RateLadder>,
@@ -109,7 +109,30 @@ fn unmap(ip: IpAddr) -> IpAddr {
     }
 }
 
-fn private_or_loopback(ip: IpAddr) -> bool {
+/// Where a container's packets may come from.
+pub(crate) struct Source {
+    loopback: bool,
+    from: Mutex<Option<IpAddr>>,
+}
+
+impl Source {
+    /// For a port on `bind`.
+    pub(crate) fn new(bind: Option<IpAddr>) -> Self {
+        Source { loopback: bind.is_some_and(|b| b.is_loopback()), from: Mutex::new(None) }
+    }
+
+    /// Sets the one address packets are taken from.
+    pub(crate) fn allow(&self, a: IpAddr) {
+        *self.from.lock().unwrap_or_else(|e| e.into_inner()) = Some(unmap(a));
+    }
+
+    /// Says whether a packet's source may send. Until it's known who may, only this machine can, on loopback.
+    pub(crate) fn may_send(&self, from: IpAddr) -> bool {
+        self.from.lock().unwrap_or_else(|e| e.into_inner()).map_or(self.loopback, |want| unmap(from) == want)
+    }
+}
+
+pub(crate) fn private_or_loopback(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => v4.is_loopback() || v4.is_private(),
         IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
@@ -141,7 +164,7 @@ impl Manager {
             last_input: AtomicI64::new(now),
             packets: AtomicI64::new(0),
             seq: AtomicU64::new(0),
-            from: Mutex::new(None),
+            source: Source::new(opt.bind),
             unwatched: AtomicI64::new(now),
             rate: Mutex::new(RateLadder::new(opt.kbps)),
             opt: opt.clone(),
@@ -167,7 +190,7 @@ impl Manager {
 }
 
 /// One RTP packet, taken apart: payload type, sequence number, timestamp, marker, and the payload.
-fn parse_rtp(b: &[u8]) -> Option<(u8, u16, u32, bool, &[u8])> {
+pub(crate) fn parse_rtp(b: &[u8]) -> Option<(u8, u16, u32, bool, &[u8])> {
     if b.len() < 12 || b[0] >> 6 != 2 {
         return None;
     }
@@ -212,15 +235,7 @@ impl Relay {
 
     /// Sets the one address RTP is taken from: the container's, once it has started.
     pub fn allow_from(&self, a: IpAddr) {
-        *self.from.lock().unwrap_or_else(|e| e.into_inner()) = Some(unmap(a));
-    }
-
-    /// Says whether a packet's source may send.
-    fn sender(&self, from: IpAddr) -> bool {
-        match *self.from.lock().unwrap_or_else(|e| e.into_inner()) {
-            Some(want) => unmap(from) == want,
-            None => self.opt.bind.is_some_and(|b| b.is_loopback()),
-        }
+        self.source.allow(a);
     }
 
     /// Waits until the relay has stopped.
@@ -266,7 +281,7 @@ impl Relay {
                 _ = done.wait_for(|v| *v) => return,
                 r = sock.recv_from(&mut buf) => match r { Ok(x) => x, Err(_) => return },
             };
-            if !self.sender(from.ip()) {
+            if !self.source.may_send(from.ip()) {
                 continue; // only the container may send
             }
             self.push_packet(video, &buf[..n]);

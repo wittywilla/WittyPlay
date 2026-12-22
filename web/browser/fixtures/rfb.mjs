@@ -1,10 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // A stand-in for an emulator's own desktop: the server's side of RFB 3.8 as KasmVNC speaks it, which draws one plain
-// picture and keeps every key and pointer message it is sent.
+// picture and keeps every key and pointer message it is sent. Beside it, the sound: a tone made for these tests.
+import { readFileSync } from 'node:fs'
 import { CONTROLS } from './player.mjs'
 import { GAMES } from './common.mjs'
 import { everyView } from './views.mjs'
+
+const TONE = JSON.parse(readFileSync(new URL('tone.json', import.meta.url), 'utf8'))
+/** How many times a second the tone swings. */
+export const HZ = TONE.hz
+const opus = TONE.packets.map((p, n) => {
+  const b = Buffer.concat([Buffer.from([0x12, 0, 0, 0, 0]), Buffer.from(p, 'base64')])
+  b.writeUInt32LE(n * 480, 1)
+  return b
+})
+const samples = opus.map((_, n) => {
+  const b = Buffer.alloc(5 + 480 * 4)
+  b[0] = 3
+  b.writeUInt32LE(48000, 1)
+  for (let i = 0; i < 480; i++) for (const c of [0, 2]) b.writeInt16LE(Math.round(2000 * Math.sin((2 * Math.PI * HZ * (n * 480 + i)) / 48000)), 5 + i * 4 + c)
+  return b
+})
 
 export const WIDTH = 320, HEIGHT = 200
 export const COLOUR = [30, 160, 90]
@@ -22,6 +39,7 @@ export class StandIn {
     this.pointers = []
     this.wrong = []
     this.connections = []
+    this.sounds = []
   }
 
   /** The answer to `kasmSocket`. */
@@ -61,6 +79,16 @@ export class StandIn {
     socket.send(Buffer.from('RFB 003.008\n'))
   }
 
+  /** The answer to `desktopSoundSocket`: the tone, for as long as it is open. */
+  sound = (socket, { path, query }) => {
+    const one = { socket, path, query, open: true }
+    this.sounds.push(one)
+    const packets = query.as === 'pcm' ? samples : opus
+    let n = 0
+    const every = setInterval(() => socket.send(packets[n++ % packets.length]), 10)
+    socket.on('close', () => { clearInterval(every); one.open = false })
+  }
+
   draw(socket) {
     // What KasmVNC says of its own accord: someone joined, a clipboard of two kinds, and two questions. One of them
     // comes in two pieces.
@@ -83,7 +111,7 @@ export const DESKTOP = { id: 'd1', emulator: 'testemu', name: 'Test emulator', b
 export const onDesktop = (standIn, { routes = {}, sockets = {}, ...more } = {}) => ({
   view: 'player',
   params: { item: '301', emulator: 'testemu' },
-  sockets: { kasmSocket: standIn.socket, ...sockets },
+  sockets: { kasmSocket: standIn.socket, desktopSoundSocket: standIn.sound, ...sockets },
   routes: { ...everyView('player').routes, getGame: GAMES[0], getConsoleControls: CONTROLS, playGameEmulator: DESKTOP, stopDockerSession: {}, pauseDockerSession: {}, resumeDockerSession: {}, ...routes },
   ...more,
 })

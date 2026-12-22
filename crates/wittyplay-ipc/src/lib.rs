@@ -738,6 +738,44 @@ pub fn parse_touches(p: &[u8]) -> Option<Vec<Touch>> {
     Some(out)
 }
 
+/// Starts a message that has a container's sound sent, or stopped: this, then a [`SoundAs`]. Its length is no pad,
+/// pointer, touch or motion message's.
+pub const SOUND_MARK: u8 = 0xB8;
+/// The size of a sound message.
+pub const SOUND_SIZE: usize = 2;
+/// The RTP payload type of a container's sound as Opus.
+pub const RTP_OPUS: u8 = 111;
+/// The RTP payload type of a container's sound as samples: 16 bits, stereo, the high byte first.
+pub const RTP_PCM: u8 = 112;
+/// Samples a second of a container's sound.
+pub const SOUND_RATE: u32 = 48_000;
+
+/// How a container sends its sound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SoundAs {
+    /// Not at all.
+    Off,
+    /// As Opus.
+    Opus,
+    /// As plain samples, for a browser that can't decode Opus (one that reached the server without HTTPS).
+    Pcm,
+}
+
+/// Asks a container for its sound.
+pub fn sound_message(want: SoundAs) -> [u8; SOUND_SIZE] {
+    [SOUND_MARK, want as u8]
+}
+
+/// Reads a sound message.
+pub fn parse_sound(p: &[u8]) -> Option<SoundAs> {
+    match p {
+        [SOUND_MARK, 0] => Some(SoundAs::Off),
+        [SOUND_MARK, 1] => Some(SoundAs::Opus),
+        [SOUND_MARK, 2] => Some(SoundAs::Pcm),
+        _ => None,
+    }
+}
+
 /// Marks a motion message: this, the player, then the accelerometer's X, Y and Z in 1/4096 g and
 /// the gyroscope's X, Y and Z in 1/16 of a degree a second, each an i16. Axes are a device's own,
 /// held as the console's controller: X to the right, Y up, Z towards the player.

@@ -32,8 +32,8 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 | `wittyplay-emulators` | The built-in list (`manifest.json`), the installer, and settings as data. |
 | `wittyplay-docker` | The `Runtime` interface, the hardened `Build` and `Check`, the `Lifecycle`, the way in to a desktop (`KasmProxy`), the backend's settings, and a `Fake` for tests. Its `engine` module is the only place that talks to the Docker Engine. |
 | `wittyplay-local` | The same `Runtime` without Docker: bubblewrap under a systemd scope. Linux only. |
-| `wittyplay-inputagent` | The agent beside the emulator: input in, bitrate requests, and for the local sandbox the picture and sound out. |
-| `wittyplay-stream` (`relay`, `ratelad`) | RTP into WebRTC, and the bitrate ladder. |
+| `wittyplay-inputagent` | The agent beside the emulator: input in, bitrate requests, a desktop's sound while it's asked for, and for the local sandbox the picture and sound out. |
+| `wittyplay-stream` (`relay`, `sound`, `ratelad`) | RTP into WebRTC, a desktop's sound, and the bitrate ladder. |
 | `wittyplay` (`play::docker`) | Routes, the launch, diagnostics, installs as background jobs. |
 | `docker/images/` | The base image and its entrypoint, an example emulator image, and how to build and pin them. |
 
@@ -45,7 +45,9 @@ WittyPlay normally runs libretro cores in its own sandboxed game runner. This is
 4. Otherwise it writes this person's settings into the emulator's own files, starts the container, and answers with where to connect, pause, resume and stop.
 5. The player connects the same way it does to a core's game: a WebRTC offer with `input` and `events` data channels to `…/docker/sessions/{sid}/connect`.
 
-An emulator shown through its own desktop (its stream is `kasmvnc` in the list) has no video stream. The answer to 2 carries `desktop`, the session's ticket, and the player draws the desktop with [noVNC](https://github.com/novnc/noVNC), bundled into the page, over the socket `kasmSocket`. Keys, the pointer and touches go the same way. Controllers go beside it, over `desktopInputSocket`, as the pad messages of a streamed game, and the input agent presses the emulator's keys. The module's own words are text on those sockets: `{"type":"ended"}` when the game is over, `{"type":"error"}` when the desktop didn't answer; bytes are the desktop's alone. A connection that drops is tried again by itself for a quarter of a minute. Leaving the player ends the game, after asking, and so does closing the page: a desktop nobody has had open for two minutes is stopped. **It has no sound**: KasmVNC's connection carries none, and what the emulator plays goes to the container's silent output.
+An emulator shown through its own desktop (its stream is `kasmvnc` in the list) has no video stream. The answer to 2 carries `desktop`, the session's ticket, and the player draws the desktop with [noVNC](https://github.com/novnc/noVNC), bundled into the page, over the socket `kasmSocket`. Keys, the pointer and touches go the same way. Controllers go beside it, over `desktopInputSocket`, as the pad messages of a streamed game, and the input agent presses the emulator's keys. The module's own words are text on those sockets: `{"type":"ended"}` when the game is over, `{"type":"error"}` when the desktop didn't answer; bytes are the desktop's alone. A connection that drops is tried again by itself for a quarter of a minute. Leaving the player ends the game, after asking, and so does closing the page: a desktop nobody has had open for two minutes is stopped.
+
+KasmVNC's connection carries no sound, so the sound has a socket of its own, `desktopSoundSocket`, which the desktop's ticket opens. While a page has it open, WittyPlay asks the input agent for the sound, and the agent runs an FFmpeg that takes it from the container's silent output and sends it as RTP to a port of the module's, 10 milliseconds of Opus at a time. The page gets those packets as a core's game over a WebSocket does, and plays them the same way. **Nothing is encoded while nobody can hear it**: the page closes the socket when it's muted, turned all the way down or paused, and the agent stops FFmpeg when the last page has gone or its own connection to WittyPlay ends. While a page listens and nothing arrives, the agent is asked again each second. A browser that can't decode Opus (one that reached the server without HTTPS) asks for plain samples instead, about 1.5 Mbit/s. Volume and Mute are the person's own, the same as in every other game.
 
 Opening the same game again while it's running rejoins it. Starting a different game ends the one before: one game each. A game nobody has been connected to for two minutes is stopped; so is one with no input for `docker.idleMinutes`, and any after `docker.maxHours`. When a game ends, everyone connected gets `{"type":"ended","reason":…,"text":…}` on `events`.
 
@@ -68,6 +70,7 @@ On the module's own service, behind the service token; the server passes them th
 | POST | `/docker/sessions/{sid}/pause`, `/resume` | the player | Freeze the emulator, and let it go on |
 | DELETE | `/docker/sessions/{sid}` | the player or an admin | Stop |
 | GET | `/kasm/{sid}/{ticket}` | whoever holds the ticket | A WebSocket: the desktop (RFB), for emulators shown that way |
+| GET | `/kasm/{sid}/{ticket}/sound` | whoever holds the ticket | A WebSocket: that desktop's sound. `?as=pcm` for plain samples |
 | GET | `/docker/sessions/{sid}/input` | the player | A WebSocket: the controllers of a game shown that way |
 
 Two calls no route reaches directly: `docker.Launch` and `docker.Offers`. Only WittyPlay's own game routes above make them, for a game the server has checked.
@@ -277,12 +280,12 @@ Then by hand, on Linux with Docker (and again with a rootless daemon, Podman, an
 Written plainly, so nobody takes a passing test for a played game. On the machine this was finished on there was no Docker and no Linux.
 
 - **No game has been played through this on a real Docker host.** The integration test above has not been run by the people who wrote this version.
-- **The container image has never been built.** The Dockerfile's base images and KasmVNC are pinned by digests read from the registries, but `docker build` hasn't been run on it. The entrypoint's desktop half has been: KasmVNC 1.5.2 from the pinned package, started by it in a read-only container without capabilities, drew its desktop in the player's page and took keys and clicks from it.
+- **The container image has never been built.** The Dockerfile's base images and KasmVNC are pinned by digests read from the registries, but `docker build` hasn't been run on it. The entrypoint's desktop half has been: KasmVNC 1.5.2 from the pinned package, started by it in a read-only container without capabilities, drew its desktop in the player's page and took keys and clicks from it. The image with the sound's encoder in its agent is left to CI to build: until it has been, a desktop's sound has been tested with FFmpeg and a tone, not with an emulator in the container.
 - **The entrypoint's FFmpeg command**, the encoder loop, and VA-API encoding have only been checked for shell syntax.
 - **The local sandbox** has unit tests for every flag it passes and for its socket, and has never started bubblewrap. `wittyplay-input-agent` isn't yet among the programs the module ships.
 - **Rootless Docker and Podman** are documented from their own documentation. Podman may not accept every option WittyPlay sets on its network.
 - **Each emulator's own settings keys and command-line arguments** are from their source and documentation, not from running them.
-- **Whether the server's sandbox for modules lets this module reach a Docker socket** hasn't been checked on Linux.
+- **The server's sandbox for modules isn't built yet, and its design has no way to let a module reach Docker.** The module's manifest can't ask for the Docker socket, nor for a way to and from the containers. Today the socket is reached because nothing stops it. `DOCKER_HOST` isn't passed on to a module either, so only the system's default socket is found.
 - **Delay** has a budget and a way to measure it, and no measurement.
 
 ## Legal

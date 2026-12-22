@@ -9,6 +9,7 @@ import { EmptyState } from '../../host/ui/index'
 import type { ControlsData } from '../../../consoles'
 import type { EmulatorHost, EmulatorSession } from '../../../emulator'
 import type { ControllerData } from '../../../mapping'
+import type { SettingsView } from '../../../settings'
 import { emulatorsApi, sessionHost } from './emulatorsApi'
 import './emulators.css'
 
@@ -65,6 +66,11 @@ export default function EmulatorPlay({ it, emulator, onClose }: { it: Item; emul
     // The console's own controller, as for a core's game. The player has a usual one without it.
     controls: (device) => api.get<ControlsData>(`/modules/wittyplay/consoles/${encodeURIComponent(it.console || '')}/controls?device=${encodeURIComponent(device)}&game=${it.id}`),
     controllers: () => api.get<ControllerData>('/modules/wittyplay/game-controllers'),
+    // The same volume and mute as in every other game.
+    loudness: () => api.get<SettingsView>(`/modules/wittyplay/games/settings?item=${it.id}`).then(({ resolved: { values } }) => ({
+      volume: typeof values['audio.volume'] === 'number' ? values['audio.volume'] : 1, muted: values['audio.mute'] === true,
+    })),
+    keepLoudness: async ({ volume, muted }) => { await api.put('/modules/wittyplay/games/settings', { level: 'person', settings: { 'audio.volume': volume, 'audio.mute': muted }, coreOptions: {} }) },
     report: (level, message) => reportClient({ level, kind: 'game', message, module: 'wittyplay' }),
   }), [session, it.id, it.console])
 

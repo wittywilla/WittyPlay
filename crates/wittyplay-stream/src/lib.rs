@@ -30,6 +30,7 @@ pub mod rtc;
 pub mod runner;
 pub mod sandbox;
 pub mod session;
+pub mod sound;
 pub mod stun;
 pub mod timing;
 pub mod viewer;

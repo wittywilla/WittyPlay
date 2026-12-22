@@ -20,7 +20,7 @@ use std::path::Path as File;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
-use tokio::net::{TcpListener, TcpStream, UnixListener};
+use tokio::net::{TcpListener, TcpStream, UdpSocket, UnixListener};
 use tokio::sync::{broadcast, mpsc};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::handshake::server::{Request as Asked, Response as Answered};
@@ -215,11 +215,15 @@ impl Rig {
     }
 
     async fn open(&self, person: usize, operation: &str, path: &[(&str, &str)]) -> WebSocketStream<TcpStream> {
+        self.open_with(person, operation, path, &[]).await
+    }
+
+    async fn open_with(&self, person: usize, operation: &str, path: &[(&str, &str)], query: &[(&str, &str)]) -> WebSocketStream<TcpStream> {
         let wanted = SocketWanted {
             view: "player".into(),
             operation: operation.into(),
             path: path.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-            query: BTreeMap::new(),
+            query: query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
         };
         let url = self.h.socket_url(&format!("http://{}", self.at), &people()[person], &wanted).unwrap();
         tokio_tungstenite::client_async(url, TcpStream::connect(&self.at).await.unwrap()).await.unwrap().0
@@ -373,5 +377,92 @@ async fn a_desktop_is_played_through_the_module() {
     assert_eq!((last["type"].as_str(), last["text"].as_str()), (Some("ended"), Some("The emulator closed.")), "{last}");
     let mut late = r.open(1, "kasmSocket", &[("sid", sid), ("ticket", ticket)]).await;
     assert_eq!(word(&mut late).await["code"], "no-session");
+    r.h.stop().await;
+}
+
+/// The tone the page's own tests decode and measure (web/browser/desktop.test.mjs), as Opus packets.
+fn tone() -> Vec<Vec<u8>> {
+    use base64::Engine;
+    let at = File::new(env!("CARGO_MANIFEST_DIR")).join("../../web/browser/fixtures/tone.json");
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(at).unwrap()).unwrap();
+    let decode = |p: &Value| base64::engine::general_purpose::STANDARD.decode(p.as_str().unwrap()).unwrap();
+    v["packets"].as_array().unwrap().iter().map(decode).collect()
+}
+
+/// Sends the tone the way the container's FFmpeg does, and checks that the page gets each packet whole.
+async fn plays(tone: &[Vec<u8>], port: &str, page: &mut WebSocketStream<TcpStream>) {
+    let container = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    for (n, packet) in tone.iter().enumerate() {
+        let time = u32::try_from(n).unwrap() * 480;
+        let mut rtp = vec![0x80, wittyplay_ipc::RTP_OPUS, 0, n as u8];
+        rtp.extend_from_slice(&time.to_be_bytes());
+        rtp.extend_from_slice(&[0, 0, 0, 1]);
+        rtp.extend_from_slice(packet);
+        container.send_to(&rtp, format!("127.0.0.1:{port}")).await.unwrap();
+        let mut want = vec![0x12];
+        want.extend_from_slice(&time.to_le_bytes());
+        want.extend_from_slice(packet);
+        assert_eq!(next(page).await, Some(Message::Binary(want.into())), "packet {n}");
+    }
+}
+
+/// The next time the container is asked for its sound some other way than `was`.
+async fn asked_other_than(was: u8, pads: &mut mpsc::UnboundedReceiver<Vec<u8>>) -> u8 {
+    soon("the sound being asked for", async {
+        loop {
+            let m = pads.recv().await.expect("the agent is there");
+            if let [0xB8, how] = m[..]
+                && how != was
+            {
+                return how;
+            }
+        }
+    })
+    .await
+}
+
+/// A desktop's sound reaches its page as the packets the container encoded. The container is asked for it only while a
+/// page listens, again after the page or the input agent's connection went, and never by someone without the ticket.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_desktops_sound_is_encoded_only_while_someone_listens() {
+    let sockets = tempfile::tempdir().unwrap();
+    let (desktop_port, _desktops) = desktop().await;
+    let (agent_port, mut pads) = agent().await;
+    let (daemon, address) = Daemon::start(sockets.path(), desktop_port, agent_port);
+    let (r, _folders) = rig(&address).await;
+    let (status, s) = r.call(1, "POST", &format!("/games/{}/play/emulator", r.game), json!({"emulator": "cemu"})).await;
+    assert_eq!(status, 201, "{s}");
+    let (sid, ticket) = (s["id"].as_str().unwrap(), s["desktop"].as_str().unwrap());
+    let made = daemon.made();
+    let env: BTreeMap<&str, &str> = made["Env"].as_array().unwrap().iter().filter_map(|v| v.as_str()?.split_once('=')).collect();
+    assert_eq!(env["WITTYPLAY_RTP_HOST"], "host.docker.internal");
+    let port = env["WITTYPLAY_RTP_AUDIO"];
+
+    let mut wrong = r.open(1, "desktopSoundSocket", &[("sid", sid), ("ticket", &"0".repeat(64))]).await;
+    assert_eq!(word(&mut wrong).await["code"], "no-session");
+    let _picture = r.open(1, "kasmSocket", &[("sid", sid), ("ticket", ticket)]).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pads.try_recv().is_err(), "nothing is asked for while only the picture is watched");
+
+    let tone = tone();
+    let at = [("sid", sid), ("ticket", ticket)];
+    let mut page = r.open(1, "desktopSoundSocket", &at).await;
+    assert_eq!(asked_other_than(0, &mut pads).await, 1, "Opus");
+    plays(&tone, port, &mut page).await;
+    // Muted: the page closes it, and the container stops.
+    drop(page);
+    assert_eq!(asked_other_than(1, &mut pads).await, 0, "off");
+    let mut page = r.open(1, "desktopSoundSocket", &at).await;
+    assert_eq!(asked_other_than(0, &mut pads).await, 1, "Opus again");
+    plays(&tone, port, &mut page).await;
+    // A page that can't decode Opus.
+    drop(page);
+    assert_eq!(asked_other_than(1, &mut pads).await, 0, "off");
+    let mut page = r.open_with(1, "desktopSoundSocket", &at, &[("as", "pcm")]).await;
+    assert_eq!(asked_other_than(0, &mut pads).await, 2, "samples");
+
+    daemon.exit();
+    let last = word(&mut page).await;
+    assert_eq!((last["type"].as_str(), last["code"].as_str()), (Some("ended"), Some("no-session")), "{last}");
     r.h.stop().await;
 }

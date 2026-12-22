@@ -34,9 +34,16 @@ export interface EmulatorHost {
   controllers?(): Promise<ControllerData>
   // For a game shown through the emulator's own desktop: its picture, keys and pointer, and its controllers beside them.
   desktop(): Promise<WebSocket>
+  // That game's sound, which the server encodes only while this is open.
+  sound(as: 'opus' | 'pcm'): Promise<WebSocket>
   pads(): Promise<WebSocket>
+  // How loud the person plays their games, kept for all of them.
+  loudness?(): Promise<Loudness>
+  keepLoudness?(l: Loudness): Promise<void>
   report?(level: 'error' | 'warn', message: string): void
 }
+
+export type Loudness = { volume: number; muted: boolean }
 
 // How a session reaches the screen: as a stream, or through the emulator's own desktop.
 export type Showing = 'stream' | 'desktop' | 'none'

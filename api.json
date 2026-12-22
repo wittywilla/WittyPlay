@@ -2617,6 +2617,52 @@
         }
       }
     },
+    "/kasm/{sid}/{ticket}/sound": {
+      "get": {
+        "operationId": "desktopSoundSocket",
+        "summary": "The sound of a standalone emulator shown through its desktop, on a WebSocket. It is encoded only while one is open.",
+        "description": "Bytes are sound, as a game's own stream has it: 0x12, a 48 kHz timestamp and an Opus packet, or 3, the rate and samples. Text is the module's: {\"type\":\"ended\"} when the game is over.",
+        "x-witty-auth": "ticket",
+        "x-witty-socket": true,
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "description": "The sid.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "description": "The ticket.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "as",
+            "in": "query",
+            "required": false,
+            "description": "pcm for plain samples, for a browser that can't decode Opus.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection upgrades to a WebSocket."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/settings/schema": {
       "get": {
         "operationId": "getGameSettingsSchema",

@@ -11,7 +11,9 @@
 //! It is set up by environment: `WITTYPLAY_INPUT_TOKEN` (the secret), and `WITTYPLAY_INPUT_PORT`
 //! (TCP) or `WITTYPLAY_IO` (the folder holding `host.sock`, with `WITTYPLAY_RTP_VIDEO` and
 //! `WITTYPLAY_RTP_AUDIO` the UDP ports to forward), `WITTYPLAY_WIDTH` and `WITTYPLAY_HEIGHT` (the
-//! display, 1280x720 if unset) and `WITTYPLAY_KEYS` (a key map, as JSON).
+//! display, 1280x720 if unset) and `WITTYPLAY_KEYS` (a key map, as JSON). With `WITTYPLAY_STREAM` set
+//! to `kasmvnc` it also has the emulator's sound encoded while WittyPlay asks for it, and sent to
+//! `WITTYPLAY_RTP_HOST` on `WITTYPLAY_RTP_AUDIO`.
 
 // One call, `remove_var`, which Rust 2024 makes unsafe because another thread may be reading the
 // environment. It is made once, at the start of `main`, while the program has a single thread.
@@ -21,7 +23,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
-use wittyplay_inputagent::{Agent, XDoTool, parse_keys, serve_with};
+use wittyplay_inputagent::{Agent, SoundEncoder, XDoTool, parse_keys, serve_with};
 
 fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_default()
@@ -64,7 +66,20 @@ async fn run(port: String, secret: String, io: String, w: i32, h: i32, keys: wit
         wait_for_signal().await;
         s.cancel();
     });
-    let make = move || Agent::new(XDoTool::new(w, h)).with_keys(keys.clone()).with_bitrate(set_bitrate);
+    // A streamed emulator's sound goes with its picture, from the entrypoint's own encoder.
+    let sound_to = (env("WITTYPLAY_STREAM") == "kasmvnc")
+        .then(|| (env("WITTYPLAY_RTP_HOST"), env("WITTYPLAY_RTP_AUDIO").parse::<u16>().unwrap_or(0)))
+        .filter(|(host, port)| !host.is_empty() && *port > 0);
+    let make = move || {
+        let agent = Agent::new(XDoTool::new(w, h)).with_keys(keys.clone()).with_bitrate(set_bitrate);
+        match &sound_to {
+            Some((host, port)) => {
+                let mut sound = SoundEncoder::new(host, *port);
+                agent.with_sound(move |want| sound.set(want))
+            }
+            None => agent,
+        }
+    };
     if !io.is_empty() {
         // The local sandbox: one socket for everything, tried again if WittyPlay isn't there yet.
         #[cfg(unix)]

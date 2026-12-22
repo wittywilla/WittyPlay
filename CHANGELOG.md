@@ -14,7 +14,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **Choose which hardware encoders games use.** Games & emulators lists those the server found working.
 - **Firmware is found by any scan.** A BIOS folder anywhere in a games library is looked through as it's scanned.
 - **The server's check says whether standalone emulators can run here,** and what to do when they can't.
-- **Emulators that show their own desktop play in the browser.** The picture is scaled to the window or the whole screen, with the keyboard, mouse, touch and controllers. **Ctrl+Alt+M** comes back to the player's controls. A connection that drops comes back by itself. There's no sound from these yet.
+- **Emulators that show their own desktop play in the browser.** The picture is scaled to the window or the whole screen, with the keyboard, mouse, touch and controllers. **Ctrl+Alt+M** comes back to the player's controls. A connection that drops comes back by itself. It has sound, with the volume and mute of your other games, and the server encodes it only while someone can hear it.
 - **A library can have its own order of regions.** Under **Which version comes first**, choose a library and turn off **Use the server's order**.
 
 ### What's fixed

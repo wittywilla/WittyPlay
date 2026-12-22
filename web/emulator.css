@@ -15,6 +15,8 @@
 .wp-emu-bar .wp-btn { flex: none; min-height: 36px; padding: 0 12px; background: rgba(255, 255, 255, .12); color: #f2f4f8; white-space: nowrap; }
 .wp-emu-bar .wp-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .22); }
 .wp-emu-bar .wp-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wp-emu-bar .wp-btn[aria-pressed=true] { background: #f2f4f8; color: #0a0c12; }
+.wp-emu-bar .wp-slider { flex: 0 1 11rem; min-width: 7rem; }
 .wp-emu-bar .wp-btn.danger { border-color: rgba(255, 255, 255, .55); }
 @media (pointer: coarse) { .wp-emu-bar .wp-btn { min-height: 44px; } }
 .wp-emu-names { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
