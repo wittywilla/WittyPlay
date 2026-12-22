@@ -85,7 +85,8 @@ async function browser() {
     const close = async () => {
       host.close()
       ws.close()
-      if (proc.exitCode === null) {
+      // A Chrome killed by a signal has no exit code: waiting for it to end again would never come back.
+      if (proc.exitCode === null && proc.signalCode === null) {
         const ended = new Promise((r) => proc.on('exit', r))
         proc.kill('SIGINT')
         await ended

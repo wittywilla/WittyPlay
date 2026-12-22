@@ -194,7 +194,7 @@ function ReviewList({ tab, items, consoles, busy, onAct }: { tab: Tab; items: Ga
     else if (verb === 'pick') { const c = consoles.find((x) => x.id === b); setChoosing(null); if (c) onAct([it.id], 'add', c.id, `Added ${it.name} as a ${c.name} game.`) }
   }
   return (
-    <div ref={box} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
+    <div ref={box} data-back-closes={choosing != null || undefined} onKeyDown={(e) => { if (choosing != null && (e.key === 'Escape' || isBackKey(e.nativeEvent))) { e.preventDefault(); e.stopPropagation(); setChoosing(null) } }}>
       <SpecPage bare page={page} handled={ids} onAction={act} />
     </div>
   )
@@ -207,7 +207,7 @@ function ConsolePicker({ consoles, disabled, onPick, onClose, label }: { console
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector('button')?.focus() }, [])
   return (
-    <div className="gr-picker" ref={box} role="group" aria-label={label}
+    <div className="gr-picker" ref={box} role="group" aria-label={label} data-back-closes
       onKeyDown={(e) => { if (e.key === 'Escape' || isBackKey(e.nativeEvent)) { e.preventDefault(); e.stopPropagation(); onClose() } }}>
       {consoles.map((c) => <Button key={c.id} size="sm" variant="ghost" disabled={disabled} onClick={() => onPick(c.id, c.name)}>{c.name}</Button>)}
     </div>
