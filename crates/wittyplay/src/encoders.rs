@@ -1,211 +1,181 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Which hardware video encoders this machine's FFmpeg can really use, and which of them a game may use. The module
-//! API gives a module the FFmpeg program but not a probe of it, so the module tries each hardware encoder once with
-//! a tiny encode (Go's `hardwareEncoders`, `switchedOnEncoders` and `softwareEncoders` of api/decide.go).
+//! Which video encoders a game's picture may be made with. The server tries its FFmpeg's encoders
+//! once and says which ones open (`getEncoders`); the `hwEncoders` setting says which of the
+//! hardware ones games may use.
 
-use std::collections::HashSet;
-use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use crate::app::App;
+use serde::Serialize;
+use std::collections::BTreeSet;
+use witty::host::{Encoder, EncoderApi, HostClient};
 
-/// The `hwEncoders` setting until someone saves another: every hardware encoder found working may be used.
-pub const HW_ENCODERS_AUTO: &str = "auto";
+/// The setting that says which hardware encoders games may use.
+pub const SETTING: &str = "hwEncoders";
+/// It, until someone saves another: every hardware encoder that opens here.
+pub const AUTO: &str = "auto";
+/// It, when the processor should make every picture.
+pub const NONE: &str = "none";
 
-/// The hardware H.264 encoders worth trying, best first.
-const KNOWN: [&str; 5] = ["h264_nvenc", "h264_videotoolbox", "h264_qsv", "h264_amf", "h264_vaapi"];
+/// The hardware interfaces a game's stream has settings for. The stream is H.264 whenever a
+/// graphics card makes it.
+const HARDWARE: [(EncoderApi, &str, &str); 5] = [
+    (EncoderApi::Nvenc, "h264_nvenc", "NVENC"),
+    (EncoderApi::Videotoolbox, "h264_videotoolbox", "VideoToolbox"),
+    (EncoderApi::Qsv, "h264_qsv", "Quick Sync"),
+    (EncoderApi::Amf, "h264_amf", "AMF"),
+    (EncoderApi::Vaapi, "h264_vaapi", "VA-API"),
+];
 
-/// One hardware encoder as a test encode found it: whether it works, and if not, why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// FFmpeg's name for it.
+/// The video encoders a stream can fall back on that the processor runs.
+const SOFTWARE: [&str; 3] = ["libx264", "libopenh264", "libvpx"];
+
+/// One hardware encoder as the Games & emulators page lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Row {
+    /// Its name in FFmpeg, which is what the setting holds.
     pub name: String,
-    /// It encoded a test picture.
-    pub working: bool,
-    /// Why not, when it didn't.
-    pub reason: String,
+    /// What people call it.
+    pub label: &'static str,
+    /// Games may use it, as the setting stands.
+    pub on: bool,
 }
 
-/// What an FFmpeg program offers.
-#[derive(Debug, Clone, Default)]
-pub struct Probed {
-    /// Every video encoder it was built with.
-    pub have: HashSet<String>,
-    /// The hardware encoders tried, in order.
-    pub hardware: Vec<Found>,
+/// What the server can encode with, and what the setting makes of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Encoders {
+    /// The hardware encoders that open here, best first.
+    pub hardware: Vec<Row>,
+    /// The processor's encoders that open here.
+    pub software: BTreeSet<String>,
 }
 
-/// The hardware encoders a game drawn by the processor may use (`hw`), those a game drawn on the graphics card uses
-/// whatever the setting says (`card`), and what didn't work (`not_working`). The setting is "auto" for all that work,
-/// or names separated by commas; empty is none, and the processor encodes.
-pub fn switched_on(setting: &str, found: &[Found]) -> (Vec<String>, Vec<String>, Vec<String>) {
-    let all = setting.trim() == HW_ENCODERS_AUTO;
-    let enabled: HashSet<&str> = setting.split(',').map(str::trim).collect();
-    let (mut hw, mut card, mut bad) = (Vec::new(), Vec::new(), Vec::new());
-    for e in found {
-        if !e.working {
-            bad.push(format!("{}: {}", e.name, e.reason));
-            continue;
-        }
-        card.push(e.name.clone());
-        if all || enabled.contains(e.name.as_str()) {
-            hw.push(e.name.clone());
-        }
+impl Encoders {
+    /// Sorts the server's list, and reads the setting: "auto" for all, "none" for none, or names
+    /// with commas between.
+    pub fn of(list: &[Encoder], setting: &str) -> Self {
+        let named: BTreeSet<&str> = setting.split(',').map(str::trim).collect();
+        let hardware = HARDWARE
+            .iter()
+            .filter(|(api, name, _)| list.iter().any(|e| e.hardware && e.api == *api && e.name == *name))
+            .map(|(_, name, label)| Row { name: (*name).into(), label, on: named.contains(AUTO) || named.contains(name) })
+            .collect();
+        let software = SOFTWARE.iter().filter(|n| list.iter().any(|e| e.name == **n)).map(|n| n.to_string()).collect();
+        Self { hardware, software }
     }
-    (hw, card, bad)
-}
 
-/// The processor's video encoders in a set, for the log.
-pub fn software_encoders(have: &HashSet<String>) -> String {
-    ["libx264", "libopenh264", "libvpx"].into_iter().filter(|n| have.contains(*n)).collect::<Vec<_>>().join(",")
-}
-
-/// The encoder names in the text of `ffmpeg -encoders`: each line is flags, the name, then words about it.
-pub fn parse_encoders(text: &str) -> HashSet<String> {
-    let mut out = HashSet::new();
-    let mut listing = false;
-    for line in text.lines() {
-        if line.trim() == "------" {
-            listing = true;
-            continue;
-        }
-        if !listing {
-            continue;
-        }
-        let mut words = line.split_whitespace();
-        if let (Some(flags), Some(name)) = (words.next(), words.next())
-            && flags.len() == 6
-            && flags.starts_with(['V', 'A', 'S'])
-        {
-            out.insert(name.to_string());
-        }
+    /// The hardware encoders a game the processor draws may use.
+    pub fn switched_on(&self) -> Vec<String> {
+        self.hardware.iter().filter(|r| r.on).map(|r| r.name.clone()).collect()
     }
-    out
-}
 
-/// Reads a pipe to its end on a thread of its own.
-fn drain<R: std::io::Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<String> {
-    std::thread::spawn(move || {
-        let mut b = Vec::new();
-        if let Some(mut p) = pipe {
-            let _ = p.read_to_end(&mut b);
-        }
-        String::from_utf8_lossy(&b).into_owned()
-    })
-}
+    /// The hardware encoders a game the graphics card draws may use: all of them, whatever the
+    /// setting says, as its frames are too large for the processor and its card is awake anyway.
+    pub fn on_the_card(&self) -> Vec<String> {
+        self.hardware.iter().map(|r| r.name.clone()).collect()
+    }
 
-/// Runs a program for a while, answering its output when it exits well, or why not.
-fn run(program: &str, args: &[&str], limit: Duration) -> Result<String, String> {
-    let mut child = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    // Both pipes are drained as it runs, so a talkative program is never stopped by a full one.
-    let (o, e) = (drain(child.stdout.take()), drain(child.stderr.take()));
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) if start.elapsed() < limit => std::thread::sleep(Duration::from_millis(20)),
-            Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("it took too long".into());
-            }
-            Err(e) => return Err(e.to_string()),
-        }
-    };
-    let (stdout, stderr) = (o.join().unwrap_or_default(), e.join().unwrap_or_default());
-    if status.success() {
-        Ok(stdout)
-    } else {
-        let last = stderr.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("it failed").trim().to_string();
-        Err(last)
+    /// Whether a stream may ask FFmpeg for this encoder. The server lists video encoders only, so
+    /// sound's and still pictures' are taken as there.
+    pub fn has(&self, name: &str) -> bool {
+        let video = SOFTWARE.contains(&name) || HARDWARE.iter().any(|(_, n, _)| *n == name);
+        !video || self.software.contains(name) || self.hardware.iter().any(|r| r.name == name)
     }
 }
 
-/// Tries one hardware encoder on one small picture.
-fn try_encoder(ffmpeg: &str, name: &str) -> Found {
-    let mut args: Vec<&str> = vec!["-hide_banner", "-loglevel", "error"];
-    let vaapi = name == "h264_vaapi";
-    if vaapi {
-        let node = "/dev/dri/renderD128";
-        if !std::path::Path::new(node).exists() {
-            return Found { name: name.into(), working: false, reason: "no graphics card render device".into() };
-        }
-        args.extend(["-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-filter_hw_device", "va"]);
-    }
-    args.extend(["-f", "lavfi", "-i", "color=c=black:s=256x256:r=10:d=0.2"]);
-    args.extend(["-vf", if vaapi { "format=nv12,hwupload" } else { "format=nv12" }]);
-    args.extend(["-frames:v", "1", "-c:v", name, "-f", "null", "-"]);
-    match run(ffmpeg, &args, Duration::from_secs(10)) {
-        Ok(_) => Found { name: name.into(), working: true, reason: String::new() },
-        Err(why) => Found { name: name.into(), working: false, reason: why },
-    }
+/// Asks the server, and reads the setting.
+pub async fn encoders(app: &App, host: &HostClient) -> Result<Encoders, witty::Problem> {
+    let list = host.get_encoders().await?.encoders;
+    let setting = app.settings.text(host, SETTING, AUTO).await;
+    Ok(Encoders::of(&list, &setting))
 }
 
-/// Asks an FFmpeg program what it has and what works, once for each program: the answer is kept.
-pub fn probe(ffmpeg: &str) -> Arc<Probed> {
-    static KEPT: Mutex<Option<(String, Arc<Probed>)>> = Mutex::new(None);
-    if let Some((path, p)) = KEPT.lock().unwrap_or_else(PoisonError::into_inner).as_ref()
-        && path == ffmpeg
-    {
-        return p.clone();
-    }
-    let have = run(ffmpeg, &["-hide_banner", "-encoders"], Duration::from_secs(10)).map(|t| parse_encoders(&t)).unwrap_or_default();
-    let hardware = KNOWN.iter().filter(|n| have.contains(**n)).map(|n| try_encoder(ffmpeg, n)).collect();
-    let p = Arc::new(Probed { have, hardware });
-    *KEPT.lock().unwrap_or_else(PoisonError::into_inner) = Some((ffmpeg.to_string(), p.clone()));
-    p
+/// Whether the setting may hold this: "auto", "none", or hardware encoders' names.
+pub fn setting_ok(v: &str) -> bool {
+    v == AUTO || v == NONE || (!v.is_empty() && v.split(',').all(|n| HARDWARE.iter().any(|(_, name, _)| *name == n.trim())))
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::testhost::serve;
+    use serde_json::json;
+    use witty::Problem;
+    use witty::host::{EncoderList, HostApi, Settings};
 
-    fn found(name: &str, working: bool, why: &str) -> Found {
-        Found { name: name.into(), working, reason: why.into() }
+    fn encoder(name: &str, codec: &str, api: EncoderApi) -> Encoder {
+        Encoder { name: name.into(), codec: codec.into(), api, hardware: api != EncoderApi::Software }
     }
 
-    /// The graphics card encodes unless someone says otherwise: the setting as it comes ("auto") is every hardware
-    /// encoder found working, a list is those named, and an empty one is none. A game drawn on the card gets every
-    /// working one whatever the setting says (Go TestHardwareEncodersAreOnUntilTurnedOff).
+    /// A server with two hardware encoders games can use, one for another codec, and one of the
+    /// processor's.
+    pub(crate) fn list() -> Vec<Encoder> {
+        vec![
+            encoder("libx264", "h264", EncoderApi::Software),
+            encoder("h264_qsv", "h264", EncoderApi::Qsv),
+            encoder("hevc_qsv", "hevc", EncoderApi::Qsv),
+            encoder("h264_nvenc", "h264", EncoderApi::Nvenc),
+        ]
+    }
+
+    /// Every hardware encoder that opens is on until someone chooses; a list is those named; "none"
+    /// leaves the processor's games to the processor. A game the card draws gets them all.
     #[test]
-    fn hardware_encoders_are_on_until_turned_off() {
-        let all = [found("h264_nvenc", true, ""), found("h264_qsv", true, ""), found("h264_amf", false, "no such card")];
-        for (setting, hw) in [
-            (HW_ENCODERS_AUTO, "h264_nvenc,h264_qsv"),
+    fn hardware_encoders_are_on_until_chosen() {
+        for (setting, on) in [
+            (AUTO, "h264_nvenc,h264_qsv"),
             (" auto ", "h264_nvenc,h264_qsv"),
             ("h264_qsv", "h264_qsv"),
             ("h264_qsv, h264_amf", "h264_qsv"),
+            (NONE, ""),
             ("", ""),
         ] {
-            let (on, card, bad) = switched_on(setting, &all);
-            assert_eq!(on.join(","), hw, "setting {setting:?}: the processor's games may use");
-            assert_eq!(card.join(","), "h264_nvenc,h264_qsv", "setting {setting:?}: the card's games use");
-            assert_eq!(bad.len(), 1, "setting {setting:?}: not working = {bad:?}");
-            assert!(bad[0].contains("h264_amf"), "{bad:?}");
+            let e = Encoders::of(&list(), setting);
+            assert_eq!(e.switched_on().join(","), on, "setting {setting:?}");
+            assert_eq!(e.on_the_card().join(","), "h264_nvenc,h264_qsv", "setting {setting:?}");
+        }
+        for ok in [AUTO, NONE, "h264_qsv", "h264_nvenc, h264_vaapi"] {
+            assert!(setting_ok(ok), "{ok}");
+        }
+        for bad in ["", "libx264", "h264_qsv,", "auto,h264_qsv"] {
+            assert!(!setting_ok(bad), "{bad}");
         }
     }
 
-    /// FFmpeg's encoder list is read by its names, not by its headings or its flags' look-alikes.
+    /// Only what the server can open is tried, and what it doesn't list by kind is taken as there.
     #[test]
-    fn the_encoder_list_is_read() {
-        let text = "Encoders:\n V..... = Video\n A..... = Audio\n ------\n V....D libx264              libx264 H.264\n V....D h264_nvenc           NVIDIA NVENC\n A....D aac                  AAC\n";
-        let have = parse_encoders(text);
-        assert!(have.contains("libx264") && have.contains("h264_nvenc") && have.contains("aac"), "{have:?}");
-        assert_eq!(have.len(), 3);
-        assert_eq!(software_encoders(&have), "libx264");
+    fn only_encoders_that_open_are_tried() {
+        let e = Encoders::of(&list(), AUTO);
+        for (name, has) in
+            [("libx264", true), ("libopenh264", false), ("libvpx", false), ("h264_qsv", true), ("h264_amf", false), ("libopus", true)]
+        {
+            assert_eq!(e.has(name), has, "{name}");
+        }
     }
 
-    /// A program that isn't there says so instead of hanging a game's start.
-    #[test]
-    fn a_missing_ffmpeg_finds_nothing() {
-        let p = probe("/no/such/ffmpeg-for-wittyplay");
-        assert!(p.have.is_empty() && p.hardware.is_empty());
+    struct Server;
+
+    impl HostApi for Server {
+        type Ctx = ();
+        async fn get_encoders(&self, (): ()) -> Result<EncoderList, Problem> {
+            Ok(EncoderList { encoders: list() })
+        }
+        async fn get_settings(&self, (): ()) -> Result<Settings, Problem> {
+            Ok(Settings { values: [(SETTING.to_string(), json!("h264_nvenc"))].into(), ..Default::default() })
+        }
+    }
+
+    /// The server is asked for both the list and the setting.
+    #[tokio::test]
+    async fn the_server_says_what_opens() {
+        let (_d, host) = serve(Server).await;
+        let e = encoders(&App::new(None), &host).await.unwrap();
+        assert_eq!(
+            serde_json::to_value(&e.hardware).unwrap(),
+            json!([
+                {"name": "h264_nvenc", "label": "NVENC", "on": true},
+                {"name": "h264_qsv", "label": "Quick Sync", "on": false},
+            ])
+        );
     }
 }

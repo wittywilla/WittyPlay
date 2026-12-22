@@ -2,12 +2,11 @@
 //! (relative to the folder, usually "./Game.sfc"). Pictures are paths relative to the folder too.
 
 use crate::xml::{self, RawNode, Res};
-use crate::{MAX_GAMELIST, base_of, clean_str as clean};
-use crate::{details, game_title, inside, is_file, players, read_small, release_date, replace_if, set_if, split_list, write_atomic};
+use crate::{MAX_GAMELIST, Names, beside_name, clean_str as clean};
+use crate::{details, game_title, players, release_date, replace_if, set_if, split_list};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 use wittyplay_file::{Details, Doc, Identity};
 
 /// One <game> entry. Elements this package doesn't know are kept as they are.
@@ -121,7 +120,7 @@ impl GlGame {
 fn parse(src: &str) -> Res<(Vec<GlGame>, Vec<RawNode>)> {
     let mut r = Reader::from_str(src);
     let (mut games, mut other) = (Vec::new(), Vec::new());
-    let mut depth = 0usize;
+    let (mut depth, mut root) = (0usize, false);
     loop {
         match r.read_event().map_err(|_| ())? {
             Event::Decl(d) => {
@@ -139,6 +138,7 @@ fn parse(src: &str) -> Res<(Vec<GlGame>, Vec<RawNode>)> {
                     if name != "gameList" {
                         return Err(());
                     }
+                    root = true;
                     if !empty {
                         depth += 1;
                     }
@@ -178,26 +178,55 @@ fn parse(src: &str) -> Res<(Vec<GlGame>, Vec<RawNode>)> {
             _ => {}
         }
     }
-    if depth != 0 {
+    if depth != 0 || !root {
         return Err(());
     }
     Ok((games, other))
 }
 
-/// Reads a folder's gamelist.xml: its entries, and its other top-level elements.
-pub(crate) fn read_gamelist(dir: &Path) -> Option<(Vec<GlGame>, Vec<RawNode>)> {
-    let b = read_small(&dir.join("gamelist.xml"), MAX_GAMELIST)?;
-    parse(std::str::from_utf8(&b).ok()?).ok()
+/// The entries of a folder's gamelist.xml, each with the name of the game file it's about, for a
+/// caller to keep: one file is shared by a whole folder of games. `None`: it can't be read.
+pub fn split_gamelist(b: &[u8]) -> Option<Vec<(String, String)>> {
+    let (games, _) = parse(text_of(b)?).ok()?;
+    let one = |g: GlGame| {
+        let name = beside_name(&g.path)?;
+        let mut out = String::new();
+        g.write(&mut out);
+        Some((name, out.trim().to_string()))
+    };
+    Some(games.into_iter().filter_map(one).collect())
+}
+
+fn text_of(b: &[u8]) -> Option<&str> {
+    if b.len() > MAX_GAMELIST {
+        return None;
+    }
+    std::str::from_utf8(b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b)).ok()
+}
+
+/// One entry, as [`split_gamelist`] gave it.
+pub(crate) fn entry(xml: &str) -> Option<GlGame> {
+    parse(&format!("<gameList>{xml}</gameList>")).ok()?.0.into_iter().next()
+}
+
+/// The pictures an entry names, by role, of those in the folder.
+pub(crate) fn pictures_of(xml: &str, folder: &Names) -> Vec<(String, String)> {
+    let Some(g) = entry(xml) else { return Vec::new() };
+    let mut out: Vec<(String, String)> = Vec::new();
+    for (role, rel) in [("boxfront", &g.thumbnail), ("screenshot", &g.image), ("logo", &g.marquee), ("fanart", &g.fanart)] {
+        if let Some(name) = beside_name(rel).and_then(|n| folder.get(&n).map(str::to_string))
+            && !out.iter().any(|(_, n)| *n == name)
+        {
+            out.push((role.into(), name));
+        }
+    }
+    out
 }
 
 pub(crate) fn same_path(entry: &str, file: &str) -> bool {
     let p = entry.trim().replace('\\', "/");
     let p = p.strip_prefix("./").unwrap_or(&p);
     p.to_lowercase() == file.to_lowercase()
-}
-
-pub(crate) fn read_gamelist_entry(dir: &Path, file: &str) -> Option<GlGame> {
-    read_gamelist(dir)?.0.into_iter().find(|g| same_path(&g.path, file))
 }
 
 impl GlGame {
@@ -242,33 +271,15 @@ impl GlGame {
             set_if(&mut id.crc32, &self.crc32.trim().to_lowercase());
         }
     }
-
-    /// The entry's pictures by role, inside the folder only.
-    pub fn pictures(&self, dir: &Path) -> BTreeMap<String, PathBuf> {
-        let mut out = BTreeMap::new();
-        for (role, rel) in [("boxfront", &self.thumbnail), ("screenshot", &self.image), ("logo", &self.marquee), ("fanart", &self.fanart)] {
-            if let Some(p) = inside(dir, rel) {
-                out.insert(role.to_string(), p);
-            }
-        }
-        if out.contains_key("screenshot") && out.get("screenshot") == out.get("boxfront") {
-            out.remove("screenshot");
-        }
-        out
-    }
 }
 
-/// Adds or updates the game's entry in its folder's gamelist.xml: fields the document gives
-/// replace the entry's, the rest of the entry and the file are kept.
-pub(crate) fn write_gamelist_entry(dir: &Path, file: &str, d: &Doc, pics: &BTreeMap<String, PathBuf>) -> Result<(), String> {
-    let (mut games, other) = match read_gamelist(dir) {
-        Some(x) => x,
-        None => {
-            if is_file(&dir.join("gamelist.xml"), 0) {
-                return Err("gamelist.xml is there but can't be read: left alone".into());
-            }
-            (Vec::new(), Vec::new())
-        }
+/// Adds or updates the game's entry in its folder's gamelist.xml, of which `old` is what's there:
+/// fields the document gives replace the entry's, the rest of the entry and the file are kept.
+/// `pictures` are the names its pictures were written under, by role.
+pub fn update_gamelist(old: Option<&[u8]>, file: &str, d: &Doc, pictures: &BTreeMap<String, String>) -> Result<Vec<u8>, String> {
+    let (mut games, other) = match old {
+        Some(b) => text_of(b).and_then(|t| parse(t).ok()).ok_or("gamelist.xml is there but can't be read: left alone")?,
+        None => Default::default(),
     };
     let idx = match games.iter().position(|g| same_path(&g.path, file)) {
         Some(i) => i,
@@ -309,14 +320,12 @@ pub(crate) fn write_gamelist_entry(dir: &Path, file: &str, d: &Doc, pics: &BTree
     }
     for (role, field) in [("boxfront", &mut g.thumbnail), ("screenshot", &mut g.image), ("logo", &mut g.marquee), ("fanart", &mut g.fanart)]
     {
-        if let Some(p) = pics.get(role)
-            && let Ok(rel) = p.strip_prefix(dir)
-        {
-            *field = format!("./{}", rel.to_string_lossy().replace('\\', "/"));
+        if let Some(name) = pictures.get(role) {
+            *field = format!("./{name}");
         }
     }
     if g.name.is_empty() {
-        g.name = game_title(&base_of(Path::new(file)));
+        g.name = game_title(file.rsplit_once('.').map_or(file, |(stem, _)| stem));
     }
     let mut out = String::from(xml::HEADER);
     out.push_str("<gameList>\n");
@@ -336,7 +345,7 @@ pub(crate) fn write_gamelist_entry(dir: &Path, file: &str, d: &Doc, pics: &BTree
         g.write(&mut out);
     }
     out.push_str("\n</gameList>\n");
-    write_atomic(&dir.join("gamelist.xml"), out.as_bytes()).map_err(|e| e.to_string())
+    Ok(out.into_bytes())
 }
 
 fn to_gamelist_date(m: &Details) -> String {

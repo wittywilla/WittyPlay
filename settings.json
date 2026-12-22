@@ -176,7 +176,7 @@
     "hwEncoders": {
       "type": "string",
       "title": "Hardware encoders",
-      "description": "auto: every hardware encoder found. Otherwise the ones to use, separated by commas.",
+      "description": "auto: every hardware encoder that works here. none: the processor encodes. Otherwise the ones to use, separated by commas.",
       "default": "auto",
       "x-witty-page": "gaming"
     },

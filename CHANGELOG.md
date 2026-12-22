@@ -3,6 +3,18 @@
 What changed in WittyPlay, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+### What's new
+
+- **Scans show how far they are.** Settings and a games library's page say how many files a scan has looked at and which consoles' games it has found, as it goes, and an administrator can stop one.
+- **Games are known by what's in their files.** A scan keeps each game's checksum, the serial and title in its header, and puts versions, discs and tracks together, before any source is asked. Pictures beside a game are used as its own, and in a library that reads NFO files so are its NFO and its entry in gamelist.xml.
+- **Finding out about games, and converting a library, are tasks.** Both are on the server's Tasks page with what they're doing now, and can be cancelled there.
+- **A game's files are written beside it through the server.** Saving a .wittyplay, and writing it out to an NFO, pictures, gamelist.xml and controls, replaces only files WittyPlay wrote. Files you made stay, and WittyPlay says which.
+- **Choose which hardware encoders games use.** Games & emulators lists those the server found working.
+- **Firmware is found by any scan.** A BIOS folder anywhere in a games library is looked through as it's scanned.
+- **The server's check says whether standalone emulators can run here,** and what to do when they can't.
+
 ## 0.8.2
 
 ### What's new

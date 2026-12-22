@@ -66,7 +66,7 @@ impl wittyplay_meta::http::Http for Timed {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_games_art_is_fetched_once_and_served_from_the_server() {
     let told = Arc::new(Mutex::new(Told::default()));
-    let (_dir, host) = serve(Server { told, keys: Arc::default() }).await;
+    let (_dir, host) = serve(Server { told, keys: Arc::default(), tasks: Default::default() }).await;
     let data = tempfile::tempdir().unwrap();
     let app = Arc::new(App::new(Some(data.path().to_path_buf())));
     let asked = Arc::default();

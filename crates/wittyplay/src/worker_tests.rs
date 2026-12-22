@@ -37,6 +37,7 @@ struct Told {
 struct Server {
     told: Arc<Mutex<Told>>,
     keys: Arc<Mutex<BTreeMap<String, String>>>,
+    tasks: crate::tasks::tests::Page,
 }
 
 fn item(id: &str, title: &str, file: &str, console: &str) -> Item {
@@ -59,6 +60,13 @@ impl HostApi for Server {
         let all = [item("5", "Alpha Quest", "snes/Alpha Quest (USA).sfc", "snes"), item("6", "Beta Run", "snes/Beta Run.sfc", "snes")];
         let ids: Option<Vec<String>> = q.ids.map(|s| s.split(',').map(str::to_string).collect());
         Ok(ItemPage { items: all.into_iter().filter(|i| ids.as_ref().is_none_or(|v| v.contains(&i.id))).collect(), next: None })
+    }
+    async fn create_task(&self, (): (), body: witty::host::TaskNew) -> Result<witty::host::TaskMade, Problem> {
+        Ok(self.tasks.make(body))
+    }
+    async fn patch_task(&self, (): (), id: String, body: witty::host::TaskPatch) -> Result<(), Problem> {
+        self.tasks.patch(&id, body);
+        Ok(())
     }
     async fn update_item(&self, (): (), id: String, body: ItemPatch) -> Result<Item, Problem> {
         self.told.lock().unwrap().patches.push((id.clone(), body));
@@ -159,12 +167,14 @@ struct Rig {
     keys: Arc<Mutex<BTreeMap<String, String>>>,
     source: Arc<Fake>,
     net: Arc<MockHttp>,
+    tasks: crate::tasks::tests::Page,
 }
 
 async fn rig() -> Rig {
     let told = Arc::new(Mutex::new(Told::default()));
     let keys = Arc::new(Mutex::new(BTreeMap::new()));
-    let (dir, host) = serve(Server { told: told.clone(), keys: keys.clone() }).await;
+    let tasks = crate::tasks::tests::Page::default();
+    let (dir, host) = serve(Server { told: told.clone(), keys: keys.clone(), tasks: tasks.clone() }).await;
     let data = tempfile::tempdir().unwrap();
     let app = Arc::new(App::new(Some(data.path().to_path_buf())));
     let source = Arc::new(Fake { asked: Mutex::new(vec![]), mode: Mutex::new(Mode::Knows) });
@@ -174,7 +184,7 @@ async fn rig() -> Rig {
     let worker = Worker::new(app.clone(), host.clone(), tokio::runtime::Handle::current(), net.clone(), Some(builder));
     worker.hold(); // asking for work kicks the worker; the tests run it themselves, by `work`
     app.worker_slot().set(worker.clone()).ok();
-    Rig { _dir: dir, _data: data, app, worker, host, told, keys, source, net }
+    Rig { _dir: dir, _data: data, app, worker, host, told, keys, source, net, tasks }
 }
 
 fn queue(app: &App, id: i64, title: &str, file: &str) {
@@ -227,6 +237,37 @@ async fn finds_details_and_sets_the_item() {
     work(&r).await;
     assert_eq!(r.source.asked.lock().unwrap().len(), 1, "an answer is kept, not asked for again");
     assert_eq!(r.net.count(), 1);
+}
+
+/// A round of work is one row in the server's Tasks, with its parts and how far each has got. A
+/// round with nothing to do makes none, and cancelling the row leaves the rest of the games for
+/// later.
+#[tokio::test]
+async fn a_round_is_a_task_that_can_be_cancelled() {
+    let r = rig().await;
+    work(&r).await;
+    assert!(r.tasks.0.lock().unwrap().is_empty(), "a row was made with nothing to do");
+    queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
+    queue(&r.app, 6, "Beta Run", "snes/Beta Run.sfc");
+    work(&r).await;
+    let all = r.tasks.0.lock().unwrap().clone();
+    assert_eq!((all.len(), all[0].0.as_str()), (1, "Finding out about games"));
+    let said: Vec<String> = all[0].1.iter().filter_map(|p| p.detail.clone()).collect();
+    for want in ["Identifying games: 0 of 2", "Finding details: 0 of 2", "Fetching pictures: 0 of 1"] {
+        assert!(said.iter().any(|s| s == want), "{want} is not in {said:?}");
+    }
+    assert_eq!(r.tasks.ended(0).0, Some(witty::host::TaskPatchState::Done));
+
+    r.worker.requeue_all().unwrap();
+    r.app.exec("DELETE FROM wittyplay_game_answers", &[]).unwrap();
+    let asked = r.source.asked.lock().unwrap().len();
+    r.app.tasks.on_cancelled(&json!({"id": "t2"}));
+    work(&r).await;
+    assert_eq!(r.source.asked.lock().unwrap().len(), asked, "a cancelled round went on");
+    assert!(r.tasks.ended(1).1.starts_with("Stopped."));
+    assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "pending");
+    work(&r).await;
+    assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "done", "the next round takes up what was left");
 }
 
 /// A source that fails is asked again later, with a longer wait each time; one that asks to wait is

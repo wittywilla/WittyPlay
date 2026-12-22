@@ -105,36 +105,3 @@ pub fn join(a: &str, b: &str) -> String {
     }
     clean(&format!("{a}/{b}"))
 }
-
-/// Go's `filepath.IsLocal` for a relative path: not empty, not rooted, never climbing out.
-pub fn is_local(p: &str) -> bool {
-    if p.is_empty() || p.starts_with('/') {
-        return false;
-    }
-    let c = clean(p);
-    c != ".." && !c.starts_with("../")
-}
-
-/// Go's `filepath.Rel`, for paths already clean and both absolute or both relative: `None` when
-/// there's no way from `base` to `target` without a lexical `..` guess.
-pub fn rel(base: &str, target: &str) -> Option<String> {
-    let (b, t) = (clean(base), clean(target));
-    if b == t {
-        return Some(".".into());
-    }
-    let bp: Vec<&str> = b.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
-    let tp: Vec<&str> = t.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
-    if b.starts_with('/') != t.starts_with('/') {
-        return None;
-    }
-    let mut i = 0;
-    while i < bp.len() && i < tp.len() && bp[i] == tp[i] {
-        i += 1;
-    }
-    if bp[i..].contains(&"..") {
-        return None;
-    }
-    let mut out: Vec<&str> = vec![".."; bp.len() - i];
-    out.extend(&tp[i..]);
-    Some(out.join("/"))
-}

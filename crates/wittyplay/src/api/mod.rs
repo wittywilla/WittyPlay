@@ -22,7 +22,7 @@ mod gaming_settings;
 mod home;
 mod invites;
 pub mod library;
-mod listing;
+pub mod listing;
 pub mod online;
 pub mod options;
 pub mod patches;

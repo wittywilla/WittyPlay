@@ -53,6 +53,7 @@ fn check(key: &str, v: &str) -> Option<(Kind, bool)> {
         "gamingMaxSpeed" => (Kind::Number, v.parse::<f64>().is_ok_and(|f| (1.0..=16.0).contains(&f))),
         "gamingRewindMB" => (Kind::Int, int_in(0, 512)),
         "gamingRunAhead" | "gamingGpuFrames" | "gamingCoreFixes" => (Kind::Bool, one_of(&["0", "1"])),
+        crate::encoders::SETTING => (Kind::Text, crate::encoders::setting_ok(v)),
         "gamingRunner" => (Kind::Text, one_of(&["auto", "builtin", "retroarch"])),
         "gamingUnpackGB" => (Kind::Int, int_in(1, 100000)),
         "gamingUdpPort" => (Kind::Int, int_in(0, 65535)),
@@ -63,7 +64,7 @@ fn check(key: &str, v: &str) -> Option<(Kind, bool)> {
 }
 
 /// Every setting this route holds.
-const KEYS: [&str; 15] = [
+const KEYS: [&str; 16] = [
     "gamingRegionOrder",
     "gamingQuality",
     "gamingMaxSessions",
@@ -79,6 +80,7 @@ const KEYS: [&str; 15] = [
     "gamingUdpPort",
     "gamingPublicIp",
     "gamingStun",
+    crate::encoders::SETTING,
 ];
 
 /// A STUN server's address as a WebRTC peer is given it: `stun:host:port`.
@@ -240,12 +242,19 @@ mod tests {
             ("a region twice", json!({"gamingRegionOrder": "japan,japan"})),
             ("too many at once", json!({"gamingQuality": "low", "gamingMaxSessions": "99"})),
             ("not an address", json!({"gamingPublicIp": "example.org"})),
+            ("an encoder no stream has settings for", json!({"hwEncoders": "libx264"})),
             ("not a runner", json!({"gamingRunner": "/bin/sh"})),
         ] {
             assert_eq!(do_put(&app, &host, &admin(), bad.to_string().as_bytes()).await.unwrap_err().status, 400, "{name}");
         }
         assert_eq!(app.settings.text(&host, "gamingQuality", "").await, "high", "a refused change was kept in part");
         assert_eq!(do_put(&app, &host, &admin(), b"[1]").await.unwrap_err().message, "send the settings as an object of text");
+
+        // Which hardware encoders games may use.
+        for v in ["h264_nvenc,h264_qsv", "none", "auto"] {
+            let (_, got) = do_put(&app, &host, &admin(), json!({"hwEncoders": v}).to_string().as_bytes()).await.unwrap();
+            assert_eq!(got["hwEncoders"], v);
+        }
 
         // "" is not set.
         assert_eq!(do_put(&app, &host, &admin(), br#"{"gamingQuality": ""}"#).await.unwrap().0, 200);

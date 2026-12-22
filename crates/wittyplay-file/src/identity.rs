@@ -3,12 +3,9 @@
 //! is flagged and not applied, rather than putting wrong details, cheats or core options on a
 //! game. A file's name alone never decides it, since people rename their games.
 
-use crate::check::Error;
 use crate::model::Identity;
 use md5::{Digest as _, Md5};
 use sha1::Sha1;
-use std::io::Read;
-use std::path::Path;
 
 /// What comparing a file's identity with a game's file found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,54 +71,54 @@ fn any_crc(want: &str, more: &[String]) -> bool {
     more.iter().any(|m| !want.is_empty() && want.eq_ignore_ascii_case(m))
 }
 
-/// The largest file `hash` works checksums out for: cartridges and small discs. A bigger file is
-/// compared by its size, and by the CRC32 a scan already has.
-pub const MAX_HASHED: i64 = 256 << 20;
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
 
-/// Works out a file's size and the checksums wanted ("crc32", "md5", "sha1"), reading it once. A
-/// file over `MAX_HASHED` gets its size only.
-pub fn hash(path: &Path, want: &[&str]) -> Result<Facts, Error> {
-    let f = std::fs::File::open(path)?;
-    let md = f.metadata()?;
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    if !md.is_file() {
-        return Err(Error::Io(format!("{name} is not a file")));
-    }
-    let mut out = Facts { name, size: md.len() as i64, ..Facts::default() };
-    if out.size > MAX_HASHED || want.is_empty() {
-        return Ok(out);
-    }
-    let mut crc = want.contains(&"crc32").then(crc32fast::Hasher::new);
-    let mut md5 = want.contains(&"md5").then(Md5::new);
-    let mut sha1 = want.contains(&"sha1").then(Sha1::new);
-    let mut r = f.take(MAX_HASHED as u64);
-    let mut buf = vec![0u8; 64 << 10];
-    loop {
-        let n = r.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        if let Some(h) = &mut crc {
-            h.update(&buf[..n]);
-        }
-        if let Some(h) = &mut md5 {
-            h.update(&buf[..n]);
-        }
-        if let Some(h) = &mut sha1 {
-            h.update(&buf[..n]);
+/// Works out the checksums of a file it's given a piece at a time.
+pub struct Sums {
+    size: i64,
+    crc32: Option<crc32fast::Hasher>,
+    md5: Option<Md5>,
+    sha1: Option<Sha1>,
+}
+
+impl Sums {
+    /// For the checksums wanted: "crc32", "md5", "sha1".
+    pub fn new(want: &[&str]) -> Sums {
+        Sums {
+            size: 0,
+            crc32: want.contains(&"crc32").then(crc32fast::Hasher::new),
+            md5: want.contains(&"md5").then(Md5::new),
+            sha1: want.contains(&"sha1").then(Sha1::new),
         }
     }
-    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
-    if let Some(h) = crc {
-        out.crc32 = format!("{:08x}", h.finalize());
+
+    /// The next bytes of the file.
+    pub fn update(&mut self, b: &[u8]) {
+        self.size += b.len() as i64;
+        if let Some(h) = &mut self.crc32 {
+            h.update(b);
+        }
+        if let Some(h) = &mut self.md5 {
+            h.update(b);
+        }
+        if let Some(h) = &mut self.sha1 {
+            h.update(b);
+        }
     }
-    if let Some(h) = md5 {
-        out.md5 = hex(&h.finalize());
+
+    /// What the whole file came to.
+    pub fn finish(self, name: &str) -> Facts {
+        Facts {
+            name: name.into(),
+            size: self.size,
+            crc32: self.crc32.map(|h| format!("{:08x}", h.finalize())).unwrap_or_default(),
+            md5: self.md5.map(|h| hex(&h.finalize())).unwrap_or_default(),
+            sha1: self.sha1.map(|h| hex(&h.finalize())).unwrap_or_default(),
+            more_crc32: Vec::new(),
+        }
     }
-    if let Some(h) = sha1 {
-        out.sha1 = hex(&h.finalize());
-    }
-    Ok(out)
 }
 
 impl Identity {
@@ -139,11 +136,4 @@ impl Identity {
         }
         out
     }
-}
-
-/// An identity for a game's file, to write into a new .wittyplay: its name, size, and every
-/// checksum when it is small enough to work them out.
-pub fn identity_of(path: &Path) -> Result<Identity, Error> {
-    let f = hash(path, &["crc32", "md5", "sha1"])?;
-    Ok(Identity { file_name: f.name, size: f.size, crc32: f.crc32, md5: f.md5, sha1: f.sha1, ..Identity::default() })
 }

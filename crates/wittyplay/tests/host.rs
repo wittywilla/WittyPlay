@@ -138,7 +138,7 @@ async fn the_module_starts_answers_takes_a_socket_hears_events_and_stops() {
     let profile = json!({"name": "Mine", "kind": "gamepad", "console": "snes"}).to_string();
     let (status, made) = call(&h, 2, "POST", "/game-profiles", &profile).await;
     assert_eq!(status, 201, "{made}");
-    let database = find(h.data(), "wittyplay.db").expect("the module's database");
+    let database = find(h.data(), "play.db").expect("the module's database");
     let person = people()[2].id;
     let kept = move || -> i64 {
         let db = rusqlite::Connection::open(&database).unwrap();

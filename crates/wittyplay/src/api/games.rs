@@ -44,7 +44,7 @@ pub fn item_entry(app: &App, g: &Game) -> String {
         return String::new();
     }
     let db = app.db().ok();
-    wittyplay_scan::store::entry(db.as_deref(), g.library, g.path())
+    wittyplay_scan::store::entry(db.as_deref(), g.library, &crate::beside::scan_path(app, g))
 }
 
 /// Refreshes what the unpacked games may take and which version of a game an archive holds goes by (Go's

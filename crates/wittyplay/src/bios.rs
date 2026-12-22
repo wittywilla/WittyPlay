@@ -1,41 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! BIOS files people keep beside their games, found by what they are rather than what they're
-//! called (Go's api/bios.go). WittyPlay's own collector (`collect_bios`) takes files whose names a
-//! core asks for; this one hashes files of the right sizes in BIOS folders and compares them with
-//! the checksums in `data/biosknown.txt`, so "PSX BIOS (USA) v4.1.bin" is found as `scph5501.bin`,
-//! and a file with the right name and the wrong contents is never used. A match is copied into the
-//! module's own system folder under the name its core looks for, and where it came from is kept
-//! beside it. Nothing is ever fetched: the table only says how to recognise firmware someone
-//! already has.
+//! BIOS files people keep beside their games, in folders named BIOS. A scan of a games library is
+//! sent those folders' files like any others, and that is when they are looked through: a file of the
+//! right size is read and compared with the checksums in `data/biosknown.txt`, so
+//! "Console BIOS (USA) v4.1.bin" is found as `scph5501.bin`. A file a core asks for by name is taken by
+//! its name only where the table has no checksum for it: the right name with the wrong contents is never
+//! used. A match is copied into the module's own system folder under the name its core looks for, and
+//! where it came from is kept beside it. Nothing is ever fetched: the table only says how to recognise
+//! firmware someone already has.
 
 use crate::app::App;
+use crate::gameitem::path_base;
+use crate::scan_hooks::HostFiles;
 use md5::{Digest, Md5};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use wittyplay_core::bios::BIOS_FOLDER_NAME;
+use std::sync::{LazyLock, Mutex, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
+use wittyplay_core::bios::{BIOS_FOLDER_NAME, wanted_bios};
 use wittyplay_core::consoles::Console;
 use wittyplay_core::traits::{start_options, traits};
+use wittyplay_scan::ScanFile;
 
 /// `data/biosknown.txt`.
 const BIOS_KNOWN_TEXT: &str = include_str!("../data/biosknown.txt");
 
-/// How far to look and how much to read. The folders are someone else's, and may be large.
-pub const BIOS_WALK_DEPTH: usize = 3;
-/// The most files looked at in one go.
-pub const BIOS_WALK_FILES: usize = 512;
 /// The most that is read of a file, and copied.
-pub const BIOS_MAX_BYTES: u64 = 32 << 20;
+const BIOS_MAX_BYTES: u64 = 32 << 20;
 /// Beside the firmware, in the system folder: what came from where.
 pub const BIOS_RECORD_FILE: &str = ".bios-found.json";
-/// The least time between two looks through every games library.
-pub const BIOS_SWEEP_EVERY: Duration = Duration::from_secs(10 * 60);
-
 /// One file the table recognises.
 #[derive(Debug, Clone, Default)]
 pub struct KnownBios {
@@ -83,7 +79,7 @@ pub struct BiosRecord {
     pub file: String,
     #[serde(default)]
     pub console: String,
-    /// The file it was copied from, or found as.
+    /// The file it was copied from, from its library's folder.
     #[serde(default)]
     pub from: String,
     #[serde(default)]
@@ -101,29 +97,20 @@ struct HashedFile {
     md5: String,
 }
 
-/// Says where a games library's folders are.
-type Roots = Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>;
+/// A file of a library, as it was when it was read.
+type Seen = (i64, String, i64, i64);
 
-/// Remembers what it has hashed, so a folder looked at again costs a directory read.
+/// Remembers what it has hashed, so a file looked at again costs nothing.
 #[derive(Default)]
 pub struct BiosFinder {
     hashes: Mutex<HashMap<PathBuf, HashedFile>>,
+    /// Library files read already, with their MD5.
+    seen: Mutex<HashMap<Seen, String>>,
     /// Records are read and written under this lock.
     records: Mutex<()>,
-    sweeping: Mutex<bool>,
-    last_sweep: Mutex<Option<Instant>>,
-    /// Where the games libraries' folders are: the host keeps them, and says them (see the doc's
-    /// gaps).
-    roots: Mutex<Option<Roots>>,
 }
 
 impl BiosFinder {
-    /// Plugs in what knows the games libraries' folders.
-    #[cfg(test)]
-    pub fn set_roots(&self, f: Arc<dyn Fn() -> Vec<PathBuf> + Send + Sync>) {
-        *self.roots.lock().unwrap_or_else(PoisonError::into_inner) = Some(f);
-    }
-
     /// A file's MD5, from the memory when it hasn't changed; "" when it can't be read.
     pub fn hash(&self, path: &Path, md: &std::fs::Metadata) -> String {
         let (size, mtime) = (md.len(), md.modified().ok());
@@ -150,103 +137,82 @@ impl BiosFinder {
     }
 }
 
-/// The BIOS folders beside a game, and beside its folder: a console's folder usually holds both its
-/// games and its BIOS folder.
-pub fn bios_folders_near(game_path: &Path) -> Vec<PathBuf> {
-    let dir = game_path.parent().unwrap_or(Path::new("")).to_path_buf();
-    let up = dir.parent().map(Path::to_path_buf).unwrap_or_default();
-    bios_folders_in(&[dir, up])
+/// Whether a folder of a library is a BIOS folder, or in one.
+pub fn is_bios_folder(folder: &str) -> bool {
+    folder.split(['/', '\\']).any(|n| n.eq_ignore_ascii_case(BIOS_FOLDER_NAME))
 }
 
-/// Folders named BIOS, in any capitals, directly in these folders.
-pub fn bios_folders_in(dirs: &[PathBuf]) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = Vec::new();
-    for dir in dirs {
-        let Ok(ents) = std::fs::read_dir(dir) else { continue };
-        let mut names: Vec<_> = ents.flatten().collect();
-        names.sort_by_key(|e| e.file_name());
-        for e in names {
-            if e.file_type().is_ok_and(|t| t.is_dir()) && e.file_name().to_string_lossy().eq_ignore_ascii_case(BIOS_FOLDER_NAME) {
-                let p = e.path();
-                if !out.contains(&p) {
-                    out.push(p);
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The BIOS folders at a library's roots and one folder down, where a library of many consoles
-/// keeps one folder for each.
-pub fn bios_folders_in_library(roots: &[PathBuf]) -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    for root in roots {
-        dirs.push(root.clone());
-        if let Ok(ents) = std::fs::read_dir(root) {
-            let mut subs: Vec<_> = ents
-                .flatten()
-                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !e.file_name().to_string_lossy().starts_with('.'))
-                .collect();
-            subs.sort_by_key(|e| e.file_name());
-            dirs.extend(subs.into_iter().map(|e| e.path()));
-        }
-    }
-    bios_folders_in(&dirs)
+fn md5_of(b: &[u8]) -> String {
+    Md5::digest(b).iter().map(|x| format!("{x:02x}")).collect()
 }
 
 impl App {
-    /// Looks through BIOS folders for files the table knows, and puts each into the system folder.
-    /// Says how many it put there; files already there count when they came from here. Stops
-    /// between files when `stop` says so.
-    pub fn find_bios(&self, table: &BiosTable, folders: &[PathBuf], stop: &dyn Fn() -> bool) -> usize {
-        let (mut put, mut seen) = (0, 0);
-        for folder in folders {
-            self.walk_bios(table, folder, 0, &mut seen, &mut put, stop);
+    /// Looks through the files of a BIOS folder that a scan was sent, and puts each one that's wanted
+    /// into the system folder. Says how many it put there.
+    pub fn bios_in_folder(&self, source: &HostFiles, library: i64, files: &[ScanFile]) -> usize {
+        self.bios_among(&BIOS_KNOWN, library, files, &|f| source.whole(&f.path, f.size))
+    }
+
+    fn bios_among(
+        &self,
+        table: &BiosTable,
+        library: i64,
+        files: &[ScanFile],
+        read: &dyn Fn(&ScanFile) -> std::io::Result<Vec<u8>>,
+    ) -> usize {
+        let Ok(eng) = self.engine() else { return 0 };
+        let named: Vec<(&str, u64)> = files.iter().map(|f| (path_base(&f.path), f.size.max(0) as u64)).collect();
+        // Those a core asks for by a name, unless there's a checksum to know the real one by.
+        let sure: HashSet<&str> = table.by_md5.values().map(|k| k.dest.as_str()).collect();
+        let by_name: Vec<_> = wanted_bios(&named).into_iter().filter(|w| !sure.contains(w.dest.as_str())).collect();
+        let mut put = 0;
+        for (i, f) in files.iter().enumerate() {
+            let size = named[i].1;
+            let names: Vec<_> = by_name.iter().filter(|w| w.file == i).collect();
+            if size == 0 || size > BIOS_MAX_BYTES || !(table.sizes.contains(&size) || !names.is_empty()) {
+                continue;
+            }
+            let seen = (library, f.path.clone(), f.size, f.mtime);
+            let had = eng.bios.seen.lock().unwrap_or_else(PoisonError::into_inner).get(&seen).cloned();
+            // One looked at before is read again only when what it was put there as has gone.
+            let mut bytes = None;
+            let md5 = match had {
+                Some(m) => m,
+                None => match read(f) {
+                    Ok(b) => {
+                        let m = md5_of(&b);
+                        bytes = Some(b);
+                        eng.bios.seen.lock().unwrap_or_else(PoisonError::into_inner).insert(seen, m.clone());
+                        m
+                    }
+                    Err(e) => {
+                        tracing::info!(cat = "games", file = %f.path, err = %e, "a file in a BIOS folder couldn't be read");
+                        continue;
+                    }
+                },
+            };
+            let wanted: Vec<KnownBios> = match table.by_md5.get(&md5) {
+                Some(k) => vec![k.clone()],
+                None => names
+                    .iter()
+                    .map(|w| KnownBios { md5: md5.clone(), size, console: w.console.clone(), dest: w.dest.clone(), region: String::new() })
+                    .collect(),
+            };
+            for k in wanted {
+                put += usize::from(self.install_bios(&k, &f.path, &mut || match bytes.take() {
+                    Some(b) => Ok(b),
+                    None => read(f),
+                }));
+            }
         }
         put
     }
 
-    fn walk_bios(&self, table: &BiosTable, dir: &Path, depth: usize, seen: &mut usize, put: &mut usize, stop: &dyn Fn() -> bool) {
-        let Ok(ents) = std::fs::read_dir(dir) else { return };
-        let mut ents: Vec<_> = ents.flatten().collect();
-        ents.sort_by_key(|e| e.file_name());
-        for e in ents {
-            if stop() {
-                return;
-            }
-            let p = e.path();
-            let Ok(ft) = e.file_type() else { continue };
-            if ft.is_dir() {
-                if depth < BIOS_WALK_DEPTH && !e.file_name().to_string_lossy().starts_with('.') {
-                    self.walk_bios(table, &p, depth + 1, seen, put, stop);
-                }
-                continue;
-            }
-            if *seen >= BIOS_WALK_FILES {
-                return;
-            }
-            *seen += 1;
-            if !ft.is_file() {
-                continue;
-            }
-            let Ok(md) = e.metadata() else { continue };
-            if !table.sizes.contains(&md.len()) {
-                continue;
-            }
-            let Ok(eng) = self.engine() else { return };
-            let Some(k) = table.by_md5.get(&eng.bios.hash(&p, &md)) else { continue };
-            if self.install_bios(k, &p) {
-                *put += 1;
-            }
-        }
-    }
-
-    /// Puts one recognised file where its core looks, unless the same firmware is there already,
-    /// under that name or another one in the same folder. A different file under that name is left
-    /// alone: it's someone's own, and wasn't put there by this. What goes wrong is logged with the
-    /// file names, never what is in them.
-    pub fn install_bios(&self, k: &KnownBios, from: &Path) -> bool {
+    /// Puts one file where its core looks, unless the same firmware is there already, under that name or
+    /// another one in the same folder. A different file under that name is left alone: it's someone's
+    /// own, and wasn't put there by this. What goes wrong is logged with the file names, never what is
+    /// in them.
+    fn install_bios(&self, k: &KnownBios, from: &str, bytes: &mut dyn FnMut() -> std::io::Result<Vec<u8>>) -> bool {
         let Ok(eng) = self.engine() else { return false };
         let sys = eng.system.clone();
         let _ = std::fs::create_dir_all(&sys);
@@ -258,7 +224,7 @@ impl App {
             let r = BiosRecord {
                 file: rel.clone(),
                 console: k.console.clone(),
-                from: from.to_string_lossy().into_owned(),
+                from: from.into(),
                 md5: k.md5.clone(),
                 region: k.region.clone(),
                 at,
@@ -277,17 +243,16 @@ impl App {
             record(&same);
             return false;
         }
-        if let Err(e) = copy_file_atomic(from, &dest, BIOS_MAX_BYTES) {
-            tracing::warn!(cat = "games", console = %k.console, from = %from.display(), file = %dest.display(), err = %e, "could not put a BIOS where its core looks");
+        if let Err(e) = bytes().and_then(|b| crate::files::write_file_atomic(&dest, &b)) {
+            tracing::warn!(cat = "games", console = %k.console, from, file = %dest.display(), err = %e, "could not put a BIOS where its core looks");
             return false;
         }
-        tracing::info!(cat = "games", console = %k.console, region = %k.region, from = %from.display(), file = %dest.display(), "a BIOS was put where its core looks");
+        tracing::info!(cat = "games", console = %k.console, region = %k.region, from, file = %dest.display(), "a BIOS was put where its core looks");
         record(&dest);
         true
     }
 
-    /// Finds a file in a folder that is this firmware under another name, such as one WittyPlay
-    /// copied by its name.
+    /// Finds a file in a folder that is this firmware under another name.
     fn same_bios_in(&self, dir: &Path, k: &KnownBios) -> Option<PathBuf> {
         let eng = self.engine().ok()?;
         for e in std::fs::read_dir(dir).ok()?.flatten() {
@@ -330,67 +295,6 @@ impl App {
         std::fs::create_dir_all(&eng.system)?;
         std::fs::write(eng.system.join(BIOS_RECORD_FILE), b)
     }
-
-    /// Looks beside a game, when it's checked or started.
-    pub fn find_bios_near(&self, game_path: &Path) {
-        if game_path.as_os_str().is_empty() {
-            return;
-        }
-        self.find_bios(&BIOS_KNOWN, &bios_folders_near(game_path), &|| false);
-    }
-
-    /// Looks through every games library's BIOS folders, in the background, after a scan or when
-    /// Settings shows what's there. One at a time, and not again for a while.
-    pub fn sweep_bios(self: &Arc<Self>, force: bool) {
-        let Ok(eng) = self.engine() else { return };
-        {
-            let mut sweeping = eng.bios.sweeping.lock().unwrap_or_else(PoisonError::into_inner);
-            let mut last = eng.bios.last_sweep.lock().unwrap_or_else(PoisonError::into_inner);
-            if *sweeping || (!force && last.is_some_and(|t| t.elapsed() < BIOS_SWEEP_EVERY)) {
-                return;
-            }
-            (*sweeping, *last) = (true, Some(Instant::now()));
-        }
-        let app = self.clone();
-        std::thread::spawn(move || {
-            let started = Instant::now();
-            let roots = eng.bios.roots.lock().unwrap_or_else(PoisonError::into_inner).clone().map(|f| f()).unwrap_or_default();
-            let n = app.find_bios(&BIOS_KNOWN, &bios_folders_in_library(&roots), &|| started.elapsed() > Duration::from_secs(600));
-            if n > 0 {
-                tracing::info!(cat = "games", copied = n, "BIOS files found by their checksums");
-            }
-            *eng.bios.sweeping.lock().unwrap_or_else(PoisonError::into_inner) = false;
-        });
-    }
-
-    /// Whether a sweep is running.
-    #[cfg(test)]
-    pub fn sweeping(&self) -> bool {
-        self.engine().is_ok_and(|e| *e.bios.sweeping.lock().unwrap_or_else(PoisonError::into_inner))
-    }
-}
-
-fn copy_file_atomic(from: &Path, to: &Path, limit: u64) -> std::io::Result<()> {
-    let input = std::fs::File::open(from)?;
-    let dir = to.parent().unwrap_or(Path::new("."));
-    std::fs::create_dir_all(dir)?;
-    let tmp = tempfile_in(dir)?;
-    let mut out = std::fs::File::create(&tmp)?;
-    let r = std::io::copy(&mut input.take(limit), &mut out).and_then(|_| out.sync_all());
-    drop(out);
-    match r.and_then(|_| std::fs::rename(&tmp, to)) {
-        Ok(()) => Ok(()),
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(e)
-        }
-    }
-}
-
-fn tempfile_in(dir: &Path) -> std::io::Result<PathBuf> {
-    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    Ok(dir.join(format!(".bios-{}-{n}", std::process::id())))
 }
 
 /// A BIOS file's region: what it was recognised as, or what its name says.
@@ -597,6 +501,28 @@ mod tests {
         b
     }
 
+    /// A library's files in memory, sent a folder at a time, counting what is read.
+    #[derive(Default)]
+    struct Library {
+        files: BTreeMap<String, Vec<u8>>,
+        reads: std::cell::Cell<usize>,
+    }
+
+    impl Library {
+        fn scan(&self, g: &App, table: &BiosTable) -> usize {
+            let mut folders: BTreeMap<&str, Vec<ScanFile>> = BTreeMap::new();
+            for (p, b) in &self.files {
+                let folder = p.rsplit_once('/').map_or("", |(d, _)| d);
+                folders.entry(folder).or_default().push(ScanFile { path: p.clone(), size: b.len() as i64, mtime: 1, crc: 0 });
+            }
+            let read = |f: &ScanFile| {
+                self.reads.set(self.reads.get() + 1);
+                Ok(self.files[&f.path].clone())
+            };
+            folders.iter().filter(|(d, _)| is_bios_folder(d)).map(|(_, l)| g.bios_among(table, 1, l, &read)).sum()
+        }
+    }
+
     fn write(path: &Path, b: &[u8]) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, b).unwrap();
@@ -607,40 +533,43 @@ mod tests {
     #[test]
     fn bios_found_by_checksum() {
         let mut table = BiosTable::default();
-        let ps1 = fake_bios(&mut table, "a PlayStation BIOS of a known checksum", "ps1", "scph5501.bin", "usa");
-        let ps2 = fake_bios(&mut table, "a PlayStation 2 BIOS, by another name", "ps2", "pcsx2/bios/ps2-bios-usa-0160a.bin", "usa");
-        let (d, lib) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let g = test_app(d.path());
-        let lib = lib.path();
-        write(&lib.join("PlayStation/Bios/PSX BIOS (USA) v4.1.bin"), &ps1);
-        write(&lib.join("PlayStation 2/BIOS/SCPH-39001 (NTSC)/whatever.BIN"), &ps2);
-        write(&lib.join("PlayStation 2/BIOS/notes.txt"), b"not firmware");
+        let ps1 = fake_bios(&mut table, "a BIOS of a known checksum", "ps1", "scph5501.bin", "usa");
+        let ps2 = fake_bios(&mut table, "another BIOS, by another name", "ps2", "pcsx2/bios/ps2-bios-usa-0160a.bin", "usa");
+        let _ = fake_bios(&mut table, "a BIOS nobody has", "ps1", "scph5502.bin", "europe");
+        let mut lib = Library::default();
+        let mut add = |p: &str, b: &[u8]| lib.files.insert(p.into(), b.into());
+        add("One/Bios/BIOS (USA) v4.1.bin", &ps1);
+        add("Two/BIOS/SCPH-39001 (NTSC)/whatever.BIN", &ps2);
+        add("Two/BIOS/notes.txt", b"not firmware");
         // The right name, the wrong contents: never taken for the real thing.
-        write(&lib.join("PlayStation/Bios/scph5502.bin"), b"a PlayStation BIOS of another checksum");
-        write(&lib.join("PlayStation/Game.cue"), b"not in a BIOS folder");
+        add("One/Bios/scph5502.bin", b"a BIOS of some other checksum");
+        // No checksum is known for this one, so it goes by the name its core asks for.
+        add("Three/bios/DC_boot.bin", b"boot");
+        add("One/Game.bin", &ps1); // not in a BIOS folder
 
-        let folders = bios_folders_in_library(&[lib.to_path_buf()]);
-        assert_eq!(folders.len(), 2, "BIOS folders: {folders:?}");
-        assert_eq!(g.find_bios(&table, &folders, &|| false), 2);
+        let d = tempfile::tempdir().unwrap();
+        let g = test_app(d.path());
+        assert_eq!(lib.scan(&g, &table), 3);
         let sys = g.system_dir().unwrap();
-        for (dest, want) in [("scph5501.bin", &ps1), ("pcsx2/bios/ps2-bios-usa-0160a.bin", &ps2)] {
-            assert_eq!(&std::fs::read(sys.join(dest)).unwrap(), want, "{dest}");
+        for (dest, want) in [("scph5501.bin", &ps1[..]), ("pcsx2/bios/ps2-bios-usa-0160a.bin", &ps2), ("dc/dc_boot.bin", b"boot")] {
+            assert_eq!(std::fs::read(sys.join(dest)).unwrap(), want, "{dest}");
         }
         assert!(!sys.join("scph5502.bin").exists(), "a file was taken by its name");
         let rec = &g.bios_records()["scph5501.bin"];
-        assert!(
-            rec.console == "ps1" && rec.from.ends_with("PSX BIOS (USA) v4.1.bin") && rec.region == "usa",
-            "where it came from: {rec:?}"
-        );
+        assert_eq!((rec.console.as_str(), rec.from.as_str(), rec.region.as_str()), ("ps1", "One/Bios/BIOS (USA) v4.1.bin", "usa"));
 
-        // Looked at again: nothing more is copied.
-        assert_eq!(g.find_bios(&table, &folders, &|| false), 0, "copied again");
+        // Scanned again: nothing more is copied, or even read.
+        let reads = lib.reads.get();
+        assert_eq!((lib.scan(&g, &table), lib.reads.get()), (0, reads), "copied or read again");
+        // One that was deleted since comes back.
+        std::fs::remove_file(sys.join("scph5501.bin")).unwrap();
+        assert_eq!(lib.scan(&g, &table), 1);
         // The same firmware already there under another name isn't copied a second time, and is the
         // one recorded.
         let d2 = tempfile::tempdir().unwrap();
         let g2 = test_app(d2.path());
         write(&g2.system_dir().unwrap().join("pcsx2/bios/SCPH-39001_BIOS_V7_USA_160.BIN"), &ps2);
-        g2.find_bios(&table, &folders, &|| false);
+        lib.scan(&g2, &table);
         assert!(
             !g2.system_dir().unwrap().join("pcsx2/bios/ps2-bios-usa-0160a.bin").exists(),
             "copied beside the same firmware under another name"
@@ -650,17 +579,8 @@ mod tests {
         let d3 = tempfile::tempdir().unwrap();
         let g3 = test_app(d3.path());
         write(&g3.system_dir().unwrap().join("scph5501.bin"), b"theirs");
-        g3.find_bios(&table, &folders, &|| false);
+        lib.scan(&g3, &table);
         assert_eq!(std::fs::read(g3.system_dir().unwrap().join("scph5501.bin")).unwrap(), b"theirs", "replaced someone's own file");
-    }
-
-    #[test]
-    fn bios_folders_beside_a_game() {
-        let root = tempfile::tempdir().unwrap();
-        let root = root.path();
-        write(&root.join("PS2/BIOS/x.bin"), b"x");
-        write(&root.join("PS2/Some Game/bios/y.bin"), b"y");
-        assert_eq!(bios_folders_near(&root.join("PS2/Some Game/game.iso")).len(), 2);
     }
 
     #[test]
@@ -683,32 +603,5 @@ mod tests {
         assert_eq!(game_region("", "Gran Turismo 4 (Europe).iso"), "europe", "by name");
         // What the table recognised it as comes before what its name says.
         assert_eq!(bios_region("SCPH-39001_USA.BIN", &BiosRecord { region: "europe".into(), ..Default::default() }, true), "europe");
-    }
-
-    /// After a scan, every games library's BIOS folders are looked through: the folders come from
-    /// the host, and what's found is copied where its core looks.
-    #[test]
-    fn the_sweep_after_a_scan() {
-        let d = tempfile::tempdir().unwrap();
-        let app = std::sync::Arc::new(test_app(d.path()));
-        let lib = tempfile::tempdir().unwrap();
-        let mut table = BiosTable::default();
-        let b = fake_bios(&mut table, "a Game Boy Advance BIOS", "gba", "gba_bios.bin", "");
-        write(&lib.path().join("GBA/BIOS/my bios.bin"), &b);
-        // The shipped table doesn't know the fake: the sweep is of the shipped one, so use a real
-        // recognised file instead.
-        let real = BIOS_KNOWN.by_md5.values().next().unwrap().clone();
-        let _ = real;
-        let roots = vec![lib.path().to_path_buf()];
-        app.engine().unwrap().bios.set_roots(std::sync::Arc::new(move || roots.clone()));
-        app.sweep_bios(true);
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while app.sweeping() && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert!(!app.sweeping(), "the sweep didn't finish");
-        // Not again for a while, unless a scan says so.
-        app.sweep_bios(false);
-        assert!(!app.sweeping(), "swept again straight away");
     }
 }

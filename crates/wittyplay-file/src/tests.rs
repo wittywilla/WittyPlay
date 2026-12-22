@@ -514,19 +514,16 @@ fn identity() {
     assert_eq!(compare(Some(&id), &f(4, "", &[])), Verdict::Unknown);
     assert_eq!(compare(Some(&id), &f(16, "", &["aabbccdd"])), Verdict::Same, "a header left out");
     assert_eq!(compare(None, &Facts::default()), Verdict::Unknown);
-    let dir = std::env::temp_dir().join(format!("wpfile-identity-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let p = dir.join("Game (USA).sfc");
-    std::fs::write(&p, b"game").unwrap();
-    let got = identity_of(&p).unwrap();
-    let mut h = crc32fast::Hasher::new();
-    h.update(b"game");
-    assert_eq!(got.crc32, format!("{:08x}", h.finalize()));
-    assert_eq!(got.md5.len(), 32);
-    assert!(got.sha1.len() == 40 && got.size == 4 && got.file_name == "Game (USA).sfc", "{got:?}");
-    let facts = hash(&p, &got.wanted()).unwrap();
-    assert_eq!(compare(Some(&got), &facts), Verdict::Same, "a file is its own dump");
-    std::fs::remove_dir_all(&dir).ok();
+    let mut sums = Sums::new(&["crc32", "md5", "sha1"]);
+    sums.update(b"ga");
+    sums.update(b"me");
+    let got = sums.finish("Game (USA).sfc");
+    assert_eq!(got.crc32, format!("{:08x}", crc32fast::hash(b"game")));
+    assert!(got.md5.len() == 32 && got.sha1.len() == 40 && got.size == 4 && got.name == "Game (USA).sfc", "{got:?}");
+    let id = Identity { size: got.size, crc32: got.crc32.clone(), md5: got.md5.clone(), sha1: got.sha1.clone(), ..Identity::default() };
+    assert_eq!(compare(Some(&id), &got), Verdict::Same, "a file is its own dump");
+    let some = Sums::new(&["md5"]).finish("x");
+    assert!(some.crc32.is_empty() && some.sha1.is_empty() && some.md5.len() == 32);
 }
 
 /// The spec's example of a game's own file reads.

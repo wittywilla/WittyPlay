@@ -11,6 +11,7 @@ import { getConsoles } from '../games/consoles'
 import CustomCoresSection, { licenseText } from './GamingCustom'
 import { TvPart } from '../../shell/tvLevels'
 import RegionOrder from './RegionOrder'
+import { SwitchRow } from './SwitchRow'
 import { OpenLink } from './OpenLink'
 import { PerformanceSetting, type ProfilesState } from './Performance'
 import { PageHead, Section } from '../../host/pages/settings/ui'
@@ -30,8 +31,10 @@ const CorePicker = lazy(() => import('../games/CorePicker'))
 
 type BiosFile = { file: string; from?: string; region?: string; using?: boolean }
 type ConsoleRow = GameConsole & { biosFound?: string[]; biosFiles?: BiosFile[]; blocked?: string; totalGames?: number }
+// A hardware encoder that works on this server, and whether games may use it (the hwEncoders setting).
+type Encoder = { name: string; label: string; on: boolean }
 type Status = {
-  runner: string; encoders: string[]; consoles: ConsoleRow[]; cores: GameCore[]; canDownload: boolean
+  runner: string; encoders: Encoder[] | null; consoles: ConsoleRow[]; cores: GameCore[]; canDownload: boolean
   coresDir: string; systemDir: string; running: number; unpackedBytes?: number; biosFolder: string; gpu?: { name?: string; error?: string; checking?: boolean }
 }
 
@@ -59,6 +62,23 @@ const STANDING_WORDS: Record<Standing, string> = { ready: 'Ready to play', core:
 
 function StandingPill({ s }: { s: Standing }) {
   return <span className={'gm-pill ' + (s === 'ready' ? 'ok' : s === 'none' ? 'off' : 'warn')}>{s === 'ready' ? <IconCheck size={14} /> : <IconInfo size={14} />} {STANDING_WORDS[s]}</span>
+}
+
+// Which of this server's hardware encoders games may use. All of them is "auto", so one added later is used too.
+function Encoders({ list, onChoose }: { list: Encoder[] | null; onChoose: (setting: string) => void }) {
+  const toggle = (name: string, on: boolean) => {
+    const next = (list || []).filter((e) => (e.name === name ? on : e.on)).map((e) => e.name)
+    onChoose(next.length === (list || []).length ? 'auto' : next.join(',') || 'none')
+  }
+  return (
+    <div role="group" aria-label="Hardware encoders">
+      Hardware encoders
+      {(list || []).map((e) => <SwitchRow key={e.name} name={e.label} checked={e.on} onChange={(on) => toggle(e.name, on)} />)}
+      <small className="muted">{!list ? 'The server couldn’t say which it has.'
+        : list.length ? 'They make a game’s picture for the stream, and leave the processor to the game. With all of them off, the processor does both. A game drawn on the graphics card uses them either way.'
+          : 'None works on this server, so its processor makes the picture for the stream.'}</small>
+    </div>
+  )
 }
 
 // only: one console's card alone (its core, its other cores and its BIOS files), as WittyPlay's console page shows it.
@@ -308,6 +328,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
                 </select>
                 <small className="muted">For games drawn with Vulkan. Turn it off only to compare, or if colours look wrong.</small>
               </label>
+              <Encoders list={st.encoders} onChoose={(v) => put({ hwEncoders: v }).then(load)} />
               <label>Core fixes
                 <select className="select" value={settings.gamingCoreFixes || '1'} onChange={(e) => put({ gamingCoreFixes: e.target.value })}>
                   <option value="1">On: this server corrects what some cores get, as they run</option>
@@ -367,7 +388,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
             </div>
             <dl className="gaming-facts">
               <dt>Game runner</dt><dd>{st.runner || <><b>Missing from this install</b><br /><span className="muted">Games can’t start without it. It ships with the release downloads; if you built this server yourself, build the runner too (see the games guide).</span></>}</dd>
-              <dt>Encoders</dt><dd>{st.encoders.join(', ') || 'None found'}</dd>
+              <dt>Encoders</dt><dd>{(st.encoders || []).filter((e) => e.on).map((e) => e.label).join(', ') || 'The processor'}</dd>
               <dt>Graphics card</dt><dd>{st.gpu?.name || (checking && !st.gpu?.error ? 'Checking…' : <><b>None this server can use</b><br /><span className="muted">{st.gpu?.error ? `${st.gpu.error}. ` : ''}Consoles that draw with a graphics card won’t start. Older consoles still play.</span></>)}</dd>
               <dt>Games running</dt><dd>{st.running}</dd>
               <dt>Cores folder</dt><dd><code>{st.coresDir}</code></dd>

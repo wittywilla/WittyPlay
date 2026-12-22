@@ -912,15 +912,17 @@ async fn settings_and_firmware_are_logged_under_their_topics() {
     let r = rig().await;
     r.enable(&format!(r#","docker.images":{{"pcsx2":"{TEST_IMAGE}"}}"#)).await;
     let of = |topic: &str| seen.lock().unwrap().iter().filter(|l| l["topic"] == topic).cloned().collect::<Vec<_>>();
+    // Other tests of this process write records too, so these look for the ones this test made.
     let saved = of(crate::log::SETTINGS);
-    let keys = saved[0]["keys"].as_str().unwrap();
-    assert!(keys.contains("docker.enabled") && keys.contains("docker.images"), "{saved:?}");
-    assert!(!saved[0].to_string().contains("sha256:"), "names, never values: {saved:?}");
+    let names = |l: &serde_json::Value| l["keys"].as_str().is_some_and(|k| k.contains("docker.enabled") && k.contains("docker.images"));
+    assert!(saved.iter().any(names), "{saved:?}");
+    assert!(saved.iter().all(|l| !l.to_string().contains("sha256:")), "names, never values: {saved:?}");
 
     r.install_record("pcsx2", "pcsx2.AppImage", &[]);
     let held = r.launch(3, 7, "ps2", "pcsx2", &r.rom()).await.unwrap();
     let found = of(crate::log::FIRMWARE);
-    assert_eq!((found[0]["emulator"].as_str(), found[0]["level"].as_str()), (Some("pcsx2"), Some("DEBUG")), "{found:?}");
-    assert_eq!((found[0]["present"].as_str(), found[0]["missing"].as_str()), (Some("ps2-*.bin"), Some("")), "{found:?}");
+    let want = json!({"emulator": "pcsx2", "level": "DEBUG", "present": "ps2-*.bin", "missing": ""});
+    let same = |l: &serde_json::Value| want.as_object().unwrap().iter().all(|(k, v)| l[k] == *v);
+    assert!(found.iter().any(same), "{found:?}");
     r.docker.stop(&held.id).await.unwrap();
 }

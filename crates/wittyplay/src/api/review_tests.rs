@@ -24,7 +24,7 @@ struct Shelf {
 impl HostApi for Shelf {
     type Ctx = ();
     async fn list_libraries(&self, (): ()) -> Result<Libraries, Problem> {
-        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into() }] })
+        Ok(Libraries { libraries: vec![Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() }] })
     }
     async fn rescan_library(&self, (): (), id: String) -> Result<ScanStarted, Problem> {
         self.scans.lock().unwrap().push(id);

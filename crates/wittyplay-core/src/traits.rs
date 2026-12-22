@@ -436,12 +436,13 @@ pub fn start_options_with_cores(
 
 impl BiosRule {
     /// Whether a directory entry of this name and size is the BIOS this rule describes.
-    pub(crate) fn matches_entry(&self, entry: &fs::DirEntry) -> bool {
-        let name = entry.file_name().to_string_lossy().to_lowercase();
-        if !self.pattern.is_match(&name) {
-            return false;
-        }
-        entry.metadata().is_ok_and(|m| m.len() >= self.min_size && m.len() <= self.max_size)
+    fn matches_entry(&self, entry: &fs::DirEntry) -> bool {
+        entry.metadata().is_ok_and(|m| self.matches(&entry.file_name().to_string_lossy(), m.len()))
+    }
+
+    /// Whether a file of this name and size is the BIOS this rule describes.
+    pub(crate) fn matches(&self, name: &str, size: u64) -> bool {
+        (self.min_size..=self.max_size).contains(&size) && self.pattern.is_match(&name.to_lowercase())
     }
 
     /// Whether the folder holds a file that matches.

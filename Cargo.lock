@@ -3711,7 +3711,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "witty"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3731,7 +3731,7 @@ dependencies = [
 [[package]]
 name = "witty-api"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3749,7 +3749,7 @@ dependencies = [
 [[package]]
 name = "witty-diag"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "serde",
  "serde_json",
@@ -3758,7 +3758,7 @@ dependencies = [
 [[package]]
 name = "witty-doc"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "serde_json",
 ]
@@ -3766,12 +3766,15 @@ dependencies = [
 [[package]]
 name = "witty-host"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "axum",
+ "crc32fast",
  "jiff",
+ "md-5",
  "serde",
  "serde_json",
+ "sha1 0.10.7",
  "sha2 0.10.9",
  "sysinfo",
  "tempfile",
@@ -3788,7 +3791,7 @@ dependencies = [
 [[package]]
 name = "witty-hostkit"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3822,7 +3825,7 @@ dependencies = [
 [[package]]
 name = "witty-manifest"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "regex-lite",
  "semver",
@@ -3836,16 +3839,16 @@ dependencies = [
 [[package]]
 name = "witty-schemas"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
- "regex-lite",
+ "regex",
  "serde_json",
 ]
 
 [[package]]
 name = "witty-screens"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=4570e9f#4570e9f196340e70d4c8fa2cdbd534b2e316e8f6"
+source = "git+https://github.com/wittywilla/WittyModule?rev=09db30a9925fd485e07eda06c7f81f9f655e3e28#09db30a9925fd485e07eda06c7f81f9f655e3e28"
 dependencies = [
  "flate2",
  "jiff",
@@ -3887,6 +3890,7 @@ dependencies = [
  "tracing",
  "ureq",
  "witty",
+ "witty-api",
  "witty-host",
  "witty-manifest",
  "wittyplay-appcontrol",
@@ -4086,7 +4090,6 @@ version = "0.10.0-alpha"
 dependencies = [
  "quick-xml 0.37.5",
  "serde",
- "tempfile",
  "wittyplay-file",
 ]
 
@@ -4261,6 +4264,7 @@ dependencies = [
  "wittyplay-archive",
  "wittyplay-core",
  "wittyplay-gameid",
+ "wittyplay-meta",
  "wittyplay-store",
  "zip 4.6.1",
 ]
