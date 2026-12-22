@@ -616,7 +616,7 @@
                 "type": "string",
                 "format": "binary"
               },
-              "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR42mNQcEggCTGMahgUGgDpHWwBIpHQGwAAAABJRU5ErkJggg=="
+              "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAASCAIAAAC1qksFAAAAH0lEQVR42mNQsQ6lKWIYtWDUglELRi0YtWDUAnpYAAAGfZUQJX1qywAAAABJRU5ErkJggg=="
             }
           }
         },

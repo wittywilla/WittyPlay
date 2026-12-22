@@ -285,12 +285,13 @@ pub async fn finish(app: &Arc<App>, data: &serde_json::Value) {
 pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Described, Problem> {
     let it = host.get_item(&d.item, &witty::host::GetItemParams { detail: Some(true), ..Default::default() }).await?;
     let mut out = Described::default();
+    // The facet's id is the key the host files it under (as `wittyplay.console` on the item); "" when it isn't known.
+    out.fields.insert(FACET_CONSOLE.into(), json!(""));
     let Some(game) = Game::of(&it) else { return Ok(out) };
     let db = app.db().map_err(|e| Problem::new(503, "PLAY503", "WittyPlay can't keep a game", e.message))?;
     let files: Vec<(String, i64)> = it.files.iter().map(|f| (f.path.clone(), f.size)).collect();
     let path = store::match_item(&db, game.library, game.id, &files).ok().flatten().unwrap_or_else(|| game.path().to_string());
     let console = store::console_at(&db, game.library, &path);
-    // The facet's id is the key the host files it under (as `wittyplay.console` on the item); "" when it isn't known.
     out.fields.insert(FACET_CONSOLE.into(), json!(console));
     // What the owner's own files give the item, which the sources then leave alone.
     let mut local = vec![];
@@ -476,6 +477,17 @@ mod tests {
         async fn finish(&self) {
             finish(&self.app, &json!({"library": "1"})).await;
         }
+    }
+
+    /// The facet is always answered, empty for something that isn't a game: the server asks for every one declared.
+    #[tokio::test]
+    async fn an_item_that_is_no_game_still_has_the_facet() {
+        let f = fixture(false).await;
+        let it = Item { id: "9".into(), kind: "movie".into(), library: "1".into(), ..Default::default() };
+        lock(&f.server.items).insert(it.id.clone(), it);
+        let d = Describe { item: "9".into(), library: "1".into(), kind: LIBRARY_KIND.into(), path: "a.txt".into() };
+        let said = describe(&f.app, &f.host, &d).await.unwrap();
+        assert_eq!(said.fields.get(FACET_CONSOLE), Some(&json!("")));
     }
 
     /// A folder of games is told apart by what is in the files: headers, checksums and serials are kept before any
