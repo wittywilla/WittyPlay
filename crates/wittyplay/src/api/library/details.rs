@@ -240,25 +240,62 @@ pub async fn do_source_test(app: &App, who: &Who, id: &str, raw: &[u8]) -> Done 
 
 // ------------------------------------------------------------------ a library's refresh
 
+/// When each library being refreshed was asked to be, by its id. Kept, so a refresh a restart interrupted is still one.
+const CFG_REFRESHING: &str = "librariesRefreshing";
+
+/// One start or end of a refresh at a time.
+static REFRESHING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn refreshing(app: &App) -> Result<BTreeMap<i64, i64>, Fail> {
+    Ok(app.config(CFG_REFRESHING)?.unwrap_or_default())
+}
+
 /// POST /libraries/{id}/details/refresh: looks a library's games up again from the start. Every
 /// source is asked again (what each said before is forgotten), and every picture is downloaded
-/// again. What people chose stays. Administrators.
+/// again. What people chose stays. While one is still going, nothing is started and the answer says how far it has got.
+/// Administrators.
 pub async fn do_library_refresh(app: &App, who: &Who, library: i64) -> Done {
     who.admin_only()?;
+    let _one = REFRESHING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut state = library_refresh_state(app, library)?;
+    if state["running"] == true && state["since"] != 0 {
+        // One an administrator cancelled goes on from where it was.
+        if let Some(w) = app.worker() {
+            w.kick();
+        }
+        state["started"] = json!(false);
+        return Ok((200, state));
+    }
     let ids = app.library_game_ids(library)?;
     if ids.is_empty() {
         return Err(Fail::not_found("WittyPlay knows no games in this library yet. Scan it first."));
     }
+    let mut now = refreshing(app)?;
+    now.insert(library, crate::worker::unix_now());
+    app.set_config(CFG_REFRESHING, Some(&now))?;
     app.refresh_details(&ids, false)?;
-    REFRESH_STARTED.lock().unwrap_or_else(|e| e.into_inner()).insert(library, crate::worker::unix_now());
     tracing::info!(cat = "games", library, games = ids.len(), by = who.id, "wittyplay: refreshing game details");
-    Ok((202, json!({"started": true, "games": ids.len()})))
+    let mut state = library_refresh_state(app, library)?;
+    state["started"] = json!(true);
+    Ok((202, state))
 }
 
-static REFRESH_STARTED: std::sync::Mutex<BTreeMap<i64, i64>> = std::sync::Mutex::new(BTreeMap::new());
+/// The worker has nothing left to do for now: refreshes with nothing left to ask or download are over.
+pub fn refreshes_done(app: &App) -> Result<(), Fail> {
+    let _one = REFRESHING.lock().unwrap_or_else(|e| e.into_inner());
+    let was = refreshing(app)?;
+    let mut now = was.clone();
+    for library in was.keys() {
+        if library_refresh_state(app, *library)?["running"] != true {
+            now.remove(library);
+        }
+    }
+    if now != was { app.set_config(CFG_REFRESHING, Some(&now)) } else { Ok(()) }
+}
 
 /// How far refreshing a library's games has got, and what came back.
 pub fn library_refresh_state(app: &App, library: i64) -> Result<Value, Fail> {
+    let since = refreshing(app)?.get(&library).copied().unwrap_or(0);
     let db = app.db()?;
     let c = db.lock();
     let now = crate::worker::unix_now();
@@ -282,7 +319,6 @@ pub fn library_refresh_state(app: &App, library: i64) -> Result<Value, Fail> {
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .map_err(e)?;
-    let since = REFRESH_STARTED.lock().unwrap_or_else(|e| e.into_inner()).get(&library).copied().unwrap_or(0);
     Ok(json!({"games": games, "waiting": waiting, "later": later, "pictures": pictures, "running": waiting > 0 || pictures > 0,
         "native": native, "english": english, "logos": logos, "since": since}))
 }

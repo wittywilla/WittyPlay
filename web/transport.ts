@@ -783,6 +783,7 @@ class WSTransport implements Transport {
   private jpeg(b: Uint8Array) {
     if (this.drawing) return
     this.drawing = true
+    const seq = this.nextSeq // the record before a picture is its own
     const blob = new Blob([b.subarray(1) as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })
     createImageBitmap(blob).then((img) => {
       if (this.element.width !== img.width || this.element.height !== img.height) {
@@ -791,6 +792,10 @@ class WSTransport implements Transport {
       }
       this.ctx.drawImage(img, 0, 0)
       img.close()
+      if (this.meter) {
+        const now = performance.now()
+        this.meter.shown({ seq, presented: now, displayAt: now })
+      }
       this.frames++
       this.first?.()
       this.first = null

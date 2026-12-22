@@ -4,6 +4,8 @@
 //! The owner's order of regions: which version of a game to prefer when there's more than one. USA
 //! first isn't right for everyone. (Moved with this package from the server's game region.)
 
+use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 /// The regions someone can put in order.
@@ -57,7 +59,31 @@ fn region_codes(w: &str) -> Option<&'static [&'static str]> {
 /// A version for every region is as good as the first of them.
 const WORLD_REGION: &str = "world";
 
-static CURRENT: RwLock<Option<Vec<String>>> = RwLock::new(None);
+/// The orders in use: the server's, and those of the libraries that have one of their own.
+struct Orders {
+    server: Option<Vec<String>>,
+    libraries: BTreeMap<i64, Vec<String>>,
+}
+
+static CURRENT: RwLock<Orders> = RwLock::new(Orders { server: None, libraries: BTreeMap::new() });
+
+thread_local! {
+    /// The library whose games are being chosen among on this thread; 0 for none.
+    static LIBRARY: Cell<i64> = const { Cell::new(0) };
+}
+
+/// Does something with the games of one library, whose own order of regions then counts wherever versions are chosen
+/// among. A library without one goes by the server's.
+pub fn in_library<T>(library: i64, f: impl FnOnce() -> T) -> T {
+    struct Back(i64);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            LIBRARY.set(self.0);
+        }
+    }
+    let _back = Back(LIBRARY.replace(library));
+    f()
+}
 
 /// Reads a setting: known regions, in order. Any left out go after those, in the usual order, so a
 /// saved order still works when a region is added.
@@ -90,15 +116,21 @@ pub fn valid_region_order(setting: &str) -> bool {
     true
 }
 
-/// Makes this order the one in use.
+/// Makes this the server's order.
 pub fn set_region_order(setting: &str) {
-    let o = parse_regions(setting);
-    *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = Some(o);
+    CURRENT.write().unwrap_or_else(|e| e.into_inner()).server = Some(parse_regions(setting));
 }
 
-/// The order in use.
+/// Makes these the orders of the libraries that have one of their own, by the library's id.
+pub fn set_library_orders(orders: impl IntoIterator<Item = (i64, String)>) {
+    let libraries = orders.into_iter().map(|(id, o)| (id, parse_regions(&o))).collect();
+    CURRENT.write().unwrap_or_else(|e| e.into_inner()).libraries = libraries;
+}
+
+/// The order in use here: that of the library [`in_library`] names, or the server's.
 pub(crate) fn region_order() -> Vec<String> {
-    match CURRENT.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+    let now = CURRENT.read().unwrap_or_else(|e| e.into_inner());
+    match now.libraries.get(&LIBRARY.get()).or(now.server.as_ref()) {
         Some(o) => o.clone(),
         None => DEFAULT_REGIONS.iter().map(|s| s.to_string()).collect(),
     }
@@ -198,6 +230,25 @@ mod tests {
         assert_eq!((rank_region("Japan"), rank_region("Europe"), rank_region("USA")), (0, 1, 2));
         assert_eq!(rank_region("USA, Japan"), 0, "a version for two regions counts for the better one");
         assert_eq!(rank_region("World"), 0, "a version for everywhere is as good as the first choice");
+        set_region_order("");
+    }
+
+    /// A library with an order of its own goes by it, on the thread that says it is at work on that library and only
+    /// while it is, and every other library goes by the server's.
+    #[test]
+    fn a_librarys_own_order_counts_for_its_games_alone() {
+        let _g = guard();
+        set_region_order("europe");
+        set_library_orders([(4, "japan".to_string())]);
+        let first = |library| in_library(library, || region_order()[0].clone());
+        assert_eq!((first(4).as_str(), first(5).as_str(), region_order()[0].as_str()), (JAPAN, EUROPE, EUROPE));
+        in_library(4, || {
+            assert_eq!(std::thread::spawn(|| region_order()[0].clone()).join().unwrap(), EUROPE, "another thread's work");
+            assert_eq!(first(5), EUROPE);
+            assert_eq!(rank_region("Japan"), 0, "the library is still the one it was");
+        });
+        set_library_orders([]);
+        assert_eq!(first(4), EUROPE);
         set_region_order("");
     }
 

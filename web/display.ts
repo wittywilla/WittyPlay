@@ -388,28 +388,6 @@ export class DisplayEngine {
     }
   }
 
-  // A picture of what's on screen, effects and all, or the plain frame without them.
-  capture(): Promise<Blob | null> {
-    return new Promise((resolve) => {
-      const m = this.media as any
-      if (!m) return resolve(null)
-      try {
-        if (this.mode === 'shader' && this.canvas) {
-          this.draw(false)
-          this.canvas.toBlob((b) => resolve(b), 'image/png')
-          return
-        }
-        const w = m.videoWidth || m.width, h = m.videoHeight || m.height
-        if (!w || !h) return resolve(null)
-        const c = document.createElement('canvas')
-        c.width = w
-        c.height = h
-        c.getContext('2d')!.drawImage(m, 0, 0)
-        c.toBlob((b) => resolve(b), 'image/png')
-      } catch { resolve(null) }
-    })
-  }
-
   destroy() {
     this.stop()
     this.canvas?.remove()

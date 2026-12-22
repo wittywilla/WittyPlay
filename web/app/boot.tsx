@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { start, why } from './bridge'
+import { formsInAView } from './forms'
 import { AppProvider } from './host/state'
 import { applyTheme, type Theme } from './theme'
 import './host/base.css'
@@ -17,6 +18,7 @@ export const startPath = (params: Record<string, unknown> | undefined, fallback:
 
 /** Starts a view in the page's own root. `children` gets the host's answer to hello. */
 export async function boot(first: string, view: (hello: Awaited<ReturnType<typeof start>>['hello']) => ReactNode) {
+  formsInAView()
   const root = createRoot(document.getElementById('root')!)
   try {
     const h = await start()

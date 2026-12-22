@@ -29,6 +29,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio_util::sync::CancellationToken;
 use witty::host::{HostClient, ItemPatch};
+use wittyplay_archive::in_library;
 use wittyplay_meta::http::{Http, Request};
 use wittyplay_meta::merge::{ACCEPT_CONFIDENCE, Answer, Credit, merge};
 use wittyplay_meta::names::{clean_name, drop_disc_tag, search_title, serial_in_name, year as year_of};
@@ -563,6 +564,9 @@ impl Worker {
                 }
             }
         }
+        if let Err(e) = crate::api::library::details::refreshes_done(&self.app) {
+            tracing::warn!(cat = "games", err = %e.message, "a library's refresh could not be marked as done");
+        }
         if !self.halted()
             && let Ok(l) = self.app.logos()
         {
@@ -698,7 +702,7 @@ impl Worker {
         }
         let ctx = Ctx::background().offline();
         if let Some(art) = set.all.get("libretroart").filter(|_| set.is_on("libretroart")) {
-            match art.lookup(&ctx, &j.lookup) {
+            match in_library(j.meta.library_id, || art.lookup(&ctx, &j.lookup)) {
                 Ok(i) => self.app.save_game_answer(j.meta.item_id, "libretroart", Some(&i))?,
                 Err(MetaError::NotFound) => self.app.save_game_answer(j.meta.item_id, "libretroart", None)?,
                 Err(_) => {}
@@ -759,7 +763,7 @@ impl Worker {
         let mut info = answers.get("libretro").cloned();
         if !done.contains("libretro") {
             let ctx = Ctx::background().with_timeout(Duration::from_secs(120));
-            match src.lookup(&ctx, &j.lookup) {
+            match in_library(j.meta.library_id, || src.lookup(&ctx, &j.lookup)) {
                 Ok(i) => {
                     let _ = self.app.save_game_answer(j.meta.item_id, "libretro", Some(&i));
                     info = Some(i);
@@ -839,7 +843,7 @@ impl Worker {
                 failed = true;
                 continue;
             }
-            match src.lookup(&ctx, &q) {
+            match in_library(j.meta.library_id, || src.lookup(&ctx, &q)) {
                 Ok(i) => {
                     self.app.save_game_answer(id, sid, Some(&i))?;
                     if i.confidence >= 90 && !i.title.is_empty() {

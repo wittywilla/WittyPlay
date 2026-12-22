@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { canPause, desktopSrc, firstState, isGone, nextState, pictureBox, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type StreamEvent, type StreamState } from '../emulator'
+import { canPause, firstState, isGone, nextState, pictureBox, playersOf, pointOnPicture, problemOf, showingOf, usualControls, type StreamEvent, type StreamState } from '../emulator'
 import { compile, effectiveKeys, newReading, readPad, type PadLike } from '../mapping'
 
 // A standalone emulator's player, the parts with no browser in them. Run with: npm test
@@ -69,6 +69,11 @@ describe('what went wrong, in words', () => {
     assert.match(p!.body, /PCSX2/)
     assert.equal(problemOf('ended', 'Stopped by an administrator', 'PCSX2')?.body, 'Stopped by an administrator')
   })
+  test('a desktop that can’t be reached is said in its own words', () => {
+    const p = problemOf('failed', '', 'Cemu', 'desktop')
+    assert.equal(p?.retry, true)
+    assert.match(p!.body, /^Cemu may still be running/)
+  })
   test('a failed connection can be tried again, and says what the browser said', () => {
     const p = problemOf('failed', 'no picture arrived', 'PCSX2')
     assert.equal(p?.retry, true)
@@ -84,11 +89,11 @@ describe('the session', () => {
     assert.equal(showingOf({ backend: 'docker+webrtc', connect: '/c' }), 'stream')
     assert.equal(showingOf({ backend: 'local+webrtc', connect: '/c' }), 'stream')
     assert.equal(showingOf({ backend: 'host+webrtc', connect: '/c' }), 'stream')
-    assert.equal(showingOf({ backend: 'docker+kasmvnc', kasmUrl: '/k/1/' }), 'desktop')
+    assert.equal(showingOf({ backend: 'docker+kasmvnc', desktop: 'ab12' }), 'desktop')
     // What it needs is missing: nothing can be shown, and the player says so.
     assert.equal(showingOf({ backend: 'docker+webrtc' }), 'none')
     assert.equal(showingOf({ backend: 'docker+kasmvnc', connect: '/c' }), 'none')
-    assert.equal(showingOf({ backend: 'something+new', kasmUrl: '/k/' }), 'desktop')
+    assert.equal(showingOf({ backend: 'something+new', desktop: 'ab12' }), 'desktop')
   })
 
   test('pause is offered only with both of its halves', () => {
@@ -108,12 +113,6 @@ describe('the session', () => {
     assert.equal(isGone({ status: 503 }), false)
     assert.equal(isGone(new Error('no picture arrived')), false)
     assert.equal(isGone(null), false)
-  })
-
-  test('only this server’s own pages go in the frame', () => {
-    assert.equal(desktopSrc('/api/v1/modules/wittyplay/kasm/abc/t/'), '/api/v1/modules/wittyplay/kasm/abc/t/')
-    assert.equal(desktopSrc('/api/v1/x/', (p) => 'https://media.example' + p), 'https://media.example/api/v1/x/')
-    for (const bad of [undefined, '', 'https://elsewhere.example/', '//elsewhere.example/', 'javascript:alert(1)', '/\\elsewhere.example']) assert.equal(desktopSrc(bad), '', String(bad))
   })
 })
 

@@ -41,8 +41,8 @@ export function RefreshLibraryDetails({ libraryId, className = 'btn ghost' }: { 
     if (!await ask({ title: 'Refresh every game’s details?', body: confirmWords, confirm: 'Refresh game details' })) return
     setBusy(true)
     try {
-      const r = await api.post<{ games: number }>(`/modules/wittyplay/libraries/${libraryId}/details/refresh`)
-      toast(`Looking up ${r.games.toLocaleString()} ${r.games === 1 ? 'game' : 'games'} again`)
+      const r = await api.post<RefreshState & { started: boolean }>(`/modules/wittyplay/libraries/${libraryId}/details/refresh`, {})
+      toast(r.started ? `Looking up ${r.games.toLocaleString()} ${r.games === 1 ? 'game' : 'games'} again` : `Still refreshing. ${refreshWords(r)}`)
       await read()
     } catch (e: any) { toast(e.message) } finally { setBusy(false) }
   }
@@ -63,7 +63,7 @@ export function RefreshGameDetails({ id, onChanged, className = 'btn sm ghost' }
   const [busy, setBusy] = useState(false)
   const start = async () => {
     setBusy(true)
-    try { await api.post(`/modules/wittyplay/games/${id}/metadata/refresh`); toast('Looking this game up again'); onChanged?.() } catch (e: any) { toast(e.message) } finally { setBusy(false) }
+    try { await api.post(`/modules/wittyplay/games/${id}/metadata/refresh`, {}); toast('Looking this game up again'); onChanged?.() } catch (e: any) { toast(e.message) } finally { setBusy(false) }
   }
   return <button type="button" className={className} onClick={() => void start()} disabled={busy}><IconRefresh /> Refresh game details</button>
 }

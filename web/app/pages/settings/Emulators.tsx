@@ -104,8 +104,9 @@ export default function EmulatorsSettings() {
 }
 
 function StatusFacts({ status, checks }: { status: DockerStatus; checks: Diagnostics | null }) {
+  // The server leaves `rootless` out when it is false.
   const docker = status.available
-    ? [status.apiVersion ? `API ${status.apiVersion}` : '', [status.os, status.arch].filter(Boolean).join(' '), status.rootless === true ? 'rootless' : status.rootless === false ? 'runs as root' : ''].filter(Boolean).join(' · ') || 'Reachable'
+    ? [status.apiVersion ? `API ${status.apiVersion}` : '', [status.os, status.arch].filter(Boolean).join(' '), status.rootless ? 'rootless' : status.runtime === 'docker' ? 'runs as root' : ''].filter(Boolean).join(' · ') || 'Reachable'
     : null
   return (
     <>

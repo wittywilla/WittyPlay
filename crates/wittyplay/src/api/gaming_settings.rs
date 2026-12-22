@@ -147,8 +147,12 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -> Done
         put.insert(k.clone(), if v.is_empty() { Value::Null } else { typed(kind, v) });
     }
     if !put.is_empty() {
+        let was = app.settings.text(host, "gamingRegionOrder", "").await;
         host.put_settings(&SettingsPut { values: put }).await.map_err(|e| Fail::failed("the settings could not be kept", e.detail))?;
         app.settings.forget();
+        if app.settings.text(host, "gamingRegionOrder", "").await != was {
+            crate::api::library::regions::server_order_changed(app, host).await;
+        }
     }
     Ok((200, Value::Object(view(app, host).await?)))
 }

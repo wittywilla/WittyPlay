@@ -34,7 +34,8 @@ export type CustomCore = {
 type ConsoleInput = { id?: string; name: string; short: string; extensions: string[]; aliases?: string[]; bios?: { file: string; for: string; required: boolean }[]; padLike?: string; cores?: string[] }
 type ConsoleView = ConsoleInput & { games: number; libraries: number }
 type Placed = { key: string; name: string; folder: string; ours: boolean; size: number; refuse?: string }
-type Audit = { at: number; user: string; action: string; core?: string; detail?: string }
+// The server's audit rows (the host's AuditRow): when, what, which core or console, and by which account.
+type Audit = { time: string; action: string; target?: string; detail?: string; person?: number }
 type Option = { id: string; name: string }
 export type CustomStatus = {
   enabled: boolean; locked?: boolean; needsSwitch?: boolean; canEnable: boolean; sandbox: string; haveRunner: boolean; platform: string; libraryExt: string; maxUploadMB: number
@@ -391,7 +392,7 @@ function CoreCard({ core, status, onReload, onReplace }: { core: CustomCore; sta
   }
   const remove = async () => {
     try {
-      await api.del(`/modules/wittyplay/gaming/custom/cores/${core.id}`)
+      await api.del(`/modules/wittyplay/gaming/custom/cores/${core.id}`, {})
       toast(`${core.name} removed. Saves are untouched.`)
       setDialog(null)
       await onReload()
@@ -612,7 +613,7 @@ function ConsolesPart({ status, onReload }: { status: CustomStatus; onReload: ()
   const [editing, setEditing] = useState<ConsoleView | 'new' | null>(null)
   const remove = async (c: ConsoleView) => {
     if (c.games > 0 && !await ask({ title: `Remove ${c.name}?`, body: `${c.games} games are sorted under it. They’ll drop out of their library at the next scan unless another console takes them.`, confirm: 'Remove', danger: true })) return
-    try { await api.del(`/modules/wittyplay/gaming/custom/consoles/${c.id}`); toast(`${c.name} removed`); await onReload() } catch (e: any) { toast(e.message) }
+    try { await api.del(`/modules/wittyplay/gaming/custom/consoles/${c.id}`, {}); toast(`${c.name} removed`); await onReload() } catch (e: any) { toast(e.message) }
   }
   return (
     <Section title="Custom consoles" desc="For a system our list doesn’t have, so a custom core has a console to belong to." actions={<button className="btn sm" onClick={() => setEditing('new')}>Add a console</button>}>
@@ -682,8 +683,8 @@ export default function CustomCoresSection({ onChanged }: { onChanged: () => voi
             <ul>
               {st.audit.map((a, i) => (
                 <li key={i}>
-                  <small className="muted">{fmtDateTime(a.at * 1000)}</small>
-                  <span><b>{auditWords[a.action] || a.action}</b>{a.core ? ` ${a.core}` : ''} <small className="muted">by {a.user}</small>{a.detail && <small className="custom-detail">{a.detail}</small>}</span>
+                  <small className="muted">{fmtDateTime(a.time)}</small>
+                  <span><b>{auditWords[a.action] || a.action}</b>{a.target ? ` ${a.target}` : ''}{a.person ? <small className="muted"> by account {a.person}</small> : null}{a.detail && <small className="custom-detail">{a.detail}</small>}</span>
                 </li>
               ))}
             </ul>

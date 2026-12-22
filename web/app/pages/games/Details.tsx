@@ -30,6 +30,7 @@ import './games-ui.css'
 import { Achievements, SHOT_WORDS, ShotViewer, useCheevos } from '../../sdui/render/GameBio'
 import { CorePlatforms, runsOnWords } from './platforms'
 import type { CorePickerScope } from './CorePicker'
+import { GameName } from './GameName'
 
 // A game's page: what it is, a big button to play it, where you left off, and everything
 // else about it below. Whatever's stopping a game from starting says so here, with the
@@ -136,9 +137,17 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
   const startsResumed = !!auto && resumeMode === 'always'
   const offerResume = !!auto && resumeMode === 'ask'
   // The Play button is where the eye and the controller land, once it's there, and again if
-  // it changes to Resume under the focus. Not if someone's already somewhere else on the page.
+  // it changes to Resume under the focus. Not if someone's already somewhere else on the page: on Save states
+  // with nothing pressed yet is where the page's own first focus lands when Play is slow to arrive.
+  const pressed = useRef(false)
+  useEffect(() => {
+    const press = () => { pressed.current = true }
+    window.addEventListener('keydown', press, true)
+    window.addEventListener('pointerdown', press, true)
+    return () => { window.removeEventListener('keydown', press, true); window.removeEventListener('pointerdown', press, true) }
+  }, [])
   const resumes = offerResume || startsResumed
-  useEffect(() => { if (input.kind !== 'pointer' && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const at = document.activeElement; if ((input.kind !== 'pointer' && (!at || at === document.body)) || (at === savesButton.current && !pressed.current)) document.querySelector<HTMLElement>('.wpg-actions .primary, .gm-game-actions .primary')?.focus({ preventScroll: true }) }, [it.id, input.kind === 'pointer', ready, resumes]) // eslint-disable-line react-hooks/exhaustive-deps
   const played = it.progress?.positionSec || 0
   const lib = libraries.find((l) => l.id === it.libraryId)
   const back = useItemImage(it.backdrop ? it.id : null, 'backdrop', 1280)
@@ -343,7 +352,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
           </div>
           <div className="wpg-head">
             {logo && <ModulePicture className="wpg-logo" url={logo.url} onError={(e) => { e.currentTarget.hidden = true }} />}
-            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}>{it.title}</h1>
+            <h1 id="wpg-title" className={logo ? 'wpg-title small' : 'wpg-title'}><GameName item={it} /></h1>
             <ul className="wpg-chips" aria-label="About this game">
               {c && <li className="wpg-chip console">{c.short}</li>}
               {(meta?.released || it.year) && <li className="wpg-chip">{meta?.released ? meta.released.slice(0, 4) : it.year}</li>}
@@ -464,7 +473,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
             {lib && c && <span aria-hidden="true"> / </span>}
             {c && <Link to={links.library(it.libraryId, 'console=' + encodeURIComponent(c.id))}>{c.short}</Link>}
           </nav>
-          <h1>{it.title}</h1>
+          <h1><GameName item={it} /></h1>
           {it.tagline && <div className="tagline">{it.tagline}</div>}
           <div className="meta">
             {c && <span>{c.name}</span>}

@@ -150,7 +150,7 @@ html.ten-foot .gm-page { --gm-cell: 210px; --gm-jump-gap: 140px; }
 .gm-resume:hover { background: var(--bg-3); }
 .gm-resume:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 .gm-resume img, .gm-resume .gm-save-blank { flex: none; width: 6rem; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--r-xs); background: var(--bg-4); }
-.gm-resume span:last-child { display: grid; min-width: 0; }
+.gm-resume .gm-resume-text { display: grid; min-width: 0; }
 .gm-resume small { color: var(--fg-2); font-size: var(--text-xs); }
 /* Settings for a game, in a sheet over its page: wide enough for the picture beside its settings, and on a phone nearly the
    whole height, so × stays at the top while the settings scroll. Inside, what sticks sticks to the sheet, not the page. */

@@ -143,3 +143,43 @@ async fn versions_inside_an_archive_are_listed_and_chosen() {
     pick("").await.unwrap();
     assert_eq!(plays(&inside().await), "Game (USA).sfc", "back to choosing by itself");
 }
+
+/// PLAY-561: a library's own order of regions is an administrator's to set, falls back to the server's, sends the
+/// library to be gone over again only when it changes, and is forgotten with the library.
+#[tokio::test]
+async fn a_library_has_its_own_order_of_regions_or_the_servers() {
+    use super::library::regions::{do_get, do_put, forget_library};
+    let shelf = Shelf::default();
+    let (_h, host) = serve(shelf.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = App::new(Some(dir.path().to_path_buf()));
+    let admin = Who { id: 1, admin: true, ..Default::default() };
+    let first = |library| {
+        let tags = ["USA", "Japan", "Europe"];
+        wittyplay_archive::in_library(library, || tags.into_iter().min_by_key(|t| wittyplay_archive::rank_region(t)).unwrap())
+    };
+    let (_, v) = do_get(&app, &host, &admin, 1).await.unwrap();
+    assert_eq!(v, json!({"order": null, "server": []}));
+
+    let put = async |raw: &str| do_put(&app, &host, &admin, 1, raw.as_bytes()).await;
+    let (_, v) = put(r#"{"order":["japan","europe"]}"#).await.unwrap();
+    assert_eq!(v["order"], json!(["japan", "europe"]));
+    assert_eq!((first(1), first(2)), ("Japan", "USA"), "only that library's");
+    put(r#"{"order":["japan","europe"]}"#).await.unwrap();
+    assert_eq!(shelf.scans.lock().unwrap().as_slice(), ["1"], "the same order again changes nothing");
+    for bad in
+        [r#"{"order":["mars"]}"#, r#"{"order":["usa","usa"]}"#, r#"{"order":["usa,japan"]}"#, r#"{"order":[]}"#, r#"{"order":"usa"}"#, "{}"]
+    {
+        assert_eq!(put(bad).await.unwrap_err().status, 400, "{bad}");
+    }
+    let plain = Who { id: 2, ..Default::default() };
+    assert_eq!(do_get(&app, &host, &plain, 1).await.unwrap_err().status, 403);
+    assert_eq!(do_put(&app, &host, &plain, 1, br#"{"order":null}"#).await.unwrap_err().status, 403);
+    assert_eq!(do_put(&app, &host, &admin, 9, br#"{"order":null}"#).await.unwrap_err().status, 404);
+
+    let (_, v) = put(r#"{"order":null}"#).await.unwrap();
+    assert_eq!((v["order"].clone(), first(1)), (Value::Null, "USA"));
+    put(r#"{"order":["europe"]}"#).await.unwrap();
+    forget_library(&app, 1);
+    assert_eq!(do_get(&app, &host, &admin, 1).await.unwrap().1["order"], Value::Null);
+}

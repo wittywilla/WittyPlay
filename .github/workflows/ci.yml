@@ -1,6 +1,6 @@
-# What it does is in the reusable workflow it calls: formatting, clippy, tests, the web tests,
-# witty check --strict and witty test on Linux, macOS and Windows, and on a pull request whether
-# the version was raised.
+# Made by witty new, and kept the same by witty workflows. What it does is in the reusable workflow
+# it calls: formatting, clippy, tests, witty check --strict and witty test on Linux, macOS and
+# Windows, and on a pull request whether the version was raised.
 name: ci
 on:
   push:

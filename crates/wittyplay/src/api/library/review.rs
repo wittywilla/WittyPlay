@@ -54,13 +54,13 @@ async fn games_libraries(host: &HostClient) -> Result<Vec<Library>, Fail> {
 }
 
 /// The games library a route names, as the server has it: its id, or the refusal.
-async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
+pub async fn games_library(host: &HostClient, id: i64) -> Result<i64, Fail> {
     let known = games_libraries(host).await?.iter().any(|l| l.id == id.to_string());
     if known { Ok(id) } else { Err(Fail::not_found("library not found")) }
 }
 
 /// Asks the server to scan a library again, after someone said what a file is.
-async fn rescan(host: &HostClient, library: i64) {
+pub async fn rescan(host: &HostClient, library: i64) {
     if let Err(p) = host.rescan_library(&library.to_string()).await {
         tracing::warn!(cat = "games", library, err = %p, "asking the server to scan a games library");
     }
@@ -225,10 +225,10 @@ async fn versions_inside(app: &App, host: &HostClient, it: &Game, p: &str) -> Op
     if files.len() < 2 {
         return None;
     }
-    // Which one plays goes by the server's order of regions.
+    // Which one plays goes by the library's order of regions.
     crate::api::games::archive_settings(app, host).await;
     let pinned = crate::api::games::item_entry(app, it);
-    let plays = match wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned) {
+    let plays = match wittyplay_archive::in_library(it.library, || wittyplay_archive::choose_entry(&l, &console, path_base(p), &pinned)) {
         Ok(plan) if plan.want.len() == 1 => plan.want[0].name.clone(),
         Ok(plan) => plan.entry,
         Err(_) => String::new(),
