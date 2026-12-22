@@ -34,6 +34,7 @@ function library(more = {}, { rows = reviewRows(), admin = true } = {}) {
 }
 
 const openList = async (page, button = 'Take a look') => {
+  await page.settled() // the games arrive under the banner and above it, and move its button
   await page.click('button', button)
   await page.see('Files that didn’t become games')
   // The dialog grows, and so moves, when its rows arrive.
