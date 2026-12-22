@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! How WittyPlay pictures games (Go's api/gamepictures.go): box art fitted or filled, or drawn in a
+//! How WittyPlay pictures games: box art fitted or filled, or drawn in a
 //! cartridge or case. A person's own choices live in their profile; WittyPlay's are here: its
 //! default and per-console looks (setting `pictures`), and per-game looks an administrator chose or
 //! a `.wittyplay` file gives. The file format is docs/specs/wittyplay-file.md.
@@ -218,7 +218,7 @@ impl EqUnicode for str {
     }
 }
 
-/// A file name without its extension (Go's gameBaseName).
+/// A file name without its extension.
 pub fn base_name(f: &str) -> String {
     let b = path_base(f);
     match b.rfind('.') {
@@ -438,8 +438,7 @@ mod tests {
         (d, a)
     }
 
-    /// An administrator's look for a game, a file's, and the document for the whole server
-    /// (Go TestGamePicturesAPI).
+    /// An administrator's look for a game, a file's, and the document for the whole server.
     #[tokio::test]
     async fn game_pictures_api() {
         let (_h, host) = serve(Games).await;
@@ -479,8 +478,7 @@ mod tests {
         );
     }
 
-    /// A check of a file says which games it matches, and stops asking at the budget
-    /// (Go TestPicturesCheckBudget).
+    /// A check of a file says which games it matches, and stops asking at the budget.
     #[tokio::test]
     async fn check_matches_and_stops_at_its_budget() {
         let (_h, host) = serve(Games).await;

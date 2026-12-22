@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Console photos for WittyPlay's Consoles tab (Go's api/consolephotos.go): a picture of each
+//! Console photos for WittyPlay's Consoles tab: a picture of each
 //! console's hardware from Wikimedia Commons (by its Wikidata entity), fetched once and kept,
 //! never linked from the browser, with its author and licence to show beside it. They are off until
 //! an administrator opts in, having been told what is fetched, from where and under which licences,
@@ -519,8 +519,7 @@ mod tests {
     }
 
     /// Nothing is asked of Commons until an administrator opts in; then a photo is fetched once,
-    /// kept, shown with its credit, and deleted when it's turned off
-    /// (Go TestConsolePhotosAndBrandLogos, the photo half).
+    /// kept, shown with its credit, and deleted when it's turned off.
     #[tokio::test]
     async fn console_photos_opt_in_and_keep() {
         let (_d, app, fake) = app();

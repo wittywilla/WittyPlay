@@ -185,7 +185,7 @@ async fn disabled_by_default() {
     assert!(v["settings"]["docker.enabled"] == false && v["schema"].as_array().is_some_and(|s| !s.is_empty()), "settings: {v}");
 }
 
-/// Docker down is told in words, never an error (Go's TestDockerUnavailableIsGraceful).
+/// Docker down is told in words, never an error.
 #[tokio::test]
 async fn unavailable_is_graceful() {
     let r = rig().await;
@@ -218,8 +218,7 @@ async fn unavailable_is_graceful() {
 
 /// With emulators set to run on this machine's desktop, diagnostics are about that: Docker isn't looked for or
 /// mentioned, however absent it is, the graphics card is the machine's own, and no container image is asked for. A
-/// desktop that can't be used says why, as its own check (Go TestDiagnosticsOnThisMachinesDesktop; the desktop here
-/// is this machine's own, so whether it answers depends on the machine, and either answer must be in plain words).
+/// desktop that can't be used says why, as its own check.
 #[tokio::test]
 async fn diagnostics_on_this_machines_desktop() {
     let r = rig().await;
@@ -241,7 +240,7 @@ async fn diagnostics_on_this_machines_desktop() {
     assert!(!by.contains_key("images"), "a container image was asked for");
 }
 
-/// What an administrator may set is checked, kept, and read back (Go's TestDockerSettingsAreChecked).
+/// What an administrator may set is checked, kept, and read back.
 #[tokio::test]
 async fn settings_are_checked() {
     let r = rig().await;
@@ -282,7 +281,7 @@ async fn settings_are_checked() {
     }
 }
 
-/// A start finds what an earlier run left behind and removes only WittyPlay's (Go's TestDockerStartupSweep).
+/// A start finds what an earlier run left behind and removes only WittyPlay's.
 #[tokio::test]
 async fn startup_sweep() {
     let r = rig().await;
@@ -293,8 +292,7 @@ async fn startup_sweep() {
     assert_eq!(r.fake.live(), 1, "after the sweep, only what isn't WittyPlay's is left");
 }
 
-/// Starting, rejoining, listing, pausing and stopping, for a desktop and for a stream (Go's TestDockerSessionLaunch;
-/// the desktop's own page isn't a route of the module, see the port notes).
+/// Starting, rejoining, listing, pausing and stopping, for a desktop and for a stream.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn session_launch() {
@@ -426,7 +424,7 @@ async fn refuses_small_machines() {
     assert!(r2.fake.specs()[0].memory_bytes >> 20 <= 3000, "a container was promised more than the machine has");
 }
 
-/// An install nobody checked is never run (Go's TestDockerUnverifiedInstallIsNotRun).
+/// An install nobody checked is never run.
 #[tokio::test]
 async fn unverified_install_is_not_run() {
     let r = rig().await;
@@ -436,7 +434,7 @@ async fn unverified_install_is_not_run() {
 }
 
 /// With the runtime set to local a game goes to the sandbox without Docker: no image, no network, and a socket for
-/// the picture and the input (Go's TestDockerLocalSandbox).
+/// the picture and the input.
 #[cfg(unix)]
 #[tokio::test]
 async fn local_sandbox() {
@@ -476,7 +474,7 @@ async fn local_sandbox() {
 }
 
 /// The list names each emulator with its licence and where it came from, tells what's installed, and an install
-/// must name the licence it was shown (Go's TestDockerCatalogAndInstalled).
+/// must name the licence it was shown.
 #[tokio::test]
 async fn catalog_and_installed() {
     let r = rig().await;
@@ -514,7 +512,7 @@ async fn catalog_and_installed() {
     assert_eq!(do_uninstall(&r.app, &admin, "pcsx2").unwrap().0, 204, "uninstall");
 }
 
-/// A fetcher that waits to be let go, then fails (Go's test refused the download in its HTTP client).
+/// A fetcher that waits to be let go, then fails.
 struct Held(Mutex<mpsc::Receiver<()>>);
 
 impl Fetcher for Held {
@@ -561,7 +559,7 @@ async fn install_job() {
 }
 
 /// The form is data, values are checked against it, each layer belongs to who it should, and what's set reaches the
-/// emulator's own files and the container (Go's TestEmulatorSettings).
+/// emulator's own files and the container.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn emulator_settings() {
@@ -650,7 +648,7 @@ async fn emulator_settings() {
 }
 
 /// The firmware an emulator wants is said to be there or not only once the server has said where the folder is; an
-/// emulator that needs it won't start without it (Go's TestBiosStatus).
+/// emulator that needs it won't start without it.
 #[tokio::test]
 async fn bios_status() {
     let mut r = rig().await;
@@ -701,7 +699,7 @@ fn emulators_name_consoles_the_library_has() {
 }
 
 /// An emulator added by hand: found in its drop folder (a Linux build, as a container runs it), checked, added;
-/// never installable; a program that isn't it is refused in words (Go's TestManualEmulatorRoutes).
+/// never installable; a program that isn't it is refused in words.
 #[cfg(unix)]
 #[tokio::test]
 async fn manual_emulator_routes() {
@@ -745,7 +743,7 @@ async fn manual_emulator_routes() {
 }
 
 /// An administrator's own program: a real program file on this server, for consoles that exist, found by `find` and
-/// `for_system` once set, and taking the settings of the emulator it's a build of (Go's TestOwnPrograms).
+/// `for_system` once set, and taking the settings of the emulator it's a build of.
 #[cfg(unix)]
 #[tokio::test]
 async fn own_programs() {
@@ -804,7 +802,7 @@ async fn own_programs() {
 }
 
 /// A game in a standalone emulator is a host session like any game: the server is told, a refusal is the backend's
-/// words, and the server ending the session stops the emulator (Go's TestPlayWithAnEmulator, on the fake Docker).
+/// words, and the server ending the session stops the emulator.
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn play_with_an_emulator() {

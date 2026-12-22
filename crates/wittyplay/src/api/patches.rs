@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A person's own patches for a game, IPS and BPS (Go's api/patches.go). Listed in
+//! A person's own patches for a game, IPS and BPS. Listed in
 //! `wittyplay_patches`, the files in their folder for that game (`<game dir>/patches`, under
 //! numbers), applied to a copy of the game when it starts.
 

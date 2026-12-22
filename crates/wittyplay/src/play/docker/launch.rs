@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Starting a standalone emulator for one person and watching it until it ends (Go's rpc/docker.go: `Launch`,
-//! `launch`, `watch`, `fits`, `ready`).
+//! Starting a standalone emulator for one person and watching it until it ends.
 
 use super::host::{command_line, dump_root, emulator_encoder, host_paths, place_firmware, portable_copy, seed_firmware, write_input_map};
 use super::schema::{number_of, size_of, text_of};
@@ -299,7 +298,7 @@ impl Session {
     }
 }
 
-/// What a machine's words about whether an emulator fits are (Go's `fits`): empty when it does.
+/// What a machine's words about whether an emulator fits are: empty when it does.
 pub fn fits(e: &Emulator, set: &Settings, m: &Status) -> String {
     let gb = |mb: i64| if mb % 1024 == 0 { format!("{} GB", mb / 1024) } else { format!("{:.1} GB", mb as f64 / 1024.0) };
     let need = if e.requires.memory_mb == 0 { 1024 } else { e.requires.memory_mb };

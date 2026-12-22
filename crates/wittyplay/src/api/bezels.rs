@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A person's own images for around the game's picture, bezels (Go's api/bezels.go). Listed in
+//! A person's own images for around the game's picture, bezels. Listed in
 //! `wittyplay_bezels`, the files in the module's own folder (`bezels/u<user>/b<n>.png`).
 //!
 //! A person's image is a hostile file until it has been decoded and written out again. Only the

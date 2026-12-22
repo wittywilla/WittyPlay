@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay Online's invites (Go's api/invites.go): someone playing a game asks one friend by name to join it.
+//! WittyPlay Online's invites: someone playing a game asks one friend by name to join it.
 //! The friend accepts, which seats them as a code would, or declines; the one who sent it may take it back. An
 //! invite lasts ten minutes, or until the game ends, and is kept in memory only, as the seats are.
 //!

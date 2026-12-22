@@ -73,7 +73,7 @@ pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> 
     Ok(m)
 }
 
-/// Counts a play of a game by a person: its plays and when it was last played (Go's `noteGamePlayed`).
+/// Counts a play of a game by a person: its plays and when it was last played.
 pub fn note_game_played(app: &App, user: i64, item: i64) -> Result<(), Fail> {
     app.db()?
         .lock()

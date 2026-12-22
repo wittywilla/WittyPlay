@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Custom cores: an administrator's own libretro cores, and custom consoles to play with them
-//! (Go's api/custom.go). A core is native code that will run on this machine, so:
+//! Custom cores: an administrator's own libretro cores, and custom consoles to play with them. A core is native code that will run on this machine, so:
 //!
 //! - only an adult administrator gets here, and adding one asks for the password again: the host
 //!   asks for it on the routes that carry `x-witty-confirm`, so a call that reaches these has it;

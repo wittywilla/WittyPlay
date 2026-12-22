@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The gaming settings page's own routes (Go's api/corefixes.go).
+//! The gaming settings page's own routes.
 
 use super::AppState;
 use crate::app::App;
@@ -18,7 +18,7 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new().route("/gaming/core-fixes", get(core_fixes))
 }
 
-/// The runner's core fixes are on unless an administrator turned them off (Go's coreFixesOn).
+/// The runner's core fixes are on unless an administrator turned them off.
 pub async fn core_fixes_on(app: &App, host: &HostClient) -> bool {
     app.settings.text(host, "gamingCoreFixes", "1").await != "0"
 }

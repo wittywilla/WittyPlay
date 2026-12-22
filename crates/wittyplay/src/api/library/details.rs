@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What's known about games, and where it comes from (Go's api/gamedetails.go, gamesources.go and
-//! gamerefresh.go). The work happens in the background (`crate::worker`); these routes show it and
+//! What's known about games, and where it comes from. The work happens in the background (`crate::worker`); these routes show it and
 //! steer it.
 
 use super::serve_picture;

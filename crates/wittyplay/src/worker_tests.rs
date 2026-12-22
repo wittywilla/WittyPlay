@@ -214,7 +214,7 @@ fn admin() -> Who {
 }
 
 /// A game queued is asked about, what is found goes to the server's item, and its picture is
-/// downloaded once and given to the server (Go TestDescribeAndWorker, TestPicturesPutOnTheServer).
+/// downloaded once and given to the server.
 #[tokio::test]
 async fn finds_details_and_sets_the_item() {
     let r = rig().await;
@@ -276,8 +276,7 @@ async fn a_round_is_a_task_that_can_be_cancelled() {
 }
 
 /// A source that fails is asked again later, with a longer wait each time; one that asks to wait is
-/// left alone until then; a bad key pauses it for an hour (Go TestFailingSourceBacksOff,
-/// TestRateLimitWaits).
+/// left alone until then; a bad key pauses it for an hour.
 #[tokio::test]
 async fn failing_sources_back_off() {
     let r = rig().await;
@@ -311,7 +310,7 @@ async fn failing_sources_back_off() {
     assert_eq!(r.app.game_row(5).unwrap().unwrap().status, "pending");
 }
 
-/// Choosing a match, locking it and clearing it (Go TestSourcesAndMatches).
+/// Choosing a match, locking it and clearing it.
 #[tokio::test]
 async fn matches_are_chosen_locked_and_cleared() {
     let r = rig().await;
@@ -356,7 +355,7 @@ async fn details_hide_files_from_people() {
 }
 
 /// Sources are listed in the owner's order with no key shown, a test says what happened and saves
-/// nothing, and new keys ask games again (Go TestSources, TestNewKeysRequeue).
+/// nothing, and new keys ask games again.
 #[tokio::test]
 async fn sources_keys_and_tests() {
     let r = rig().await;
@@ -385,8 +384,7 @@ async fn sources_keys_and_tests() {
     assert_eq!(do_meta_refetch(&r.app, &admin()).await.unwrap().0, 202);
 }
 
-/// Refreshing a library sends its games to be looked up again and says how far it has got
-/// (Go TestLibraryRefresh).
+/// Refreshing a library sends its games to be looked up again and says how far it has got.
 #[tokio::test]
 async fn library_refresh_counts() {
     let r = rig().await;
@@ -406,8 +404,7 @@ async fn library_refresh_counts() {
     assert_eq!(refresh_words(&st), "Looking up 0 of 2");
 }
 
-/// Questions go to free local sources first, and facets count what a library's games hold
-/// (Go TestFetchOrder, TestGameFacets).
+/// Questions go to free local sources first, and facets count what a library's games hold.
 #[tokio::test]
 async fn order_and_facets() {
     assert_eq!(
@@ -427,7 +424,7 @@ async fn order_and_facets() {
     assert_eq!(f["letters"], json!([]));
 }
 
-/// Games the server no longer has are forgotten (Go TestPruneGames).
+/// Games the server no longer has are forgotten.
 #[tokio::test]
 async fn prune_forgets_gone_games() {
     let r = rig().await;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! `POST /setup/games`: the end of the first-run step (Go's api/setup.go).
+//! `POST /setup/games`: the end of the first-run step.
 
 use super::AppState;
 use crate::app::App;

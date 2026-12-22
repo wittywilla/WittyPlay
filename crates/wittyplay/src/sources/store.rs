@@ -3,7 +3,7 @@
 
 //! The sources behind WittyPlay's screens for the Apple TV and Android TV apps (and the phone apps),
 //! which have no web view: the store of cores and emulators, setup, refresh, console
-//! photos and the performance profile (Go's sdui_store.go).
+//! photos and the performance profile.
 //!
 //! Every action is one of WittyPlay's own commands (`screens.json` "commands"), which run its own
 //! routes, and those check again that the person is an administrator. What needs a password or a

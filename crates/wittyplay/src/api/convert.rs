@@ -518,7 +518,7 @@ mod tests {
         d.unwrap_or_else(|e| panic!("refused: {} {}", e.status, e.message))
     }
 
-    /// The setup's conversion: counts, gather into .wittyplay files, write them back out (Go TestConvertAPI).
+    /// The setup's conversion: counts, gather into .wittyplay files, write them back out.
     #[tokio::test]
     async fn the_convert_api() {
         let f = Fixture::new().await;
@@ -616,7 +616,7 @@ mod tests {
         assert_eq!(ok(do_setup_counts(&f.app, &admin()).await).1, json!({"games": 2, "withInfo": 0, "withMetadata": 1}));
     }
 
-    /// A conversion runs one at a time and a stop ends it after the game it is on (Go's stop and 409).
+    /// A conversion runs one at a time and a stop ends it after the game it is on.
     #[tokio::test]
     async fn one_conversion_at_a_time_and_a_stop() {
         let f = Fixture::new().await;

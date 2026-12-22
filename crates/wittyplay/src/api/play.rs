@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The game being played (Go's api/play.go, api/sessions.go and the running-game routes of api/rooms.go):
+//! The game being played:
 //! what it is, stopping it, connecting to its stream (WebRTC, or the WebSocket), what a player does to it, its
 //! numbers and a picture of it.
 //!
@@ -40,14 +40,14 @@ pub fn routes() -> Router<Arc<App>> {
 
 // ---------------------------------------------------------------- finding a game being played
 
-/// A game for the account that started it. To anyone else it doesn't exist (Go's `session`).
+/// A game for the account that started it. To anyone else it doesn't exist.
 pub fn session(app: &App, who: &Who, sid: &str) -> Option<Arc<Session>> {
     let s = app.play.manager.get(sid)?;
     (s.user_id() == who.id).then_some(s)
 }
 
 /// A game this account may watch and play: its own, or one it joined with a code. Everything else about a game
-/// stays with its host (Go's `watchSession`).
+/// stays with its host.
 pub fn watch_session(app: &App, who: &Who, sid: &str) -> Option<Arc<Session>> {
     if let Some(s) = session(app, who, sid) {
         return Some(s);
@@ -56,7 +56,7 @@ pub fn watch_session(app: &App, who: &Who, sid: &str) -> Option<Arc<Session>> {
     app.play.seats.holds(s.id(), who.id).then_some(s)
 }
 
-/// The game a person is playing of an item now, if any (Go's `sessionFor`).
+/// The game a person is playing of an item now, if any.
 pub fn session_for(app: &App, user: i64, item: i64) -> Option<Arc<Session>> {
     app.play.manager.for_user(user).filter(|s| s.item_id() == item)
 }
@@ -222,7 +222,7 @@ pub fn do_play_stats(app: &App, who: &Who, sid: &str) -> Done {
     Ok((200, serde_json::to_value(s.stats()).unwrap_or(Value::Null)))
 }
 
-/// A file name for a download: the game's title, made safe, and what it is (Go's `downloadName`).
+/// A file name for a download: the game's title, made safe, and what it is.
 pub fn download_name(title: &str, part: &str) -> String {
     let kept: String = title.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ' ' | '-')).collect();
     let mut t = kept.trim().to_string();

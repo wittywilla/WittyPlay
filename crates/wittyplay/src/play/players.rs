@@ -36,7 +36,7 @@ const PORTS: &[(&str, i64)] = &[
     ("switch2", 1),
 ];
 
-/// How many players a console takes (Go's `consolePlayers`).
+/// How many players a console takes.
 pub fn console_players(console: &str) -> i64 {
     PORTS.iter().find(|(id, _)| *id == console).map_or(0, |(_, n)| *n)
 }

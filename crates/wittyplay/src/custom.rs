@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Custom cores: cores an administrator adds, staged, test-loaded and approved (Go's api/custom.go).
+//! Custom cores: cores an administrator adds, staged, test-loaded and approved.
 
 use crate::app::App;
 use crate::engine::Options;
@@ -300,7 +300,7 @@ fn json_of<T: Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "null".into())
 }
 
-/// Keeps a core (Go's `saveCustomCore`), stamping its change time.
+/// Keeps a core, stamping its change time.
 pub fn save_custom_core(app: &App, c: &mut CustomCore) -> Result<(), Fail> {
     c.updated_at = now();
     let db = app.db()?;
@@ -371,7 +371,7 @@ impl Drop for Slot {
     }
 }
 
-/// What the custom routes keep between requests (Go's `customService`).
+/// What the custom routes keep between requests.
 pub struct CustomService {
     pub store: Arc<CustomStore>,
     pub staged: Mutex<HashMap<String, StagedCore>>,
@@ -524,7 +524,7 @@ pub async fn check_custom_core(app: &App, host: &HostClient, core: &Core) -> Res
 
 /// Says whether an approved custom core has been assigned to a console. That is an administrator's
 /// choice to try it, which is what lifts a console's "not playable yet": they know more about their
-/// core than our table does. (Go's `CustomFor`; it uses what the host said last about the machine.)
+/// core than our table does.
 pub fn custom_for(app: &App, console: &str) -> bool {
     custom_cores_on_cached(app) && custom_core_rows(app).iter().any(|c| c.consoles.iter().any(|x| x == console))
 }
@@ -733,7 +733,7 @@ pub fn build_report(system: &Path, st: &Staged, res: &wittyplay_stream::probe::P
     r
 }
 
-/// Puts what an info file says on a core's report (Go's `applyInfoToReport`).
+/// Puts what an info file says on a core's report.
 pub fn apply_info_to_report(system: &Path, c: &mut CustomCore, info: &Info) {
     let r = &mut c.report;
     (r.has_info, r.bios_known, r.system, r.notes) = (true, true, info.system.clone(), info.notes.clone());
@@ -837,7 +837,7 @@ pub fn publish_custom_consoles(app: &App) {
     wittyplay_core::consoles::set_custom_consoles(&list);
 }
 
-/// Writes an audit row about a core, and the log (Go's `auditCore`). A row that can't be written is
+/// Writes an audit row about a core, and the log. A row that can't be written is
 /// only logged.
 pub async fn audit_core(host: &HostClient, who: &crate::web::Who, action: &str, core: &str, detail: &str) {
     let detail: String =

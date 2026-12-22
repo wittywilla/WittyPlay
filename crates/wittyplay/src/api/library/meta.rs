@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What a person keeps about each game: a favourite mark, a note, how often and when they last
-//! played it, and their cheats (Go's api/gamemeta.go). The rows are in the module's own
+//! played it, and their cheats. The rows are in the module's own
 //! `wittyplay_game_meta` table.
 
 use crate::api::AppState;
@@ -119,7 +119,7 @@ mod tests {
         (d, a)
     }
 
-    /// Each person's favourite mark and note are their own (Go TestGameMetaIsEachPersonsOwn).
+    /// Each person's favourite mark and note are their own.
     #[tokio::test]
     async fn game_meta_is_each_persons_own() {
         let (_h, host) = serve(Games).await;
@@ -137,7 +137,7 @@ mod tests {
     }
 
     /// Plays are counted, recent games come newest first, and a game the person can no longer see
-    /// is left out (Go TestPlayCountsAndRecentGames).
+    /// is left out.
     #[tokio::test]
     async fn play_counts_and_recent_games() {
         let (_h, host) = serve(Games).await;

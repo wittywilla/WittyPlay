@@ -53,7 +53,7 @@ pub struct Play {
     docker: OnceLock<Arc<docker::Docker>>,
 }
 
-/// What unpacked games may take when the administrator hasn't said, in GB (Go's `defaultUnpackGB`).
+/// What unpacked games may take when the administrator hasn't said, in GB.
 pub const DEFAULT_UNPACK_GB: i64 = 16;
 
 impl Default for Play {

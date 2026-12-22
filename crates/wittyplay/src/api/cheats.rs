@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A person's cheats for a game (Go's api/cheats.go). They are kept with the rest of what a person
+//! A person's cheats for a game. They are kept with the rest of what a person
 //! keeps about the game (`personal.rs`); a cheat file someone brings is read and said, not kept
 //! until they save the list.
 

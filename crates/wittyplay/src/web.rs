@@ -82,7 +82,7 @@ impl Fail {
         Self::new(404, "PLAY404", message)
     }
 
-    /// 503: the data folder or the server can't be reached (Go's words).
+    /// 503: the data folder or the server can't be reached.
     pub fn unavailable() -> Self {
         Self::new(503, "PLAY503", "WittyPlay can't reach its data right now")
     }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The consoles this server plays, as every client lists them (Go's api/consoles.go,
-//! api/consolenames.go and the tables of api/cores.go): what a client needs to lay out a console's
+//! The consoles this server plays, as every client lists them: what a client needs to lay out a console's
 //! games (era, years, media, capabilities, shelf), the core each console has, and how each core is
 //! described. `GET /games/consoles`' answer is read by the apps, so its shape stays exactly the
 //! server's.
@@ -362,7 +361,7 @@ pub fn era_and_ports(console: &str) -> (&'static str, i64) {
     console_traits_table(console).or_else(|| by_id(console).and_then(|c| traits_for(&c))).map_or(("", 0), |t| (t.era, t.caps.input.ports))
 }
 
-/// Says whether a console plays here and how, in a few words for a card (Go's `ConsoleStanding`).
+/// Says whether a console plays here and how, in a few words for a card.
 pub fn console_standing(app: &App, c: &Console, offers: &[Offer]) -> (bool, String) {
     if let Ok(e) = app.engine()
         && let Some(got) = e.cores.for_console(c, "")
@@ -888,7 +887,7 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
     out
 }
 
-/// The consoles this server plays (Go's console): a hidden one (the test core's) only when testing.
+/// The consoles this server plays: a hidden one (the test core's) only when testing.
 pub fn console_known(id: &str) -> bool {
     match wittyplay_core::consoles::by_id(id) {
         Some(c) => !c.hidden || testing_games(),
@@ -896,8 +895,7 @@ pub fn console_known(id: &str) -> bool {
     }
 }
 
-/// The test console is listed only when testing (Go's testingGames: `WMS_GAMING_TESTCORE=1`; the
-/// host's hello no longer says so, so the variable alone decides).
+/// The test console is listed only when testing.
 pub fn testing_games() -> bool {
     std::env::var("WMS_GAMING_TESTCORE").as_deref() == Ok("1")
 }

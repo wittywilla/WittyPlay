@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A game's page: will it play? (Go's `CheckGame` in api/decide.go.) What a game needs and whether this
+//! A game's page: will it play? What a game needs and whether this
 //! server has it, said in time for its page to say so rather than the Play button finding out.
 
 use crate::app::App;
@@ -39,7 +39,7 @@ struct CheckBios {
 }
 
 /// For a game, the BIOS file its core with a required BIOS would start with, by name within the rule's
-/// folder (Go's `biosInUse`).
+/// folder.
 fn bios_in_use(app: &App, console: &Console, game: &Game, system: &Path) -> Option<(&'static BiosRule, String)> {
     for c in &console.cores {
         let Some(rule) = traits(&c.id).required_bios else { continue };
@@ -191,7 +191,7 @@ mod tests {
         Game { id, library: 1, console: console.into(), title: "Made Up Quest".into(), files: vec![p.to_string_lossy().into_owned()] }
     }
 
-    /// A processor-drawn game's answer, with a card and without (Go TestTheProcessorDrawsWhereACoreCan, the check parts).
+    /// A processor-drawn game's answer, with a card and without.
     #[tokio::test]
     async fn the_processor_draws_where_a_core_can() {
         let d = tempfile::tempdir().unwrap();
@@ -225,7 +225,7 @@ mod tests {
     }
 
     /// Play's other answers: a console nobody plays here, no core, a standalone-only console, a BIOS missing, then
-    /// ready once it's beside the game (Go TestPlayRefusals, the check parts).
+    /// ready once it's beside the game.
     #[tokio::test]
     async fn the_check_says_what_is_missing() {
         let d = tempfile::tempdir().unwrap();
@@ -252,8 +252,7 @@ mod tests {
         assert_eq!(c["ready"], json!(true), "with a BIOS beside it: {c}");
     }
 
-    /// On a Mac whose runner can use the card, PlayStation 2 plays on Play!, on the card (Go TestAMacCardPlaysPS2OnPlay,
-    /// the check part).
+    /// On a Mac whose runner can use the card, PlayStation 2 plays on Play!, on the card.
     #[tokio::test]
     async fn a_mac_card_plays_ps2_on_play() {
         let d = tempfile::tempdir().unwrap();

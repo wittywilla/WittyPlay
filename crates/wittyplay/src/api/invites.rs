@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay Online's invites (Go's api/invites.go, docs/GAMING-API.md, Playing together). The books are in
+//! WittyPlay Online's invites. The books are in
 //! [`crate::play::invites`]; these are the routes.
 
 use super::AppState;
@@ -181,8 +181,7 @@ mod tests {
     }
 
     /// Inviting: only to the game the profile hosts, only a friend, only one who may open the game; the friend
-    /// sees it and may decline it, and so may the one who sent it (Go's TestInvitesToAFriend; the Together page's
-    /// own items belong to the pages).
+    /// sees it and may decline it, and so may the one who sent it.
     #[tokio::test]
     #[allow(clippy::too_many_lines)]
     async fn invites_to_a_friend() {

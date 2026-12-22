@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What the backend says about itself: its status, a look over everything it depends on, and the short summary
-//! other pages show (Go's rpc/docker.go status and diagnostics, rpc/docker_summary.go).
+//! other pages show.
 
 use super::{Docker, OFF, is_off, lock};
 use crate::app::App;
@@ -97,7 +97,7 @@ pub async fn doctor(app: &App) -> DoctorAnswer {
 }
 
 /// What standalone emulators can't do here, from how they stand: a Mac's permissions for the desktop runtime, and the
-/// backend itself (Go's `DockerBackend.Doctor`). Nothing is downloaded. `permissions` are (name, granted) pairs.
+/// backend itself. Nothing is downloaded. `permissions` are (name, granted) pairs.
 pub fn findings(backend: &str, available: bool, error: &str, missing: &[String], permissions: &[(String, bool)]) -> Vec<Finding> {
     let mut out = Vec::new();
     if backend.is_empty() || backend == "off" {
@@ -187,7 +187,7 @@ impl Docker {
         v
     }
 
-    /// Checks that standalone emulators can run the way the owner chose (Go's `Doctor`). Answers at once: nothing is
+    /// Checks that standalone emulators can run the way the owner chose. Answers at once: nothing is
     /// downloaded, and a Docker daemon is asked only whether it's there, briefly.
     pub async fn doctor(&self) -> Vec<Finding> {
         let set = self.settings();
@@ -386,7 +386,7 @@ mod tests {
     use super::*;
 
     /// A Mac's missing permissions are problems of their own, each with the steps to take; with none missing and the
-    /// backend not answering, the backend is the finding; off, or fine, finds nothing (Go's `Doctor`).
+    /// backend not answering, the backend is the finding; off, or fine, finds nothing.
     #[test]
     fn findings_say_what_to_do() {
         let perms = vec![("screen-recording".to_string(), false), ("accessibility".to_string(), true)];

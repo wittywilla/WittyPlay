@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay Online's people (Go's api/online.go; docs/GAMING-API.md, Playing together): friends, what each
+//! WittyPlay Online's people: friends, what each
 //! lets the others know, and the friends an administrator lets a Kids profile have. The choices are in
 //! `wittyplay_presence` and `wittyplay_kids_friends`; the accounts come from the server (`listUsers`).
 //!
@@ -150,8 +150,7 @@ pub async fn people(app: &App, host: &HostClient) -> Result<Vec<Person>, Fail> {
 }
 
 /// The profiles this one may see as friends, by name. A guest has none; a Kids profile has the ones an
-/// administrator chose; anyone else every profile but guests and the Kids profiles that weren't given them
-/// (Go's `playFriends`).
+/// administrator chose; anyone else every profile but guests and the Kids profiles that weren't given them.
 pub fn friends_of(app: &App, viewer: i64, profile: &str, all: &[Person]) -> Result<Vec<Person>, Fail> {
     if viewer <= 0 || profile == "guest" {
         return Ok(Vec::new());
@@ -227,7 +226,7 @@ pub fn playing_now(app: &App, user: i64) -> Option<(i64, String)> {
         .map(|t| (t.game.item, t.game.title))
 }
 
-/// What each of these profiles is doing, as far as each lets others know (Go's `playPresence`). `now_s` is now,
+/// What each of these profiles is doing, as far as each lets others know. `now_s` is now,
 /// in seconds.
 pub fn play_presence(app: &App, users: &[Person], now_s: i64) -> Result<HashMap<i64, PresenceState>, Fail> {
     let mut out = HashMap::new();
@@ -324,7 +323,7 @@ pub struct FriendView {
     pub item: i64,
 }
 
-/// The friends with what each is doing, playing first (Go's `handlePlayFriends`).
+/// The friends with what each is doing, playing first.
 pub async fn friend_views(app: &App, host: &HostClient, who: &Who) -> Result<Vec<FriendView>, Fail> {
     let mut friends = play_friends(app, host, who.id, &who.profile).await?;
     let pres = play_presence(app, &friends, now_s())?;
@@ -491,7 +490,7 @@ mod tests {
     }
 
     /// Friends are the server's other profiles: a Kids profile sees, and is seen by, only those an administrator
-    /// chose; a guest has none and is nobody's (Go's TestPlayFriendsFollowTheRules).
+    /// chose; a guest has none and is nobody's.
     #[tokio::test]
     async fn friends_follow_the_rules() {
         let (_d, _s, app, host, _l, [owner, alex, sam, kit, kira, gus]) = crowd().await;
@@ -517,8 +516,7 @@ mod tests {
         Person { id, name: name.into(), kind: Some("adult".into()), last_seen }
     }
 
-    /// What a friend is doing shows only as far as it shares: someone who doesn't appear online is offline to everyone
-    /// (Go's TestPresenceSharesOnlyWhatAProfileAllows).
+    /// What a friend is doing shows only as far as it shares: someone who doesn't appear online is offline to everyone.
     #[tokio::test]
     async fn presence_shares_only_what_a_profile_allows() {
         let (_d, _s, app, host, live, [_owner, alex, sam, kit, _kira, gus]) = crowd().await;
@@ -565,8 +563,7 @@ mod tests {
         r.unwrap_err().status
     }
 
-    /// The choices, the Kids profiles' friends an administrator sets, and what an account that goes takes with it
-    /// (Go's TestPlayOnlineRoutes).
+    /// The choices, the Kids profiles' friends an administrator sets, and what an account that goes takes with it.
     #[tokio::test]
     async fn online_routes() {
         let (_d, _s, app, host, live, [owner, alex, sam, kit, kira, gus]) = crowd().await;

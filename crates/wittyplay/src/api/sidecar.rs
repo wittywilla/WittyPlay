@@ -431,7 +431,7 @@ mod tests {
     }
 
     /// The editor: a draft from beside the game, saving with a picture, the picture, sharing, and an import for another
-    /// dump refused (Go TestSidecarEditorAPI).
+    /// dump refused.
     #[tokio::test]
     async fn the_sidecar_editor_api() {
         let f = Fixture::new().await;
@@ -517,7 +517,7 @@ mod tests {
         assert!(std::fs::read_to_string(p.with_extension("nfo")).unwrap().contains("Mine"), "a person's own file was replaced");
     }
 
-    /// Only an administrator edits, and a game that isn't known or has no file says so (Go's adminRoute and sidecarGame).
+    /// Only an administrator edits, and a game that isn't known or has no file says so.
     #[tokio::test]
     async fn the_editor_is_for_administrators_and_known_games() {
         let f = Fixture::new().await;

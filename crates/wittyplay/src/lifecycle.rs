@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What the server tells the module while it runs (Go's api/lifecycle.go and api/sessions.go's event handler): an
+//! What the server tells the module while it runs: an
 //! account that goes takes its game data with it (`user.deleted`), and a game the server ended is stopped
 //! (`session.stopped`).
 
@@ -10,7 +10,7 @@ use crate::play::live::Stopped;
 use serde_json::Value;
 
 /// Removes what the module keeps of an account that has gone: its rows, its picture, bezels and patches, and
-/// what it was to its friends (Go's `forget`).
+/// what it was to its friends.
 pub fn forget(app: &App, user: i64) {
     if let Ok(db) = app.db() {
         let c = db.lock();

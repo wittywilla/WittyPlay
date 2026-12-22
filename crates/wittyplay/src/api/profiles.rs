@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Controller profiles: named mappings for a controller, a console or one game, kept per person
-//! (Go's api/profiles.go). No route takes a person's id: there is nothing to change to reach
+//! Controller profiles: named mappings for a controller, a console or one game, kept per person. No route takes a person's id: there is nothing to change to reach
 //! someone else's.
 
 use super::AppState;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Getting a game ready and starting it (Go's api/play.go `handleGamePrepare` and `handleGamePlay`).
+//! Getting a game ready and starting it.
 //!
 //! What a game starts with (which core, which settings) is decided by a [`crate::play::plan::Planner`]; these
 //! routes get the file ready, put the game under a server session and start it.
@@ -40,7 +40,7 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new().route("/games/{id}/prepare", post(prepare_route)).route("/games/{id}/play", post(play_route))
 }
 
-/// The file in a game's archive someone chose to play, or "" to choose by the rules (Go's `itemEntry`).
+/// The file in a game's archive someone chose to play, or "" to choose by the rules.
 pub fn item_entry(app: &App, g: &Game) -> String {
     if g.path().is_empty() {
         return String::new();
@@ -312,7 +312,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     Ok((201, serde_json::to_value(info).unwrap_or(Value::Null)))
 }
 
-/// Notes a game started on a core, waits for it to end and notes how it did (Go's `WatchCorePlay`).
+/// Notes a game started on a core, waits for it to end and notes how it did.
 fn watch_core_play(app: &Arc<App>, module: &HostClient, who: &Who, plan: &Plan, sess: &Arc<wittyplay_stream::Session>, item: i64) {
     if plan.core_id.is_empty() || plan.core_id == "test" {
         return;
@@ -371,7 +371,7 @@ mod tests {
     }
 
     /// A game in an archive is unpacked once, and prepare says how that goes; with no core for its console, it says
-    /// so before unpacking anything (Go's TestPrepare).
+    /// so before unpacking anything.
     #[tokio::test]
     async fn prepare() {
         archive_worker();
@@ -414,7 +414,7 @@ mod tests {
 
     /// The whole of playing, with the real runner and its test core: starting a game as a host session, the game's
     /// routes, saving, someone joining with a code, rooms, screenshots, the connection limits, and the server ending
-    /// the game (Go's TestPlayingAGame).
+    /// the game.
     #[tokio::test(flavor = "multi_thread")]
     async fn playing_a_game() {
         archive_worker();

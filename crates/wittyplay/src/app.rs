@@ -72,7 +72,7 @@ impl App {
 
     /// One account's folder for one game in the module's own folder: built only from numbers, as the server's
     /// `<data>/gaming/saves/u<user>/i<item>` was. Saves, the battery save, screenshots and the person's patches
-    /// live in it (Go's `personGameDir`, `saveDir`).
+    /// live in it.
     pub fn save_dir(&self, user: i64, item: i64) -> Result<PathBuf, Fail> {
         Ok(self.data_dir()?.join("saves").join(format!("u{user}")).join(format!("i{item}")))
     }
@@ -159,7 +159,7 @@ impl App {
         *self.photos.lock().unwrap_or_else(PoisonError::into_inner) = Some(s);
     }
 
-    /// A value the module keeps for itself (Go's App.Config): `None` when it was never set.
+    /// A value the module keeps for itself: `None` when it was never set.
     pub fn config<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>, Fail> {
         let db = self.db()?;
         let raw: Option<String> = db
@@ -170,7 +170,7 @@ impl App {
         raw.map(|r| serde_json::from_str(&r).map_err(|e| Fail::failed("WittyPlay can't read its settings", e))).transpose()
     }
 
-    /// Keeps a value (Go's App.SetConfig); `None` forgets it.
+    /// Keeps a value; `None` forgets it.
     pub fn set_config<T: Serialize>(&self, key: &str, v: Option<&T>) -> Result<(), Fail> {
         let db = self.db()?;
         let c = db.lock();

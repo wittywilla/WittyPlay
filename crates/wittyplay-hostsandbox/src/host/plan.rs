@@ -60,7 +60,7 @@ fn from_slash(s: &str) -> String {
     if cfg!(windows) { s.replace('/', "\\") } else { s.to_string() }
 }
 
-/// Lexically cleans a path (Go's `filepath.Clean`).
+/// Lexically cleans a path.
 pub(crate) fn clean(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for c in p.components() {

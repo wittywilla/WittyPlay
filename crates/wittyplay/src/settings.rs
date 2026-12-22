@@ -31,7 +31,7 @@ impl Settings {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
-    /// One setting as text, or `def` when it isn't set or can't be read (Go's configText): a string
+    /// One setting as text, or `def` when it isn't set or can't be read: a string
     /// as it is, true and false as "1" and "0", a number as it's written.
     pub async fn text(&self, host: &HostClient, key: &str, def: &str) -> String {
         match self.values(host).await {

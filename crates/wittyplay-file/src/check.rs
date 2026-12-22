@@ -33,7 +33,7 @@ pub enum Error {
     TooBig,
     /// A single plain reason.
     Message(String),
-    /// Everything wrong with a file that was refused (Go's `*Error`).
+    /// Everything wrong with a file that was refused.
     Problems(Vec<Problem>),
     /// A file could not be read or written.
     Io(String),

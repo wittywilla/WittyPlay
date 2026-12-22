@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A person's game settings, at each level, and what a game's core offers (Go's api/options.go).
+//! A person's game settings, at each level, and what a game's core offers.
 //! A person's levels are in `wittyplay_settings`; what everyone starts with (`gamingDefaults` and
 //! `gamingDefaults.<console>`) the module keeps for itself (`App::config`); the server's limits
 //! (`gamingMaxSpeed`, `gamingRewindMB`, `gamingRunAhead`) are the administrator's settings. What a
@@ -584,7 +584,7 @@ async fn core_options(State(app): AppState, cx: Cx, Path(id): Path<String>) -> R
     Ok(done(do_core_options(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 
-/// Lays a person's settings, cheats and patches over the options a game starts with (Go's `applyGameSettings`).
+/// Lays a person's settings, cheats and patches over the options a game starts with.
 /// In safe mode nothing of the person's applies.
 pub async fn apply_person_settings(
     app: &Arc<App>,

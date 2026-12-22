@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A game's achievements to show with the game (Go's api/achievements.go). Nothing is earned or
+//! A game's achievements to show with the game. Nothing is earned or
 //! tracked: every achievement is shown greyed out. The game is found by a checksum of its file,
 //! taken the first time someone opens it and kept in the module's cache, never during a scan.
 //!

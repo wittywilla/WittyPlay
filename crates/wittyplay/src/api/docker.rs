@@ -2,8 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! Standalone emulators: the administrator's pages (turning them on, installing them, adding one by hand) and the
-//! person's (their own settings for each, and the games running) (Go's rpc/docker.go `Routes` and the serve
-//! functions of rpc/docker*.go, api/docker_routes.go). The work is [`crate::play::docker`].
+//! person's (their own settings for each, and the games running). The work is [`crate::play::docker`].
 
 use super::AppState;
 use crate::app::App;

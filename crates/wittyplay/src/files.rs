@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::LazyLock;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
-/// How many files may be read in at once, across every route that takes an upload (Go's `importSlots`).
+/// How many files may be read in at once, across every route that takes an upload.
 const IMPORT_SLOTS: usize = 2;
 
 /// The places for a file being read in: one set for the whole process.

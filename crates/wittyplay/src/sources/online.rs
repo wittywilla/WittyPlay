@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! WittyPlay Online's sources: its home row, classics by era, friends, rooms, save states,
-//! memories, controllers, and the two pages of choices about friends (Go's sdui_sources.go).
+//! memories, controllers, and the two pages of choices about friends.
 //!
 //! What a person may see comes from the host, asked as that person; what they played, their saves,
 //! screenshots, friends and the games being played now are WittyPlay's own (`crate::play`, `crate::api::{online,saves,shots}`).

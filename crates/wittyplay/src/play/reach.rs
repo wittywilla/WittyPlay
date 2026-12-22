@@ -2,8 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What the server says of where a call came from, and what kind of client asked. Shared by every route that
-//! offers a stream (Go's `reachedIP`, `gameClient` and `awayFromHome`, which were in api/consoles.go and
-//! api/sessions.go).
+//! offers a stream.
 
 use witty::web::HeaderMap;
 use wittyplay_stream::ClientKind;
@@ -14,19 +13,19 @@ pub const REACHED: &str = "x-witty-reached";
 /// The header the server puts its word on a device being away from home in.
 pub const AWAY: &str = "x-witty-away";
 
-/// The IP address the device reached the server by, or empty when it reached it by a name (Go's `reachedIP`).
+/// The IP address the device reached the server by, or empty when it reached it by a name.
 pub fn reached(h: &HeaderMap) -> String {
     h.get(REACHED).and_then(|v| v.to_str().ok()).map(reached_ip).unwrap_or_default()
 }
 
 /// Whether the server counts the device as away from home, which a stream starts lower for: the server's word,
-/// never the address's (Go's `awayFromHome`).
+/// never the address's.
 pub fn away(h: &HeaderMap) -> bool {
     h.get(AWAY).and_then(|v| v.to_str().ok()).is_some_and(|v| matches!(v.trim(), "1" | "true"))
 }
 
 /// Only a browser says it is one, so a mode that needs a browser never reaches an app that hasn't heard of this
-/// field (Go's `gameClient`).
+/// field.
 pub fn client(v: &str) -> ClientKind {
     if v == "browser" { ClientKind::Browser } else { ClientKind::Native }
 }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Seats and rooms: who joined a game and where (Go's api/seats.go, and the room and seat routes of
-//! api/rooms.go). See [`crate::play::seats`] for the rules.
+//! Seats and rooms: who joined a game and where. See [`crate::play::seats`] for the rules.
 
 use super::AppState;
 use super::online::may_join_room;

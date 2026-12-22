@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The picture behind a person's controller screen, and how it sits (Go's api/background.go). The
+//! The picture behind a person's controller screen, and how it sits. The
 //! pictures live in the module's own folder.
 
 use super::AppState;

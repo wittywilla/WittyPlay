@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Getting a game's file ready for a core (Go's api/play.go `prepareROM`, `prepareGame`, `prepareDiscs`,
-//! `sheetFiles`, `prepare3DS`, `packageProgram`): an archive is unpacked, a game on several discs gets a playlist
+//! Getting a game's file ready for a core: an archive is unpacked, a game on several discs gets a playlist
 //! with its discs beside it, and a 3DS file is checked and, when a core can't open it as it is, its program is
 //! copied out.
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The tests of the sources (Go's sdui_sources_test, sdui_store_test, rpc/sdui_test and ui_test).
+//! The tests of the sources.
 //! A fake host answers as whoever is "on"; the rooms, invites, saves, friends and profiles are the
 //! play group's real state in the app, and the consoles and cores are the real ones, with core files put where an
 //! administrator would.
@@ -654,7 +654,7 @@ async fn setup_refresh_photos_and_performance_rows() {
     assert_eq!(profiles[0]["action"], json!({"type": "command", "op": "wittyplay:performance.set", "item": "lightest"}));
 }
 
-// ---------------------------------------------------------------- the screens file (Go's ui_test)
+// ---------------------------------------------------------------- the screens file
 
 fn screens() -> Value {
     serde_json::from_str(include_str!("../../../../screens.json")).expect("screens.json")

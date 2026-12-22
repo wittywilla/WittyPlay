@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! How many connections one game session may have (Go's api/peers.go).
+//! How many connections one game session may have.
 //!
 //! A connection to a game session holds sockets, tasks and memory, and a WebRTC offer holds them for half a
 //! minute whether or not anything comes of it. A session is one person's game, so it only ever needs a few: a

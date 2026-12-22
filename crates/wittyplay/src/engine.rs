@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What the cores and consoles routes keep between requests (Go's `engine`): the cores on this
+//! What the cores and consoles routes keep between requests: the cores on this
 //! machine, custom cores being added, the graphics card check, the BIOS finder and the standalone
 //! emulators' offers. One for each [`App`].
 

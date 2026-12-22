@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Which game cores run on which server platforms, and how each draws there (Go's api/platforms.go
-//! and the pure parts of api/gpu.go and api/renderdev_*.go). `data/corebuilds.txt` says where a core
+//! Which game cores run on which server platforms, and how each draws there. `data/corebuilds.txt` says where a core
 //! can be downloaded; whether it draws on a graphics card, the processor, or can't draw at all
 //! comes from its traits and this server's card.
 

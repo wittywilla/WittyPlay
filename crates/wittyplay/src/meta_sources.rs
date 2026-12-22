@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Where WittyPlay finds out about games (Go's api/gamesources.go): the sources, the owner's order
+//! Where WittyPlay finds out about games: the sources, the owner's order
 //! for them, the keys they need (the server's secrets for WittyPlay, read with `get_secret` and
 //! never logged or sent anywhere but to the source they're for), and how many requests a source
 //! with an allowance has spent.

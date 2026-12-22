@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What the brand logos and console photos share: the names a console's logo is found by, and
-//! where the administrator's agreement to each is kept (Go's gamelogos.go and consolephotos.go).
+//! where the administrator's agreement to each is kept.
 
 use rusqlite::OptionalExtension;
 use wittyplay_store::Db;
@@ -53,7 +53,7 @@ pub fn console_logo_name_of(id: &str) -> String {
     }
 }
 
-/// Every console WittyPlay shows, by id, with the name its logo is found by (Go's brandLogoConsoles).
+/// Every console WittyPlay shows, by id, with the name its logo is found by.
 pub fn brand_logo_consoles() -> std::collections::BTreeMap<String, String> {
     wittyplay_core::all().iter().filter(|c| !c.hidden).map(|c| (c.id.clone(), console_logo_name(&c.id, &c.name))).collect()
 }

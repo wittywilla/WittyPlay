@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Performance profiles (Go's api/performance.go): one standard for what every emulator starts
+//! Performance profiles: one standard for what every emulator starts
 //! with, chosen for how strong this server is (`gamingProfile`). A profile only fills in the
 //! server-wide settings an administrator hasn't set by hand ([`gaming_setting`]), so anything set
 //! in Settings still wins.

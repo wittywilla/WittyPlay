@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Games being played, as the server sees them (Go's api/sessions.go).
+//! Games being played, as the server sees them.
 //!
 //! Each game a person starts here, by a core or in a standalone emulator, is a host play session
 //! (`startSession`, kind `game`): the server counts it for screen time, play time and "playing now", ends it when

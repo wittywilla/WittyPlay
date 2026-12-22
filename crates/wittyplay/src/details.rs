@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What WittyPlay finds out about games (Go's api/gamedetails_store.go and gamerefresh.go): one row
+//! What WittyPlay finds out about games: one row
 //! per game, by the server's item id, with what the file is, the queue's state and the merged
 //! answer; and each source's own answer beside it. The server keeps the item; what's found is set
 //! there through the host API. The tables are `wittyplay_game_details` and `wittyplay_game_answers`.
@@ -398,7 +398,7 @@ pub struct GameArt {
     pub url: String,
 }
 
-/// Everything known about a game beyond what the server's item holds (Go's gameDetails).
+/// Everything known about a game beyond what the server's item holds.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameDetails {
@@ -468,7 +468,7 @@ fn is_zero(n: &i64) -> bool {
 }
 
 impl App {
-    /// What's known about a game (Go's gameDetailsOf).
+    /// What's known about a game.
     pub fn game_details_of(&self, id: i64) -> Result<GameDetails, Fail> {
         let mut d = GameDetails {
             item_id: id,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The standalone emulators set up to play a console (Go's api/consoles.go "standalone emulators"
-//! part and the `rpc.Offer` type). What is set up is the Docker group's to know: it plugs in an
+//! The standalone emulators set up to play a console. What is set up is the Docker group's to know: it plugs in an
 //! [`OfferSource`]. With none plugged in, or with the backend off, nothing is offered, as in Go.
 
 use serde::Serialize;
@@ -41,7 +40,7 @@ pub struct Offer {
 /// A future that doesn't borrow its caller.
 pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-/// What lists the emulators set up here (Go's `rpc.Docker.Offers` and `ConsoleOffers`).
+/// What lists the emulators set up here.
 pub trait OfferSource: Send + Sync {
     /// The emulators set up to play one console's games; empty with the backend off.
     fn offers<'a>(&'a self, console: &'a str, system_dir: &'a Path) -> Boxed<'a, Vec<Offer>>;

@@ -3,7 +3,7 @@
 
 //! What it takes to start a standalone emulator for one person: its command line, the keys and firmware it needs
 //! copied beside its settings, the folder of a game that is a dump, its own copy where it can't share one, and the
-//! controllers written into its own settings (Go's rpc/docker_host.go and rpc/docker_input.go).
+//! controllers written into its own settings.
 
 use serde_json::Value;
 use std::fs;
@@ -364,8 +364,7 @@ mod tests {
     use serde_json::json;
     use wittyplay_emulators::find;
 
-    /// The command line gets the config folder, the settings' arguments and the game where the template says
-    /// (Go's TestCommandLine).
+    /// The command line gets the config folder, the settings' arguments and the game where the template says.
     #[test]
     fn the_command_line() {
         let dolphin = find("dolphin").unwrap();
@@ -387,7 +386,7 @@ mod tests {
         assert_eq!(command_line(&cfg, Some(&art), "e", &[], "g")[1], "--config=/saves/config/ppsspp/a.ini");
     }
 
-    /// Paths a container sees in a setting are turned into this machine's own (Go's TestHostPaths).
+    /// Paths a container sees in a setting are turned into this machine's own.
     #[test]
     fn host_paths_turn_back() {
         let mut v = Values::new();
@@ -401,7 +400,7 @@ mod tests {
         assert_eq!(got["saves"], Path::new("/s").join("memcards").to_string_lossy().as_ref());
     }
 
-    /// A dump in a folder runs from its folder (Go's TestDumpRoot).
+    /// A dump in a folder runs from its folder.
     #[test]
     fn dump_roots() {
         let p = |s: &str| PathBuf::from(s.replace('/', std::path::MAIN_SEPARATOR_STR));
@@ -418,7 +417,7 @@ mod tests {
     }
 
     /// Keys and firmware the owner put in the BIOS folder are copied to where each emulator looks, on the system it
-    /// runs on (Go's TestSwitchKeysAndFirmware; the status half is in the catalog tests).
+    /// runs on.
     #[test]
     fn keys_and_firmware_are_placed() {
         let (bios, saves) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The emulators as they stand on this machine: what is installed, what can be, what runs here, what is missing for
-//! it, and what can play a console's games (Go's rpc/docker.go catalog, installs and offers).
+//! it, and what can play a console's games.
 
 use super::launch::fits;
 use super::{Docker, Job, NO_EMULATOR, OFF, lock};

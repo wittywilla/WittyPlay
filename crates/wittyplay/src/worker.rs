@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Finding out about games, in the background (Go's api/gamedetails_worker.go). A scan only lists
+//! Finding out about games, in the background. A scan only lists
 //! files and asks WittyPlay to describe the new ones, which answers with what it knows at once and
 //! queues the rest here.
 //!
@@ -1597,7 +1597,7 @@ pub enum ChooseError {
 }
 
 impl ChooseError {
-    /// The refusal to answer with (Go's sourceStatus and sourceMessage).
+    /// The refusal to answer with.
     pub fn into_fail(self) -> Fail {
         match self {
             ChooseError::Source(e) => Fail::new(source_status(&e), "PLAY502", source_message(&e)),

@@ -3,8 +3,7 @@
 
 //! What decides how a game starts on this machine: its console, whether that plays here at all, the BIOS files
 //! beside it, which core, that core's options, the cores to try next, a person's own settings and what to write
-//! down when it fails (Go's api/decide.go `PlanGame`, `PlanOnly`, `Configure`, `CoreStartFailed` and api/options.go
-//! `applyGameSettings`). It is the [`Planner`] the routes that start a game ask for.
+//! down when it fails. It is the [`Planner`] the routes that start a game ask for.
 
 use crate::api::gaming::core_fixes_on;
 use crate::api::options::{apply_person_settings, over_options};
@@ -29,7 +28,7 @@ use wittyplay_stream::{CoreChoice, Options};
 /// The planner of this module: it knows the consoles, the cores and what a person set.
 pub struct ConsolePlanner;
 
-/// The answer to a request for a game that can't draw here, and why (Go's `GPURefusal`).
+/// The answer to a request for a game that can't draw here, and why.
 pub fn gpu_refusal(console: &str, name: &str, why: &str) -> Refusal {
     Refusal {
         status: 409,
@@ -38,7 +37,7 @@ pub fn gpu_refusal(console: &str, name: &str, why: &str) -> Refusal {
 }
 
 /// The answer when a game's runner said, starting it, that there's no graphics card it can use; `None` for any
-/// other failure (Go's `StartRefusal`).
+/// other failure.
 pub fn start_refusal(console: &str, name: &str, err: &str) -> Option<Refusal> {
     if !err.contains(NO_GPU_TEXT) {
         return None;
@@ -53,7 +52,7 @@ fn host_os(app: &App) -> String {
     app.engine().map(|e| e.host_os.clone()).unwrap_or_else(|_| host_goos().to_string())
 }
 
-/// Sets a plan to start on one core (Go's `planOn`).
+/// Sets a plan to start on one core.
 async fn plan_on(app: &App, host: &HostClient, p: &mut Plan, core: &Core, software: bool) {
     let os = host_os(app);
     p.core_path = core.path.to_string_lossy().into_owned();
@@ -77,7 +76,7 @@ async fn plan_on(app: &App, host: &HostClient, p: &mut Plan, core: &Core, softwa
 }
 
 /// The options a core starts a console's games with here: WittyPlay's own for it, at the resolution an
-/// administrator chose (Go's `StartOptions`).
+/// administrator chose.
 async fn start_options(app: &App, host: &HostClient, console: &str, core: &str) -> std::collections::BTreeMap<String, String> {
     let setting = crate::api::performance::gaming_setting(app, host, "gamingResolution", "").await;
     let system = app.engine().map(|e| e.system.clone()).unwrap_or_default();
@@ -85,15 +84,14 @@ async fn start_options(app: &App, host: &HostClient, console: &str, core: &str) 
 }
 
 /// Changes a plan to start on exactly this core, with nothing else to try: what a Satellaview game and a
-/// libdragon one need, which no other core loads. It keeps the plan's software drawing, where the processor draws
-/// (Go's `PlanOnly`).
+/// libdragon one need, which no other core loads. It keeps the plan's software drawing, where the processor draws.
 async fn plan_only(app: &App, host: &HostClient, p: &mut Plan, core: &Core) {
     let software = p.software && cpu_options(core, &host_os(app)).is_some();
     plan_on(app, host, p, core, software).await;
     p.fallbacks.clear();
 }
 
-/// Reads the settings that say how games run into the manager, before a game starts (Go's `Configure`).
+/// Reads the settings that say how games run into the manager, before a game starts.
 pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
     let (runner, args) = app.runner(host).await;
     // A runner the manager was given already (by a test, or an earlier start) stands when none is found now.
@@ -361,7 +359,7 @@ mod tests {
 
     /// A Nintendo 64 game on a server with no card it can use plays, drawn by the processor, with the options that
     /// have it do so over anything anyone chose, and no room made for a graphics driver. With a card, it draws on
-    /// the card (Go TestTheProcessorDrawsWhereACoreCan, the plan parts).
+    /// the card.
     #[tokio::test]
     async fn the_processor_draws_where_a_core_can() {
         let d = tempfile::tempdir().unwrap();
@@ -387,7 +385,7 @@ mod tests {
     }
 
     /// A console with a core of each kind plays on the one that needs no card, even where someone chose the other;
-    /// with a card, the one chosen (Go TestSoftwareCoreStandsInForAGPUCore).
+    /// with a card, the one chosen.
     #[tokio::test]
     async fn a_software_core_stands_in_for_a_gpu_core() {
         let d = tempfile::tempdir().unwrap();
@@ -432,8 +430,7 @@ mod tests {
     }
 
     /// Play's other refusals: a console nobody plays here, no core, a console only an emulator program plays, a BIOS
-    /// missing, then the BIOS found beside the game, and the test console, which needs no core (Go TestPlayRefusals,
-    /// the plan parts).
+    /// missing, then the BIOS found beside the game, and the test console, which needs no core.
     #[tokio::test]
     async fn play_refusals() {
         let d = tempfile::tempdir().unwrap();
@@ -502,7 +499,7 @@ mod tests {
     }
 
     /// The other cores are tried in turn when a game won't load: those with what they need, drawn by the processor
-    /// where the card can't, and never a custom core (Go TestTheOtherCoresAreFallbacks).
+    /// where the card can't, and never a custom core.
     #[tokio::test]
     async fn the_other_cores_are_fallbacks() {
         let d = tempfile::tempdir().unwrap();
@@ -520,7 +517,7 @@ mod tests {
     }
 
     /// On a Mac whose runner can use the card, PlayStation 2 plays on Play!, on the card, where nobody chose a core;
-    /// someone who chose LRPS2 keeps it, drawn by the processor (Go TestAMacCardPlaysPS2OnPlay, the pick).
+    /// someone who chose LRPS2 keeps it, drawn by the processor.
     #[tokio::test]
     async fn a_mac_card_plays_ps2_on_play() {
         let d = tempfile::tempdir().unwrap();
@@ -542,7 +539,7 @@ mod tests {
     }
 
     /// On a Mac with a card, 3DS plays on Azahar, drawn by the processor, rather than giving way to Panda3DS;
-    /// someone who chose Panda3DS keeps it; elsewhere Azahar draws on the card (Go TestAMacPlays3DSOnAzaharsProcessor).
+    /// someone who chose Panda3DS keeps it; elsewhere Azahar draws on the card.
     #[tokio::test]
     async fn a_mac_plays_3ds_on_azahars_processor() {
         let d = tempfile::tempdir().unwrap();
@@ -567,7 +564,7 @@ mod tests {
         assert_eq!((p.core.as_ref().map(|c| c.id.as_str()), p.software), (Some("azahar"), false), "on Linux: {p:?}");
     }
 
-    /// How each core went is counted, across games and for each (Go TestHowPlayWentIsCounted).
+    /// How each core went is counted, across games and for each.
     #[tokio::test]
     async fn how_play_went_is_counted() {
         let d = tempfile::tempdir().unwrap();

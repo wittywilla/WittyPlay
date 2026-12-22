@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A person's controller layouts, per console: GET and PUT `/consoles/{console}/controls`
-//! (Go's api/controls.go), and the picture behind the controller screen's settings that ride with
+//! A person's controller layouts, per console: GET and PUT `/consoles/{console}/controls`, and the picture behind the controller screen's settings that ride with
 //! it (see background.rs).
 
 use super::AppState;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Seats: playing one game together from several devices (Go's api/seats.go, from the server's game_seats.go).
+//! Seats: playing one game together from several devices.
 //!
 //! The account that starts a game is its host. The host's own devices watch and play it as they always could.
 //! Anyone else signed in to this server needs a code from the host: four letters, good for ten minutes. Adults,

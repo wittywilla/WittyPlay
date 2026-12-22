@@ -361,7 +361,7 @@ pub async fn desktop_input_socket(app: Arc<App>, cx: Cx, mut socket: Socket) -> 
 mod tests {
     use super::*;
 
-    /// An emulator's id is a short name of lowercase letters, digits, dashes and underscores (Go's emulatorID).
+    /// An emulator's id is a short name of lowercase letters, digits, dashes and underscores.
     #[test]
     fn emulator_ids() {
         for ok in ["dolphin", "rpcs3", "own-my_emu", "a"] {
@@ -384,7 +384,7 @@ mod tests {
         assert!(!is_playing(&[3, 1]) && !is_playing(&[]), "asking for a picture isn't playing");
     }
 
-    /// A desktop's session and ticket are hexadecimal names of the right length (Go's kasmName).
+    /// A desktop's session and ticket are hexadecimal names of the right length.
     #[test]
     fn desktop_names() {
         assert!(kasm_name(&"a1".repeat(16), 8, 64) && kasm_name(&"f".repeat(64), 64, 64));

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! Standalone emulators: desktop programs run in a container, in the local sandbox, or on this machine's own
-//! desktop, and shown to the person like any other game (Go's rpc/docker*.go).
+//! desktop, and shown to the person like any other game.
 //!
 //! - [`Docker`] is the backend: its settings, the runtime it uses, the sessions running, the installs under way.
 //! - [`host`] starts an emulator for one person (command line, firmware, controllers).

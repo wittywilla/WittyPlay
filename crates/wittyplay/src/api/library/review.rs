@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Everything about putting a games library right (Go's api/games_review.go and scan_found.go): the
+//! Everything about putting a games library right: the
 //! list of files a scan wasn't sure about, how an import is going, and fixing one game. Files aren't
 //! touched by any of it: each choice is kept in WittyPlay's own database, and the next scan goes by
 //! it (the server is asked for one straight away).
@@ -593,8 +593,7 @@ mod tests {
         (d, a)
     }
 
-    /// Fixing games: only administrators, only a known console, and a scan is asked for after
-    /// (Go TestGameReview*).
+    /// Fixing games: only administrators, only a known console, and a scan is asked for after.
     #[tokio::test]
     async fn fixing_games_asks_for_a_scan() {
         let scans = Arc::new(Mutex::new(vec![]));

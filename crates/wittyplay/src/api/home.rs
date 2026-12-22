@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The games home screen in one answer, and a game's check (Go's api/home.go).
+//! The games home screen in one answer, and a game's check.
 //!
 //! The games come from the module's index of them ([`crate::gameindex`]), cut to what the person may see
 //! (the libraries the host lets them open and, for a profile with limits, the games it lets them see), and every game is

@@ -88,7 +88,7 @@ fn stun_ok(s: &str) -> bool {
     s.starts_with("stun:") && s.len() <= 256 && !s.contains([' ', '\t', '\r', '\n'])
 }
 
-/// The non-empty, trimmed parts of a list with commas between (Go's splitNonEmpty).
+/// The non-empty, trimmed parts of a list with commas between.
 pub fn split_non_empty(v: &str) -> Vec<String> {
     v.split(',').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect()
 }

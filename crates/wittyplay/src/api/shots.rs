@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Screenshots a person keeps of a game in its memories (Go's api/rooms.go: `handlePlayScreenshotKeep`,
-//! `handleGameShot`, `handleGameShotDelete`).
+//! Screenshots a person keeps of a game in its memories.
 
 use super::AppState;
 use super::play::session;
@@ -39,7 +38,7 @@ pub struct KeptShot {
     pub taken: i64,
 }
 
-/// A game's kept screenshots, newest first (Go's `listShots`).
+/// A game's kept screenshots, newest first.
 pub fn list_shots(dir: &FsPath) -> Vec<KeptShot> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut out: Vec<KeptShot> = rd
@@ -85,7 +84,7 @@ fn write_private(path: &FsPath, b: &[u8]) -> std::io::Result<()> {
     o.open(path)?.write_all(b)
 }
 
-/// One of the profile's kept screenshots of a game it may see, or `None` (Go's `shotPath`).
+/// One of the profile's kept screenshots of a game it may see, or `None`.
 async fn shot_path(app: &App, host: &HostClient, who: &Who, id: &str, name: &str) -> Option<PathBuf> {
     let it = personal_game(host, game_number(id)?).await.ok()?;
     if !is_shot_name(name) {

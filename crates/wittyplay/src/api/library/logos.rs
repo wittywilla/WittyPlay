@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Brand logos (Go's api/gamelogos.go): WittyPlay can put real console logos on its cartridges and
+//! Brand logos: WittyPlay can put real console logos on its cartridges and
 //! cases. Nothing is bundled; an administrator turns it on and confirms a warning first, and the
 //! logos then come from Wikimedia Commons, once, kept in the module's own folder and served by it,
 //! with their source and licence kept.
@@ -190,7 +190,7 @@ mod tests {
     }
 
     /// Logos are off until an administrator confirms the warning, and only an administrator may
-    /// turn them on or remove them (Go TestConsolePhotosAndBrandLogos, the logo half).
+    /// turn them on or remove them.
     #[test]
     fn brand_logos_need_consent() {
         let (_d, app) = app();

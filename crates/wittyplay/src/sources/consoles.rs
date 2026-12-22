@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! `wittyplay.consoles`: every console, ready ones first, as tiles that open Settings' page of what
-//! this server plays (Go's rpc/sdui.go `ConsoleItems`); and what every console item says of its console: its era, its
+//! this server plays; and what every console item says of its console: its era, its
 //! years and what its games came on.
 
 use super::library::era_badge;

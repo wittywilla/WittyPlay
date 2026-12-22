@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! A person's saves of a game: its save states, their pictures, and its battery save, all in the person's folder for
-//! it (Go's api/saves.go).
+//! it.
 
 use super::AppState;
 use super::play::{download_name, session_for};
@@ -449,7 +449,7 @@ mod tests {
     }
 
     /// Saves are listed, shown, exported with a header, imported whole, named, deleted; the battery save comes and
-    /// goes with the old one kept; each is held to what it may be (Go's TestSavesAndBattery).
+    /// goes with the old one kept; each is held to what it may be.
     #[tokio::test]
     async fn saves_and_battery() {
         let (_d, _s, app, host, _live) = setup(vec![game(7, "snes", "/games/a.sfc")]).await;

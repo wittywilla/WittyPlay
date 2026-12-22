@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The tests of the settings and pages routes (Go's api_test, options_test, bezels_test,
-//! cheats_test, patches_test, home_test, homespeed_test). A fake host answers as the person who is
+//! The tests of the settings and pages routes. A fake host answers as the person who is
 //! "on": games 7 and 12 (the Kids profiles may not see 12), a film, and the accounts.
 
 use super::{achievements, background, bezels, cheats, commands, controls, home, options, patches, profiles, setup};

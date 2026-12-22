@@ -11,7 +11,7 @@ use witty::host::{GetItemParams, HostClient, Item};
 /// The kind of item a game is.
 pub const GAME_KIND: &str = "game";
 
-/// The field of an item that says which console a game is for (Go's `Facets["console"]`).
+/// The field of an item that says which console a game is for.
 pub const FIELD_CONSOLE: &str = "wittyplay.console";
 
 /// A game: the server's item, with what the routes need of it.
@@ -73,7 +73,7 @@ fn play_files<'a>(all: impl Iterator<Item = &'a str>) -> Vec<String> {
     files.into_iter().map(str::to_string).collect()
 }
 
-/// The console a game item is for, or "" (Go's itemConsole).
+/// The console a game item is for, or "".
 pub fn item_console(it: &Item) -> String {
     it.fields.get(FIELD_CONSOLE).and_then(|v| v.as_str()).unwrap_or_default().to_string()
 }
@@ -88,7 +88,7 @@ pub fn item_number(it: &Item) -> i64 {
     it.id.parse().unwrap_or(0)
 }
 
-/// A game the person asking may see, from the server (Go's `visibleGame`): 404 "not found" when they may not, or
+/// A game the person asking may see, from the server: 404 "not found" when they may not, or
 /// it isn't a game. `host` acts as the person.
 pub async fn visible_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
     Game::of(&visible_item(host, id).await?).ok_or_else(|| Fail::not_found("not found"))
@@ -107,12 +107,12 @@ pub async fn visible_item(host: &HostClient, id: i64) -> Result<Item, Fail> {
     }
 }
 
-/// A game a `/games/{id}/...` route names, if the person may see it (Go's gameOf): `message` is what a refusal says.
+/// A game a `/games/{id}/...` route names, if the person may see it: `message` is what a refusal says.
 pub async fn game_of(host: &HostClient, id: i64, message: &str) -> Result<Game, Fail> {
     visible_game(host, id).await.map_err(|_| Fail::not_found(message))
 }
 
-/// The game a `/games/{id}/...` route names, if the person may see it (Go's `personalGame`).
+/// The game a `/games/{id}/...` route names, if the person may see it.
 pub async fn personal_game(host: &HostClient, id: i64) -> Result<Game, Fail> {
     game_of(host, id, "not found").await
 }
@@ -122,7 +122,7 @@ pub fn route_game(id: &str) -> Result<i64, Fail> {
     game_number(id).ok_or_else(|| Fail::not_found("not found"))
 }
 
-/// A path's last part, whichever separator it was written with (Go's pathBase).
+/// A path's last part, whichever separator it was written with.
 pub fn path_base(p: &str) -> &str {
     match p.rfind(['/', '\\']) {
         Some(i) => &p[i + 1..],
@@ -130,7 +130,7 @@ pub fn path_base(p: &str) -> &str {
     }
 }
 
-/// Cuts `s` to at most `n` bytes, at a character's edge (Go's clipText).
+/// Cuts `s` to at most `n` bytes, at a character's edge.
 pub fn clip_text(s: &str, n: usize) -> String {
     if s.len() <= n {
         return s.to_string();

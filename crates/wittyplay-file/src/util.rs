@@ -12,7 +12,7 @@ where
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
-/// True when the value is its type's default, to leave it out of the JSON (Go's `omitempty`).
+/// True when the value is its type's default, to leave it out of the JSON.
 pub(crate) fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! What the tests of the play routes share: a server's host API as much as starting and playing games asks of it
-//! (Go's `liveHost`): items with their files, the sessions it's told of, its accounts. Nothing here touches the
+//! What the tests of the play routes share: a server's host API as much as starting and playing games asks of it: items with their files, the sessions it's told of, its accounts. Nothing here touches the
 //! network or makes a sound.
 
 use crate::app::App;

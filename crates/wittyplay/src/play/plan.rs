@@ -2,9 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! What a game starts with here, and who decides it. Which core plays a console, whether this server can draw it,
-//! which BIOS it needs and what a person's settings say are decided by the consoles and cores part of the module
-//! (Go's api/decide.go `PlanGame`, `PlanOnly`, `CoreStartFailed`, `StartRefusal` and api/options.go
-//! `applyGameSettings`). The routes that start a game ask a [`Planner`] for it: the module's own is
+//! which BIOS it needs and what a person's settings say are decided by the consoles and cores part of the module. The routes that start a game ask a [`Planner`] for it: the module's own is
 //! [`crate::planner::ConsolePlanner`].
 
 use crate::app::App;
@@ -42,7 +40,7 @@ impl Refusal {
     }
 }
 
-/// What a game starts with here (Go's `Plan`). Put into [`Options`] by [`Plan::fill`].
+/// What a game starts with here. Put into [`Options`] by [`Plan::fill`].
 #[derive(Debug, Clone, Default)]
 pub struct Plan {
     /// The console.
@@ -98,21 +96,20 @@ pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Decides what a game starts with. See the module's words.
 pub trait Planner: Send + Sync {
-    /// Decides for a game, or says why it can't play (Go's `PlanGame`).
+    /// Decides for a game, or says why it can't play.
     fn plan<'a>(&'a self, app: &'a App, host: &'a HostClient, who: &'a Who, game: &'a Game) -> Boxed<'a, Result<Plan, Refusal>>;
 
-    /// Sets the manager up from the settings, before a game starts (Go's `Configure`).
+    /// Sets the manager up from the settings, before a game starts.
     fn configure<'a>(&'a self, _app: &'a App, _host: &'a HostClient) -> Boxed<'a, Result<(), String>> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Changes the plan for what the game's file turns out to be (Go's Satellaview and libdragon cases, which
-    /// only play on a core of their own): `Err` says why not.
+    /// Changes the plan for what the game's file turns out to be: `Err` says why not.
     fn adjust<'a>(&'a self, _app: &'a App, _host: &'a HostClient, _plan: &'a mut Plan, _rom: &'a Path) -> Boxed<'a, Result<(), Refusal>> {
         Box::pin(async { Ok(()) })
     }
 
-    /// Lays a person's settings, cheats and patches over the options (Go's `applyGameSettings`).
+    /// Lays a person's settings, cheats and patches over the options.
     fn settings<'a>(
         &'a self,
         _app: &'a std::sync::Arc<App>,
@@ -127,7 +124,7 @@ pub trait Planner: Send + Sync {
 
     /// A game failed to start: recorded against the core, so that one console that can't run here never takes
     /// every other game off the server with it. The answer, when the failure is one a person is told of in
-    /// words of its own (Go's `CoreStartFailed` and `StartRefusal`).
+    /// words of its own.
     fn start_failed<'a>(
         &'a self,
         _app: &'a App,
