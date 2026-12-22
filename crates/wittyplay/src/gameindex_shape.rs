@@ -133,7 +133,7 @@ pub fn shape(it: &Item) -> Value {
         "studio": d.and_then(|d| d.studio.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| text("wittyplay.studio")),
         "runtimeSec": 0,
         "poster": poster(it).filter(|p| !p.is_empty()).map(|p| format!("/api/v2/pictures/{p}")).unwrap_or_default(),
-        "backdrop": text("wittyplay.backdrop"),
+        "backdrop": it.pictures.as_ref().and_then(|p| p.backdrop.as_deref()).filter(|p| !p.is_empty()).map_or_else(|| text("wittyplay.backdrop"), |p| format!("/api/v2/pictures/{p}")),
         "container": "",
         "videoCodec": "",
         "width": 0,

@@ -1429,6 +1429,64 @@ impl Worker {
         (out, failed)
     }
 
+    /// The pictures (covers, or `backdrop`s) the sources that are on have for a game, as (the
+    /// source's name, the picture's reference), and the names of the sources that couldn't answer.
+    /// A source that already matched the game is asked for that match again; the others are asked
+    /// what the game's file is.
+    pub fn art_offers(&self, g: &Game, backdrop: bool) -> Result<(Vec<(String, String)>, Vec<String>), Fail> {
+        self.app.ensure_row(g)?;
+        let Some(meta) = self.app.game_row(g.id)? else { return Ok(Default::default()) };
+        let mut job = Job { meta, lookup: Query::default() };
+        self.identify(&mut job);
+        let (answers, _) = self.app.game_answers(g.id)?;
+        let set = self.sources();
+        let ctx = Ctx::background().with_timeout(Duration::from_secs(30));
+        let library = job.meta.library_id;
+        let results: Vec<(String, Result<Info, MetaError>)> = std::thread::scope(|sc| {
+            let hs: Vec<_> = set
+                .on
+                .iter()
+                .filter_map(|id| set.all.get(id).map(|s| (id.clone(), s.clone())))
+                .map(|(id, src)| {
+                    let name = src.about().name;
+                    let known = answers.get(&id).map(|i| i.id.clone()).filter(|i| !i.is_empty());
+                    let paused = self.paused_until(&id).is_some();
+                    let (ctx, console, query) = (ctx.clone(), g.console.clone(), job.lookup.clone());
+                    sc.spawn(move || {
+                        let r = if paused {
+                            Err(MetaError::other("it asked to be left alone for now"))
+                        } else {
+                            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                in_library(library, || match &known {
+                                    Some(k) => src.fetch(&ctx, &console, k),
+                                    None => src.lookup(&ctx, &query),
+                                })
+                            }))
+                            .unwrap_or_else(|_| Err(MetaError::other("it stopped")))
+                        };
+                        (name, r)
+                    })
+                })
+                .collect();
+            hs.into_iter().filter_map(|h| h.join().ok()).collect()
+        });
+        let (mut out, mut failed) = (Vec::new(), Vec::new());
+        for (name, r) in results {
+            match r {
+                Ok(i) => {
+                    let (first, more) = if backdrop { (i.backdrop, i.more_backdrops) } else { (i.poster, i.more_posters) };
+                    out.extend(std::iter::once(first).chain(more).filter(|r| !r.is_empty()).take(8).map(|r| (name.clone(), r)));
+                }
+                Err(MetaError::NotFound) => {}
+                Err(e) => {
+                    tracing::info!(cat = "games", source = name.as_str(), err = %e, "a source couldn't offer pictures");
+                    failed.push(name);
+                }
+            }
+        }
+        Ok((out, failed))
+    }
+
     /// Forgets games the server no longer has, after a scan or a library or item went.
     pub fn prune_games(&self) {
         let Ok(ids) =

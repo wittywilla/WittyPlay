@@ -6998,6 +6998,220 @@
           }
         }
       }
+    },
+    "/libraries/{id}/scan": {
+      "get": {
+        "operationId": "getGamesLibraryScan",
+        "summary": "Whether a games library is being scanned, and how far it has got.",
+        "x-witty-auth": "user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startGamesLibraryScan",
+        "summary": "Scans a games library.",
+        "description": "full reads every file again, keeping what an administrator said each is. started is false when a scan is already going.",
+        "x-witty-auth": "admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartGamesLibraryScanBody"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 1024,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/items/{id}": {
+      "put": {
+        "operationId": "putGame",
+        "summary": "An administrator's own details and pictures for a game.",
+        "description": "Only the fields given change. A poster or backdrop is an address listGameArtwork gave, or a web address. May take up to 2m.",
+        "x-witty-auth": "admin",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "2m",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutGameBody"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 65536,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/items/{id}/artwork": {
+      "get": {
+        "operationId": "listGameArtwork",
+        "summary": "The pictures there are to choose a game's cover or backdrop from.",
+        "description": "May take up to 2m.",
+        "x-witty-auth": "admin",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "2m",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "poster or backdrop.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/items/{id}/artwork/file": {
+      "get": {
+        "operationId": "getGameArtworkFile",
+        "summary": "One of the pictures to choose from.",
+        "description": "May take up to 1m.",
+        "x-witty-auth": "admin",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "1m",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": true,
+            "description": "Which picture.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file or picture.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7504,6 +7718,47 @@
           "dim": {
             "type": "integer",
             "description": "How much it is dimmed, 0 to 90."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PutGameBody": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "year": {},
+          "overview": {
+            "type": "string"
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contentRating": {
+            "type": "string"
+          },
+          "poster": {
+            "type": "string"
+          },
+          "backdrop": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartGamesLibraryScanBody": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "changes",
+              "full"
+            ]
           }
         },
         "additionalProperties": false

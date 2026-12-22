@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 use witty::Cx;
+use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Query, Response, Router, get, post};
 use wittyplay_docker::{BACKENDS, Settings, schema};
 use wittyplay_emulators::settings::{SCOPE_ADMIN, SCOPE_GAME, SCOPE_USER};
@@ -492,6 +493,21 @@ pub fn do_list_sessions(app: &App, who: &Who) -> Done {
     Ok((200, Value::Array(rows.into_iter().map(|(_, v)| v).collect())))
 }
 
+/// Names whose game each session is, for an administrator looking at other people's (`userName`).
+/// A list of people the server won't give leaves the names out.
+pub async fn with_names(module: &HostClient, done: Done) -> Done {
+    let (status, mut v) = done?;
+    let others = v.as_array().is_some_and(|a| a.iter().any(|s| s["mine"] == false));
+    if others && let Ok(all) = module.list_users().await {
+        for s in v.as_array_mut().into_iter().flatten() {
+            if let Some(u) = all.users.iter().find(|u| s["userId"] == u.id.as_str()) {
+                s["userName"] = json!(u.name);
+            }
+        }
+    }
+    Ok((status, v))
+}
+
 /// A session that belongs to whoever is asking (or that an administrator may see).
 fn own_session(d: &Docker, sid: &str, who: &Who, admin_may: bool) -> Result<Arc<crate::play::docker::launch::Session>, Fail> {
     match d.session(sid) {
@@ -653,7 +669,7 @@ async fn put_own(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Respon
 
 async fn list_sessions(witty::web::State(app): AppState, cx: Cx) -> Response {
     let who = signed_in!(app, cx);
-    answer(do_list_sessions(&app, &who))
+    answer(with_names(cx.host_as_module(), do_list_sessions(&app, &who)).await)
 }
 
 async fn connect_session(witty::web::State(app): AppState, cx: Cx, Path(sid): Path<String>, raw: Bytes) -> Response {
@@ -678,3 +694,33 @@ async fn stop_session(witty::web::State(app): AppState, cx: Cx, Path(sid): Path<
 
 #[allow(unused_imports)]
 use body as _body;
+
+#[cfg(test)]
+mod name_tests {
+    use super::with_names;
+    use crate::testhost::serve;
+    use serde_json::json;
+    use witty::Problem;
+    use witty::host::{HostApi, User, Users};
+
+    struct People;
+
+    impl HostApi for People {
+        type Ctx = ();
+        async fn list_users(&self, (): ()) -> Result<Users, Problem> {
+            Ok(Users { users: vec![User { id: "u2".into(), name: "sam".into(), ..Default::default() }] })
+        }
+    }
+
+    /// An administrator's list names the owner of another person's session, and nobody else's.
+    #[tokio::test]
+    async fn sessions_say_whose_they_are() {
+        let (_h, host) = serve(People).await;
+        let rows = json!([{"userId": "u1", "mine": true}, {"userId": "u2", "mine": false}]);
+        let (_, v) = with_names(&host, Ok((200, rows))).await.unwrap();
+        assert_eq!((v[0].get("userName"), v[1]["userName"].clone()), (None, json!("sam")));
+        // Someone who is no administrator has only their own: no list of people is asked for.
+        let (_, v) = with_names(&host, Ok((200, json!([{"userId": "u2", "mine": true}])))).await.unwrap();
+        assert!(v[0].get("userName").is_none());
+    }
+}

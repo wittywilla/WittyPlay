@@ -38,6 +38,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/games/{id}/console", put(console_fix))
         .route("/games/{id}/not-a-game", post(not_a_game))
         .route("/games/scanning", get(scanning))
+        .route("/libraries/{id}/scan", get(scan_get).post(scan_start))
 }
 
 /// The server's code for a library that isn't the module's to stop a scan of.
@@ -465,6 +466,69 @@ async fn scanning(witty::web::State(app): AppState, cx: Cx) -> Result<Response, 
     Ok(done(do_scanning(&app, cx.host(), cx.host_as_module()).await))
 }
 
+/// GET /libraries/{id}/scan: whether a games library is being scanned, and how far it has got, for
+/// whoever may see the library.
+pub async fn do_scan_state(app: &App, host: &HostClient, module: &HostClient, library: i64) -> Done {
+    let id = library.to_string();
+    let lib = games_libraries(host).await?.into_iter().find(|l| l.id == id).ok_or_else(|| Fail::not_found("library not found"))?;
+    app.scans.catch_up(module).await;
+    let at = app.scans.of(&id);
+    if at.is_none() && !lib.scanning {
+        return Ok((200, json!({"scanning": false, "progress": null})));
+    }
+    let at = at.unwrap_or_default();
+    let mode = if app.scans.is_full(&id) { "full" } else { "changes" };
+    Ok((200, json!({"scanning": true, "progress": {"done": at.files, "items": at.items, "games": at.found, "mode": mode}})))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ScanBody {
+    mode: String,
+}
+
+/// POST /libraries/{id}/scan {mode?: changes|full}: asks the server to scan a games library.
+/// `full` first forgets what the scan store decided about each file, so every one is read again;
+/// what an administrator said a file is stays. `started` is false when a scan is already going.
+pub async fn do_scan_start(app: &App, host: &HostClient, who: &Who, library: i64, raw: &[u8]) -> Done {
+    who.admin_only()?;
+    let id = library.to_string();
+    let lib = games_libraries(host).await?.into_iter().find(|l| l.id == id).ok_or_else(|| Fail::not_found("library not found"))?;
+    let b: ScanBody = if raw.is_empty() { ScanBody::default() } else { crate::web::body(raw, 1024)? };
+    let mode = match b.mode.as_str() {
+        "" | "changes" => "changes",
+        "full" => "full",
+        _ => return Err(Fail::bad("mode is changes or full")),
+    };
+    if lib.scanning || app.scans.of(&id).is_some() {
+        return Ok((200, json!({"started": false, "mode": mode})));
+    }
+    if mode == "full" {
+        scan::reread_all(&app.db()?, library).map_err(scan_fail)?;
+    }
+    match host.rescan_library(&id).await {
+        Ok(_) => {}
+        Err(p) if p.status == 409 => return Ok((200, json!({"started": false, "mode": mode}))),
+        Err(p) => return Err(Fail::host(&p, 502, "PLAY502", "the server can't scan the library right now")),
+    }
+    if mode == "full" {
+        app.scans.note_full(&id);
+    }
+    Ok((200, json!({"started": true, "mode": mode})))
+}
+
+async fn scan_get(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
+    Who::of(&app, &cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_scan_state(&app, cx.host(), cx.host_as_module(), lib).await))
+}
+
+async fn scan_start(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
+    let who = Who::of(&app, &cx)?;
+    let lib = id_of!(id, "bad id");
+    Ok(done(do_scan_start(&app, cx.host(), &who, lib, &raw).await))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -609,5 +673,53 @@ mod tests {
         assert!(refused.status == 403 && refused.message.contains("Libraries settings"), "{refused:?}");
         app.scans.on_finished(&json!({"library": "1", "scan": "s1"}));
         assert_eq!(do_scanning(&app, &host, &host).await.unwrap().1, json!({"scanning": []}));
+    }
+
+    /// The state of a scan is for whoever may see the library, and says how far it has got.
+    #[tokio::test]
+    async fn scan_state_says_how_far_a_scan_has_got() {
+        let server = Server { scans: Default::default() };
+        let (_h, host) = serve(server).await;
+        let (_d, app) = fresh();
+        let (s, v) = do_scan_state(&app, &host, &host, 1).await.unwrap();
+        assert_eq!((s, v), (200, json!({"scanning": false, "progress": null})));
+        app.scans.on_progress(&json!({"library": "1", "scan": "a", "done": 40, "found": 12}));
+        app.scans.note_games("1", ["snes"]);
+        let (_, v) = do_scan_state(&app, &host, &host, 1).await.unwrap();
+        assert_eq!(v, json!({"scanning": true, "progress": {"done": 40, "items": 12, "games": 1, "mode": "changes"}}));
+        assert_eq!(do_scan_state(&app, &host, &host, 2).await.unwrap_err().status, 404, "not a games library");
+    }
+
+    /// Only an administrator starts a scan; a second is not started while one goes on.
+    #[tokio::test]
+    async fn scan_start_asks_the_server() {
+        let asked: Arc<Mutex<Vec<String>>> = Default::default();
+        let (_h, host) = serve(Server { scans: asked.clone() }).await;
+        let (_d, app) = fresh();
+        let admin = Who { id: 1, admin: true, ..Default::default() };
+        let other = Who { id: 2, ..Default::default() };
+        assert_eq!(do_scan_start(&app, &host, &other, 1, b"").await.unwrap_err().status, 403);
+        assert_eq!(do_scan_start(&app, &host, &admin, 2, b"").await.unwrap_err().status, 404);
+        assert_eq!(do_scan_start(&app, &host, &admin, 1, br#"{"mode":"all"}"#).await.unwrap_err().status, 400);
+        assert!(asked.lock().unwrap().is_empty());
+        let (_, v) = do_scan_start(&app, &host, &admin, 1, b"").await.unwrap();
+        assert_eq!(v, json!({"started": true, "mode": "changes"}));
+        // A full scan forgets what was decided about each file, and keeps what an administrator said.
+        let db = app.db().unwrap();
+        db.lock()
+            .execute("INSERT INTO game_files(library, path, console, size, mtime, version, verdict) VALUES(1,'a','snes',1,1,7,'{}')", [])
+            .unwrap();
+        scan::decide(&db, 1, "a", "ignore", "").unwrap();
+        let (_, v) = do_scan_start(&app, &host, &admin, 1, br#"{"mode":"full"}"#).await.unwrap();
+        assert_eq!(v, json!({"started": true, "mode": "full"}));
+        let count = |sql: &str| db.lock().query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(count("SELECT version FROM game_files WHERE library = 1"), 0);
+        assert_eq!(count("SELECT COUNT(*) FROM game_decisions WHERE library = 1"), 1);
+        assert!(app.scans.is_full("1"));
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        app.scans.on_progress(&json!({"library": "1", "scan": "a"}));
+        let (_, v) = do_scan_start(&app, &host, &admin, 1, b"").await.unwrap();
+        assert_eq!(v["started"], false);
+        assert_eq!(asked.lock().unwrap().len(), 2);
     }
 }
