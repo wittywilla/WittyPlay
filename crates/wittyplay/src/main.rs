@@ -76,6 +76,7 @@ async fn main() -> std::process::ExitCode {
     let changed = app.clone();
     let describing = app.clone();
     let scanning = app.clone();
+    let looking_at = app.clone();
     let stopped = app.clone();
     let deleted = app.clone();
     let socket = app.clone();
@@ -110,10 +111,12 @@ async fn main() -> std::process::ExitCode {
                 }
                 let _ = custom::custom_allowed(&app, &host).await;
                 api::library::regions::use_orders(&app, &host).await;
+                bios::look_in_folder(&app, &host).await;
                 Ok(())
             }
         })
         .scan_identify_batch(move |cx, b| scan_hooks::on_batch(scanning.clone(), cx, b))
+        .identify(move |cx, f| scan_hooks::on_file(looking_at.clone(), cx, f))
         .describe(move |cx, d| scan_hooks::on_describe(describing.clone(), cx, d))
         .busy(move || {
             // A game being played, by a core or in a container, a scan, or the details worker at work.
@@ -130,6 +133,7 @@ async fn main() -> std::process::ExitCode {
             let (app, host) = (on_settings.clone(), cx.host_as_module().clone());
             async move {
                 api::library::regions::use_orders(&app, &host).await;
+                bios::look_in_folder(&app, &host).await;
                 Ok(())
             }
         })
@@ -145,12 +149,14 @@ async fn main() -> std::process::ExitCode {
             task_cancelled.tasks.on_cancelled(&e.data);
             async { Ok(()) }
         })
-        .event(events::LIBRARY_SCAN_FINISHED, move |_, e| {
+        .event(events::LIBRARY_SCAN_FINISHED, move |cx, e| {
             on_scan.scans.on_finished(&e.data);
             gameindex::on_scan_finished(&on_scan, &e.data); // the games index is read whole again when next needed
-            let app = on_scan.clone();
+            let (app, host) = (on_scan.clone(), cx.host_as_module().clone());
             async move {
-                scan_hooks::finish(&app, &e.data).await;
+                if scan_hooks::finish(&app, &e.data).await {
+                    bios::look_in_folder(&app, &host).await;
+                }
                 if let Some(w) = app.worker() {
                     w.prune_soon();
                     w.kick();

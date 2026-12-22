@@ -9,6 +9,10 @@
 //! used. A match is copied into the module's own system folder under the name its core looks for, and
 //! where it came from is kept beside it. Nothing is ever fetched: the table only says how to recognise
 //! firmware someone already has.
+//!
+//! A BIOS folder kept outside every library is one an administrator picks (the setting
+//! `gamingBiosFolder`). It is looked through in the same way at the start, when the settings change and
+//! after a scan.
 
 use crate::app::App;
 use crate::gameitem::path_base;
@@ -30,6 +34,13 @@ const BIOS_KNOWN_TEXT: &str = include_str!("../data/biosknown.txt");
 
 /// The most that is read of a file, and copied.
 const BIOS_MAX_BYTES: u64 = 32 << 20;
+/// The setting with the BIOS folder outside the libraries.
+const BIOS_FOLDER_SETTING: &str = "gamingBiosFolder";
+/// How far down that folder is looked, and at how many files: it is someone else's, and may be large.
+const BIOS_FOLDER_DEPTH: usize = 3;
+const BIOS_FOLDER_FILES: usize = 2048;
+/// The library its files are remembered under: none has this number.
+const NO_LIBRARY: i64 = 0;
 /// Beside the firmware, in the system folder: what came from where.
 pub const BIOS_RECORD_FILE: &str = ".bios-found.json";
 /// One file the table recognises.
@@ -142,6 +153,40 @@ pub fn is_bios_folder(folder: &str) -> bool {
     folder.split(['/', '\\']).any(|n| n.eq_ignore_ascii_case(BIOS_FOLDER_NAME))
 }
 
+/// The files of a folder and of those in it, up to `depth` down, by their full paths. Links and hidden
+/// folders aren't followed.
+fn files_under(dir: &Path, depth: usize, out: &mut Vec<ScanFile>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    for e in entries {
+        if out.len() >= BIOS_FOLDER_FILES {
+            return;
+        }
+        let Ok(kind) = e.file_type() else { continue };
+        if kind.is_dir() {
+            if depth > 0 && !e.file_name().to_string_lossy().starts_with('.') {
+                files_under(&e.path(), depth - 1, out);
+            }
+        } else if kind.is_file()
+            && let (Some(path), Ok(md)) = (e.path().to_str(), e.metadata())
+        {
+            let mtime = md.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
+            out.push(ScanFile { path: path.into(), size: md.len() as i64, mtime, crc: 0 });
+        }
+    }
+}
+
+/// Looks through the BIOS folder an administrator picked, if they did, without holding anything else up.
+pub async fn look_in_folder(app: &std::sync::Arc<App>, host: &witty::host::HostClient) {
+    let folder = app.settings.text(host, BIOS_FOLDER_SETTING, "").await;
+    if folder.is_empty() {
+        return;
+    }
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || app.bios_outside(&BIOS_KNOWN, Path::new(&folder)));
+}
+
 fn md5_of(b: &[u8]) -> String {
     Md5::digest(b).iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -151,6 +196,21 @@ impl App {
     /// into the system folder. Says how many it put there.
     pub fn bios_in_folder(&self, source: &HostFiles, library: i64, files: &[ScanFile]) -> usize {
         self.bios_among(&BIOS_KNOWN, library, files, &|f| source.whole(&f.path, f.size))
+    }
+
+    /// Looks through a folder that is in no library. Says how many files it put in the system folder.
+    fn bios_outside(&self, table: &BiosTable, folder: &Path) -> usize {
+        if let Err(e) = std::fs::read_dir(folder) {
+            tracing::warn!(cat = "games", folder = %folder.display(), err = %e, "the BIOS folder can't be read");
+            return 0;
+        }
+        let mut files = vec![];
+        files_under(folder, BIOS_FOLDER_DEPTH, &mut files);
+        self.bios_among(table, NO_LIBRARY, &files, &|f| {
+            let mut b = vec![];
+            std::fs::File::open(&f.path)?.take(BIOS_MAX_BYTES).read_to_end(&mut b)?;
+            Ok(b)
+        })
     }
 
     fn bios_among(
@@ -581,6 +641,32 @@ mod tests {
         write(&g3.system_dir().unwrap().join("scph5501.bin"), b"theirs");
         lib.scan(&g3, &table);
         assert_eq!(std::fs::read(g3.system_dir().unwrap().join("scph5501.bin")).unwrap(), b"theirs", "replaced someone's own file");
+    }
+
+    /// A BIOS folder outside every library is looked through too, a few folders down, by what the files are.
+    #[test]
+    fn a_bios_folder_outside_the_libraries_is_looked_through() {
+        let mut table = BiosTable::default();
+        let ps1 = fake_bios(&mut table, "a BIOS of a known checksum", "ps1", "scph5501.bin", "usa");
+        let ps2 = fake_bios(&mut table, "another BIOS, by another name", "ps2", "pcsx2/bios/ps2-bios-usa-0160a.bin", "usa");
+        let far = fake_bios(&mut table, "a BIOS too far down", "ps1", "scph5502.bin", "europe");
+        let kept = tempfile::tempdir().unwrap();
+        write(&kept.path().join("BIOS (USA) v4.1.bin"), &ps1);
+        write(&kept.path().join("Second/SCPH-39001/whatever.BIN"), &ps2);
+        write(&kept.path().join("a/b/c/d/far.bin"), &far);
+        write(&kept.path().join(".hidden/far.bin"), &far);
+        write(&kept.path().join("notes.txt"), b"not firmware");
+        let d = tempfile::tempdir().unwrap();
+        let g = test_app(d.path());
+        assert_eq!(g.bios_outside(&table, kept.path()), 2);
+        let sys = g.system_dir().unwrap();
+        assert_eq!(std::fs::read(sys.join("scph5501.bin")).unwrap(), ps1);
+        assert_eq!(std::fs::read(sys.join("pcsx2/bios/ps2-bios-usa-0160a.bin")).unwrap(), ps2);
+        assert!(!sys.join("scph5502.bin").exists());
+        assert_eq!(g.bios_records()["scph5501.bin"].from, kept.path().join("BIOS (USA) v4.1.bin").to_str().unwrap());
+        // Looked through again, or gone: nothing more happens.
+        assert_eq!(g.bios_outside(&table, kept.path()), 0);
+        assert_eq!(g.bios_outside(&table, &kept.path().join("gone")), 0);
     }
 
     #[test]

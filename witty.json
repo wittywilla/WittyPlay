@@ -38,6 +38,11 @@
       "why": "Opens a game's file (and the archive it is in) to play it, with the person's access checked on every open."
     },
     {
+      "capability": "files.read",
+      "why": "Looks through the BIOS folder an administrator picks, when they keep their BIOS files outside the games libraries.",
+      "optional": true
+    },
+    {
       "capability": "files.writeBeside",
       "why": "Saves a game's own .wittyplay beside it, and writes its details, pictures and controls out to the files other game programs read, when an administrator asks. It replaces only files it wrote.",
       "beside": [
