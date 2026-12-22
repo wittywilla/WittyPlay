@@ -13,7 +13,6 @@ import type { PlayHost, PrepareStatus, SessionInfo } from '../../Player'
 import type { ProfileHost } from '../../Studio'
 import type { Background, ControlsData, SaveControl } from '../../consoles'
 import type { ControllerData, Profile } from '../../mapping'
-import { useGameRemote } from '../host/remote/pageTargets'
 import { type PlayStart, startQuery } from '../playStart'
 import { joinedGame } from '../shell/invites'
 import { stopPath } from '../../saves'
@@ -129,8 +128,6 @@ export function GamePage({ start }: { start: PlayStart }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [it, settingsHost, user?.isAdmin, joined, opts.resume, opts.safe, opts.slot, cover])
-  // Another device can see that a game is on here, and stop it.
-  useGameRemote(it?.id || 0, () => host?.close())
   if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => window.location.reload()} /><p className="muted">{err}</p></div>
   if (!host) return <Spinner />
   if (opts.emulator && it) return <Suspense fallback={<Spinner />}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>

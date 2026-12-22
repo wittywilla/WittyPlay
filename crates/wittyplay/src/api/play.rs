@@ -239,6 +239,7 @@ pub async fn do_play_action(app: &App, who: &Who, sid: &str, raw: &[u8]) -> Done
                 }
             }
         }
+        "keep" => s.keep_for_leaving().await,
         "load" => s.load_state(b.slot).await,
         "reset" => s.reset(),
         "pause" => s.pause(b.on),
@@ -330,7 +331,7 @@ async fn stop_play(State(app): AppState, cx: Cx, Path(sid): Path<String>, Query(
 
 async fn offer_stream(State(app): AppState, cx: Cx, Path(sid): Path<String>, h: HeaderMap, raw: Bytes) -> Response {
     let who = signed_in!(app, cx);
-    match do_offer_stream(&app, &who, &sid, &raw, &reach::reached(&h), reach::away(&h)).await {
+    match do_offer_stream(&app, &who, &sid, &raw, &reach::reached(&h), cx.away()).await {
         Ok(v) => crate::web::reply(200, &v),
         Err(r) => r.into_response(),
     }
@@ -456,7 +457,7 @@ pub async fn play_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Pr
         refuse(&socket, &Refused::new(429, "busy", "Too many connections to this game. Try again in a minute.")).await;
         return Ok(());
     };
-    s.serve_stream(HostSocket(socket), false, guest_seats(&app, &who, &s)).await;
+    s.serve_stream(HostSocket(socket), cx.away(), guest_seats(&app, &who, &s)).await;
     Ok(())
 }
 

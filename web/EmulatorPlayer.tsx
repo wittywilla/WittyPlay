@@ -5,6 +5,7 @@ import { canPause, DESKTOP_AGAIN_MS, firstState, isGone, nextState, playersOf, p
 import type { Desktop } from './desktop'
 import { DesktopSound } from './desktopSound'
 import { deviceId, InputManager } from './input'
+import { useGameRemote } from './app/host/remote/pageTargets'
 import { Pads, padsOnly } from './pads'
 import { Slider } from './Panels'
 import { screenNow } from './refresh'
@@ -359,20 +360,27 @@ export function EmulatorPlayer({ host, session, title, onExit }: Props) {
       if (isGone(e)) { closing.current = true; stopped.current = true; dispatch({ type: 'ended' }) } else say(e?.message || 'That didn’t work')
     } finally { setBusy(false) }
   }
-  const stop = async () => {
-    if (busy) return
+  const stop = async (): Promise<boolean> => {
+    if (busy) return false
     setBusy(true)
     try {
       await host.stop()
     } catch (e: any) {
       // Already gone is as good as stopped. Anything else is said, and the game stays up.
-      if (!isGone(e)) { say(e?.message || 'The game couldn’t be stopped'); setBusy(false); setAsking(false); return }
+      if (!isGone(e)) { say(e?.message || 'The game couldn’t be stopped'); setBusy(false); setAsking(false); return false }
     }
     closing.current = true
     stopped.current = true
     transportRef.current?.close()
     onExit()
+    return true
   }
+  // A remote. The emulator keeps its own saves as it stops.
+  useGameRemote(async (ask) => {
+    if (ask === 'stop') return stop()
+    if ((ask === 'pause') !== paused) await togglePause()
+    return true
+  })
   const back = () => { if (showing === 'desktop') setAsking(true); else onExit() }
   // A press with a mouse or a finger gives the keys back to the game; one made from the
   // keyboard leaves the focus where it is, for the next.

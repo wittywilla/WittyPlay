@@ -36,6 +36,11 @@ export const onTV = () => (window.matchMedia?.('(pointer: none)').matches ?? fal
 // Browsers keep them for secure pages (https or localhost); some say so plainly, and
 // some just report none, so a plain http page with no pad gets the advice either way.
 export type PadSupport = 'ok' | 'insecure' | 'none' | 'blocked'
+// Whether a connected pad has a light a page can set.
+export function padHasLight(): boolean {
+  try { return (navigator.getGamepads?.() || []).some((p) => !!(p as any)?.lightIndicators?.length) } catch { return false } // blocked by policy
+}
+
 export function padSupport(): PadSupport {
   if (typeof navigator.getGamepads !== 'function') return window.isSecureContext === false ? 'insecure' : 'none'
   try { navigator.getGamepads() } catch { return window.isSecureContext === false ? 'insecure' : 'blocked' }
@@ -251,6 +256,7 @@ export class InputManager {
     if (this.enabled === on) return
     this.enabled = on
     if (!on) { this.held.clear(); this.touchMask = 0; this.aimMask = 0; this.touchX = 0; this.touchY = 0; this.stopRumble(); if (this.point[1]) { this.point[1] = 0; this.pointRepeats = 4; this.send(this.point) } }
+    else this.paintLights()
     this.flush(true)
   }
 
@@ -320,6 +326,8 @@ export class InputManager {
       // held for as long as it's away.
       this.held.clear()
       this.stopRumble()
+    } else {
+      this.paintLights()
     }
     this.poll()
     this.flush(true)
@@ -631,7 +639,36 @@ export class InputManager {
     if (!done && on && port === this.touchPort && (navigator as any).userActivation?.hasBeenActive !== false) navigator.vibrate?.(30)
   }
 
+  // ---- the pad's light ----
+
+  // How brightly, 0 to 1: the person's own choice (controller.lights). A game's lights (LEDs
+  // on its cabinet or its controller) show as white on a pad that has a light of its own, where
+  // the browser can set one.
+  lightsLevel = 1
+  private lit = new Set<number>()
+  private lightsUsed = false
+
+  light(index: number, on: boolean) {
+    if (on) this.lit.add(index)
+    else this.lit.delete(index)
+    this.paintLights()
+  }
+
+  private paintLights(show = true) {
+    // A pad's own light is left alone until a game has lit something.
+    if (!this.lit.size && !this.lightsUsed) return
+    const on = show && this.enabled && !this.hidden && this.lit.size > 0
+    const v = on ? Math.round(255 * Math.max(0, Math.min(1, this.lightsLevel))) : 0
+    if (v) this.lightsUsed = true
+    for (const p of this.rawPads()) {
+      if (!this.slots.has(p.index)) continue
+      const light = (p as any).lightIndicators?.[0]
+      light?.setColor?.({ red: v, green: v, blue: v })?.catch?.(() => {})
+    }
+  }
+
   private stopRumble() {
+    this.paintLights(false)
     for (const [port, m] of this.motors) {
       if (!m.strong && !m.weak) { clearTimeout(m.timer); continue }
       m.strong = 0

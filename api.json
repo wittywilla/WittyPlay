@@ -7335,6 +7335,7 @@
           "type": {
             "enum": [
               "save",
+              "keep",
               "load",
               "reset",
               "pause",
@@ -7348,7 +7349,7 @@
               "swap",
               "screens"
             ],
-            "description": "save and load: slot. pause and rewind: on. disc: slot, from 0. device: port and device. speed: value. advance: value, in frames. undo: takes back the last load. option: key and text. swap: the two screens change places. screens: text, a layout of getPlay's screens."
+            "description": "save and load: slot. keep: writes the resume state now, before stopping. pause and rewind: on. disc: slot, from 0. device: port and device. speed: value. advance: value, in frames. undo: takes back the last load. option: key and text. swap: the two screens change places. screens: text, a layout of getPlay's screens."
           },
           "slot": {
             "type": "integer"

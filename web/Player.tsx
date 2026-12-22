@@ -5,6 +5,7 @@ import { SELECT, START, type ControlsData, type SaveControl } from './consoles'
 import { DisplayEngine } from './display'
 import { HOLD_ACTIONS, Hotkeys, type HotAction } from './hotkeys'
 import { deviceId, InputManager, onTV, padSupport } from './input'
+import { useGameRemote } from './app/host/remote/pageTargets'
 import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 import { computeLayout } from './layout'
 import type { ControllerData } from './mapping'
@@ -220,10 +221,12 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const valuesRef = useRef(values)
   valuesRef.current = values
   input.rumbleLevel = typeof values['controller.rumble'] === 'number' ? values['controller.rumble'] as number : 1
+  input.lightsLevel = typeof values['controller.lights'] === 'number' ? values['controller.lights'] as number : 1
   const setLevel = (l: Level) => { setLevelState(l); void setUserPref(forDevice(LEVEL_KEY), l) }
 
   const onEvent = useCallback((e: PlayEvent) => {
     if (e.type === 'rumble') input.rumble(e.port || 0, e.strength || 0, e.effect || 0, e.ms || 0)
+    else if (e.type === 'led') input.light(e.index || 0, !!e.state)
     else if (e.type === 'error' && e.code === 'seat-taken' && e.text) say(e.text)
     else if (e.type === 'message' && e.text) say(e.text)
     else if (e.type === 'shutdown') { say('The game has ended'); leave() }
@@ -420,6 +423,27 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const quitUnsaved = useCallback(() => leaveThen(() => host.close(), false), [host, leaveThen])
   const leaveRef = useRef(leave)
   leaveRef.current = leave
+  // A remote. Stopping saves first, and a game that couldn't be saved stays on. Only whoever's game it is can stop or
+  // pause it for everyone: for someone who joined, stopping leaves their seat.
+  useGameRemote(async (ask) => {
+    const s = sessionRef.current
+    if (ask === 'stop') {
+      if (s && !host.joined) {
+        try {
+          await host.action(s.id, 'keep')
+        } catch (e: any) {
+          // A game that has already gone has nothing left to save.
+          if (e?.status !== 404) { say(`Your progress couldn’t be saved, so the game is still on. ${e?.message || ''}`); return false }
+        }
+      }
+      leave()
+      return true
+    }
+    if (!s || host.joined) return false
+    if (ask === 'play') setPanel(null)
+    setFrozen(ask === 'pause')
+    return true
+  })
 
   // Menus stop the game and take the keyboard. So does stepping away, when that's the
   // setting. Pausing by hand leaves the controls alone, so that a frame can be stepped

@@ -166,6 +166,7 @@ degree a second. X is right, Y up, Z towards the player.
 | Type | With |
 |---|---|
 | `save`, `load` | `slot`, and `name` for a save |
+| `keep` | Writes the resume state now and says if it couldn’t be: before stopping a game from a remote |
 | `undo` | Takes the last load back |
 | `reset` | |
 | `pause`, `rewind` | `on` |
