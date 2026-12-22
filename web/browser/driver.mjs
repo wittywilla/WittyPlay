@@ -217,9 +217,10 @@ export class Page {
   async point(id) {
     return this.on(id, `function () {
       let el = this.nodeType === 1 ? this : this.parentElement
-      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       const seen = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const x = r.x + r.width / 2, y = r.y + r.height / 2; const hit = document.elementFromPoint(x, y); return hit && (e === hit || e.contains(hit) || hit.closest('label') === e) ? { x, y } : null }
-      return seen(el) || [...(el.labels || []), el.closest('label')].filter(Boolean).map(seen).find(Boolean) || null
+      const find = () => seen(el) || [...(el.labels || []), el.closest('label')].filter(Boolean).map(seen).find(Boolean) || null
+      // Scrolled only when it can't be pressed where it is, as a person does: a scroll closes an open menu.
+      return find() || (el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }), find())
     }`)
   }
 
