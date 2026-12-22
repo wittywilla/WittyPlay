@@ -323,6 +323,9 @@ fn unpack_7z(p: &Path, u: &mut Unpacker) -> Result<()> {
                 // A folder or link in the middle of a block holds no data of its own to skip.
                 return Ok(true);
             }
+            // A file ends where the archive says, and its checksum says whether that is all of it. Some programs don't
+            // close a Brotli stream, so asking for more would be an error after the last good byte.
+            let r: &mut dyn Read = &mut r.take(f.size);
             let step = (|| -> Result<()> {
                 let (n, out) = u.wanted(&f.name)?;
                 match out {
