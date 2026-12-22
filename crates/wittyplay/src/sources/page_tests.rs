@@ -186,6 +186,8 @@ fn open_on(at: &At<'_>, ui: &ModuleUi, (platform, form): (&str, &str), route: &s
             vars.insert(k.to_string(), v);
         }
     }
+    // How this person chose to see the games, which the server keeps with their account.
+    let view = params.remove("look").map(|way| ["all-games", "games"].map(|grid| (grid.to_string(), way.clone())).into());
     let part = path.rsplit('/').next().unwrap_or("").to_string();
     let id = match path.split('/').nth(1) {
         Some("item") => {
@@ -212,6 +214,8 @@ fn open_on(at: &At<'_>, ui: &ModuleUi, (platform, form): (&str, &str), route: &s
         library_kinds: vec!["games".into()],
         vars,
         params,
+        personal: view.map(|view| witty_screens::Personal { view, ..Default::default() }),
+        can_personalise: true,
         resolver: Some(at),
         ui: Some(&set),
         ..Default::default()
@@ -449,6 +453,33 @@ async fn every_game_can_be_searched_filtered_and_put_in_order() {
         assert!(sees(&page, words), "{words}");
     }
     labelled(&page, "every game");
+}
+
+/// Each person sees the games as covers, cases, cartridges or spines, as they choose with the page's View button, and
+/// jumps to a letter while the games go by name.
+#[tokio::test(flavor = "multi_thread")]
+async fn games_stand_as_cases_cartridges_or_spines_and_a_letter_is_jumped_to() {
+    let w = world().await;
+    for (route, grid) in [("/library/1?tab=all", "all-games"), ("/page/wittyplay-console?item=snes&name=SNES&of=1", "games")] {
+        let style = |look: &str| {
+            let page = w.open(&alex(), &format!("{route}{look}"));
+            assert!(!titles(&page, grid).is_empty(), "{route}{look}");
+            section(&page, grid).unwrap()["props"]["cardStyle"].as_str().unwrap_or("").to_string()
+        };
+        assert_eq!(["", "&look=cases", "&look=carts", "&look=spines"].map(style), ["game", "case", "cart", "spine"], "{route}");
+        let page = w.open(&alex(), route);
+        for (label, control) in [("View", "view"), ("Jump to a letter", "jump")] {
+            let mut opens = None;
+            walk(&page, &mut |m| {
+                if m.get("props").is_some_and(|p| p["label"] == label) {
+                    opens = m.get("action").cloned();
+                }
+            });
+            let opens = opens.unwrap_or_else(|| panic!("{route}: no {label}"));
+            assert_eq!(opens["params"], json!({"control": control, "target": grid}), "{opens}");
+        }
+        assert!(!sees(&w.open(&alex(), &format!("{route}&sort=rating")), "Jump to a letter"), "letters mean nothing by rating");
+    }
 }
 
 /// With no games: words that say so, and for an administrator a button that looks for some.
