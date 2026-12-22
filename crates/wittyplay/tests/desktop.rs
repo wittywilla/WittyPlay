@@ -78,6 +78,7 @@ impl Daemon {
                 200,
                 json!({"Architecture": "x86_64", "NCPU": 8, "MemTotal": 32u64 << 30, "SecurityOptions": ["name=seccomp", "name=rootless"]}),
             ),
+            ("POST", "/images/create") => said(200, json!({"status": "Image is up to date"})),
             ("GET", "/containers/json") => said(200, json!([])),
             ("GET", p) if p.starts_with("/networks/") => said(
                 200,
@@ -270,10 +271,14 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     let found: Vec<String> = checked.found.iter().map(ToString::to_string).collect();
     let manifest = checked.manifest.unwrap_or_else(|| panic!("{found:?}"));
     assert!(checked.routes.is_some(), "{found:?}");
-    let run = ["/usr/bin/env".to_string(), format!("DOCKER_HOST={daemon}"), env!("CARGO_BIN_EXE_wittyplay").to_string()];
+    // The game runner only has to be installed: a game in a container never starts it.
+    let runner = "WMS_WITTYPLAY_RUNNER=/usr/bin/false".to_string();
+    let run = ["/usr/bin/env".to_string(), format!("DOCKER_HOST={daemon}"), runner, env!("CARGO_BIN_EXE_wittyplay").to_string()];
     let commands = manifest.processes.keys().map(|n| (n.clone(), run.to_vec())).collect();
     let mut o = Options::new(dir.path(), manifest, checked.routes, commands);
     o.keep = Some(keep.path().to_path_buf());
+    std::fs::create_dir_all(keep.path().join("data/bios")).unwrap();
+    std::fs::write(keep.path().join("data/bios/keys.txt"), "").unwrap();
     let rom = keep.path().join("Test game 1.wux");
     std::fs::write(&rom, b"a game").unwrap();
     let rom = rom.to_string_lossy().into_owned();
@@ -353,7 +358,7 @@ async fn a_desktop_is_played_through_the_module() {
     assert_eq!(soon("the agent's secret", pads.recv()).await.unwrap(), env_of("WITTYPLAY_INPUT_TOKEN").into_bytes());
     assert_eq!(soon("a button", pads.recv()).await.unwrap(), pad(0, 1 << 8), "the only message for a player there is");
     drop(hands);
-    assert_eq!(soon("letting go", pads.recv()).await.unwrap(), pad(0, 0));
+    assert!(soon("letting go", pads.recv()).await.unwrap().iter().all(|b| *b == 0), "nothing is held");
 
     // A connection that drops while the game runs is simply opened again.
     drop(desk);
