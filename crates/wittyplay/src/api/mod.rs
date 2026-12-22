@@ -4,7 +4,7 @@
 //! The module's routes, as `api.json` names them. Each group of routes is a file of its own with a
 //! `routes()` that this file merges, so groups can be ported side by side.
 
-mod achievements;
+pub mod achievements;
 pub mod background;
 pub mod bezels;
 mod cheats;
@@ -21,6 +21,7 @@ pub mod gaming;
 mod gaming_settings;
 mod home;
 mod invites;
+mod keep;
 pub mod library;
 pub mod listing;
 pub mod online;
@@ -28,7 +29,7 @@ pub mod options;
 pub mod patches;
 pub mod performance;
 pub mod play;
-mod profiles;
+pub mod profiles;
 pub mod saves;
 mod seats;
 mod setup;

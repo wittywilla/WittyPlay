@@ -42,13 +42,13 @@ async fn the_install_action_downloads_a_core_and_updates_it() {
     let action =
         |item: Option<&str>| CommandRequest { screen: "wittyplay-store".into(), item: item.map(str::to_string), ..Default::default() };
 
-    let refused = commands::run(&app, &host, &plain(), "core.install", &action(Some("fceumm"))).await.unwrap_err();
+    let refused = commands::run(&app, &host, &host, &plain(), "core.install", &action(Some("fceumm"))).await.unwrap_err();
     assert_eq!(refused.status, 403);
-    assert_eq!(commands::run(&app, &host, &admin(), "core.install", &action(None)).await.unwrap_err().status, 400, "which core?");
+    assert_eq!(commands::run(&app, &host, &host, &admin(), "core.install", &action(None)).await.unwrap_err().status, 400, "which core?");
     assert!(server.asked.lock().unwrap().is_empty());
 
     for times in 1..=2 {
-        let a = commands::run(&app, &host, &admin(), "core.install", &action(Some("fceumm"))).await.unwrap();
+        let a = commands::run(&app, &host, &host, &admin(), "core.install", &action(Some("fceumm"))).await.unwrap();
         assert_eq!(json!(a), json!({"refresh": true}), "the page is asked for again");
         assert_eq!(server.asked.lock().unwrap().len(), times, "downloaded each time it is run");
     }

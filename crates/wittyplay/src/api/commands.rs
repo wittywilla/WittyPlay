@@ -67,6 +67,36 @@ pub const NAMES: &[&str] = &[
     "background.fit",
     "background.dim",
     "background.remove",
+    "state.upload",
+    "battery.upload",
+    "cheat.add",
+    "cheat.set",
+    "cheat.remove",
+    "cheat.upload",
+    "patch.upload",
+    "patch.set",
+    "patch.remove",
+    "game.note",
+    "setting.set",
+    "setting.look",
+    "setting.reset",
+    "option.set",
+    "bezel.upload",
+    "profile.new",
+    "profile.use",
+    "profile.copy",
+    "profile.remove",
+    "profile.upload",
+    "profile.option",
+    "profile.button",
+    "bios.upload",
+    "game.upload",
+    "game.edit",
+    "game.console",
+    "game.core",
+    "game.split",
+    "game.leaveOut",
+    "game.picture",
 ];
 
 /// How long `game.play` waits for a game to be unpacked before it says how far that has got: well inside the time the
@@ -85,13 +115,12 @@ pub fn register(m: Module, app: &Arc<App>) -> Module {
 
 async fn answer(app: Arc<App>, cx: Cx, name: &'static str, req: CommandRequest) -> Result<Answer, Problem> {
     let who = caller(&app, &cx)?;
-    // An upload is given to the module, which reads it as itself.
-    let host = if name == "background.upload" { cx.host_as_module() } else { cx.host() };
-    Ok(run(&app, host, &who, name, &req).await?)
+    Ok(run(&app, cx.host(), cx.host_as_module(), &who, name, &req).await?)
 }
 
-/// Runs one command for a person (the part the tests call with their own host).
-pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
+/// Runs one command for a person (the part the tests call with their own host). `host` acts as the person; `module` as
+/// the module, which an upload is given to.
+pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, name: &str, r: &CommandRequest) -> Result<Answer, Fail> {
     if let Some(f) = super::refused(&who.limits) {
         return Err(f);
     }
@@ -168,7 +197,8 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
             refreshed(play::do_play_action(app, who, item(r)?, &bytes(&body)).await)
         }
         "state.rename" => {
-            let body = json!({"name": text(r, "name")});
+            // A form sends the name as its field; the field of a save's own page as the value it changed to.
+            let body = json!({"name": text(r, if r.params.contains_key("value") { "value" } else { "name" })});
             match saves::do_rename_save(app, host, who, item(r)?, &text(r, "slot"), &bytes(&body)).await {
                 Err(f) if f.status == 400 => Ok(wrong("name", f)),
                 done => refreshed(done),
@@ -207,8 +237,8 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
             Ok(Answer::refresh().with_message("This is now behind your controller screen", "success"))
         }
         "background.upload" => {
-            let picture = uploaded(host, &text(r, "upload"), background::MAX_BACKGROUND_BYTES).await?;
-            background::do_upload(app, who, &picture)?;
+            let picture = uploaded(module, &text(r, "upload"), background::MAX_BACKGROUND_BYTES).await?;
+            background::do_upload(app, who, &picture.bytes)?;
             Ok(Answer::refresh().with_message("Your picture is now behind your controller screen", "success"))
         }
         "background.fit" => {
@@ -225,20 +255,37 @@ pub async fn run(app: &App, host: &HostClient, who: &Who, name: &str, r: &Comman
             background::do_delete(app, who)?;
             Ok(Answer::refresh().with_message("The controller screen is back to its usual look", "success"))
         }
-        other => Err(Fail::not_found(format!("WittyPlay has no command {other}"))),
+        other => super::keep::run(app, host, module, who, other, r).await,
+    }
+}
+
+/// A file a person uploaded for a command.
+pub(super) struct Uploaded {
+    /// What it was called.
+    pub name: String,
+    /// What is in it.
+    pub bytes: Vec<u8>,
+}
+
+/// What a person is told when their upload can't be read.
+pub(super) fn upload_gone(p: Problem) -> Fail {
+    match Fail::from(p) {
+        f if f.status == 404 => Fail::not_found("That upload is gone. Choose the file again."),
+        f => f,
     }
 }
 
 /// The file a person uploaded for a command, of at most `most` bytes: a longer one is refused without reading the rest.
-async fn uploaded(host: &HostClient, id: &str, most: usize) -> Result<Vec<u8>, Fail> {
+/// `module` is the module's own host: an upload is given to the module, not to the person.
+pub(super) async fn uploaded(module: &HostClient, id: &str, most: usize) -> Result<Uploaded, Fail> {
     if id.is_empty() {
-        return Err(Fail::bad("choose a picture first"));
+        return Err(Fail::bad("choose a file first"));
     }
-    let too_big = || Fail::new(413, "PLAY413", "the picture must be 10 MB or smaller");
-    let mut file = host.upload(id).await.map_err(|e| match Fail::from(e) {
-        f if f.status == 404 => Fail::not_found("That upload is gone. Choose the picture again."),
-        f => f,
-    })?;
+    let too_big = || {
+        let size = if most >= 1 << 20 { format!("{} MB", most >> 20) } else { format!("{} KB", most >> 10) };
+        Fail::new(413, "PLAY413", format!("the file must be {size} or smaller"))
+    };
+    let mut file = module.upload(id).await.map_err(upload_gone)?;
     if file.length.is_some_and(|n| n > most as u64) {
         return Err(too_big());
     }
@@ -250,16 +297,16 @@ async fn uploaded(host: &HostClient, id: &str, most: usize) -> Result<Vec<u8>, F
         }
         out.extend_from_slice(&piece);
     }
-    Ok(out)
+    Ok(Uploaded { name: file.name, bytes: out })
 }
 
 /// The item the command is about, which every command that needs one is given.
-fn item(r: &CommandRequest) -> Result<&str, Fail> {
+pub(super) fn item(r: &CommandRequest) -> Result<&str, Fail> {
     r.item.as_deref().filter(|i| !i.is_empty()).ok_or_else(|| Fail::bad("this command needs the item it is about"))
 }
 
 /// The game or library the command is about, as a number.
-fn number(r: &CommandRequest) -> Result<i64, Fail> {
+pub(super) fn number(r: &CommandRequest) -> Result<i64, Fail> {
     path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such game"))
 }
 
@@ -286,7 +333,7 @@ fn go(to: &str) -> Result<Answer, Fail> {
 }
 
 /// A param as text, whether the page wrote it as a string or a number ("" when it has none).
-fn text(r: &CommandRequest, key: &str) -> String {
+pub(super) fn text(r: &CommandRequest, key: &str) -> String {
     match r.params.get(key) {
         Some(Value::String(s)) => s.clone(),
         Some(Value::Number(n)) => n.to_string(),
@@ -296,17 +343,17 @@ fn text(r: &CommandRequest, key: &str) -> String {
 }
 
 /// A param that must be a whole number.
-fn whole(r: &CommandRequest, key: &str) -> Result<i64, Fail> {
+pub(super) fn whole(r: &CommandRequest, key: &str) -> Result<i64, Fail> {
     text(r, key).parse().map_err(|_| Fail::bad(format!("{key} is a number")))
 }
 
 /// The control's value, on or off.
-fn flag(r: &CommandRequest) -> bool {
+pub(super) fn flag(r: &CommandRequest) -> bool {
     on(r, "value")
 }
 
 /// A param that is on or off.
-fn on(r: &CommandRequest, key: &str) -> bool {
+pub(super) fn on(r: &CommandRequest, key: &str) -> bool {
     match r.params.get(key) {
         Some(Value::Bool(b)) => *b,
         Some(Value::String(s)) => s == "true",
@@ -314,12 +361,12 @@ fn on(r: &CommandRequest, key: &str) -> bool {
     }
 }
 
-fn bytes(v: &Value) -> Vec<u8> {
+pub(super) fn bytes(v: &Value) -> Vec<u8> {
     serde_json::to_vec(v).unwrap_or_default()
 }
 
 /// Nothing more to say: the app asks for the page again. A route that answers a failure of its own is one here too.
-fn refreshed(d: Done) -> Result<Answer, Fail> {
+pub(super) fn refreshed(d: Done) -> Result<Answer, Fail> {
     match d? {
         (status, v) if status >= 400 => Err(Fail::new(status, "PLAY409", v["error"].as_str().unwrap_or("That didn't work. Try again."))),
         _ => Ok(Answer::refresh()),
@@ -327,7 +374,7 @@ fn refreshed(d: Done) -> Result<Answer, Fail> {
 }
 
 /// What someone typed that can't be kept: said under its control, with the form left open.
-fn wrong(control: &str, f: Fail) -> Answer {
+pub(super) fn wrong(control: &str, f: Fail) -> Answer {
     Answer::errors([(control, f.message)])
 }
 

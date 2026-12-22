@@ -762,7 +762,7 @@ fn command(item: Option<&str>, params: Value) -> witty::module::CommandRequest {
 async fn commands_answer_an_answer() {
     let w = world().await;
     async fn run(w: &World, who: Who, name: &str, r: witty::module::CommandRequest) -> Result<witty::Answer, crate::web::Fail> {
-        commands::run(&w.app, &w.host, &who, name, &r).await
+        commands::run(&w.app, &w.host, &w.host, &who, name, &r).await
     }
     let refresh = json!({"refresh": true});
 

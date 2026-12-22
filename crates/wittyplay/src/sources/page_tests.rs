@@ -294,7 +294,7 @@ async fn press(app: &App, host: &HostClient, ui: &ModuleUi, who: &Viewer, action
         limited: who.limited,
         ..Default::default()
     };
-    commands::run(app, host, &who, op.strip_prefix("wittyplay:").unwrap(), &r).await.map(|a| json!(a))
+    commands::run(app, host, host, &who, op.strip_prefix("wittyplay:").unwrap(), &r).await.map(|a| json!(a))
 }
 
 /// Every object of the page.

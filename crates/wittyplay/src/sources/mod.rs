@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay's data sources (`screens.json` "sources"): the rows its pages and shelves show. In
-//! Go these were `sdui_sources.go`, `sdui_store.go` and `rpc/sdui.go`, answered for the old host's
-//! `sdui.items` call. Each is registered with `Module::source` and answers for the person the page
+//! WittyPlay's data sources (`screens.json` "sources"): the rows its pages and shelves show.
+//! Each is registered with `Module::source` and answers for the person the page
 //! is for (`Cx::person`).
 //!
 //! A source answers rows, the one shape every card reads (`id`, `kind`, `title`, ...). A viewer with
@@ -13,11 +12,15 @@
 pub mod consoles;
 #[cfg(test)]
 mod consoles_tests;
+pub mod edit;
 pub mod game;
+pub mod keep;
 pub mod library;
 pub mod online;
+pub mod options;
 #[cfg(test)]
 mod page_tests;
+pub mod profiles;
 pub mod store;
 #[cfg(test)]
 mod tests;
@@ -51,6 +54,19 @@ pub const NAMES: &[&str] = &[
     "wittyplay.game",
     "wittyplay.gameFacts",
     "wittyplay.gameVersions",
+    "wittyplay.gameLinks",
+    "wittyplay.consoleLinks",
+    "wittyplay.gameEdit",
+    "wittyplay.gamePictures",
+    "wittyplay.gameSaves",
+    "wittyplay.achievements",
+    "wittyplay.cheats",
+    "wittyplay.patches",
+    "wittyplay.gameNote",
+    "wittyplay.playSettings",
+    "wittyplay.coreOptions",
+    "wittyplay.controllerProfiles",
+    "wittyplay.profileButtons",
     "wittyplay.background",
     "wittyplay.storeConsoles",
     "wittyplay.storeEmulators",
@@ -62,6 +78,8 @@ pub const NAMES: &[&str] = &[
 
 /// The sources only an administrator is given rows of.
 const STORE: &[&str] = &[
+    "wittyplay.gameEdit",
+    "wittyplay.gamePictures",
     "wittyplay.storeConsoles",
     "wittyplay.storeEmulators",
     "wittyplay.setup",
@@ -397,7 +415,16 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
             let refresh_sec = game::still_getting_ready(&rows).then_some(game::READY_AGAIN);
             SourceAnswer { refresh_sec, ..page(rows, c.ask.offset, c.ask.limit) }
         }
-        "wittyplay.gameFacts" | "wittyplay.gameVersions" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.gameSaves" | "wittyplay.achievements" | "wittyplay.cheats" | "wittyplay.patches" | "wittyplay.gameNote" => {
+            page(keep::rows(c, name).await?, c.ask.offset, c.ask.limit)
+        }
+        "wittyplay.gameEdit" | "wittyplay.gamePictures" => page(edit::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.consoleLinks" => page(consoles::links(c), c.ask.offset, c.ask.limit),
+        "wittyplay.playSettings" => page(options::settings(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.coreOptions" => page(options::core(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.controllerProfiles" => page(profiles::profiles(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.profileButtons" => page(profiles::buttons(c).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.gameFacts" | "wittyplay.gameVersions" | "wittyplay.gameLinks" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
         _ if STORE.contains(&name) => page(store::rows(c, name).await?, c.ask.offset, c.ask.limit),
         _ => page(online::rows(c, name).await?, c.ask.offset, c.ask.limit),
     };

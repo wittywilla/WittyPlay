@@ -98,9 +98,9 @@ fn abilities() -> Vec<Ability> {
             "a game's page is drawn without the app's bars",
             |d| {
                 let p = page(d, "wittyplay-game");
-                json!([p["kind"], p["match"], p["frame"], p["sections"][0]["props"]["view"]])
+                json!([p["kind"], p["match"], p["frame"], one(&p["sections"], "play")["source"]["type"]])
             },
-            json!(["detail", {"mediaKind": "game"}, "fullscreen", "wittyplay.games"]),
+            json!(["detail", {"mediaKind": "game"}, "fullscreen", "wittyplay.game"]),
         ),
         (
             "PLAY-261",
@@ -171,9 +171,9 @@ fn abilities() -> Vec<Ability> {
             |d| {
                 let p = page(d, "wittyplay-library");
                 let kind = one(&d.witty["declares"]["libraryKinds"], "games");
-                json!([kind["label"], p["match"]["libraryKind"], p["sections"][0]["props"]["view"], p["sections"][0]["props"]["library"]])
+                json!([kind["label"], p["match"]["libraryKind"], p["scope"], one(&p["sections"], "views")["component"]])
             },
-            json!(["Games", "games", "wittyplay.games", "$library"]),
+            json!(["Games", "games", "wittyplay", "Tabs"]),
         ),
         (
             "PLAY-269",

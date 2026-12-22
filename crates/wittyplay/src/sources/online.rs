@@ -595,7 +595,7 @@ async fn save_states(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// memories: this profile's own saves and kept screenshots, in every game it may still see, newest
-/// first. With `for` as `background`, the screenshots alone, each making itself the picture behind the controller screen.
+/// first; with `item`, those of one game. With `for` as `background`, the screenshots alone, each making itself the picture behind the controller screen.
 async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let Ok(base) = c.app.data_dir().map(|d| d.join("saves").join(format!("u{}", c.who.id))) else { return Ok(vec![]) };
     let Ok(entries) = std::fs::read_dir(base) else { return Ok(vec![]) };
@@ -608,6 +608,11 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     ids.sort_unstable();
     if ids.is_empty() {
         return Ok(vec![]);
+    }
+    // One game's alone, on the way from its page.
+    let of = c.ask.str("item");
+    if !of.is_empty() {
+        ids.retain(|id| id.to_string() == of);
     }
     let behind = c.ask.str("for") == "background";
     if behind && c.who.kind == "guest" {

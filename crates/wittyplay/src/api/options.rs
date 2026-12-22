@@ -201,7 +201,8 @@ pub fn game_layers(app: &App, user: i64, console: &str, item: i64) -> Vec<(&'sta
     out
 }
 
-fn named<'a>(layers: &'a [(&'static str, Layer)]) -> Vec<NamedLayer<'a>> {
+/// The levels as they are laid over each other.
+pub fn named<'a>(layers: &'a [(&'static str, Layer)]) -> Vec<NamedLayer<'a>> {
     layers.iter().map(|(level, l)| NamedLayer { level, layer: Some(l) }).collect()
 }
 
@@ -387,7 +388,7 @@ mod wittyplay_stream_consts {
 
 /// Works out which console and game a request is about, from item or console: `None` when the game
 /// isn't there or isn't the person's to see, or the console is unknown.
-async fn game_scope(host: &HostClient, console_q: &str, item_q: i64) -> Option<(String, i64)> {
+pub async fn game_scope(host: &HostClient, console_q: &str, item_q: i64) -> Option<(String, i64)> {
     if item_q != 0 {
         let it = visible_game(host, item_q).await.ok()?;
         return Some((it.console, it.id));

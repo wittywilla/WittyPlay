@@ -29,6 +29,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     match name {
         "wittyplay.game" => play_rows(c, &game).await,
         "wittyplay.gameFacts" => fact_rows(c, &game).await,
+        "wittyplay.gameLinks" => super::keep::links(c, &game),
         _ => version_rows(c, &game).await,
     }
 }

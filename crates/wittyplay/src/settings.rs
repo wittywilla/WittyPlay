@@ -2,8 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The administrator's settings (`settings.json`). The server keeps them; the module reads them
-//! once and keeps them until the server says they changed (`settings.changed`). Go kept them in its
-//! own config table; the rules for reading one as text are Go's `configText`.
+//! once and keeps them until the server says they changed (`settings.changed`).
 
 use crate::web::Fail;
 use serde_json::Value;

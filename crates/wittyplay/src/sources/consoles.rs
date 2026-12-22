@@ -6,7 +6,7 @@
 //! years and what its games came on.
 
 use super::library::era_badge;
-use super::{Ctx, Item, item, page};
+use super::{Ctx, Item, Row, item, page};
 use crate::consoles::{MEDIA_CART, MEDIA_DISC, MEDIA_POCKET, traits_for};
 use crate::web::Fail;
 use serde_json::json;
@@ -85,4 +85,35 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     }
     ready.append(&mut rest);
     Ok(page(ready, c.ask.offset, c.ask.limit))
+}
+
+/// Where a console's own pages are: how its games play, and for an administrator, adding games and setting it up.
+pub fn links(c: &Ctx<'_>) -> Vec<Row> {
+    let id = c.ask.str("console");
+    let Some(console) = wittyplay_core::consoles::by_id(&id).filter(|k| crate::consoles::console_known(&k.id)) else { return vec![] };
+    let name = super::online::query_escape(&console.name);
+    let mut out = vec![
+        item("options", "view", "How its games play")
+            .icon("settings")
+            .sub("Picture, sound, speed, shortcuts and the core’s own options.")
+            .route(format!("/page/wittyplay-options?of={id}&name={name}"))
+            .done(),
+    ];
+    if c.who.admin {
+        out.push(
+            item("defaults", "view", "What everyone starts with on it")
+                .icon("users")
+                .sub("How its games play until someone changes it for themselves.")
+                .route(format!("/page/wittyplay-defaults?of={id}&name={name}"))
+                .done(),
+        );
+        out.push(
+            item("setup", "view", "Add games and set it up")
+                .icon("plus")
+                .sub("Upload a game or a BIOS file, and choose its core.")
+                .route(format!("/page/wittyplay-store-console?item={id}&name={name}"))
+                .done(),
+        );
+    }
+    out
 }

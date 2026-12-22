@@ -210,7 +210,7 @@ async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
             item("bios-how", "view", "Adding BIOS files")
                 .icon("folder")
                 .sub(format!(
-                    "Put yours in a folder named {} beside your {} games. Each is found by its checksum after a scan, or when you press Play. They're never downloaded for you.",
+                    "Add yours below, or put them in a folder named {} beside your {} games. Each is known by its checksum. They're never downloaded for you.",
                     wittyplay_core::bios::BIOS_FOLDER_NAME,
                     v.console.short
                 ))
