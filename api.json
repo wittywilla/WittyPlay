@@ -2239,10 +2239,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Object"
-                }
+                "$ref": "#/components/schemas/PutDockerOwnBody"
               }
             }
           }
@@ -6985,6 +6982,12 @@
           }
         },
         "additionalProperties": true
+      },
+      "PutDockerOwnBody": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Object"
+        }
       },
       "PutOnlineKidsFriendsBody": {
         "type": "object",
