@@ -338,3 +338,16 @@ fn name_slot_writes_the_note() {
         assert!(matches!(name_slot(&dir, slot, "x"), Err(Error::NoSlot)), "slot {slot} took a name");
     }
 }
+
+/// A stop returns once the saves are written, however slow the disk is: the runner has long gone by
+/// then, and its pipes are only quiet because the save is still being written.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_disk_loses_no_save() {
+    let Some(m) = manager(false) else { return };
+    let (_t, dir) = save_dir();
+    let (s, _d) = game(&m, &dir, Options::default()).await.unwrap();
+    std::fs::write(dir.join(".slow-disk"), b"").unwrap();
+    s.stop().await;
+    assert!(dir.join("auto.state").exists(), "stop returned before the automatic save was written");
+    assert!(dir.join("save.srm").exists(), "stop returned before the game's own save was written");
+}

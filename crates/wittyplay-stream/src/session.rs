@@ -1471,6 +1471,11 @@ pub(crate) fn clean_devices(input: Vec<ipc::PortDevices>) -> Vec<ipc::PortDevice
 /// Replaces a file in one step, so a crash leaves the old save whole.
 pub(crate) fn write_atomic(path: &Path, b: &[u8]) -> std::io::Result<()> {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    // A test's way of having a disk that takes its time.
+    #[cfg(test)]
+    if dir.join(".slow-disk").exists() {
+        std::thread::sleep(Duration::from_secs(6));
+    }
     let mut tmp = tempfile::Builder::new().prefix(".save-").tempfile_in(dir)?;
     tmp.write_all(b)?;
     tmp.as_file().sync_all()?;
