@@ -313,6 +313,9 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
             None => library_of(host, &d.library).await.1,
         };
         let a = crate::sidecar::apply(app, host, &shelf, &game.title, &console, read_nfo).await;
+        if let Some(age) = a.age {
+            crate::worker::give_age(host, &d.item, age).await?;
+        }
         out.title = a.title;
         out.year = a.year;
         out.fields.extend(a.fields);
@@ -492,7 +495,8 @@ mod tests {
                 it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None, ..Default::default() });
             }
             lock(&self.server.items).insert(it.id.clone(), it);
-            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into(), ..Default::default() };
+            let d =
+                Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into(), ..Default::default() };
             describe(&self.app, &self.host, &d).await.unwrap()
         }
 

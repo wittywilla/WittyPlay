@@ -28,7 +28,10 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio_util::sync::CancellationToken;
-use witty::host::{HostClient, ItemPatch};
+use witty::{
+    Problem,
+    host::{HostClient, ItemPatch, RatingValue},
+};
 use wittyplay_archive::in_library;
 use wittyplay_meta::http::{Http, Request};
 use wittyplay_meta::merge::{ACCEPT_CONFIDENCE, Answer, Credit, merge};
@@ -259,6 +262,28 @@ pub struct Fields {
     pub year: Option<i64>,
     /// Fields, under their short names; a null takes one away.
     pub set: BTreeMap<String, Value>,
+    /// The youngest age it is for, given to the server by [`give_age`].
+    pub age: Option<i32>,
+}
+
+/// Gives a game's age to the server, which then holds everyone's age limit to it. On its own, because one an
+/// administrator chose stays (409), and that mustn't keep the game's other fields from being set.
+pub async fn give_age(host: &HostClient, item: &str, age: i32) -> Result<(), Problem> {
+    let rating = Some(RatingValue { system: "age".into(), value: age.max(0).to_string() });
+    match host.update_item(item, &ItemPatch { rating, ..Default::default() }).await {
+        Ok(_) => Ok(()),
+        Err(p) if matches!(p.status, 404 | 409) => Ok(()),
+        Err(p) if p.status == 403 => {
+            tracing::warn!(
+                cat = "games",
+                item,
+                code = p.code,
+                "the server doesn't take this game's age rating, so age limits don't hold for it"
+            );
+            Ok(())
+        }
+        Err(p) => Err(p),
+    }
 }
 
 impl Fields {
@@ -906,6 +931,10 @@ impl Worker {
     /// stays.
     pub fn apply_answers(&self, id: i64, answers: &[Answer]) -> Result<(), Fail> {
         let f = self.merge_answers(id, answers)?;
+        // First of all, so nobody it isn't for sees more of it.
+        if let Some(age) = f.age {
+            self.block(give_age(&self.host, &id.to_string(), age)).map_err(|p| Fail::from_host(&p))?;
+        }
         if f.is_empty() {
             return Ok(());
         }
@@ -1025,6 +1054,7 @@ impl Worker {
         let cr = m.content_rating();
         if !cr.is_empty() && fills(&r, "contentRating") {
             f.put("contentRating", json!(cr));
+            f.age = m.youngest();
             r.applied.insert("contentRating".into());
         }
         if !m.match_source.is_empty() {
