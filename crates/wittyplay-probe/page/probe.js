@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
+"use strict";
 (() => {
   // web/latency.ts
   var TIMING_PING = 241;
@@ -656,6 +657,151 @@
     }
   };
 
+  // web/sound.ts
+  var MSG_PCM = 3;
+  var MSG_OPUS = 18;
+  var OPUS = { codec: "opus", sampleRate: 48e3, numberOfChannels: 2 };
+  async function canOpus() {
+    const AD = window.AudioDecoder;
+    if (!AD) return false;
+    const r = await AD.isConfigSupported(OPUS).catch(() => null);
+    return !!r?.supported;
+  }
+  var Sound = class {
+    /** The browser let the sound start, or stopped it. */
+    onChange;
+    audio = null;
+    at = 0;
+    gain = null;
+    volume = 1;
+    muted = false;
+    hold = 0;
+    opus = null;
+    /** Says whether Opus can be taken, and makes ready for it. */
+    async ready() {
+      if (this.opus?.state === "configured") return true;
+      if (!await canOpus()) return false;
+      const AD = window.AudioDecoder;
+      this.opus = new AD({
+        output: (a) => {
+          const n = a.numberOfFrames;
+          const l = new Float32Array(n), r = new Float32Array(n);
+          a.copyTo(l, { planeIndex: 0, format: "f32-planar" });
+          a.copyTo(r, { planeIndex: a.numberOfChannels > 1 ? 1 : 0, format: "f32-planar" });
+          const rate = a.sampleRate;
+          a.close();
+          this.play(l, r, rate);
+        },
+        error: () => {
+          this.opus = null;
+        }
+      });
+      this.opus.configure(OPUS);
+      return true;
+    }
+    /** Plays one message. */
+    take(data) {
+      if (data.byteLength < 6) return;
+      const kind = new Uint8Array(data, 0, 1)[0];
+      if (kind === MSG_OPUS) this.packet(data);
+      else if (kind === MSG_PCM) this.samples(data);
+    }
+    packet(data) {
+      if (this.opus?.state !== "configured") return;
+      const ts = new DataView(data).getUint32(1, true);
+      const Chunk = window.EncodedAudioChunk;
+      this.opus.decode(new Chunk({ type: "key", timestamp: Math.round(ts * 1e6 / 48e3), data: new Uint8Array(data, 5) }));
+    }
+    samples(data) {
+      const rate = new DataView(data).getUint32(1, true);
+      const n = Math.floor((data.byteLength - 5) / 4);
+      const l = new Float32Array(n), r = new Float32Array(n);
+      const v = new DataView(data, 5);
+      for (let i = 0; i < n; i++) {
+        l[i] = v.getInt16(i * 4, true) / 32768;
+        r[i] = v.getInt16(i * 4 + 2, true) / 32768;
+      }
+      this.play(l, r, rate);
+    }
+    // Sound is scheduled in small pieces. Falling too far behind means skipping
+    // ahead instead of letting delay grow.
+    play(l, r, rate) {
+      const n = l.length;
+      if (n === 0 || rate < 3e3 || rate > 384e3) return;
+      const audio = this.context();
+      if (!audio || audio.state !== "running") return;
+      const buf = audio.createBuffer(2, n, rate);
+      buf.copyToChannel(l, 0);
+      buf.copyToChannel(r, 1);
+      const now = audio.currentTime;
+      const lead = 0.03 + this.hold;
+      if (this.at < now) this.at = now + lead;
+      if (this.at > now + 0.25 + this.hold) this.at = now + lead;
+      if (!this.gain) {
+        this.gain = audio.createGain();
+        this.gain.connect(audio.destination);
+        this.applyVolume();
+      }
+      const src = audio.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.gain);
+      src.start(this.at);
+      this.at += n / rate;
+    }
+    context() {
+      if (!this.audio) {
+        try {
+          this.audio = new AudioContext({ latencyHint: "interactive" });
+        } catch {
+          return null;
+        }
+        this.audio.onstatechange = () => this.onChange?.();
+      }
+      return this.audio;
+    }
+    /** Whether sound that arrives now would be played. */
+    get running() {
+      return this.audio?.state === "running";
+    }
+    needsUnmute() {
+      return !this.muted && !this.running;
+    }
+    /** Starts the sound, or asks the browser to: it may wait for a press on the page. */
+    unmute() {
+      void this.context()?.resume().catch(() => {
+      });
+    }
+    /** Leaves the browser nothing to do until `unmute`. */
+    rest() {
+      if (this.running) void this.audio.suspend().catch(() => {
+      });
+    }
+    setVolume(volume, muted) {
+      this.volume = Math.max(0, Math.min(1, volume));
+      this.muted = muted;
+      this.applyVolume();
+    }
+    applyVolume() {
+      if (this.gain) this.gain.gain.value = this.muted ? 0 : this.volume;
+    }
+    /** How many seconds of sound to hold back, against crackling on a poor connection. */
+    setHold(seconds) {
+      this.hold = seconds;
+    }
+    close() {
+      this.onChange = void 0;
+      try {
+        this.opus?.close();
+      } catch {
+      }
+      this.opus = null;
+      void this.audio?.close().catch(() => {
+      });
+      this.audio = null;
+      this.gain = null;
+    }
+  };
+
   // web/transport.ts
   var AUDIO_HOLD = { lowest: 0, balanced: 0.06, smooth: 0.15 };
   var TimingLink = class {
@@ -818,9 +964,10 @@
       await gathered(pc, 1500);
       const answer = await answerFor(this.signal, pc.localDescription.sdp);
       await pc.setRemoteDescription({ type: "answer", sdp: answer });
-      await this.play();
+      const playing = this.play();
       this.onWaiting?.();
-      await firstFrame(this.element, FIRST_FRAME_MS);
+      await Promise.race([firstFrame(this.element, FIRST_FRAME_MS), connectionFails(pc)]);
+      await playing;
       if (this.gone) throw new Error(`the connection went while starting (${this.goneWhy})`);
       if (!this.closed) watchdog.start();
     }
@@ -1173,6 +1320,20 @@
       setTimeout(resolve, maxMs);
     });
   }
+  function connectionFails(pc) {
+    return new Promise((_, reject) => {
+      const check = () => {
+        if (pc.connectionState === "failed" || pc.iceConnectionState === "failed") {
+          pc.removeEventListener("connectionstatechange", check);
+          pc.removeEventListener("iceconnectionstatechange", check);
+          reject(new Error("the connection to the server couldn\u2019t get through"));
+        }
+      };
+      pc.addEventListener("connectionstatechange", check);
+      pc.addEventListener("iceconnectionstatechange", check);
+      check();
+    });
+  }
   function firstFrame(v, ms) {
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => {
@@ -1189,16 +1350,8 @@
     });
   }
   var MSG_JPEG = 2;
-  var MSG_PCM = 3;
   var MSG_VIDEO = 17;
-  var MSG_OPUS = 18;
   var REPORT_MS = 500;
-  async function canOpus() {
-    const AD = window.AudioDecoder;
-    if (!AD) return false;
-    const r = await AD.isConfigSupported({ codec: "opus", sampleRate: 48e3, numberOfChannels: 2 }).catch(() => null);
-    return !!r?.supported;
-  }
   var WSTransport = class {
     constructor(signal2, kind) {
       this.signal = signal2;
@@ -1217,8 +1370,7 @@
     ws = null;
     ctx;
     decoder = null;
-    audio = null;
-    audioAt = 0;
+    sound = new Sound();
     frames = 0;
     bytes = 0;
     statT = performance.now();
@@ -1228,39 +1380,35 @@
     closed = false;
     drawing = false;
     // JPEG: the newest image wins
-    gain = null;
-    volume = 1;
-    userMuted = false;
-    hold = 0;
     meter = null;
     link = new TimingLink((b) => {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(b);
     });
-    opus = null;
     delay = new ArrivalDelay();
     reportTimer = 0;
     info = null;
     async connect() {
-      const url = this.signal.streamUrl?.();
-      if (!url) throw new Error("this game has no WebSocket to connect to");
+      const open = this.signal.openSocket;
+      if (!open) throw new Error("this game has no WebSocket to connect to");
       if (this.kind === "ws-h264") await this.makeDecoder();
-      const opus = await canOpus();
-      if (opus) this.makeOpus();
+      const opus = await this.sound.ready();
+      const ws = await open();
       await new Promise((resolve, reject) => {
         const t = setTimeout(() => reject(new Error("no picture arrived")), FIRST_FRAME_MS);
         this.first = () => {
           clearTimeout(t);
           resolve();
         };
-        const ws = new WebSocket(url);
         ws.binaryType = "arraybuffer";
         this.ws = ws;
-        ws.onopen = () => {
+        const opened = () => {
           const hello = { ...this.signal.hello(), type: "hello", watch: true, video: [this.kind === "ws-h264" ? "h264" : "jpeg"], audio: opus ? ["opus", "pcm"] : ["pcm"] };
           ws.send(JSON.stringify(hello));
           this.reportTimer = window.setInterval(() => this.report(), REPORT_MS);
           this.onWaiting?.();
         };
+        ws.onopen = opened;
+        if (ws.readyState === WebSocket.OPEN) opened();
         ws.onmessage = (m) => this.message(m.data);
         ws.onerror = () => {
           clearTimeout(t);
@@ -1331,13 +1479,11 @@
           break;
         }
         case MSG_OPUS:
-          this.opusPacket(data);
+        case MSG_PCM:
+          this.sound.take(data);
           break;
         case MSG_JPEG:
           this.jpeg(b);
-          break;
-        case MSG_PCM:
-          this.pcm(data);
           break;
       }
     }
@@ -1349,30 +1495,6 @@
     }
     control(msg) {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
-    }
-    makeOpus() {
-      const AD = window.AudioDecoder;
-      this.opus = new AD({
-        output: (a) => {
-          const n = a.numberOfFrames;
-          const l = new Float32Array(n), r = new Float32Array(n);
-          a.copyTo(l, { planeIndex: 0, format: "f32-planar" });
-          a.copyTo(r, { planeIndex: a.numberOfChannels > 1 ? 1 : 0, format: "f32-planar" });
-          const rate = a.sampleRate;
-          a.close();
-          this.play(l, r, rate);
-        },
-        error: () => {
-          this.opus = null;
-        }
-      });
-      this.opus.configure({ codec: "opus", sampleRate: 48e3, numberOfChannels: 2 });
-    }
-    opusPacket(data) {
-      if (!this.opus || this.opus.state !== "configured" || data.byteLength < 6) return;
-      const ts = new DataView(data).getUint32(1, true);
-      const Chunk = window.EncodedAudioChunk;
-      this.opus.decode(new Chunk({ type: "key", timestamp: Math.round(ts * 1e6 / 48e3), data: new Uint8Array(data, 5) }));
     }
     // A frame: u8 flags (bit 0: keyframe), u32 frame number, u32 90 kHz timestamp, then Annex B.
     h264(b) {
@@ -1399,6 +1521,7 @@
     jpeg(b) {
       if (this.drawing) return;
       this.drawing = true;
+      const seq = this.nextSeq;
       const blob = new Blob([b.subarray(1)], { type: "image/jpeg" });
       createImageBitmap(blob).then((img) => {
         if (this.element.width !== img.width || this.element.height !== img.height) {
@@ -1407,6 +1530,10 @@
         }
         this.ctx.drawImage(img, 0, 0);
         img.close();
+        if (this.meter) {
+          const now = performance.now();
+          this.meter.shown({ seq, presented: now, displayAt: now });
+        }
         this.frames++;
         this.first?.();
         this.first = null;
@@ -1415,76 +1542,20 @@
         this.drawing = false;
       });
     }
-    // Sound is scheduled in small pieces. Falling too far behind means skipping
-    // ahead instead of letting delay grow.
-    pcm(data) {
-      const rate = new DataView(data).getUint32(1, true);
-      const n = Math.floor((data.byteLength - 5) / 4);
-      if (n === 0 || rate < 3e3 || rate > 384e3) return;
-      const l = new Float32Array(n), r = new Float32Array(n);
-      const v = new DataView(data, 5);
-      for (let i = 0; i < n; i++) {
-        l[i] = v.getInt16(i * 4, true) / 32768;
-        r[i] = v.getInt16(i * 4 + 2, true) / 32768;
-      }
-      this.play(l, r, rate);
-    }
-    play(l, r, rate) {
-      if (!this.audio) {
-        try {
-          this.audio = new AudioContext({ latencyHint: "interactive" });
-        } catch {
-          return;
-        }
-      }
-      if (this.audio.state === "suspended") return;
-      const n = l.length;
-      if (n === 0 || rate < 3e3 || rate > 384e3) return;
-      const buf = this.audio.createBuffer(2, n, rate);
-      buf.copyToChannel(l, 0);
-      buf.copyToChannel(r, 1);
-      const now = this.audio.currentTime;
-      const lead = 0.03 + this.hold;
-      if (this.audioAt < now) this.audioAt = now + lead;
-      if (this.audioAt > now + 0.25 + this.hold) this.audioAt = now + lead;
-      if (!this.gain) {
-        this.gain = this.audio.createGain();
-        this.gain.connect(this.audio.destination);
-        this.applyVolume();
-      }
-      const src = this.audio.createBufferSource();
-      src.buffer = buf;
-      src.connect(this.gain);
-      src.start(this.audioAt);
-      this.audioAt += n / rate;
-    }
     needsUnmute() {
-      return !this.userMuted && (!this.audio || this.audio.state === "suspended");
+      return this.sound.needsUnmute();
+    }
+    unmute() {
+      this.sound.unmute();
     }
     setVolume(volume, muted) {
-      this.volume = Math.max(0, Math.min(1, volume));
-      this.userMuted = muted;
-      this.applyVolume();
-    }
-    applyVolume() {
-      if (this.gain) this.gain.gain.value = this.userMuted ? 0 : this.volume;
+      this.sound.setVolume(volume, muted);
     }
     setAudioBuffer(b) {
-      this.hold = AUDIO_HOLD[b] ?? 0;
+      this.sound.setHold(AUDIO_HOLD[b] ?? 0);
     }
     captureStream() {
       return this.element.captureStream?.(30) || null;
-    }
-    unmute() {
-      if (!this.audio) {
-        try {
-          this.audio = new AudioContext({ latencyHint: "interactive" });
-        } catch {
-          return;
-        }
-      }
-      void this.audio.resume().catch(() => {
-      });
     }
     send(msg) {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(msg);
@@ -1498,12 +1569,7 @@
         this.decoder?.close();
       } catch {
       }
-      try {
-        this.opus?.close();
-      } catch {
-      }
-      void this.audio?.close().catch(() => {
-      });
+      this.sound.close();
     }
     async stats() {
       const now = performance.now();
