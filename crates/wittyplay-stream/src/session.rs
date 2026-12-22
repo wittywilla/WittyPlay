@@ -36,6 +36,8 @@ pub(crate) const NO_VIEWER_LIMIT: Duration = Duration::from_secs(60);
 pub(crate) const IDLE_LIMIT: Duration = Duration::from_secs(30 * 60);
 /// How long what a runner already wrote gets to be read after it has ended, in milliseconds.
 pub(crate) static PIPES_GRACE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(5000);
+/// The longest a session waits, once its runner has gone, for what it wrote to be dealt with.
+const PIPES_LIMIT: Duration = Duration::from_secs(120);
 
 pub(crate) const STUCK_LIMIT: Duration = Duration::from_secs(30);
 
@@ -469,6 +471,11 @@ pub struct Session {
     /// A runner has been started, or never will be.
     pub(crate) spawned: watch::Sender<bool>,
     pub(crate) runner_pid: AtomicU32,
+    /// The runner has ended, so its number may already be another program's.
+    runner_gone: AtomicBool,
+    /// Since when the runner's messages have been waited for; `None` while one is being dealt with,
+    /// such as a save on its way to the disk.
+    quiet_since: Mutex<Option<Instant>>,
     pub(crate) stdin: Mutex<Option<ChildStdin>>,
     /// The game has ended.
     pub(crate) done: watch::Sender<bool>,
@@ -535,6 +542,8 @@ impl Session {
             me: OnceLock::new(),
             spawned: tokio_watch(),
             runner_pid: AtomicU32::new(0),
+            runner_gone: AtomicBool::new(false),
+            quiet_since: Mutex::new(Some(Instant::now())),
             stdin: Mutex::new(None),
             done: tokio_watch(),
             done_flag: AtomicBool::new(false),
@@ -776,7 +785,8 @@ impl Session {
             let held = pipes_tx;
             std::thread::Builder::new().name("runner-reader".into()).spawn(move || {
                 let _held = held;
-                s.read_runner(stdout, ready_tx)
+                s.clone().read_runner(stdout, ready_tx);
+                s.set_quiet(true);
             })
         };
         self.spawn_loops();
@@ -786,18 +796,23 @@ impl Session {
             let job = rn.job;
             let _ = std::thread::Builder::new().name("runner-wait".into()).spawn(move || {
                 let status = child.wait();
+                s.runner_gone.store(true, Ordering::Release);
                 job.close();
-                // What the runner wrote before it ended gets this long to be read. Past that,
-                // anything still holding its pipes open is a child that outlived it and nothing more
-                // will arrive: the readers are left (they end with the child), or the session would
-                // never end.
+                // What the runner wrote before it ended is read, and written where it goes, however
+                // slow the disk is: that may be the game's save. Only once nothing has come for a
+                // while is whatever still holds the pipes a child that outlived the runner, with
+                // nothing more to say: the readers are left (they end with the child), or the
+                // session would never end.
                 let grace = Duration::from_millis(PIPES_GRACE_MS.load(Ordering::Relaxed));
-                let end = Instant::now() + grace;
-                while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = pipes_rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
-                    if Instant::now() >= end {
+                let end = Instant::now();
+                let mut wait = grace;
+                while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = pipes_rx.recv_timeout(wait) {
+                    let quiet = s.quiet_since.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.max(end).elapsed());
+                    if quiet.is_some_and(|q| q >= grace) || end.elapsed() >= PIPES_LIMIT {
                         tracing::warn!(session = %s.id, "something still holds the runner's pipes; not waiting for them");
                         break;
                     }
+                    wait = quiet.map_or(Duration::from_millis(100), |q| grace - q);
                 }
                 drop((reader_thread, stderr_thread));
                 let failed = !status.as_ref().is_ok_and(|st| st.success());
@@ -916,6 +931,10 @@ impl Session {
         self.ctl.extra_notices.lock().unwrap_or_else(|e| e.into_inner()).push(text.to_string());
     }
 
+    fn set_quiet(&self, quiet: bool) {
+        *self.quiet_since.lock().unwrap_or_else(|e| e.into_inner()) = quiet.then(Instant::now);
+    }
+
     fn mark_done(&self) {
         self.done_flag.store(true, Ordering::Release);
         let _ = self.done.send_replace(true);
@@ -964,7 +983,10 @@ impl Session {
         };
         let mut rd = ipc::Reader::new(stdout);
         loop {
-            let (t, p) = match rd.read_message() {
+            self.set_quiet(true);
+            let message = rd.read_message();
+            self.set_quiet(false);
+            let (t, p) = match message {
                 Ok((t, p)) => (t, p),
                 Err(ipc::Error::Io(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
                     fail(&mut ready, &mut is_ready, self.exit_error());
@@ -1282,7 +1304,7 @@ impl Session {
     }
 
     pub(crate) fn kill(&self) {
-        if self.is_done() {
+        if self.runner_gone.load(Ordering::Acquire) {
             return; // its number may already be another program's
         }
         let pid = self.runner_pid.load(Ordering::Acquire);
