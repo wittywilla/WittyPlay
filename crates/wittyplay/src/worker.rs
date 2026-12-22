@@ -280,6 +280,8 @@ impl Fields {
             year: self.year,
             fields: self.set.iter().map(|(k, v)| (format!("wittyplay.{k}"), v.clone())).collect(),
             kind: None,
+            // Left as it is: none here never takes an age rating away.
+            rating: None,
         }
     }
 }
