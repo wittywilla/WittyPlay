@@ -102,7 +102,7 @@ export default function GamingSettings({ only }: { only?: string } = {}) {
     for (const c of list) {
       setBusy(c.id)
       try {
-        await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`)
+        await api.post(`/modules/wittyplay/gaming/cores/${c.id}/install`, {})
         toast(`${c.name} installed`)
       } catch (e: any) {
         // Not every core is built for every system (Beetle Supafaust has no build for a Mac with

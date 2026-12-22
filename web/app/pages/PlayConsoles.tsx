@@ -286,9 +286,10 @@ export function PlayConsoleSettings() {
 // A games library in WittyPlay's frame: the app's own (every game, by console, with search and filters).
 export function PlayLibrary() {
   const { id } = useParams()
-  const { libraries } = useApp()
+  const { libraries, loading } = useApp()
   const games = libraries.filter((l) => l.type === 'games')
   const lib = (id ? games.find((l) => String(l.id) === id) : games[0])
+  if (!lib && loading) return <Spinner />
   if (!lib) return <p className="wplay-empty">No games library here yet. An administrator adds one in Settings.</p>
   return <Suspense fallback={<Spinner />}><PlayLibraryView key={lib.id} lib={lib} /></Suspense>
 }
