@@ -20,6 +20,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 ### What's fixed
 
 - **Refreshing a library that is still being refreshed no longer starts again from the first game.** It says how far it has got.
+- **Some graphics cards no longer end a game when it stops.** The card's driver is kept until the player has finished.
 
 ## 0.8.2
 
