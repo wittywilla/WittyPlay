@@ -139,7 +139,7 @@ pub async fn do_install(app: &App, host: &HostClient, who: &Who, id: &str) -> Do
     let e = app.engine()?;
     // Not published for this platform: said plainly, with what to use instead, rather than found
     // out from the download server's 404.
-    let (has, known) = core_build_for(id, host_goos(), host_goarch());
+    let (has, known) = core_build_for(id, &e.host_os, host_goarch());
     if known && !has {
         let why = app.gpu_missing(host).await;
         let alt = alternative_core(id, &e.host_os, || why.clone());
@@ -150,7 +150,7 @@ pub async fn do_install(app: &App, host: &HostClient, who: &Who, id: &str) -> Do
     let cancel = Arc::new(AtomicBool::new(false));
     let (eng, flag, cid) = (e.clone(), cancel.clone(), id.to_string());
     let job = tokio::task::spawn_blocking(move || eng.cores.install(&cid, &flag));
-    let res = match tokio::time::timeout(Duration::from_secs(5 * 60), job).await {
+    let res = match tokio::time::timeout(e.opts.install_limit.unwrap_or(Duration::from_secs(5 * 60)), job).await {
         Ok(r) => r.map_err(|e| wittyplay_cores::Error(e.to_string())).and_then(|r| r),
         Err(_) => {
             cancel.store(true, Ordering::SeqCst);

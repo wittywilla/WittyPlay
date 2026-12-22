@@ -71,11 +71,15 @@ async fn config_bool(app: &App, host: &HostClient, key: &str, def: bool) -> bool
     config_number(app, host, key).await.map_or(def, |f| f != 0.0)
 }
 
+/// The fastest a game may be made to run and the rewind memory it may hold (in MB) when nobody has said:
+/// a small machine has less to spare.
+fn default_limits(cpus: usize) -> (f64, i64) {
+    if cpus < 4 { (2.0, 16) } else { (4.0, 32) }
+}
+
 /// What this server allows, whatever anyone's settings say.
 pub async fn game_limits(app: &App, host: &HostClient) -> Limits {
-    // A small machine has less to spare, unless its administrator says otherwise.
-    let small = std::thread::available_parallelism().map_or(1, |n| n.get()) < 4;
-    let (mut speed, mut rewind): (f64, i64) = if small { (2.0, 16) } else { (4.0, 32) };
+    let (mut speed, mut rewind) = default_limits(std::thread::available_parallelism().map_or(1, |n| n.get()));
     // Then the performance profile, then what an administrator set by hand.
     let p: BTreeMap<String, String> =
         super::performance::profile(app).settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
@@ -143,6 +147,30 @@ fn set_game_layer(app: &App, user: i64, console: &str, item: i64, l: &Layer) -> 
         params![user, console, item, serde_json::to_string(l).map_err(fail)?, now],
     )
     .map_err(fail)?;
+    Ok(())
+}
+
+/// An image that has been deleted is no longer around anyone's picture: every level of the person's
+/// settings that named it goes back to what the levels above say, which is none unless set.
+pub fn forget_bezel(app: &App, user: i64, bezel: i64) -> Result<(), Fail> {
+    let levels: Vec<(String, i64)> = {
+        let db = app.db()?;
+        let c = db.lock();
+        let mut st = c.prepare("SELECT console, item_id FROM wittyplay_settings WHERE user_id = ?").map_err(fail)?;
+        let rows = st.query_map([user], |r| Ok((r.get(0)?, r.get(1)?))).map_err(fail)?;
+        rows.collect::<Result<_, _>>().map_err(fail)?
+    };
+    for (console, item) in levels {
+        let mut l = game_layer(app, user, &console, item)?;
+        if l.values.get("display.bezelImage").and_then(Value::as_f64) != Some(bezel as f64) {
+            continue;
+        }
+        l.values.remove("display.bezelImage");
+        if l.values.get("display.bezel").and_then(Value::as_str) == Some("image") {
+            l.values.remove("display.bezel");
+        }
+        set_game_layer(app, user, &console, item, &l)?;
+    }
     Ok(())
 }
 

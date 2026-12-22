@@ -1034,13 +1034,11 @@ async fn console_delete(State(app): AppState, cx: Cx, Path(id): Path<String>) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::custom::{check_custom_core, custom_cores_on_cached, custom_for, suggest_consoles};
+    use crate::custom::{CONSOLES_TURN, check_custom_core, custom_cores_on_cached, custom_for, suggest_consoles};
     use crate::engine::coretest::{Games, game, test_app};
     use crate::testhost::serve;
     use sha2::{Digest, Sha256};
 
-    /// Published consoles are one list for the whole process, so the tests that publish take turns.
-    static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     fn admin() -> Who {
         Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
@@ -1072,7 +1070,7 @@ mod tests {
     /// to turn them on: whoever runs the machine has to allow it, and a lock beats everything.
     #[tokio::test]
     async fn custom_cores_need_the_machines_say() {
-        let _turn = TURN.lock().await;
+        let _turn = CONSOLES_TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let games = Games::of(vec![]);
         let (_d, host) = serve(games.clone()).await;
@@ -1115,7 +1113,7 @@ mod tests {
     /// the internet only.
     #[tokio::test]
     async fn custom_routes_refuse() {
-        let _turn = TURN.lock().await;
+        let _turn = CONSOLES_TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let (_d, host) = serve(Games::of(vec![])).await;
         let app = app_with(dir.path(), true, false);
@@ -1155,7 +1153,7 @@ mod tests {
     /// in full before every game: a file that has changed doesn't start, and is written down.
     #[tokio::test]
     async fn an_approved_core_is_checked_every_time() {
-        let _turn = TURN.lock().await;
+        let _turn = CONSOLES_TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let games = Games::of(vec![]);
         let (_d, host) = serve(games.clone()).await;
@@ -1225,7 +1223,7 @@ mod tests {
     /// away.
     #[tokio::test]
     async fn custom_consoles() {
-        let _turn = TURN.lock().await;
+        let _turn = CONSOLES_TURN.lock().await;
         let dir = tempfile::tempdir().unwrap();
         let (_d, host) = serve(Games::of(vec![])).await;
         let app = app_with(dir.path(), true, false);

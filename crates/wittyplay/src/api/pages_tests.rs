@@ -795,3 +795,69 @@ async fn commands_answer_an_answer() {
     assert_eq!(run(&w, alex(), "state.save", command(Some("nobody"), json!({}))).await.unwrap_err().status, 400, "a slot is a number");
     assert_eq!(run(&w, alex(), "nothing.at.all", command(None, json!({}))).await.unwrap_err().status, 404);
 }
+
+// ---------------------------------------------------------------- limits on profiles and bezels
+
+#[tokio::test]
+async fn a_profile_too_large_or_one_too_many_is_refused() {
+    let w = world().await;
+    let (app, host) = (&w.app, &w.host);
+    w.as_(&person(3, "sam", false, "adult"));
+    let profile = |name: &str| body(json!({"name": name, "kind": "gamepad", "console": "snes"}));
+    // The route takes 32 KB at most (api.json); a profile itself is 16 KB at most.
+    let mut large = profile("Large");
+    large.resize(wittyplay_core::profiles::MAX_PROFILE_SIZE + 1, b' ');
+    assert_eq!(status(profiles::do_create(app, host, host, &sam(), &large).await), 400, "more than a profile may be");
+    large.truncate(wittyplay_core::profiles::MAX_PROFILE_SIZE);
+    assert_eq!(status(profiles::do_create(app, host, host, &sam(), &large).await), 201, "16 KB is taken");
+    for n in 1..200 {
+        assert_eq!(status(profiles::do_create(app, host, host, &sam(), &profile(&format!("Profile {n}"))).await), 201, "{n}");
+    }
+    let more = profiles::do_create(app, host, host, &sam(), &profile("One more")).await;
+    assert_eq!(status(more), 409, "200 is all a person keeps");
+}
+
+#[tokio::test]
+async fn deleting_a_bezel_takes_it_out_of_the_settings_that_used_it() {
+    let _turn = UPLOADS.lock().await;
+    let w = world().await;
+    let app = &w.app;
+    let add = |who: &Who| {
+        let added = ok(bezels::do_add(app, who, &q(&[("name", "frame.png")]), &a_png(16, 9)));
+        added["id"].as_i64().unwrap()
+    };
+    let (gone, kept, others) = (add(&alex()), add(&alex()), add(&sam()));
+    // The levels: the person's own ("", 0), a console's and a game's.
+    let set = |user: i64, console: &str, item: i64, data: Value| {
+        app.db()
+            .unwrap()
+            .lock()
+            .execute(
+                "INSERT INTO wittyplay_settings(user_id, console, item_id, data, updated_at) VALUES(?,?,?,?,0)",
+                rusqlite::params![user, console, item, data.to_string()],
+            )
+            .unwrap();
+    };
+    let user = alex().id;
+    set(user, "", 0, json!({"display.bezel": "image", "display.bezelImage": gone, "audio.mute": true}));
+    set(user, "snes", 0, json!({"display.bezel": "image", "display.bezelImage": kept}));
+    set(user, "", 7, json!({"display.bezelImage": gone}));
+    set(sam().id, "", 0, json!({"display.bezel": "image", "display.bezelImage": others}));
+
+    ok(bezels::do_delete(app, &alex(), &gone.to_string()));
+
+    let db = app.db().unwrap();
+    let c = db.lock();
+    let mut st = c.prepare("SELECT user_id, console, item_id, data FROM wittyplay_settings").unwrap();
+    let rows: Vec<(i64, String, i64, Value)> = st
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default())))
+        .unwrap()
+        .map(Result::unwrap)
+        .filter(|(_, _, _, d): &(i64, String, i64, Value)| d.as_object().is_some_and(|o| !o.is_empty()))
+        .collect();
+    let of = |who: i64, console: &str, item: i64| rows.iter().find(|r| r.0 == who && r.1 == console && r.2 == item).map(|r| r.3.clone());
+    assert_eq!(of(user, "", 0), Some(json!({"audio.mute": true})), "back to none, the rest kept");
+    assert_eq!(of(user, "snes", 0), Some(json!({"display.bezel": "image", "display.bezelImage": kept})), "another bezel stays");
+    assert_eq!(of(user, "", 7), None, "{rows:?}");
+    assert_eq!(of(sam().id, "", 0), Some(json!({"display.bezel": "image", "display.bezelImage": others})), "someone else's");
+}

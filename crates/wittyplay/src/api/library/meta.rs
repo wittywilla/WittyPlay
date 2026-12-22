@@ -153,5 +153,15 @@ mod tests {
         assert_eq!(game_list(&app, 1, false, true, 10).unwrap()[0].item_id, 5);
         let (_, none) = do_recent(&app, &host, &ann, true, Some(5)).await.unwrap();
         assert!(none.as_array().unwrap().is_empty());
+
+        // The favourites are the games the person marked, played or not: not another's, and none that
+        // are gone from the server.
+        do_put_meta(&app, &host, &ann, 6, br#"{"favourite":true}"#).await.unwrap();
+        app.db().unwrap().lock().execute("UPDATE wittyplay_game_meta SET favourite = 1 WHERE user_id = 1 AND item_id = 77", []).unwrap();
+        let (_, fav) = do_recent(&app, &host, &ann, true, None).await.unwrap();
+        let ids: Vec<&Value> = fav.as_array().unwrap().iter().map(|g| &g["item"]["id"]).collect();
+        assert_eq!(ids, [&json!("6")], "{fav}");
+        let bo = Who { id: 2, ..Default::default() };
+        assert!(do_recent(&app, &host, &bo, true, None).await.unwrap().1.as_array().unwrap().is_empty());
     }
 }

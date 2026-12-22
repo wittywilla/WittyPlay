@@ -94,7 +94,7 @@ async fn plan_only(app: &App, host: &HostClient, p: &mut Plan, core: &Core) {
 }
 
 /// Reads the settings that say how games run into the manager, before a game starts (Go's `Configure`).
-async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
+pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
     let (runner, args) = app.runner(host).await;
     // A runner the manager was given already (by a test, or an earlier start) stands when none is found now.
     if runner.is_empty() && app.play.manager.config().runner.is_empty() {
@@ -482,6 +482,37 @@ mod tests {
         let test = game_in(d.path(), 10, TEST_CONSOLE, "Game.wittytest", b"x");
         let p = plan_game(&app, &host, &test).await.unwrap();
         assert_eq!((p.core_path.as_str(), p.core_id.as_str()), (wittyplay_ipc::TEST_CORE, "test"));
+    }
+
+    /// A Satellaview game starts on Mesen-S alone, with the receiver's BIOS: without the file, or without
+    /// that core, Play says which is missing.
+    #[tokio::test]
+    async fn a_satellaview_game_starts_on_the_accurate_core_with_its_bios() {
+        let d = tempfile::tempdir().unwrap();
+        let app = test_app(d.path());
+        let (_s, host) = serve(Games::of(vec![])).await;
+        put_cores(&app, &["mednafen_supafaust"]);
+        let game = game_in(d.path(), 7, "snes", "Broadcast.bs", &[1; 1024]);
+        let rom = Path::new(game.path()).to_path_buf();
+        let adjust = async |p: &mut Plan| ConsolePlanner.adjust(&app, &host, p, &rom).await;
+
+        let mut p = plan_game(&app, &host, &game).await.unwrap();
+        let no = adjust(&mut p).await.unwrap_err();
+        assert_eq!((no.status, &no.body["file"]), (409, &json!("BS-X.bin")), "{no:?}");
+        assert!(no.body["error"].as_str().unwrap().contains("named BS-X.bin in a folder named BIOS"), "{no:?}");
+
+        let bios = d.path().join(wittyplay_core::bios::BIOS_FOLDER_NAME).join("BS-X.bin");
+        std::fs::create_dir_all(bios.parent().unwrap()).unwrap();
+        std::fs::write(&bios, vec![0u8; 1 << 20]).unwrap();
+        let mut p = plan_game(&app, &host, &game).await.unwrap();
+        let no = adjust(&mut p).await.unwrap_err();
+        assert!(no.body["error"].as_str().unwrap().contains("only plays on Mesen-S"), "{no:?}");
+
+        put_cores(&app, &["mednafen_supafaust", "mesen-s"]);
+        let mut p = plan_game(&app, &host, &game).await.unwrap();
+        adjust(&mut p).await.unwrap_or_else(|r| panic!("{r:?}"));
+        assert_eq!(p.core_id, "mesen-s", "{p:?}");
+        assert!(p.fallbacks.is_empty() && p.system_dir.join("BS-X.bin").exists(), "{p:?}");
     }
 
     /// The other cores are tried in turn when a game won't load: those with what they need, drawn by the processor

@@ -24,6 +24,8 @@ mod gameitem;
 mod lifecycle;
 #[cfg(test)]
 mod log;
+#[cfg(test)]
+mod manifest_tests;
 mod meta_sources;
 mod net;
 mod personal;

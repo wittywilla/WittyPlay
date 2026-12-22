@@ -326,6 +326,26 @@ fn manifest_rejects_bad_entries() {
     assert!(parse(good.replacen(r#""id":"x""#, r#""id":"x","surprise":1"#, 1).as_bytes()).is_err());
 }
 
+/// An emulator draws to X11, to Wayland or to nothing, and its picture goes out through the input agent
+/// (`pipe`) or as a desktop (`kasmvnc`, which shows an X display and so needs X11).
+#[test]
+fn each_display_and_stream_kind_is_taken_or_refused() {
+    let entry = |display: &str, stream: &str| {
+        format!(
+            r#"{{"schema":1,"emulators":[{{"id":"x","name":"X","systems":["s"],"license":"MIT","upstream":"https://example.org","version":"1.0","display":"{display}","stream":"{stream}","image":{{"ref":"ghcr.io/a/b:1","digest":"TODO"}},"artifacts":[{{"os":"linux","arch":"amd64","url":"https://github.com/a","sha256":"TODO","archive":"zip","entry":"x"}}]}}]}}"#
+        )
+    };
+    for display in [DISPLAY_X11, DISPLAY_WAYLAND, DISPLAY_HEADLESS] {
+        let m = parse(entry(display, STREAM_PIPE).as_bytes()).unwrap_or_else(|e| panic!("{display}: {e}"));
+        assert_eq!((m.emulators[0].display.as_str(), m.emulators[0].stream.as_str()), (display, STREAM_PIPE));
+        let desktop = parse(entry(display, STREAM_KASMVNC).as_bytes());
+        assert_eq!(desktop.is_ok(), display == DISPLAY_X11, "{display} as a desktop: {desktop:?}");
+    }
+    for (display, stream) in [("x12", STREAM_PIPE), ("", STREAM_PIPE), (DISPLAY_X11, "vnc"), (DISPLAY_X11, "")] {
+        assert!(parse(entry(display, stream).as_bytes()).is_err(), "{display:?} {stream:?} was taken");
+    }
+}
+
 #[test]
 fn urls_lose_logins_and_queries() {
     let raw = "http://me:pw@example.com/x.zip?token=abc#f";

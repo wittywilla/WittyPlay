@@ -288,6 +288,61 @@ async fn frames_are_measured() {
     s.stop().await;
 }
 
+/// The records written while this test runs, each as its fields.
+#[derive(Clone, Default)]
+struct Records(Arc<std::sync::Mutex<Vec<std::collections::BTreeMap<String, String>>>>);
+
+impl tracing::Subscriber for Records {
+    fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+        true
+    }
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+    fn event(&self, e: &tracing::Event<'_>) {
+        struct Fields(std::collections::BTreeMap<String, String>);
+        impl tracing::field::Visit for Fields {
+            fn record_str(&mut self, f: &tracing::field::Field, v: &str) {
+                self.0.insert(f.name().into(), v.into());
+            }
+            fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                self.0.insert(f.name().into(), format!("{v:?}"));
+            }
+        }
+        let mut f = Fields(Default::default());
+        e.record(&mut f);
+        self.0.lock().unwrap().push(f.0);
+    }
+    fn enter(&self, _: &tracing::span::Id) {}
+    fn exit(&self, _: &tracing::span::Id) {}
+}
+
+/// While a game is watched its frame rate and encoding time are written every so often, under the
+/// `capture` topic.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_watched_game_reports_its_frame_rate_and_encoding_time() {
+    let records = Records::default();
+    tracing::subscriber::set_global_default(records.clone()).expect("this test's own process");
+    let Some(m) = manager(true) else { return };
+    m.configure(|c| c.stats_every = Duration::from_millis(400));
+    let save = tempfile::tempdir().unwrap();
+    let (s, _rom) = start_game(&m, save.path().to_path_buf(), false).await;
+    let offered = TestPeer::offer(Ask::browser()).await;
+    let connected = s.connect(hello(), &offered.sdp, false).await.expect("connected");
+    let peer = offered.answered(&connected.sdp);
+    let seen = peer.seen.clone();
+    wait_for(Duration::from_secs(20), "video", || seen.video.load(Ordering::Relaxed) > 30).await;
+    let line = || records.0.lock().unwrap().iter().find(|r| r.get("topic").is_some_and(|t| t == "capture")).cloned();
+    wait_for(Duration::from_secs(20), "the line", || line().is_some()).await;
+    let line = line().unwrap();
+    assert_eq!(line.get("session").map(String::as_str), Some(s.id.as_str()), "{line:?}");
+    let number = |k: &str| line.get(k).unwrap_or_else(|| panic!("no {k} in {line:?}")).parse::<f64>().unwrap();
+    assert!(number("fps") > 0.0 && number("game_fps") > 0.0 && number("encode_ms") >= 0.0, "{line:?}");
+    s.stop().await;
+}
+
 /// An encoder that dies should be replaced with no help from anyone, however many times.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stopped_encoder_is_replaced() {
