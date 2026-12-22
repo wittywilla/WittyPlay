@@ -30,6 +30,11 @@
       "why": "Asks the server to scan a games library again, and sets a game's console, version or 'not a game' when an administrator reviews the library."
     },
     {
+      "capability": "library.files.write",
+      "why": "Puts a game an administrator uploads into the games library they chose for that, never over a file that is there.",
+      "optional": true
+    },
+    {
       "capability": "scans.read",
       "why": "Shows how far a scan of a games library has got, and which consoles' games it has found."
     },
@@ -166,6 +171,9 @@
       "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only inside the sandboxed game runner."
     }
   ],
+  "libraryFiles": {
+    "maxBytes": 68719476736
+  },
   "processes": {
     "main": {
       "run": "on-demand",

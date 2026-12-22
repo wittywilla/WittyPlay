@@ -140,6 +140,15 @@
       "default": "",
       "x-witty-page": "gaming"
     },
+    "gamingUploadLibrary": {
+      "type": "string",
+      "title": "Library for uploaded games",
+      "description": "The games library that a game an administrator uploads goes into, in a folder of its console's name. Empty: games can't be uploaded.",
+      "format": "library",
+      "x-witty-access": "write",
+      "default": "",
+      "x-witty-page": "gaming"
+    },
     "gamingUnpackGB": {
       "type": "integer",
       "title": "Room for unpacked games (GB)",
