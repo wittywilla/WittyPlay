@@ -295,7 +295,7 @@
                   "props": {
                     "empty": "message",
                     "emptyText": "Saves and screenshots you keep appear here.",
-                    "title": "This week"
+                    "title": "Saves and screenshots"
                   },
                   "source": {
                     "limit": 60,
@@ -5768,7 +5768,7 @@
           "id": "actions",
           "component": "List",
           "props": {
-            "title": "{title}"
+            "title": ""
           },
           "children": [
             {
@@ -7102,6 +7102,10 @@
               "label": "Saves"
             },
             {
+              "value": "controller",
+              "label": "Controller"
+            },
+            {
               "value": "hotkeys",
               "label": "Shortcuts"
             },
@@ -7893,32 +7897,6 @@
         },
         {
           "name": "appearOnline",
-          "type": "bool",
-          "label": "Appears online",
-          "required": true
-        }
-      ]
-    },
-    {
-      "op": "wittyplay:online.share",
-      "label": "Share what I play",
-      "description": "WittyPlay Online: params.value, whether friends see the game this profile plays.",
-      "params": [
-        {
-          "name": "value",
-          "type": "bool",
-          "label": "Friends see the game",
-          "required": true
-        }
-      ]
-    },
-    {
-      "op": "wittyplay:online.appear",
-      "label": "Appear online",
-      "description": "WittyPlay Online: params.value, whether this profile appears online to friends at all.",
-      "params": [
-        {
-          "name": "value",
           "type": "bool",
           "label": "Appears online",
           "required": true

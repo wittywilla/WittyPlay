@@ -38,7 +38,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         return Ok(cores(c, &v));
     }
     let found = v["cores"].as_array().into_iter().flatten().find(|k| k["id"] == core.as_str());
-    Ok(found.map(|k| if show == "consoles" { plays(k) } else { one_core(c, &v, k) }).unwrap_or_default())
+    Ok(found.map(|k| if show == "consoles" { plays(k) } else { one_core(&v, k) }).unwrap_or_default())
 }
 
 fn word<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -148,7 +148,7 @@ fn state_word(state: &Value) -> &'static str {
 // ---------------------------------------------------------------- one core
 
 /// One core: how it stands and has done, what it is called, its older versions and what can be done with it.
-fn one_core(c: &Ctx<'_>, v: &Value, k: &Value) -> Vec<Row> {
+fn one_core(v: &Value, k: &Value) -> Vec<Row> {
     let id = word(k, "id");
     let on = v["enabled"] == json!(true);
     let set = |key: &str| cmd_with("wittyplay:customCore.set", id, json!({"key": key}));

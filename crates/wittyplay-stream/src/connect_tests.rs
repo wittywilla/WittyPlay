@@ -66,10 +66,10 @@ async fn a_guest_cannot_take_a_player() {
     let d = guest.event("stream").await;
     let mine: Vec<_> = d["seats"].as_array().unwrap().iter().filter(|x| x["you"] == true).map(|x| x["port"].clone()).collect();
     assert_eq!(mine, [serde_json::json!(1)], "{d}");
-    let take = br#"{"type":"seats","ports":[0],"take":true}"#.to_vec();
+    let take = br#"{"type":"seats","ports":[0],"take":true}"#.to_vec(); // the host's
     guest.tx.send(crate::wsv2::WsMessage { kind: WsKind::Text, data: take }).await.unwrap();
     let e = guest.event("error").await;
-    assert_eq!(e["code"], "seat-taken", "{e}");
+    assert_eq!(e["code"], "bad-seat", "{e}");
     s.stop().await;
 }
 

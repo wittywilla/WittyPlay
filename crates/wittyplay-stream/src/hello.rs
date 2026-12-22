@@ -53,8 +53,8 @@ pub struct Hello {
     /// [`clean_hello`] keeps it only when it's a plain IP address.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reached: String,
-    /// It joined another account's game with a code. The module says so, never the device: such a device can't
-    /// take a player another one has.
+    /// It joined another account's game with a code. The module says so, never the device: such a device
+    /// is the players it was given and no other.
     #[serde(skip)]
     pub guest: bool,
 }

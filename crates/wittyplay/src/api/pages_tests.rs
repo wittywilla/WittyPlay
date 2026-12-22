@@ -770,7 +770,7 @@ async fn commands_answer_an_answer() {
     assert_eq!(run(&w, alex(), "setup.done", command(None, json!({}))).await.unwrap_err().status, 403, "an administrator's");
 
     // The choices a person makes for friends, one at a time or both.
-    let a = run(&w, alex(), "online.share", command(None, json!({"value": false}))).await.unwrap();
+    let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": false}))).await.unwrap();
     assert_eq!(json!(a), refresh);
     assert_eq!(ok(super::online::do_online_me(&w.app, &alex()))["sharePlaying"], false);
     let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": true, "appearOnline": true}))).await.unwrap();

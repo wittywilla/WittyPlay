@@ -435,7 +435,7 @@ async fn friends(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 }
 
 /// invites: the invites this profile was sent and may still answer, newest first, each with Accept
-/// (into the game: its page with the invite, which the app's player accepts) and Decline. With a game, those to it.
+/// (a seat in the game, then its page to play it on) and Decline. With a game, those to it.
 async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let live: Vec<String> = c.app.play.seats.tables_now().into_iter().map(|t| t.session).collect();
     let mut out = vec![];
@@ -447,7 +447,7 @@ async fn invites(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         if !live.contains(&inv.session) || !may_open(c.host, inv.item).await {
             continue;
         }
-        let accept = nav(format!("/game/{}?invite={}", inv.item, inv.id));
+        let accept = cmd("wittyplay:invite.accept", &inv.id);
         out.push(
             item(format!("invite-{}", inv.id), "view", format!("{} invites you to play", inv.from_name))
                 .sub(&inv.title)
@@ -544,12 +544,47 @@ fn room(c: &Ctx<'_>) -> Vec<Row> {
         if n == 0 {
             it = it.set("title", json!(t.host_name)).sub("Host");
         } else if let Some(h) = t.holders.iter().find(|h| h.seat == n) {
-            it = it.set("title", json!(h.name));
+            it = it.set("title", json!(h.name)).actions(holder_actions(c, &t, h));
         } else {
             it = it.set("title", json!("Waiting…")).sub("Free").set("badges", json!(["Free"]));
         }
         out.push(it.done());
     }
+    for h in t.holders.iter().filter(|h| h.seat < 0) {
+        out.push(
+            item(format!("{}-w{}", t.session, h.user_id), "person", &h.name)
+                .sub("Watching")
+                .icon("user")
+                .actions(holder_actions(c, &t, h))
+                .done(),
+        );
+    }
+    out
+}
+
+/// What the host can do with someone who joined: move them to the next player, or the first when they only watch
+/// (someone already there changes places with them), let them only watch, or take them out. Nobody else has these.
+fn holder_actions(c: &Ctx<'_>, t: &TableView, h: &crate::play::seats::SeatHolder) -> Vec<Value> {
+    if t.host != c.who.id {
+        return vec![];
+    }
+    let user = h.user_id.to_string();
+    let seat = |n: i64| cmd_with("wittyplay:controller.assign", t.session.clone(), json!({"user": user, "seat": n}));
+    let last = t.game.players.min(crate::play::seats::SEATS_MAX) - 1;
+    let mut out = vec![];
+    let next = if h.seat < 1 || h.seat >= last { 1 } else { h.seat + 1 };
+    if last >= 1 && next != h.seat {
+        out.push(button("move", format!("Make Player {}", next + 1), "a", seat(next)));
+    }
+    if h.seat > 0 {
+        out.push(button("watch", "Only watch", "x", seat(-1)));
+    }
+    out.push(button(
+        "remove",
+        "Take out",
+        "b",
+        json!({"type": "command", "op": "wittyplay:room.leave", "item": t.session, "params": {"user": user}, "confirm": format!("Take {} out of this game?", h.name)}),
+    ));
     out
 }
 

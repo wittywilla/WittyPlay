@@ -54,8 +54,6 @@ pub const NAMES: &[&str] = &[
     "state.rename",
     "state.delete",
     "online.set",
-    "online.share",
-    "online.appear",
     "kids.friends",
     "screenshot.keep",
     "memory.delete",
@@ -222,8 +220,6 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
         "state.delete" => refreshed(saves::do_delete_save(app, host, who, item(r)?, &text(r, "slot")).await),
 
         "online.set" => refreshed(online::do_online_me_put(app, who, &bytes(&json!(r.params)))),
-        "online.share" => refreshed(online::do_online_me_put(app, who, &bytes(&json!({"sharePlaying": flag(r)})))),
-        "online.appear" => refreshed(online::do_online_me_put(app, who, &bytes(&json!({"appearOnline": flag(r)})))),
         "kids.friends" => {
             let body = json!({"friends": r.params.get("friends").cloned().unwrap_or_else(|| json!([]))});
             refreshed(online::do_kids_friends_put(app, host, who, item(r)?, &bytes(&body)).await)

@@ -351,13 +351,17 @@ impl Session {
                         v.queue_error(CODE_BAD_SEAT, p, &format!("Players are 1 to {MAX_PLAYERS}."));
                         return;
                     }
+                    if v.hello.guest && !v.hello.seats.as_ref().is_some_and(|s| s.contains(&p)) {
+                        v.queue_error(CODE_BAD_SEAT, p, "Whoever started the game chooses your player.");
+                        return;
+                    }
                     if !ports.contains(&p) {
                         ports.push(p);
                     }
                 }
                 let (refused, released) = {
                     let mut st = self.view();
-                    self.claim_seats_locked(&mut st, v, Some(&ports), m.take && !v.hello.guest)
+                    self.claim_seats_locked(&mut st, v, Some(&ports), m.take)
                 };
                 self.release_pads(&released);
                 for p in refused {

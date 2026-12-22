@@ -211,8 +211,19 @@ async fn friends_rooms_the_room_and_controllers() {
         ("Waiting…".into(), "Free".into(), Some("Free"))
     );
     assert_eq!(w.app.play.seats.join_open("s1", 2, "alex").unwrap().seat, 1);
+    // The host can move who joined, or take them out; alex has no such buttons.
+    let host = w.rows(&sam(), "wittyplay.room", json!({})).await;
+    let does: Vec<(String, Value)> =
+        host[2]["actions"].as_array().unwrap().iter().map(|a| (s(a, "id"), a["action"]["params"].clone())).collect();
+    assert_eq!(does, [("watch".into(), json!({"user": "2", "seat": -1})), ("remove".into(), json!({"user": "2"}))]);
+    w.app.play.seats.assign("s1", 3, 2, -1).unwrap();
+    let host = w.rows(&sam(), "wittyplay.room", json!({})).await;
+    assert_eq!((s(&host[3], "title"), s(&host[3], "subtitle")), ("alex".into(), "Watching".into()));
+    assert_eq!(host[3]["actions"][0]["action"]["params"], json!({"user": "2", "seat": 1}));
+    w.app.play.seats.assign("s1", 3, 2, 1).unwrap();
     let room = w.rows(&alex(), "wittyplay.room", json!({})).await;
     assert_eq!(room.len(), 3);
+    assert!(room[2].get("actions").is_none(), "alex could move people");
     assert!(room[0].get("tagline").is_none() && room[0].get("link").is_none(), "alex saw the code");
     assert_eq!(s(&room[2], "title"), "alex");
     let a = room[0]["actions"].as_array().unwrap();
@@ -251,7 +262,7 @@ async fn invites_come_with_accept_and_decline() {
         (s(&rows[0], "id"), s(&rows[0], "title"), s(&rows[0], "subtitle")),
         (format!("invite-{}", sent.id), "sam invites you to play".into(), "Star Tide".into())
     );
-    assert_eq!(rows[0]["action"], json!({"type": "navigate", "to": format!("/game/7?invite={}", sent.id)}));
+    assert_eq!(rows[0]["action"], json!({"type": "command", "op": "wittyplay:invite.accept", "item": sent.id}));
     assert_eq!(s(&rows[0]["actions"][1]["action"], "op"), "wittyplay:invite.decline");
     // An invite to a game that ended is no invite.
     w.app.play.seats.ended("s1");

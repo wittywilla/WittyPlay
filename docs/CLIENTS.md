@@ -144,7 +144,7 @@ degree a second. X is right, Y up, Z towards the player.
 
 | The app says | |
 |---|---|
-| `{"type": "seats", "ports": [0, 1], "take": false}` | These are its players now. `take` takes one another device of the account has |
+| `{"type": "seats", "ports": [0, 1], "take": false}` | These are its players now. `take` takes one that another device has |
 | `{"type": "report", "hz": 60, "delayMs": 12, "rttMs": 3}` | Its screen's rate, and how late frames are |
 | `{"type": "stats", "on": true}` | Send `stats` once a second |
 
@@ -242,6 +242,8 @@ Leave out a step with `motion` for someone who asks their device for less motion
   `yours: true` when the game is their own.
 - `me` is whoever asks, wherever a seat route takes a person. Anyone may give up their own seat; only the host may free or
   move another's. The host has no seat to give up.
+- When the host moves someone, `listPlaySeats` says so; connect again to be the new player. A device that joined can't be any
+  other: `seats` for one answers `bad-seat`.
 - After joining, `getPlay` and connect as in part 3. What `actPlay` does stays the host's.
 - 403 when this profile may not play the game, 404 for a wrong or old code, 429 after too many wrong ones.
 
