@@ -99,7 +99,7 @@ fn mistakes_are_shown_at_their_line() {
         ("duplicate key", "{\n  \"settings\": {},\n  \"settings\": {}\n}", 3, "twice"),
         ("bad version", "{\n \"wittyplay\": 2\n}", 2, "version"),
         ("syntax", "{\n  \"settings\": {\n    \"osd.on\": tru\n  }\n}", 3, "valid JSON"),
-        ("missing comma", "{\n  \"a\": 1\n  \"b\": 2\n}", 3, "valid JSON"),
+        ("missing comma", "{\n  \"a\": 1\n  \"b\": 2\n}", 2, "valid JSON"),
         ("trailing comma", "{\n  \"settings\": {},\n}", 2, "valid JSON"),
         ("not closed", "{\n  \"settings\": {\n", 2, "ends before"),
         ("after the end", "{}\n{}", 2, "after the end"),

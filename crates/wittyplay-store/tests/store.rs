@@ -1,45 +1,43 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The store opens, migrates, and reads what the Go version wrote.
+//! The database is made once, keeps its rows, takes later steps, and says plainly why it can't open.
 
-use wittyplay_store::{Db, FILE, Migration, register};
+use wittyplay_store::{Db, Error};
 
-const CONTROLS: &str = "CREATE TABLE IF NOT EXISTS wittyplay_controls (user_id INTEGER NOT NULL, console TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id, console, kind, key))";
+const FIRST: &str = "CREATE TABLE notes (id INTEGER PRIMARY KEY, words TEXT NOT NULL)";
+const SECOND: &str = "ALTER TABLE notes ADD COLUMN stars INTEGER NOT NULL DEFAULT 3";
 
 #[test]
-fn migrate_and_import() {
-    register([Migration { version: 9001, sql: CONTROLS }]);
+fn rows_stay_and_a_later_step_runs_once() {
     let dir = tempfile::tempdir().unwrap();
-    let d = Db::open(dir.path()).unwrap();
-    assert!(d.version() >= 9001, "version {}", d.version());
-    drop(d);
-    // Reopened: the schema isn't run again.
-    let d2 = Db::open(dir.path()).unwrap();
-    assert!(d2.version() >= 9001);
-    drop(d2);
-    assert!(Db::open(std::path::Path::new("")).is_err(), "no folder was taken");
+    let db = Db::open(dir.path(), &[FIRST]).unwrap();
+    db.lock().execute("INSERT INTO notes(words) VALUES ('kept')", []).unwrap();
+    drop(db);
+    // Neither step could run twice: the table and the column would already be there.
+    for _ in 0..2 {
+        let db = Db::open(dir.path(), &[FIRST, SECOND]).unwrap();
+        let row: (String, i64) = db.lock().query_row("SELECT words, stars FROM notes", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert_eq!(row, ("kept".to_string(), 3));
+    }
 }
 
-/// A database made by the Go version (modernc's SQLite, with the same migration) opens, keeps its rows and
-/// meta, and takes a later migration.
 #[test]
-fn a_database_made_by_the_go_version_opens() {
-    register([
-        Migration { version: 9001, sql: CONTROLS },
-        Migration { version: 9002, sql: "CREATE TABLE IF NOT EXISTS later (x INTEGER)" },
-    ]);
+fn a_step_that_fails_is_named_and_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/go-made.db"), dir.path().join(FILE)).unwrap();
-    let d = Db::open(dir.path()).unwrap();
-    assert!(d.version() >= 9002);
-    assert_eq!(d.meta("hello"), "from go");
-    assert_eq!(d.meta("absent"), "");
-    let (user, data): (i64, String) = d
-        .lock()
-        .query_row("SELECT user_id, data FROM wittyplay_controls WHERE console = 'nes'", [], |r| Ok((r.get(0)?, r.get(1)?)))
-        .unwrap();
-    assert_eq!((user, data.as_str()), (7, r#"{"a":1}"#));
-    d.set_meta("hello", "from rust").unwrap();
-    assert_eq!(d.meta("hello"), "from rust");
+    let half = "CREATE TABLE half (x INTEGER); THIS IS NOT SQL";
+    let err = Db::open(dir.path(), &[FIRST, half]).err().expect("must fail");
+    assert!(matches!(err, Error::Schema { step: 2, .. }), "{err}");
+    // The first step is kept, the failed one left nothing behind.
+    let db = Db::open(dir.path(), &[FIRST, "CREATE TABLE half (y INTEGER)"]).unwrap();
+    db.lock().execute("INSERT INTO half(y) VALUES (1)", []).unwrap();
+}
+
+#[test]
+fn a_newer_database_and_no_folder_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    drop(Db::open(dir.path(), &[FIRST, SECOND]).unwrap());
+    let err = Db::open(dir.path(), &[FIRST]).err().expect("must fail");
+    assert!(matches!(err, Error::Newer { have: 2, known: 1 }), "{err}");
+    assert!(matches!(Db::open(std::path::Path::new(""), &[FIRST]), Err(Error::NoFolder)));
 }

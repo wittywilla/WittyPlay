@@ -8,7 +8,7 @@
 use super::AppState;
 use super::profiles::{active_profiles_for, game_profiles};
 use crate::app::App;
-use crate::common::{go_f64, read_json};
+use crate::common::read_json;
 use crate::consoles::console_known;
 use crate::gameitem::visible_game;
 use crate::web::{Done, Fail, Who, done, first};
@@ -252,20 +252,15 @@ fn set_game_control(app: &App, user: i64, console: &str, kind: &str, key: &str, 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Spot {
-    #[serde(serialize_with = "go_f64")]
     x: f64,
-    #[serde(serialize_with = "go_f64")]
     y: f64,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Screen {
-    #[serde(serialize_with = "go_f64")]
     x: f64,
-    #[serde(serialize_with = "go_f64")]
     y: f64,
-    #[serde(serialize_with = "go_f64")]
     size: f64,
 }
 

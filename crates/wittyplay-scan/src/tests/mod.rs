@@ -6,7 +6,7 @@ mod detect;
 mod games;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, Once};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use wittyplay_gameid::fixture;
 use wittyplay_store::Db;
@@ -80,10 +80,8 @@ pub(crate) fn walk(root: &Path) -> Vec<ScanFile> {
 
 /// Makes the database, in a folder of the test's own.
 pub(crate) fn test_db() -> (tempfile::TempDir, Arc<Db>) {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(crate::store::register);
     let dir = tempfile::tempdir().unwrap();
-    let db = Arc::new(Db::open(dir.path()).unwrap());
+    let db = Arc::new(Db::open(dir.path(), &[crate::store::SCHEMA]).unwrap());
     (dir, db)
 }
 

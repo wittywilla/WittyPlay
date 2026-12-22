@@ -16,7 +16,6 @@ pub mod customconsoles;
 pub mod encrypted;
 pub mod gopath;
 pub mod internet;
-pub(crate) mod jsondec;
 pub mod layouts;
 pub mod libdragon;
 pub mod profiles;

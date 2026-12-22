@@ -15,16 +15,13 @@ use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use wittyplay_store::{Db, Migration};
+use wittyplay_store::Db;
 
 use crate::ScanError;
 use crate::detect::{GameVerdict, HOW_FOLDER, REVIEW_BLOCKED, REVIEW_NEEDS, consoles};
 use crate::gopath;
 
-/// The version of the migration that makes this crate's tables.
-pub const MIGRATION_VERSION: i64 = 5;
-
-/// The tables, as the Go version made them.
+/// This crate's tables: a step of the database's schema.
 pub const SCHEMA: &str = "
 CREATE TABLE game_files (
 	library INTEGER NOT NULL,
@@ -80,11 +77,6 @@ CREATE TABLE game_items (
 CREATE INDEX game_items_item ON game_items(item);
 CREATE INDEX game_items_version ON game_items(library, version_of);
 ";
-
-/// Registers this crate's migration with the store. Call it before `Db::open`.
-pub fn register() {
-    wittyplay_store::register([Migration { version: MIGRATION_VERSION, sql: SCHEMA }]);
-}
 
 /// Records what a person said about a file, and the next scan goes by it. `action` is `add` (with
 /// a console), `ignore`, `own` (never put it under another version), or `forget`, which takes back

@@ -18,11 +18,7 @@ fn real_games_folder() {
     };
     archive_worker();
     let (_keep, db) = match std::env::var("WITTYPLAY_GAMES_DB") {
-        Ok(d) if !d.is_empty() => {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(store::register);
-            (None, std::sync::Arc::new(wittyplay_store::Db::open(Path::new(&d)).unwrap()))
-        }
+        Ok(d) if !d.is_empty() => (None, std::sync::Arc::new(wittyplay_store::Db::open(Path::new(&d), &[store::SCHEMA]).unwrap())),
         _ => {
             let (d, db) = test_db();
             (Some(d), db)

@@ -279,8 +279,7 @@ fn fake_wikimedia(license: &'static str) -> (WikimediaLogos, Arc<AtomicUsize>) {
 
 fn logo_db() -> (Arc<Db>, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    let db = Db::open(dir.path()).unwrap();
-    db.lock().execute_batch(LOGOS_SCHEMA).unwrap();
+    let db = Db::open(dir.path(), &[LOGOS_SCHEMA]).unwrap();
     (Arc::new(db), dir)
 }
 
