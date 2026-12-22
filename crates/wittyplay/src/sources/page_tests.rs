@@ -674,6 +674,34 @@ async fn a_game_in_an_archive_is_got_ready_when_it_is_played() {
     assert_eq!(row(&look(), "Play")["action"]["to"], "/game/8");
 }
 
+/// An archive with several versions of a game: its page lists them and says which plays; an administrator presses
+/// another, and that one plays.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_games_versions_are_listed_and_an_administrator_chooses() {
+    use crate::play::testkit;
+    testkit::archive_worker();
+    let dir = tempfile::tempdir().unwrap();
+    let packed = dir.path().join("Game.zip");
+    testkit::write_zip_of(&packed, &["Game (Europe).sfc", "Game (USA).sfc", "readme.txt"]);
+    let app = crate::engine::coretest::test_app(dir.path());
+    let (_d, _s, _, host, _live) = testkit::setup(vec![testkit::game(8, "snes", &packed.to_string_lossy())]).await;
+    let ui = screens();
+    let look = |who: &Viewer| {
+        let at = At { app: &app, host: &host, module: &host, who, subject: json!({"id": "8", "kind": "game", "title": "Game 8"}) };
+        open_on(&at, &ui, ("web", "web"), "/item/8")
+    };
+    let plays = |page: &Value, title: &str| row(section(page, "versions").unwrap(), title)["props"]["badges"] == json!(["Plays"]);
+    let page = look(&owner());
+    assert_eq!(titles(&page, "versions"), ["Europe", "USA"]);
+    assert!(plays(&page, "USA") && !plays(&page, "Europe"));
+    let choose = row(section(&page, "versions").unwrap(), "Europe")["action"].clone();
+    assert!(row(section(&look(&alex()), "versions").unwrap(), "Europe").get("action").is_none(), "only an administrator chooses");
+    assert_eq!(press(&app, &host, &ui, &alex(), &choose).await.unwrap_err().status, 403);
+    press(&app, &host, &ui, &owner(), &choose).await.unwrap();
+    let page = look(&owner());
+    assert!(plays(&page, "Europe") && !plays(&page, "USA"));
+}
+
 // ---------------------------------------------------------------- behind the controller screen (PLAY-676)
 
 #[tokio::test(flavor = "multi_thread")]
