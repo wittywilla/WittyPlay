@@ -33,13 +33,11 @@ export async function saveData(name: string, type: string, data: string | Blob |
 export async function saveRoute(name: string, type: string, path: string): Promise<boolean> {
   const r = resolve('GET', path)
   if (!r) throw new Error(`GET ${path} is not a route this module has.`)
-  const file = {
+  return (await host().save({
     name: safeName(name),
     type: mediaType(type),
     operationId: r.op,
     ...(Object.keys(r.path).length && { path: r.path }),
     ...(Object.keys(r.query).length && { query: r.query }),
-  }
-  // The bridge's types don't know this form of save yet (view-bridge.json and every host do).
-  return (await host().save(file as unknown as Parameters<ReturnType<typeof host>['save']>[0])).saved
+  })).saved
 }

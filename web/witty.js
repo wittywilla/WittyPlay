@@ -199,9 +199,10 @@ export async function connect({ timeout = 10000 } = {}) {
       return bad ? refuse(bad) : ask('cast', what)
     },
     /**
-     * What this view keeps on this device for this person: JSON by key, scoped to the module and
-     * the view. A key is 1 to 128 characters, and a view keeps at most 64 KB in all (written out
-     * as JSON); going over is refused with code WM4021 and changes nothing.
+     * What the module keeps for this person: JSON by key, shared by all the module's views, and
+     * kept by the server, so it follows the person to each device. A key is 1 to 128 characters, a
+     * value at most 64 KB written out as JSON, and everything together at most 1 MB for each
+     * person; going over is refused with code WM4021 and changes nothing.
      */
     storage: {
       /** @param {string} key @returns {Promise<any>} the value, or undefined when it isn't kept */
@@ -277,15 +278,22 @@ export async function connect({ timeout = 10000 } = {}) {
       return ask('close', { result })
     },
     /**
-     * Saves a file the view made (a CSV, an image, an export) for the person looking. A view's
-     * frame can't download anything itself, so the host does: it asks the person where to put the
-     * file, or downloads it under this name. `data` is text, an `ArrayBuffer` (which is
-     * transferred) or a `Blob`, at most 64 MB (text: as UTF-8). Answers `{ saved }`, which is
-     * false when the person said no.
-     * @param {{ name: string, type: string, data: string | ArrayBuffer | Blob }} file `name` has no folder and is at most 120 characters; `type` is a media type such as "text/csv; charset=utf-8"
+     * Saves a file for the person looking. A view's frame can't download anything itself, so the
+     * host does: it asks the person where to put the file, or downloads it under this name. The
+     * file is either `data` the view hands over (a CSV, an image, an export: text, an
+     * `ArrayBuffer`, which is transferred, or a `Blob`, at most 64 MB, text as UTF-8), or what a
+     * GET route of the module's own answers (`operationId`, with `path` and `query`), which the
+     * host streams to disk with no size cap. Give `data` or `operationId`, not both. Answers
+     * `{ saved }`, which is false when the person said no.
+     * @param {{ name: string, type: string, data: string | ArrayBuffer | Blob, operationId?: never, path?: never, query?: never } | { name: string, type: string, operationId: string, path?: Record<string, string | number>, query?: Record<string, string | number | boolean>, data?: never }} file `name` has no folder and is at most 120 characters; `type` is a media type such as "text/csv; charset=utf-8"
      * @returns {Promise<{ saved: boolean }>}
      */
-    save: ({ name, type, data }) => {
+    save: ({ name, type, data, operationId, path, query }) => {
+      if (operationId !== undefined) {
+        if (data !== undefined) return refuse('save takes data or operationId, not both')
+        return ask('save', { name, type, operationId, ...(path && { path }), ...(query && { query }) })
+      }
+      if (path !== undefined || query !== undefined) return refuse('path and query go with operationId')
       const size = typeof data === 'string' ? new TextEncoder().encode(data).length : (data?.byteLength ?? data?.size)
       if (!(typeof data === 'string' || data instanceof ArrayBuffer || (typeof Blob !== 'undefined' && data instanceof Blob))) return refuse('data is text, an ArrayBuffer or a Blob')
       if (size > MAX_SAVE) return refuse('The file is more than 64 MB')
