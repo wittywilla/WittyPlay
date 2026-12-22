@@ -9,6 +9,7 @@
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Duration;
+use wittyplay_core::pins::{Checked, Pins};
 
 use wittyplay_engine::{self as engine, AvInfo, Engine, EngineError, Handlers, SystemInfo};
 use wittyplay_hostsandbox as sandbox;
@@ -247,13 +248,29 @@ impl Player for BoundedClose {
     }
 }
 
+/// Only a core the release lists, unchanged, is loaded ([`Pins::open`]).
+fn check_core(core: &str) -> Result<Option<Checked>, String> {
+    // A debug build also runs the project's own test core; a release never does.
+    let name = std::path::Path::new(core).file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    if cfg!(debug_assertions) && (name.starts_with("fake_libretro") || name.contains("wittyplay_fakecore")) {
+        return Ok(None);
+    }
+    Pins::embedded().open(std::path::Path::new(core)).map(Some)
+}
+
 fn open(l: ipc::Load, h: Handlers) -> Result<Box<dyn Player>, String> {
     if l.core == ipc::TEST_CORE {
         let mut c = TestCore::new(h);
         c.apply_options(&l.options);
         return Ok(Box::new(c));
     }
-    let core = Core::load(&l.core, Paths { system: l.system, save: l.save, assets: l.assets }, l.options, h).map_err(|e| e.to_string())?;
+    let checked = check_core(&l.core)?;
+    let from = checked.as_ref().map_or(l.core.as_str(), Checked::from);
+    let paths = Paths { system: l.system, save: l.save, assets: l.assets };
+    let core = Core::load_from(&l.core, from, paths, l.options, h).map_err(|e| e.to_string())?;
+    if let Some(c) = checked {
+        c.keep();
+    }
     Ok(Box::new(BoundedClose(core)))
 }
 

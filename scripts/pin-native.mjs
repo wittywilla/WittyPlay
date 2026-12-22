@@ -35,6 +35,7 @@ import { resolve, dirname, join, sep, basename } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 export const BUILDBOT = 'https://buildbot.libretro.com';
+const SUPPORT = 'https://buildbot.libretro.com/assets/system';
 const MAX_BYTES = 1 << 30;
 const MAX_ENTRIES = 4096; // schemas/7/native.json
 const MAX_SIZE = 4294967296;
@@ -302,6 +303,21 @@ export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetch
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
+  // The support files some cores need: pinned too, or the module installs none.
+  for (const s of doc.support ?? []) {
+    const dir = await mkdtemp(join(tmpdir(), 'pin-'));
+    try {
+      const got = await download(`${SUPPORT}/${s.name}.zip`, join(dir, 'support.zip'), fetchFn, { wait });
+      if (got.sha256 !== s.sha256 || got.size !== s.size) {
+        changed.push(`${s.name} support files`);
+        if (write) Object.assign(s, got);
+      }
+    } catch (e) {
+      failed.push(`${s.name} support files: ${e.message}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
   entries.sort(order);
   failed.push(...validate(entries));
   return { entries, dropped, failed, notes, changed };

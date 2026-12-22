@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use witty::host::HostClient;
-use wittyplay_cores::{Fetch, Manager, NativeVerify, default_extra};
+use wittyplay_cores::{Fetch, Manager, NativeVerify};
 use wittyplay_stream::gpu::GpuProbe;
 
 /// How long a graphics card check that got no answer is left before something about to start a
@@ -27,10 +27,8 @@ pub type ProbeFn = Arc<dyn Fn(&str, &Path) -> GpuProbe + Send + Sync>;
 /// What a test (or a host that knows better) may set before the first route runs.
 #[derive(Default, Clone)]
 pub struct Options {
-    /// The folder cores the host verified are in (`WITTY_NATIVE`); `<data>/cores` when unset.
+    /// The folder cores the host verified are in (`WITTY_NATIVE`); with none, there are no cores.
     pub native: Option<PathBuf>,
-    /// Folders where RetroArch and system packages keep cores; the usual ones when unset.
-    pub extra: Option<Vec<PathBuf>>,
     /// Fetches addresses (cores to install, custom cores from an address). None: nothing is fetched.
     pub fetch: Option<Arc<dyn Fetch>>,
     /// The game runner's path, in place of looking for it.
@@ -142,21 +140,18 @@ impl Engine {
             .native
             .clone()
             .or_else(|| std::env::var_os(witty::env::NATIVE).filter(|v| !v.is_empty()).map(PathBuf::from))
-            .unwrap_or_else(|| data.clone());
-        let extra = o.extra.clone().unwrap_or_else(default_extra);
+            .unwrap_or_default();
         let native = Arc::new(HostNative { host: Mutex::new(None), data: dir.to_path_buf() });
         let mut cores = Manager::new(native_dir);
         cores.data = Some(data);
         cores.system = Some(system.clone());
-        cores.extra = Some(extra);
         cores.fetch = o.fetch.clone();
         if let Some(b) = &o.builds {
             cores.builds = b.clone();
         }
         cores.native = Some(native.clone() as Arc<dyn NativeVerify>);
         let machine: crate::custom::Machine = Arc::default();
-        let mut placed = vec![cores.dir.clone()];
-        placed.extend(cores.extra.clone().unwrap_or_default());
+        let placed = if cores.dir.as_os_str().is_empty() { Vec::new() } else { vec![cores.dir.clone()] };
         let custom = crate::custom::CustomService::new(dir.join("custom-cores"), system.clone(), placed, o.fetch.clone());
         cores.custom = Some(crate::custom::list_for_manager(db, custom.store.clone(), o.clone(), machine.clone()));
         Engine {
@@ -380,7 +375,6 @@ pub mod coretest {
         let mut app = App::new(Some(dir.to_path_buf()));
         app.options = Options {
             native: Some(dir.join("cores")),
-            extra: Some(Vec::new()),
             runner: Some(dir.join("no-such-runner").to_string_lossy().into_owned()),
             host_os: Some("linux".into()),
             probe_gpu: Some(Arc::new(|_, _| GpuProbe { name: "A test card".into(), ..GpuProbe::default() })),

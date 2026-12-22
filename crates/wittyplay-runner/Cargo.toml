@@ -21,6 +21,7 @@ crc32fast.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-engine = { path = "../wittyplay-engine" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }

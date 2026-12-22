@@ -1,6 +1,8 @@
+use sha2::{Digest, Sha256};
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
+use wittyplay_core::pins::Pins;
 
 use super::*;
 use crate::builds::Builds;
@@ -75,13 +77,13 @@ fn redirect_away_is_refused() {
 
 #[test]
 fn list_and_for_console() {
-    let (dir, other) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let dir = tempfile::tempdir().unwrap();
     touch(dir.path(), "nestopia");
-    touch(other.path(), "fceumm");
-    touch(other.path(), "snes9x");
+    touch(dir.path(), "fceumm");
+    touch(dir.path(), "snes9x");
     fs::write(dir.path().join("readme.txt"), b"x").unwrap();
     let mut m = Manager::new(dir.path());
-    m.extra = Some(vec![other.path().to_path_buf()]);
+    m.pins = all_listed(&["nestopia", "fceumm", "snes9x"], b"x");
     let all = m.list();
     assert_eq!(all.len(), 3, "got {all:?}");
     let nes = consoles::by_id("nes").unwrap();
@@ -97,6 +99,12 @@ fn list_and_for_console() {
     assert_eq!(ids, vec!["nestopia", "fceumm"]);
 }
 
+/// A release list that pins this download of a core's support files.
+fn support(name: &str, body: &[u8]) -> Builds {
+    let (sum, size) = (hex(&Sha256::digest(body)), body.len());
+    Builds::parse(&format!(r#"{{"builds": [], "support": [{{"name":"{name}","sha256":"{sum}","size":{size}}}]}}"#)).unwrap()
+}
+
 /// A core with support files gets them too, kept inside the system folder.
 #[test]
 fn assets_refuse_to_escape() {
@@ -104,6 +112,7 @@ fn assets_refuse_to_escape() {
     let dir = tempfile::tempdir().unwrap();
     let mut m = Manager::new(dir.path().join("cores"));
     m.system = Some(dir.path().join("system"));
+    m.builds = support("PPSSPP", &body);
     m.fetch = Some(Arc::new(FakeFetch(Box::new(move |req| Ok(answer(200, req.url, body.clone()))))));
     assert!(m.install_assets("PPSSPP", None, &no_cancel()).is_err(), "an archive naming a path outside its folder should be refused");
     assert!(!dir.path().join("outside.txt").exists(), "a file escaped");
@@ -115,6 +124,7 @@ fn assets_install() {
     let dir = tempfile::tempdir().unwrap();
     let mut m = Manager::new(dir.path().join("cores"));
     m.system = Some(dir.path().join("system"));
+    m.builds = support("PPSSPP", &body);
     m.fetch = Some(Arc::new(FakeFetch(Box::new(move |req| Ok(answer(200, req.url, body.clone()))))));
     m.install_assets("PPSSPP", None, &no_cancel()).unwrap();
     assert_eq!(fs::read(dir.path().join("system/PPSSPP/font.ttf")).unwrap(), b"glyphs");
@@ -127,6 +137,21 @@ fn pins(json_entries: &str) -> Builds {
 fn pin_for_here(id: &str, extra: &str) -> Builds {
     let (os, arch) = crate::builds::platform().expect("a platform with builds");
     pins(&format!(r#"{{"name":"{id}","os":"{os}","arch":"{arch}","kind":"core"{extra}}}"#))
+}
+
+/// A `native.json` that lists these cores' files for this system, all with the same body.
+fn all_listed(ids: &[&str], body: &[u8]) -> Pins {
+    let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
+    let (sum, size) = (hex(&Sha256::digest(body)), body.len());
+    let entries: Vec<String> = ids
+        .iter()
+        .map(|id| format!(r#"{{"name":"{}","sha256":"{sum}","os":"{os}","arch":"{arch}","kind":"library","size":{size}}}"#, file_name(id)))
+        .collect();
+    Pins::parse(&format!("[{}]", entries.join(","))).unwrap()
+}
+
+fn listed(id: &str, body: &[u8]) -> Pins {
+    all_listed(&[id], body)
 }
 
 /// A body that gives half, waits to be told, then gives the rest.
@@ -166,8 +191,8 @@ fn install_progress() {
     let tmp = tempfile::tempdir().unwrap();
     let mut m = Manager::new(tmp.path().join("native"));
     m.data = Some(tmp.path().join("data"));
-    m.extra = Some(vec![]);
     m.builds = pin_for_here("fceumm", "");
+    m.pins = listed("fceumm", &vec![1u8; 64 << 10]);
     m.native = Some(Arc::new(MoveInto(tmp.path().join("native"))));
     m.fetch = Some(Arc::new(FakeFetch(Box::new(move |_| {
         let (tx, go) = slot.lock().unwrap().take().expect("one fetch");
@@ -202,8 +227,8 @@ fn installing(builds: Builds, lib: &[u8]) -> (Manager, tempfile::TempDir) {
     let body = make_zip(vec![entry(&file_name("fceumm"), lib)]);
     let mut m = Manager::new(tmp.path().join("native"));
     m.data = Some(tmp.path().join("data"));
-    m.extra = Some(vec![]);
     m.builds = builds;
+    m.pins = listed("fceumm", lib);
     m.native = Some(Arc::new(MoveInto(tmp.path().join("native"))));
     m.fetch = Some(Arc::new(FakeFetch(Box::new(move |req| Ok(answer(200, req.url, body.clone()))))));
     (m, tmp)
@@ -304,7 +329,6 @@ fn playable_skips_a_core_missing_its_bios() {
     }
     let system = tempfile::tempdir().unwrap();
     let mut m = Manager::new(dir.path());
-    m.extra = Some(vec![]);
     let ps2 = consoles::by_id("ps2").unwrap();
     let (ok, _) = m.playable(&ps2, "", system.path());
     assert_eq!(ok.expect("a core").id, "play", "with no BIOS the core that needs none should play");
@@ -328,4 +352,27 @@ fn is_local_keeps_paths_inside() {
     for bad in ["", "..", "../x", "a/../../x", "/etc/passwd"] {
         assert!(!is_local(bad), "{bad}");
     }
+}
+
+#[test]
+fn only_listed_cores_are_found() {
+    let dir = tempfile::tempdir().unwrap();
+    touch(dir.path(), "fceumm");
+    touch(dir.path(), "not_listed");
+    let mut m = Manager::new(dir.path());
+    m.pins = listed("fceumm", b"x");
+    assert_eq!(m.list().iter().map(|c| c.id.clone()).collect::<Vec<_>>(), ["fceumm"]);
+    // With no folder from the host there are no cores.
+    assert!(Manager::new("").list().is_empty());
+}
+
+#[test]
+fn support_files_need_their_pin() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut m = Manager::new(dir.path().join("native"));
+    m.system = Some(dir.path().join("system"));
+    m.builds = pins("");
+    m.fetch = Some(Arc::new(FakeFetch(Box::new(|req| Ok(answer(200, req.url, make_zip(vec![entry("a", b"x")])))))));
+    assert!(m.install_assets("PPSSPP", None, &no_cancel()).is_err());
+    assert!(!dir.path().join("system").exists());
 }

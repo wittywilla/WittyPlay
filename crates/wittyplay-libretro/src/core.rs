@@ -990,11 +990,16 @@ pub struct Core {
 impl Core {
     /// Opens a core and starts it.
     pub fn load(path: &str, paths: Paths, options: BTreeMap<String, String>, h: Handlers) -> Result<Core, Error> {
+        Core::load_from(path, path, paths, options, h)
+    }
+
+    /// [`Core::load`] of the core at `path`, reading the library from `from`: the handle it was checked on.
+    pub fn load_from(path: &str, from: &str, paths: Paths, options: BTreeMap<String, String>, h: Handlers) -> Result<Core, Error> {
         if !CUR.load(Ordering::Acquire).is_null() {
             return Err(Error::other("libretro: a core is already loaded"));
         }
         crate::gl::prepare_gpu();
-        let lib = open_library(path, &paths.save).map_err(|e| Error::other(format!("opening core: {e}")))?;
+        let lib = open_library(from, &paths.save).map_err(|e| Error::other(format!("opening core: {e}")))?;
         let base = std::path::Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned());
         let mut inner = Box::new(Inner::new(path, paths, options, h));
         let names = [

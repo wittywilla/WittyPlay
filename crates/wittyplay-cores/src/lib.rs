@@ -28,5 +28,5 @@ pub use custom::{
     check_file_name, hash_file, suggest_id, valid_custom_id,
 };
 pub use fetch::{Fetch, FetchError, FetchRequest, Fetched, NativeVerify, RedirectCheck};
-pub use manager::{Core, CustomList, DOWNLOAD_TIMEOUT, Manager, can_download, default_extra, download_url, offered};
+pub use manager::{Core, CustomList, DOWNLOAD_TIMEOUT, Manager, can_download, download_url, offered};
 pub use util::{Error, Result, file_name, hex, library_ext, valid_id};

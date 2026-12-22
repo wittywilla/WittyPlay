@@ -234,8 +234,6 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     let mut extra = String::new();
     let trailing = if k.installed && k.source == "installed" {
         "Installed"
-    } else if k.installed && k.source == "retroarch" {
-        "From another program's folder"
     } else if k.installed {
         "Found on this server"
     } else if not_for_here(k) {
@@ -243,8 +241,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     } else if needs_gpu(k) {
         "Needs a graphics card"
     } else if !can_download {
-        extra = " There are no prebuilt cores for this platform: install it with your system's packages, or place it in the cores folder."
-            .into();
+        extra = " There are no prebuilt cores for this platform.".into();
         "No downloads here"
     } else {
         "Not installed"
@@ -341,7 +338,13 @@ async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let fact = |id: &str, title: &str, sub: &str, icon: &str| item(id, "view", title).icon(icon).sub(sub);
     let runner = v["runner"].as_str().unwrap_or("");
     let mut out = vec![if runner.is_empty() {
-        fact("runner", "Game runner", "It is missing from this install, and games can't start without it. Install WittyPlay again.", "warning").done()
+        fact(
+            "runner",
+            "Game runner",
+            "It is missing from this install, and games can't start without it. Install WittyPlay again.",
+            "warning",
+        )
+        .done()
     } else {
         fact("runner", "Game runner", runner, "check").done()
     }];
@@ -354,14 +357,21 @@ async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     match v["encoders"].as_array() {
         None => out.push(fact("encoders", "Hardware encoders", "The server couldn't say which it has.", "warning").done()),
         Some(list) if list.is_empty() => {
-            out.push(fact("encoders", "Hardware encoders", "None works here, so the processor makes the picture for the stream.", "info").done());
+            out.push(
+                fact("encoders", "Hardware encoders", "None works here, so the processor makes the picture for the stream.", "info").done(),
+            );
         }
         Some(list) => out.extend(list.iter().map(|e| {
             let (name, label) = (e["name"].as_str().unwrap_or(""), e["label"].as_str().unwrap_or(""));
-            fact(&format!("encoder-{name}"), &format!("Encode with {label}"), "It makes a game's picture for the stream, and leaves the processor to the game.", "chart")
-                .control(switch("", e["on"] == json!(true)))
-                .action(cmd("wittyplay:encoder.set", name))
-                .done()
+            fact(
+                &format!("encoder-{name}"),
+                &format!("Encode with {label}"),
+                "It makes a game's picture for the stream, and leaves the processor to the game.",
+                "chart",
+            )
+            .control(switch("", e["on"] == json!(true)))
+            .action(cmd("wittyplay:encoder.set", name))
+            .done()
         })),
     }
     out.push(fact("running", "Games being played", "", "play").trailing(v["running"].as_i64().unwrap_or(0).to_string()).done());

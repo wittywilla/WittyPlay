@@ -19,6 +19,7 @@ pub mod internet;
 pub mod layouts;
 pub mod libdragon;
 pub mod paths;
+pub mod pins;
 pub mod profiles;
 pub mod satellaview;
 pub mod settings;
