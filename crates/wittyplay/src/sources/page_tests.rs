@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use witty::Problem;
+use witty::web::IntoResponse;
 use witty::host::{
     Allowed, AllowedRequest, GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemPictures, Libraries, Library,
     ListItemsParams, User, Users,
@@ -808,7 +809,7 @@ async fn a_picture_is_uploaded_to_stand_behind_the_controller_screen() {
         assert_eq!(crate::api::background::get_background(&w.app, 2).unwrap().version, 0, "{id}");
     }
     let said = w.press(&alex(), &with("picture")).await.unwrap();
-    assert!(said["refresh"] == true && said["message"].is_object(), "{said}");
+    assert!(said["refresh"] == true && said["message"] != "", "{said}");
     assert!(sees(&w.open(&alex(), route), "Your picture"));
     assert!(sees(&w.open(&owner(), route), "The usual look"), "it is one person's own");
     let guest = Viewer { kind: "guest".into(), ..alex() };

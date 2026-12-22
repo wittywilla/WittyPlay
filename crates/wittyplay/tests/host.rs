@@ -139,7 +139,7 @@ async fn the_module_starts_answers_takes_a_socket_hears_events_and_stops() {
     image::DynamicImage::new_rgb8(64, 48).write_to(&mut png, image::ImageFormat::Png).unwrap();
     let id = h.upload(png.into_inner(), "beach.png", "image/png");
     let said = h.upload_command(people().get(1), "background.upload", "wittyplay-background", &id).await.unwrap();
-    assert!(said.message.is_some(), "{said:?}");
+    assert!(!said.message.is_empty(), "{said:?}");
     let (_, kept) = call(&h, 1, "GET", "/game-background", "").await;
     assert!(kept["version"].as_i64().unwrap() > 0, "{kept}");
     let (_, other) = call(&h, 2, "GET", "/game-background", "").await;

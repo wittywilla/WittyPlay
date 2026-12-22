@@ -142,6 +142,7 @@ pub async fn answer(c: &Ctx<'_>, library: &str, ask: &Ask, draw: impl Fn(&Value)
         items: games.iter().map(draw).collect(),
         next: found.more.then(|| (ask.offset + ask.limit).to_string()),
         total: found.total.map(|n| n as i64),
+        ..Default::default()
     })
 }
 
