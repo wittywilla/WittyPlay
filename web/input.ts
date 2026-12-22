@@ -5,6 +5,7 @@ import {
   compile, effectiveKeys, effectiveMap, effectiveOptions, knownPad, menuHeld, newReading, noteHat, parseModel, readPad, resolveProfile, standingOf,
   STICK_LX_NEG, TARGETS, type Compiled, type ControllerData, type KeyMap, type PadLike, type PadMap, type Profile, type Reading, type Standing,
 } from './mapping'
+import { deviceKind, forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 
 // Turns every controller into one RetroPad state per player, and sends a state
 // when it changes. Nothing else in the player knows what a gamepad is.
@@ -20,39 +21,13 @@ const PAD_READ_MS = 4
 // starts and ends in that gap would be lost. So pads are also read when a frame is this late.
 const FRAME_LATE_MS = 20
 const LATE_CHECK_MS = 10
-const SEATS_KEY = 'wittyplay.seats'
+const SEATS_KEY = 'player.seats'
 // A motor's effect runs for this long, and is renewed while the game wants it, so a
 // lost stop can't leave a pad shaking for good.
 const RUMBLE_MS = 1000
 
-// Browser storage can be blocked or empty; losing a preference is never an error. A view's frame has an opaque
-// origin and no storage at all: its choices are then kept until the page closes.
-// Only this device's own choices live here. Controller layouts are on the server.
-const kept = new Map<string, string>()
-export function load<T>(key: string): T | null {
-  let v: string | null | undefined
-  try { v = localStorage.getItem(key) } catch { v = kept.get(key) }
-  try { return v ? JSON.parse(v) as T : null } catch { return null }
-}
-export function save(key: string, value: unknown) {
-  try {
-    if (value === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    if (value === null) kept.delete(key)
-    else kept.set(key, JSON.stringify(value))
-  }
-}
-
-// This device's name for itself, which touch layouts are saved under.
-export function deviceId(): string {
-  let id = load<string>('wittyplay.device')
-  if (!id) {
-    id = 'web-' + Math.random().toString(36).slice(2, 12)
-    save('wittyplay.device', id)
-  }
-  return id
-}
+// The name touch layouts are saved under: one for each kind of device, since a choice follows the person.
+export const deviceId = (): string => deviceKind()
 
 // TV browsers and web views report no pointer at all, and some name themselves.
 export const onTV = () => (window.matchMedia?.('(pointer: none)').matches ?? false) || /\b(TV|AFT[A-Z]*|BRAVIA|GoogleTV|SmartTV|CrKey|Tizen|Web0S)\b/.test(navigator.userAgent)
@@ -145,7 +120,7 @@ export class InputManager {
     this.controls = controls
     this.known = known
     this.game = game
-    this.seats = load<Record<string, number>>(SEATS_KEY) || {}
+    this.seats = { ...getUserPref<Record<string, number>>(forDevice(SEATS_KEY), {}) }
     this.indexKeys()
     for (let i = 0; i < MAX_PLAYERS; i++) this.last.push(new Uint8Array(13))
   }
@@ -421,7 +396,7 @@ export class InputManager {
     for (const s of this.slots.values()) if (s !== mine && s.port === port) { s.port = mine.port; this.seats[s.seat] = s.port }
     mine.port = port
     this.seats[mine.seat] = port
-    save(SEATS_KEY, this.seats)
+    void setUserPref(forDevice(SEATS_KEY), this.seats)
     this.flush(true)
     this.onChange?.()
   }

@@ -352,11 +352,11 @@ pub async fn do_badge(app: &App, host: &HostClient, id: &str, badge: &str) -> Re
 }
 
 async fn list(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    crate::web::Who::of(&cx)?;
+    crate::web::Who::of(&app, &cx)?;
     Ok(done(do_list(&app, cx.host(), &id).await))
 }
 async fn badge(State(app): AppState, cx: Cx, Path((id, b)): Path<(String, String)>) -> Result<Response, Problem> {
-    crate::web::Who::of(&cx)?;
+    crate::web::Who::of(&app, &cx)?;
     Ok(do_badge(&app, cx.host(), &id, &b).await.unwrap_or_else(IntoResponse::into_response))
 }
 
@@ -417,7 +417,7 @@ mod tests {
             kind: "game".into(),
             title: "Test Cart".into(),
             fields: [("wittyplay.console".to_string(), json!(console))].into(),
-            files: vec![ItemFile { index: 0, name: file.into(), path: file.into(), size: size as i64, mime: None }],
+            files: vec![ItemFile { index: 0, name: file.into(), path: file.into(), size: size as i64, mime: None, ..Default::default() }],
             ..Default::default()
         }
     }

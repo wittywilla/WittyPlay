@@ -7,7 +7,7 @@ import { PromptBar, useInputKind, type Prompt } from './prompts'
 import { api, upload, fmtDateTime, type ArtCandidate, type Item } from '../../host/api'
 import { useItemImage } from '../../pictures'
 import { Cover, ModulePicture, SaveThumb } from '../../shell/ItemPicture'
-import { saveBinaryFile } from '../../shell/saveFile'
+import { saveRoute } from '../../host/download'
 import type { GameDetailsInfo } from '../../gameTypes'
 import ArtworkPicker, { ART_SOURCE } from '../../host/components/ArtworkPicker'
 import { Placeholder, Spinner } from '../../host/components/common'
@@ -177,6 +177,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       endRename()
     } catch (e: any) { toast(e.message) }
   }
+  const keep = (name: string, path: string) => saveRoute(name, 'application/octet-stream', path).catch((e: any) => toast(e.message))
   const battery = async () => {
     const f = await pickSaveFile('.srm,.sav,.ram')
     if (!f) return
@@ -295,7 +296,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
       {user?.isAdmin && <div className="wide"><dt>Path</dt><dd><code>{it.path}</code></dd></div>}
     </dl>
     <div className="gm-panel-actions">
-      {mine?.hasBattery && <button type="button" className="btn sm ghost" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/battery`, `${it.title}.srm`)}>Download battery save</button>}
+      {mine?.hasBattery && <button type="button" className="btn sm ghost" onClick={() => void keep(`${it.title}.srm`, `/modules/wittyplay/games/${it.id}/battery`)}>Download battery save</button>}
       <button type="button" className="btn sm ghost" onClick={() => void battery()}>{mine?.hasBattery ? 'Replace battery save…' : 'Import a battery save…'}</button>
     </div>
     {user?.isAdmin && (tv
@@ -437,7 +438,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                       </Link>
                       <div className="wpg-save-tools" data-nav-group data-nav-entry=":scope > :first-child">
                         {s.slot > 0 && s.slot < 100 && <button type="button" className="wpg-mini" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`}><IconEdit size={18} /></button>}
-                        <button type="button" className="wpg-mini" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`, `${it.title} ${saveLabel(s)}.state`)} aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></button>
+                        <button type="button" className="wpg-mini" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`}><IconDownload size={18} /></button>
                         <button type="button" className="wpg-mini" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`}><IconTrash size={18} /></button>
                       </div>
                     </li>
@@ -567,7 +568,7 @@ export default function GameDetails({ it, reload, variant }: { it: Item; reload?
                 <div className="gm-save-text"><b>{saveLabel(s)}</b><small><time dateTime={new Date(s.updatedAt * 1000).toISOString()} title={fmtDateTime(s.updatedAt * 1000)}>{fmtAgo(s.updatedAt)}</time></small></div>
                 <div className="gm-save-tools">
                   {s.slot > 0 && s.slot < 100 && <button type="button" className="btn sm ghost square" onClick={(e) => startRename(s, e)} aria-label={`Rename ${saveLabel(s)}`} title="Rename"><IconEdit size={16} /></button>}
-                  <button type="button" className="btn sm ghost square" onClick={() => void saveBinaryFile(`/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`, `${it.title} ${saveLabel(s)}.state`)} aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></button>
+                  <button type="button" className="btn sm ghost square" onClick={() => void keep(`${it.title} ${saveLabel(s)}.state`, `/modules/wittyplay/games/${it.id}/saves/${s.slot}/file`)} aria-label={`Download ${saveLabel(s)}`} title="Download"><IconDownload size={16} /></button>
                   <button type="button" className="btn sm ghost square" onClick={() => removeSave(s)} aria-label={`Delete ${saveLabel(s)}`} title="Delete"><IconTrash size={16} /></button>
                 </div>
               </li>

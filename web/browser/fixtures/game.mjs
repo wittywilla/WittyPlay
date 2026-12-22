@@ -48,14 +48,6 @@ export const GAME_ROUTES = {
 /** The routes of a game's page with some of them replaced. */
 export const routes = (more = {}) => ({ ...GAME_ROUTES, ...more })
 
-// A view's frame has no storage, so a choice lasts as long as the view and WittyPlay's first-time tip opens over every page a
-// moment after it has drawn. This gives the frame a storage in which the tip has been seen.
-const SEEN = `{ const kept = new Map([['wittyplay.ui.wittyplayExitTipSeen', 'true']])
-  Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } }) }`
-
-/** A scenario's options, for a profile that has seen the first-time tip. */
-export const seen = (options) => ({ ...options, init: `${SEEN}\n${options.init ?? ''}` })
-
 /** A scenario that starts once the page is still: its parts arrive one by one and move the buttons, as a press would miss. */
 export const scenario = (name, options, body) => anyScenario(name, options, async (page) => {
   await page.settled()

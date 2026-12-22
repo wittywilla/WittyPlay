@@ -121,13 +121,13 @@ pub async fn do_put(app: &App, host: &HostClient, who: &Who, library: i64, raw: 
 }
 
 async fn order_get(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(id) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("library not found")))) };
     Ok(done(do_get(&app, cx.host(), &who, id).await))
 }
 
 async fn order_put(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(id) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("library not found")))) };
     Ok(done(do_put(&app, cx.host(), &who, id, &raw).await))
 }

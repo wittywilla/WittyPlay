@@ -85,7 +85,7 @@ scenario('the page’s tabs lead to the other pages', consoles, async (page) => 
   await page.click('link', 'Consoles', { within: ['navigation', 'Views'] })
   await page.find('heading', 'Consoles with games')
   await page.click('link', 'Memories', { within: ['navigation', 'Views'] })
-  assert.match(JSON.stringify(await page.askedFor('navigate')), /tab=memories/)
+  assert.match(JSON.stringify(await page.askedFor('navigate')), /"tab":"memories"/)
 })
 
 const empty = CONSOLES.map((c) => ({ ...c, count: 0, totalGames: 0 }))
@@ -124,6 +124,9 @@ scenario('a console’s photo is credited, and an administrator chooses which ve
   putConsolePhotoVariant: ({ body }) => photo(body.variant ?? 'two', body.keepNames ?? false),
 }), async (page) => {
   await panelWhen(page, 'Photo: A Test Person, CC0, Wikimedia Commons, background removed')
+  // A view's frame opens nothing itself: the app is asked to (witty.open).
+  await page.click('link', 'CC0')
+  assert.deepEqual(await page.askedFor('open'), { url: 'https://example.test/licence' })
   await page.until('the picture drawn', () => page.eval("!!document.querySelector('.wplay-console-panel img.wplay-console-photo')"))
   await page.click('button', 'Second shape', { within: ['group', 'Photo of'] })
   const call = await page.called('putConsolePhotoVariant')

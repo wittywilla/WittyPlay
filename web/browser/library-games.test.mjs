@@ -165,7 +165,7 @@ scenario('the Games page has where you left off, a shelf for each console and th
 scenario('resuming from where you left off asks the host to play that game', tv('/games', { getGamesHome: home({ continue: playing }) }), async (page) => {
   await openHome(page)
   await page.click('link', /^Resume Test game Cedar/)
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&item=303' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { resume: '1', item: '303' } })
 })
 
 for (const [shelf, query] of [['A', { console: 'nes' }], ['Recently added', { sort: 'added' }], ['Made for two', { players: '2' }], ['Racing', { genre: 'Racing' }], ['Test saga', { series: 'Test saga' }]]) {
@@ -238,7 +238,7 @@ scenario('a game in progress is ribboned, and says where you left off', plain({ 
   await page.find('group', 'Test game Cedar')
   await page.see('Where you left off: 2 hours ago')
   await page.click('link', /Resume$/, { within: ['group', 'Test game Cedar'] })
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&item=303' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { resume: '1', item: '303' } })
 })
 
 scenario('a game running on another device can be continued here', plain({
@@ -246,7 +246,7 @@ scenario('a game running on another device can be continued here', plain({
 }), async (page) => {
   await openHome(page)
   await page.click('link', 'Continue here', { within: ['region', 'Test game Apple is playing on Test telly'] })
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { resume: '1', item: '301' } })
 })
 
 const nine = ['nes', 'gb', 'snes', 'ps1', 'md', 'gg', 'gbc', 'gba', 'n64'].map((id, i) => ({ ...CONSOLES[0], id, name: `Test console ${i}`, short: `N${i}`, count: 9 - i, totalGames: 9 - i }))

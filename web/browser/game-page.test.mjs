@@ -4,10 +4,10 @@
 // emulators, cheats and favourites, and what each asks of the module and of the host.
 import assert from 'node:assert/strict'
 import { problem, scenario as atOnce } from './driver.mjs'
-import { CHECK, GAME_ROUTES, ITEM, MINE, SAVES, routes, save, scenario, seen } from './fixtures/game.mjs'
+import { CHECK, GAME_ROUTES, ITEM, MINE, SAVES, routes, save, scenario } from './fixtures/game.mjs'
 
-const game = (more = {}, o = {}) => seen({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
-const resume = { view: 'player?resume=1&item=301' }
+const game = (more = {}, o = {}) => ({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
+const resume = { view: 'player', params: { resume: '1', item: '301' } }
 const ready = (page) => page.see('Test game 1')
 
 // ---- what is shown ----
@@ -66,7 +66,7 @@ scenario('a profile that never resumes gets Play, which starts fresh', game({ ge
 scenario('Start with default settings opens the player in safe mode', game(), async (page) => {
   await page.click('button', 'More')
   await page.click('menuitem', 'Start with default settings')
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?resume=1&safe=1&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { resume: '1', safe: '1', item: '301' } })
 })
 
 // ---- save states ----
@@ -80,11 +80,11 @@ const saves = async (page) => {
 scenario('a save in a slot loads that slot, and the last place resumes', game(), async (page) => {
   await saves(page)
   await page.click('link', /^Load Before the boss, saved /)
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?slot=1&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { slot: '1', item: '301' } })
   await page.click('link', /^Load Moment 2, saved /)
-  assert.deepEqual(await page.askedFor('navigate', { nth: 1 }), { view: 'player?slot=2&item=301' })
+  assert.deepEqual(await page.askedFor('navigate', { nth: 1 }), { view: 'player', params: { slot: '2', item: '301' } })
   await page.click('link', /^Load Before you loaded, saved /)
-  assert.deepEqual(await page.askedFor('navigate', { nth: 2 }), { view: 'player?slot=100&item=301' })
+  assert.deepEqual(await page.askedFor('navigate', { nth: 2 }), { view: 'player', params: { slot: '100', item: '301' } })
   await page.click('link', /^Resume Where you left off, saved /)
   assert.deepEqual(await page.askedFor('navigate', { nth: 3 }), resume)
 })
@@ -139,10 +139,15 @@ scenario('deleting a save asks first, and only deletes when told to', game({ del
   await page.none('button', 'Delete Before the boss')
 })
 
-scenario('downloading a save asks for that slot’s file', game({ exportGameSave: { contentType: 'application/octet-stream', base64: 'AAAA' } }), async (page) => {
+const bytes = (words) => ({ contentType: 'application/octet-stream', base64: Buffer.from(words).toString('base64') })
+
+scenario('a save state is saved for the person, from its own file route', game({ exportGameSave: bytes('made-up state') }), async (page) => {
   await saves(page)
   await page.click('button', 'Download Moment 2')
   assert.deepEqual((await page.called('exportGameSave')).path, { id: '301', slot: '2' })
+  const file = await page.savedFile()
+  assert.deepEqual([file.operationId, file.type, file.text], ['exportGameSave', 'application/octet-stream', 'made-up state'])
+  assert.match(file.name, /^Test game 1 .*Moment 2.*\.state$/)
 })
 
 scenario('a game with no saves says where they come from', game({ listGameSaves: [] }), async (page) => {
@@ -160,10 +165,12 @@ const PICK = `HTMLInputElement.prototype.click = function () {
   this.onchange && this.onchange()
 }`
 
-scenario('a battery save can be downloaded and replaced', game({ getGameMeta: { ...MINE, hasBattery: true }, exportGameBattery: { contentType: 'application/octet-stream', base64: 'AAAA' }, importGameBattery: { ok: true } }, { init: PICK }), async (page) => {
+scenario('a battery save can be downloaded and replaced', game({ getGameMeta: { ...MINE, hasBattery: true }, exportGameBattery: bytes('made-up battery save'), importGameBattery: { ok: true } }, { init: PICK }), async (page) => {
   await page.click('DisclosureTriangle', /Files and advanced|Fix this game, files and advanced/)
   await page.click('button', 'Download battery save')
   assert.deepEqual((await page.called('exportGameBattery')).path, { id: '301' })
+  const file = await page.savedFile()
+  assert.deepEqual([file.name, file.operationId, file.text], ['Test game 1.srm', 'exportGameBattery', 'made-up battery save'])
   await page.click('button', 'Replace battery save…')
   const call = await page.called('importGameBattery')
   assert.equal(call.body.file.text, 'made-up battery')
@@ -196,12 +203,12 @@ scenario('standalone emulators can start the game, or say why not', game({ listG
   await page.see('Experimental')
   await page.none('button', 'Play with Test emulator B')
   await page.click('button', 'Play with Test emulator')
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?emulator=test_emu&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { emulator: 'test_emu', item: '301' } })
 })
 
 scenario('a game only an emulator plays has Play with it as its main button', game({ checkGame: { ...CHECK, core: undefined, emulator: { id: 'test_emu', name: 'Test emulator' } } }), async (page) => {
   await page.click('link', 'Play with Test emulator')
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'player?emulator=test_emu&item=301' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'player', params: { emulator: 'test_emu', item: '301' } })
   await page.none('link', 'Start over')
 })
 
@@ -242,13 +249,13 @@ scenario('cheats can be added, turned off and removed', game({ getGameCheats: CH
 
 scenario('Set up controllers goes to the host’s controllers view for this console', game(), async (page) => {
   await page.click('link', 'Set up controllers')
-  assert.deepEqual(await page.askedFor('navigate'), { view: 'controllers?console=nes' })
+  assert.deepEqual(await page.askedFor('navigate'), { view: 'controllers', params: { console: 'nes' } })
 })
 
 // ---- the TV screens (PLAY-623): /games/game/:id is the game's page, worked with a remote ----
 
 const TV = `Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; TV) Chrome' })`
-const tv = (more = {}) => seen({ view: 'games', params: { path: '/games/game/301' }, routes: routes(more), platform: 'tv', init: TV })
+const tv = (more = {}) => ({ view: 'games', params: { path: '/games/game/301' }, routes: routes(more), platform: 'tv', init: TV })
 const focused = (page, name) => page.until(`focus on ${name}`, () => page.eval(`document.activeElement?.textContent.trim() === ${JSON.stringify(name)}`))
 
 scenario('on a TV the main button has focus, and OK resumes', tv(), async (page) => {
@@ -304,7 +311,7 @@ scenario('the couch game page plays and resumes, and leaves editing the game’s
 
 // ---- the plain item page, and the resume card under the buttons ----
 
-scenario('the item page’s Resume button and Where you left off card are each pressable', seen({ view: 'games', params: { item: '301' }, routes: routes() }), async (page) => {
+scenario('the item page’s Resume button and Where you left off card are each pressable', ({ view: 'games', params: { item: '301' }, routes: routes() }), async (page) => {
   await page.click('link', 'Resume')
   assert.deepEqual(await page.askedFor('navigate'), resume)
   await page.click('link', /^Resume from /)

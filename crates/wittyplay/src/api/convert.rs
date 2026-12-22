@@ -482,22 +482,22 @@ pub async fn write_out_game(app: &App, host: &HostClient, g: &ConvertGame, overw
 }
 
 async fn counts(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    Ok(done(do_counts(&app, &Who::of(&cx)?, &q).await))
+    Ok(done(do_counts(&app, &Who::of(&app, &cx)?, &q).await))
 }
 async fn start(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_start(&app, cx.host_as_module(), &Who::of(&cx)?, &body).await))
+    Ok(done(do_start(&app, cx.host_as_module(), &Who::of(&app, &cx)?, &body).await))
 }
 async fn stop(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_stop(&app, &Who::of(&cx)?)))
+    Ok(done(do_stop(&app, &Who::of(&app, &cx)?)))
 }
 async fn status(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_status(&app, &Who::of(&cx)?)))
+    Ok(done(do_status(&app, &Who::of(&app, &cx)?)))
 }
 async fn setup_counts(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Ok(done(do_setup_counts(&app, &Who::of(&cx)?).await))
+    Ok(done(do_setup_counts(&app, &Who::of(&app, &cx)?).await))
 }
 async fn setup_start(State(app): AppState, cx: Cx, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_setup_start(&app, cx.host_as_module(), &Who::of(&cx)?, &body).await))
+    Ok(done(do_setup_start(&app, cx.host_as_module(), &Who::of(&app, &cx)?, &body).await))
 }
 
 #[cfg(test)]

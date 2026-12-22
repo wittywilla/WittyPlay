@@ -6,6 +6,7 @@
 //! so a test can call it with a fake host ([`crate::testhost`]); the axum handler only unpacks the
 //! call.
 
+use crate::app::App;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use witty::web::{IntoResponse, Response, StatusCode, header};
@@ -14,7 +15,7 @@ use witty::{Cx, Problem};
 /// Who is asking, as the host said with the call.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Who {
-    /// The account's number.
+    /// This module's number for them ([`App::person`]).
     pub id: i64,
     /// Its name.
     pub name: String,
@@ -30,15 +31,15 @@ pub struct Who {
 
 impl Who {
     /// The person behind a call, or 401 when nobody is signed in.
-    pub fn of(cx: &Cx) -> Result<Who, Fail> {
-        Self::from_person(cx.person())
+    pub fn of(app: &App, cx: &Cx) -> Result<Who, Fail> {
+        Self::from_person(app, cx.person())
     }
 
     /// [`Who::of`], for a person the host named.
-    pub fn from_person(p: Option<&witty::module::Person>) -> Result<Who, Fail> {
+    pub fn from_person(app: &App, p: Option<&witty::module::Person>) -> Result<Who, Fail> {
         let p = p.ok_or_else(|| Fail::new(401, "PLAY401", "sign in first"))?;
         Ok(Who {
-            id: p.id,
+            id: app.person(&p.id)?,
             name: p.name.clone(),
             admin: p.admin,
             profile: p.profile.clone().unwrap_or_default(),

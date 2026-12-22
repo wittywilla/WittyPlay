@@ -20,8 +20,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { after, test } from 'node:test'
-import { Session, serve } from './host.mjs'
-export { problem, reply } from './host.mjs'
+import { person, Session, serve } from './host.mjs'
+export { person, problem, reply } from './host.mjs'
 
 const chrome = [
   process.env.CHROME,
@@ -121,13 +121,6 @@ const KEYS = {
 
 const matches = (name, want) => (want === undefined ? true : want instanceof RegExp ? want.test(name) : name === want)
 
-// A view's frame has no storage, so WittyPlay's first-time tip opens over every page, at a moment a test cannot know. Unless a
-// test asks for a first launch, the frame remembers that one thing; everything else still fails as it does without storage.
-const TIP_SEEN = `{
-  const none = () => { throw new DOMException('the frame has no storage', 'SecurityError') }
-  Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => (k === 'wittyplay.ui.wittyplayExitTipSeen' ? 'true' : none()), setItem: none, removeItem: none } })
-}`
-
 /** A view that is open, as the person and the host see it. */
 export class Page {
   constructor(b, tab, session) {
@@ -139,6 +132,11 @@ export class Page {
 
   get calls() { return this.session.calls }
   get asked() { return this.session.asked }
+  get saved() { return this.session.saved }
+  /** Waits for the host to have saved a file for the person (the `nth`). */
+  savedFile(nth = 0) { return this.until('a file to be saved', () => this.saved[nth]) }
+  /** What the host keeps for the person under this key (witty.storage). */
+  kept(key) { return this.session.person.storage.get(key) }
 
   /** Runs an expression in the view and gives its value. */
   async eval(expression) {
@@ -359,11 +357,12 @@ export function clean(page) {
 
 /**
  * Opens a view. `options`: view, params, routes ({ operationId: answer | ({ path, query, body, n }) => answer }),
- * sockets ({ operationId: (socket, { path, query }) => {} }), admin, platform, bridge ({ navigate: (params) => ... }),
- * init (a script run in the view before its own), firstLaunch (the first-time tip opens, as in a real frame).
+ * sockets ({ operationId: (socket, { path, query }) => {} }), admin, device, platform, bridge ({ navigate: (params) => ... }),
+ * init (a script run in the view before its own), person (whose storage it is, to open another view as them), else choices
+ * (what they chose before) and firstLaunch (the first-time tip opens).
  */
-export async function open({ init, firstLaunch, ...options }) {
-  if (!firstLaunch) init = `${TIP_SEEN};\n${init ?? ''}`
+export async function open({ init, firstLaunch, choices, admin = true, person: who, ...options }) {
+  options.person = who ?? person({ admin, choices, firstLaunch })
   const b = await browser()
   const session = new Session(options)
   b.host.use(session)

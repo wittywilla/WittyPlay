@@ -598,7 +598,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "x-witty-test-setup": "putGameBackgroundImage"
       },
       "put": {
         "operationId": "putGameBackgroundImage",
@@ -614,7 +615,8 @@
               "schema": {
                 "type": "string",
                 "format": "binary"
-              }
+              },
+              "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR42mNQcEggCTGMahgUGgDpHWwBIpHQGwAAAABJRU5ErkJggg=="
             }
           }
         },

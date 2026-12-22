@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useBinaryUrl } from '../pictures'
+import { useUserPref } from '../host/ui/userPrefs'
 import { OpenLink } from './settings/OpenLink'
 import type { Item } from '../host/api'
 import type { GameCandidate, GameDetailsInfo, GameMetaStatus, GameSource } from '../gameTypes'
@@ -187,14 +188,13 @@ function GameMatchDialog({ it, onClose, onDone }: { it: Item; onClose: () => voi
 
 // ---------------------------------------------------------------- the library page
 
-const dismissKey = 'wms.gameKeyHint'
-const hintDismissed = () => { try { return localStorage.getItem(dismissKey) === '1' } catch { return false } }
+const KEY_HINT = 'keyHintDismissed'
 
 // For administrators: how the lookup is going, and a nudge toward a key. Tells the page
 // when there's more to show.
 export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgress: () => void; unmatched: boolean; onUnmatched: (on: boolean) => void }) {
   const [st, setSt] = useState<GameMetaStatus | null>(null)
-  const [hidden, setHidden] = useState(hintDismissed)
+  const [hidden, setHidden] = useUserPref<boolean>(KEY_HINT, false)
   const progress = useRef(onProgress) // this follows for as long as the lookup runs, so always the latest
   progress.current = onProgress
   useEffect(() => {
@@ -231,7 +231,7 @@ export function GameMetaNotice({ onProgress, unmatched, onUnmatched }: { onProgr
         <div className="warn-box gm-hint" role="status">
           <span><strong>Add a key for better matches.</strong> {missing > 0 ? `${missing.toLocaleString()} of your games have no match yet. ` : ''}A free key adds scores, age ratings and art for more games.{' '}
             <OpenLink to={{ view: 'metadata' }}>Choose a source</OpenLink></span>
-          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { try { localStorage.setItem(dismissKey, '1') } catch { /* it just comes back */ } setHidden(true) }}><IconClose /></button>
+          <button className="btn sm ghost square" aria-label="Don't show this again" title="Don't show this again" onClick={() => { void setHidden(true) }}><IconClose /></button>
         </div>
       )}
     </>

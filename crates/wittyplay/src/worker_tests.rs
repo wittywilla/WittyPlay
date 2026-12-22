@@ -8,12 +8,11 @@
 use crate::api::library::details::*;
 use crate::app::App;
 use crate::details::Enqueued;
-use crate::gameitem::Game;
 use crate::meta_sources::{Builder, Built};
 use crate::testhost::serve;
 use crate::web::Who;
 use crate::worker::{Worker, backoff, fetch_order};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use witty::Problem;
@@ -447,6 +446,3 @@ impl Rig {
         self.host.clone()
     }
 }
-
-#[allow(unused)]
-fn unused(_: Game, _: Value) {}

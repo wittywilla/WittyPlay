@@ -389,55 +389,55 @@ async fn review(
     Path(id): Path<String>,
     Query(q): Query<Vec<(String, String)>>,
 ) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_review(&app, cx.host(), &who, lib, first(&q, "kind").unwrap_or(""), int(&q, "limit", 200), int(&q, "offset", 0)).await))
 }
 
 async fn review_apply(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_review_apply(&app, cx.host(), &who, lib, &raw).await))
 }
 
 async fn import(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_import(&app, cx.host(), cx.host_as_module(), &who, lib).await))
 }
 
 async fn scan_cancel(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let lib = id_of!(id, "bad id");
     Ok(done(do_scan_cancel(&app, cx.host(), &who, lib).await))
 }
 
 async fn versions(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_versions(&app, cx.host(), id).await))
 }
 
 async fn version_pick(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_version_pick(&app, cx.host(), &who, id, &raw).await))
 }
 
 async fn split(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_split(&app, cx.host(), &who, id).await))
 }
 
 async fn console_fix(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_console_fix(&app, cx.host(), &who, id, &raw).await))
 }
 
 async fn not_a_game(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let id = id_of!(id, "bad id");
     Ok(done(do_not_a_game(&app, cx.host(), &who, id).await))
 }
@@ -461,7 +461,7 @@ pub async fn do_scanning(app: &App, host: &HostClient, module: &HostClient) -> D
 }
 
 async fn scanning(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
-    Who::of(&cx)?;
+    Who::of(&app, &cx)?;
     Ok(done(do_scanning(&app, cx.host(), cx.host_as_module()).await))
 }
 

@@ -32,7 +32,8 @@ pub fn routes() -> Router<Arc<App>> {
 
 /// The name a profile goes by, from the server's list of accounts; empty when the server can't say (Go's
 /// `personName`).
-pub async fn person_name(host: &HostClient, user: i64) -> String {
+pub async fn person_name(app: &App, host: &HostClient, user: i64) -> String {
+    let user = app.person_id(user);
     match host.list_users().await {
         Ok(u) => u.users.into_iter().find(|x| x.id == user).map(|x| x.name).unwrap_or_default(),
         Err(_) => String::new(),
@@ -100,7 +101,7 @@ pub async fn do_play_join(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -
         room: String,
     }
     let b: B = body(raw, 4 << 10)?;
-    let name = person_name(host, who.id).await;
+    let name = person_name(app, host, who.id).await;
     let joined = if !b.room.is_empty() {
         let host_id = app.play.seats.tables_now().into_iter().find(|t| t.session == b.room && t.open).map(|t| t.host);
         match host_id {

@@ -855,7 +855,7 @@ async fn play_with_an_emulator() {
     {
         let started = r.live.0.started.lock().unwrap();
         let last = started.last().unwrap();
-        assert!(last.person == 3 && last.item.as_deref() == Some("7"), "host session: {last:?}");
+        assert!(last.person == "3" && last.item.as_deref() == Some("7"), "host session: {last:?}");
     }
     assert!(r.app.play.live.has(&id), "the game isn't followed");
     // The server ends it: the emulator is stopped, and the session let go.

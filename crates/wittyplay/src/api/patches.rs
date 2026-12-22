@@ -260,7 +260,7 @@ pub async fn patch_rom(app: &App, user: i64, item: i64, rom: &FsPath) -> Patched
 }
 
 async fn list(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    Ok(done(do_list(&app, cx.host(), &Who::of(&cx)?, &id).await))
+    Ok(done(do_list(&app, cx.host(), &Who::of(&app, &cx)?, &id).await))
 }
 async fn add(
     State(app): AppState,
@@ -269,11 +269,11 @@ async fn add(
     Query(q): Query<Vec<(String, String)>>,
     body: Bytes,
 ) -> Result<Response, Problem> {
-    Ok(done(do_add(&app, cx.host(), &Who::of(&cx)?, &id, &q, &body).await))
+    Ok(done(do_add(&app, cx.host(), &Who::of(&app, &cx)?, &id, &q, &body).await))
 }
 async fn change(State(app): AppState, cx: Cx, Path((id, p)): Path<(String, String)>, body: Bytes) -> Result<Response, Problem> {
-    Ok(done(do_put(&app, cx.host(), &Who::of(&cx)?, &id, &p, &body).await))
+    Ok(done(do_put(&app, cx.host(), &Who::of(&app, &cx)?, &id, &p, &body).await))
 }
 async fn delete(State(app): AppState, cx: Cx, Path((id, p)): Path<(String, String)>) -> Result<Response, Problem> {
-    Ok(done(do_delete(&app, cx.host(), &Who::of(&cx)?, &id, &p).await))
+    Ok(done(do_delete(&app, cx.host(), &Who::of(&app, &cx)?, &id, &p).await))
 }

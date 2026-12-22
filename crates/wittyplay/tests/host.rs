@@ -139,13 +139,19 @@ async fn the_module_starts_answers_takes_a_socket_hears_events_and_stops() {
     let (status, made) = call(&h, 2, "POST", "/game-profiles", &profile).await;
     assert_eq!(status, 201, "{made}");
     let database = find(h.data(), wittyplay_store::FILE).expect("the module's database");
-    let person = people()[2].id;
+    let person = people()[2].id.clone();
+    let named = person.clone();
     let kept = move || -> i64 {
         let db = rusqlite::Connection::open(&database).unwrap();
-        db.query_row("SELECT COUNT(*) FROM wittyplay_profiles WHERE user_id = ?", [person], |r| r.get(0)).unwrap()
+        db.query_row(
+            "SELECT COUNT(*) FROM wittyplay_profiles JOIN wittyplay_people p ON p.id = user_id WHERE p.person = ?",
+            [&named],
+            |r| r.get(0),
+        )
+        .unwrap()
     };
     assert_eq!(kept(), 1);
-    h.delete_person(person);
+    h.delete_person(&person);
     wait_for("the person's things going", || kept() == 0).await;
     let entries = h.record().since(0);
     assert!(entries.iter().any(|e| e.kind == Kind::Event && e.data["type"] == "user.deleted"), "{entries:?}");

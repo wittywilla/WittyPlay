@@ -7,8 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Item } from '../host/api'
-import { saveText } from '../host/download'
-import { saveModuleText } from '../shell/saveFile'
+import { saveData, saveRoute } from '../host/download'
 import { useApp } from '../host/state'
 import { ask, Button, Dialog, Notice, Segmented, Switch } from '../host/ui/index'
 import { WebLink } from '../host/components/WebLink'
@@ -194,11 +193,11 @@ function Share({ scope, pref, setPref, onSaid, onErr }: { scope: Scope; pref: Pi
   const input = useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = useState(false)
   // A view can't download: the host asks the person where to put the file (witty.save).
-  const save = (doc: WittyplayDoc, name: string) => saveText(exportName(name), WITTYPLAY_TYPE, JSON.stringify(doc, null, 2) + '\n')
+  const save = (doc: WittyplayDoc, name: string) => saveData(exportName(name), WITTYPLAY_TYPE, JSON.stringify(doc, null, 2) + '\n')
   const exportMine = async () => {
     onErr(''); setBusy(true)
     try {
-      if (scope === 'server') { await saveModuleText('/modules/wittyplay/games/pictures/file', 'server-game-pictures' + WITTYPLAY_EXT, WITTYPLAY_TYPE); onSaid('Saved this server’s choices as a .wittyplay file.'); return }
+      if (scope === 'server') { await saveRoute('server-game-pictures' + WITTYPLAY_EXT, WITTYPLAY_TYPE, '/modules/wittyplay/games/pictures/file'); onSaid('Saved this server’s choices as a .wittyplay file.'); return }
       // Each game's name and console go with it, so another server can find it.
       const games: Record<string, { title?: string; console?: string; file?: string }> = {}
       await Promise.all(Object.keys(pref.games || {}).map((g) => api.get<Item>(`/games/${encodeURIComponent(g)}`).then((it) => { games[g] = { title: it.title, console: it.console || undefined, file: it.path ? it.path.split(/[/\\]/).pop() : undefined } }).catch(() => {})))

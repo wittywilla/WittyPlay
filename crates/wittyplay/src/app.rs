@@ -39,6 +39,11 @@ pub struct App {
     worker: std::sync::OnceLock<Arc<crate::worker::Worker>>,
 }
 
+fn person_number(c: &rusqlite::Connection, id: &str) -> rusqlite::Result<Option<i64>> {
+    use rusqlite::OptionalExtension as _;
+    c.prepare_cached("SELECT id FROM wittyplay_people WHERE person = ?")?.query_row([id], |r| r.get(0)).optional()
+}
+
 impl App {
     /// An app over the data folder the host gave.
     pub fn new(dir: Option<PathBuf>) -> Self {
@@ -83,6 +88,8 @@ impl App {
         match Db::open(dir, crate::schema::STEPS) {
             Ok(db) => {
                 let db = Arc::new(db);
+                #[cfg(test)]
+                crate::testhost::seed_people(&db);
                 *slot = Some(db.clone());
                 Ok(db)
             }
@@ -91,6 +98,32 @@ impl App {
                 Err(Fail::unavailable())
             }
         }
+    }
+
+    /// This module's number for a person, by the server's id: made the first time they are met.
+    pub fn person(&self, id: &str) -> Result<i64, Fail> {
+        let failed = |e| Fail::failed("WittyPlay can't keep who that is", e);
+        if id.is_empty() {
+            return Err(Fail::new(401, "PLAY401", "sign in first"));
+        }
+        let db = self.db()?;
+        let c = db.lock();
+        if let Some(n) = person_number(&c, id).map_err(failed)? {
+            return Ok(n);
+        }
+        c.query_row("INSERT INTO wittyplay_people(person) VALUES(?) RETURNING id", [id], |r| r.get(0)).map_err(failed)
+    }
+
+    /// The number of a person this module has met.
+    pub fn known_person(&self, id: &str) -> Option<i64> {
+        person_number(&self.db().ok()?.lock(), id).ok().flatten()
+    }
+
+    /// The server's id for a person, by this module's number; empty for one who has gone.
+    pub fn person_id(&self, number: i64) -> String {
+        let Ok(db) = self.db() else { return String::new() };
+        let c = db.lock();
+        c.query_row("SELECT person FROM wittyplay_people WHERE id = ?", [number], |r| r.get(0)).unwrap_or_default()
     }
 
     /// The logo service (brand logos and game studios), made the first time something needs it. It
@@ -178,5 +211,21 @@ mod tests {
     #[test]
     fn no_folder_is_unavailable() {
         assert_eq!(App::new(None).db().err().map(|f| f.status), Some(503));
+    }
+
+    /// A person keeps one number for as long as they are here, whatever their id looks like, and nobody gets it after.
+    #[test]
+    fn a_person_has_one_number_and_nobody_gets_it_after_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::new(Some(dir.path().to_path_buf()));
+        let long = "../ä b/".repeat(18);
+        let n = app.person(&long).unwrap();
+        assert_eq!((app.person(&long).unwrap(), app.known_person(&long), app.person_id(n)), (n, Some(n), long.clone()));
+        assert!(app.person("other").unwrap() != n && app.known_person("nobody").is_none());
+        assert_eq!(app.person("").unwrap_err().status, 401);
+        let last = app.person("last").unwrap();
+        crate::lifecycle::user_deleted(&app, &serde_json::json!({"user": "last"}));
+        assert_eq!((app.known_person("last"), app.person_id(last)), (None, String::new()));
+        assert!(app.person("last").unwrap() > last);
     }
 }

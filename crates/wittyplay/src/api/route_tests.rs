@@ -85,7 +85,7 @@ async fn table() -> Table {
     run_games(&app);
     let (owner, alex, sam) = (who(1, "owner", "adult"), who(2, "alex", "adult"), who(3, "sam", "adult"));
     *live.0.users.lock().unwrap() =
-        [&owner, &alex, &sam].iter().map(|p| User { id: p.id, name: p.name.clone(), admin: p.admin, avatar: None }).collect();
+        [&owner, &alex, &sam].iter().map(|p| User { id: p.id.to_string(), name: p.name.clone(), admin: p.admin, avatar: None }).collect();
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     for p in [&owner, &alex, &sam] {
         app.play.profiles.set(p.id, &p.profile, now);

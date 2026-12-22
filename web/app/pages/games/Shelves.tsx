@@ -83,10 +83,9 @@ function sample(it: Item): Promise<void> {
       done()
     }
     img.onerror = () => { tints.set(it.id, null); done() }
-    img.crossOrigin = 'anonymous'
-    // A picture with no address, or one that can't be read back, leaves the game with the colour of its title.
+    // A picture with no address, or one that can't be read back (a host's picture addresses can't), leaves the game with the colour of its title.
     if (!it.poster) { tints.set(it.id, null); done(); return }
-    itemImage(it.id, 'primary', 48).then((u) => { img.src = u }, () => { tints.set(it.id, null); done() })
+    itemImage(it.id, 'poster', 48).then((u) => { img.src = u }, () => { tints.set(it.id, null); done() })
   })
   asking.set(it.id, p)
   return p

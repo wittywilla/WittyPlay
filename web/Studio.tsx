@@ -11,7 +11,7 @@ import {
 import { PadPicture, type Callout } from './padart'
 import { KeyGlyph, PhysGlyph, StickGlyph, physName } from './padglyph'
 import { useBinaryUrl } from './app/pictures'
-import { downloadBlob } from './settings'
+import { saveData } from './app/host/download'
 import { PromptBar } from './prompts'
 import { familyOf, type PadFamily } from './words'
 import './studio.css'
@@ -897,8 +897,8 @@ function ProfilesSection({ ed, props, say }: { ed: Editor; props: Props; say: (t
   const exportProfiles = async (ids?: number[]) => {
     try {
       const text = await host.exportFile(ids)
-      if (!(await downloadBlob(new Blob([text], { type: 'application/json' }), 'wittyplay-controller-profiles.json'))) return
-      say('Saved to your downloads')
+      if (!(await saveData('wittyplay-controller-profiles.json', 'application/json', text))) return
+      say('Saved')
     } catch (e: any) { say(e?.message || 'That didn’t work') }
   }
   const importProfiles = async (f: File | undefined) => {

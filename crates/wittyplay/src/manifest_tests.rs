@@ -289,8 +289,8 @@ fn every_rows_ability_is_declared() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Every kind of file a console plays, every archive and the sheets that describe a disc are named to
-/// the server, so a scan is sent them whatever it goes by.
+/// Every kind of file a console plays, every archive, the sheets that describe a disc and what is read
+/// beside a game are named to the server: a scan is sent only these.
 #[test]
 fn every_kind_of_game_file_is_sent_to_a_scan() {
     let d = docs();
@@ -302,7 +302,11 @@ fn every_kind_of_game_file_is_sent_to_a_scan() {
         .collect();
     let archives = [".7z", ".001", ".zip", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".tbz", ".xz", ".txz", ".zst", ".tzst"];
     let sheets = [".cue", ".gdi", ".m3u", ".ccd", ".toc"];
-    wanted.extend(archives.iter().chain(&sheets).map(|s| (*s).to_string()));
+    // What is read beside a game, and BIOS files.
+    let beside = [".nfo", ".xml", ".wittyplay", ".png", ".jpg", ".jpeg", ".webp", ".sub", ".sbi", ".rom", ".dat"];
+    wanted.extend(archives.iter().chain(&sheets).chain(&beside).map(|s| (*s).to_string()));
+    // The later parts of a split 7-Zip archive.
+    wanted.extend((2..100).map(|n| format!(".{n:03}")));
     let missing: Vec<&String> = wanted.iter().filter(|x| !listed.contains(x.as_str())).collect();
     assert!(missing.is_empty(), "witty.json's extends.scan.extensions lacks {}", json!(missing));
 }

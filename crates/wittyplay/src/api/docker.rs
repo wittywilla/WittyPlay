@@ -481,7 +481,7 @@ pub fn do_list_sessions(app: &App, who: &Who) -> Done {
         rows.push((
             s.started,
             json!({
-                "id": s.id, "emulator": s.emulator, "name": s.name, "backend": s.backend, "userId": s.user_id,
+                "id": s.id, "emulator": s.emulator, "name": s.name, "backend": s.backend, "userId": app.person_id(s.user_id),
                 "mine": s.user_id == who.id, "itemId": s.item_id, "title": s.title,
                 "started": wittyplay_docker::rfc3339::format(s.started),
                 "state": if s.c.paused() { "paused" } else { "running" }, "viewers": s.viewers(),

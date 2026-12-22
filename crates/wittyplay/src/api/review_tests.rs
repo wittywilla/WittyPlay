@@ -148,6 +148,9 @@ async fn versions_inside_an_archive_are_listed_and_chosen() {
 /// library to be gone over again only when it changes, and is forgotten with the library.
 #[tokio::test]
 async fn a_library_has_its_own_order_of_regions_or_the_servers() {
+    if !crate::testhost::alone() {
+        return;
+    }
     use super::library::regions::{do_get, do_put, forget_library};
     let shelf = Shelf::default();
     let (_h, host) = serve(shelf.clone()).await;

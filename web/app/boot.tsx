@@ -8,7 +8,9 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { start, why } from './bridge'
 import { formsInAView } from './forms'
-import { AppProvider } from './host/state'
+import { AppProvider, toast } from './host/state'
+import { setTvMode } from './host/tvmode/mode'
+import { openChoices, refreshChoices } from './host/ui/userPrefs'
 import { applyTheme, type Theme } from './theme'
 import './host/base.css'
 
@@ -24,6 +26,10 @@ export async function boot(first: string, view: (hello: Awaited<ReturnType<typeo
     const h = await start()
     applyTheme(h.hello.theme)
     h.on('theme.changed', (p: unknown) => applyTheme(((p as { theme?: Theme } | undefined)?.theme ?? p) as Theme))
+    // What the person chose, before anything is drawn with it. A host that can't give it leaves the defaults.
+    await openChoices(h.storage, h.hello.device, (e) => toast(`That choice is kept for this visit only: ${why(e)}`)).catch(() => {})
+    h.on('visibility', () => { void refreshChoices().catch(() => {}) })
+    setTvMode(h.hello.device === 'tv')
     root.render(
       <MemoryRouter initialEntries={[startPath(h.hello.params, first)]}>
         <AppProvider hello={h.hello}>{view(h.hello)}</AppProvider>

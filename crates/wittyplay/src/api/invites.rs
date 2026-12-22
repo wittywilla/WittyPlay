@@ -75,7 +75,7 @@ pub async fn do_invite_send(app: &App, host: &HostClient, who: &Who, user: &str)
     }
     // A friend who couldn't open the game themselves can't be asked to join it.
     let can = host
-        .items_allowed(&AllowedRequest { person: to, items: vec![t.game.item.to_string()] })
+        .items_allowed(&AllowedRequest { person: app.person_id(to), items: vec![t.game.item.to_string()] })
         .await
         .ok()
         .and_then(|a| a.allowed.first().copied())
@@ -94,7 +94,7 @@ pub async fn do_invite_send(app: &App, host: &HostClient, who: &Who, user: &str)
         ..Default::default()
     });
     if sent.from_name.is_empty() {
-        sent.from_name = person_name(host, who.id).await;
+        sent.from_name = person_name(app, host, who.id).await;
     }
     tracing::info!(cat = "games", session = %t.session, to, "a friend was invited to a game");
     Ok((201, serde_json::to_value(InviteView::from(&sent)).unwrap_or(Value::Null)))
@@ -110,7 +110,7 @@ pub async fn do_invite_accept(app: &App, host: &HostClient, who: &Who, id: &str)
     if visible_game(host, inv.item).await.is_err() {
         return Err(Fail::new(403, "PLAY403", "This game isn’t one this profile can play."));
     }
-    let name = person_name(host, who.id).await;
+    let name = person_name(app, host, who.id).await;
     let j = app.play.seats.join_invited(&inv.session, who.id, &name).map_err(|e: SeatErr| Fail::not_found(e.text()))?;
     let info = sess.info();
     Ok((

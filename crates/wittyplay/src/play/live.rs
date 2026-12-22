@@ -88,7 +88,7 @@ pub const SESSION_REFUSED: &str = "This profile can’t play games right now.";
 
 /// Tells the server a game is about to start for a person, before anything runs: if it refuses (screen time used
 /// up, games off, the sign-in gone), nothing starts. The answer is the server's id for it.
-pub async fn begin_session(host: &HostClient, person: i64, item: &str, title: &str) -> Result<String, BeginError> {
+pub async fn begin_session(host: &HostClient, person: String, item: &str, title: &str) -> Result<String, BeginError> {
     let body = PlayStart { kind: PlayStartKind::Game, item: Some(item.to_string()), title: title.to_string(), person };
     match tokio::time::timeout(Duration::from_secs(20), host.start_session(&body)).await {
         Err(_) => Err(BeginError::Failed("the server didn't answer".into())),

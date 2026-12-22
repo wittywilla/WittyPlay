@@ -5,7 +5,6 @@
 // a view has no address to a server, so a picture comes from useItemImage / useBinaryUrl (../pictures) and a file goes up with
 // upload (../api).
 import { api, ApiError, upload } from '../api'
-import { saveText } from './download'
 
 export { api, ApiError, upload }
 
@@ -63,15 +62,6 @@ export type ArtCandidate = { url: string; source: 'local' | 'tmdb' | 'tvdb' | 't
 
 /** A date and time for people. */
 export const fmtDateTime = (when: number | string | Date) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(typeof when === 'number' && when < 1e11 ? when * 1000 : new Date(when))
-
-/**
- * Saves a text a route answered as a file of the person's (the host asks where). For a route that answers text; bytes go through
- * binaryUrl (../api). `path` is an old route path, `name` the file's name.
- */
-export async function download(path: string, name: string, type = 'application/json'): Promise<boolean> {
-  const r = await api.get<unknown>(path)
-  return saveText(name, type, typeof r === 'string' ? r : JSON.stringify(r, null, 2))
-}
 
 // Kept so a page can tell a failure from the host's: the bridge's own errors have a message and nothing more.
 export const isHostError = (e: unknown) => !(e instanceof ApiError) && e instanceof Error

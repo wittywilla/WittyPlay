@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict'
 import { problem } from './driver.mjs'
 import { CONSOLES } from './fixtures/common.mjs'
-import { ITEM, routes, scenario, seen } from './fixtures/game.mjs'
+import { ITEM, routes, scenario } from './fixtures/game.mjs'
 
-const play = (more = {}, o = {}) => seen({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
+const play = (more = {}, o = {}) => ({ view: 'games', params: { game: '301' }, routes: routes(more), ...o })
 const advanced = (page) => page.click('DisclosureTriangle', /files and advanced/i)
 
 const VERSIONS = { versions: [{ id: 301, label: 'Region one', current: true }, { id: 302, label: 'Revision 1' }], discs: [{ disc: 1, name: 'Disc 1' }, { disc: 2, name: 'Disc 2' }] }
@@ -83,7 +83,7 @@ const DOC = { wittyplay: 2, game: { details: { title: 'Test game 1', year: 1990,
 const FILE = { exists: true, name: 'Test game 1.wittyplay', verdict: 'same', console: 'nes', doc: DOC, pictures: {}, limits: LIMITS, version: 2 }
 const SAVED = { saved: 'Test game 1.wittyplay', size: 100, verdict: 'same' }
 
-const file = (more = {}, o = {}) => seen({ view: 'games', params: { path: '/wittyplay/game/301/file' }, routes: routes({ getGameSidecar: FILE, putGameSidecar: SAVED, ...more }), ...o })
+const file = (more = {}, o = {}) => ({ view: 'games', params: { path: '/wittyplay/game/301/file' }, routes: routes({ getGameSidecar: FILE, putGameSidecar: SAVED, ...more }), ...o })
 
 scenario('the game page’s .wittyplay link opens the file', play({ getGameSidecar: FILE }), async (page) => {
   await advanced(page)
@@ -175,9 +175,8 @@ scenario('a refused save says why', file({ putGameSidecar: problem(400, 'PLAY400
 scenario('Download to share saves the file on this device', file({ downloadGameSidecar: { contentType: 'application/json', base64: Buffer.from('{"wittyplay":2}').toString('base64') } }), async (page) => {
   await page.click('button', 'Download to share')
   await page.called('downloadGameSidecar')
-  const saved = await page.askedFor('save')
-  assert.equal(saved.name, 'Test game 1.wittyplay')
-  assert.match(JSON.stringify(saved), /wittyplay/)
+  const file = await page.savedFile()
+  assert.deepEqual([file.name, file.operationId, file.text], ['Test game 1.wittyplay', 'downloadGameSidecar', '{"wittyplay":2}'])
 })
 
 scenario('Write out writes the standard files and says which', file({ writeoutGameSidecar: { files: ['gamelist.xml'], kept: ['box.png'] } }), async (page) => {

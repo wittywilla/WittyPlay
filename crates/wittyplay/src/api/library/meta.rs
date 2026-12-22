@@ -76,19 +76,19 @@ pub async fn do_put_meta(app: &App, host: &HostClient, who: &Who, id: i64, raw: 
 }
 
 async fn recent(witty::web::State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, String)>>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let limit = first(&q, "limit").and_then(|v| v.parse().ok());
     Ok(done(do_recent(&app, cx.host(), &who, first(&q, "favourites") == Some("1"), limit).await))
 }
 
 async fn get_meta(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(id) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("not found")))) };
     Ok(done(do_get_meta(&app, cx.host(), &who, id).await))
 }
 
 async fn put_meta(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>, raw: Bytes) -> Result<Response, Problem> {
-    let who = Who::of(&cx)?;
+    let who = Who::of(&app, &cx)?;
     let Ok(id) = path_int(&id, "id") else { return Ok(done(Err(Fail::not_found("not found")))) };
     Ok(done(do_put_meta(&app, cx.host(), &who, id, &raw).await))
 }

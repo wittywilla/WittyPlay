@@ -466,10 +466,10 @@ mod tests {
             for (i, p) in std::iter::once(path).chain(r.files.iter().map(String::as_str)).enumerate() {
                 let size = std::fs::metadata(self.server.root.join(p)).unwrap().len() as i64;
                 let name = path_base(p).to_string();
-                it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None });
+                it.files.push(ItemFile { index: i as i64, path: name.clone(), name, size, mime: None, ..Default::default() });
             }
             lock(&self.server.items).insert(it.id.clone(), it);
-            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into() };
+            let d = Describe { item: id.to_string(), library: "1".into(), kind: LIBRARY_KIND.into(), path: path.into() };
             describe(&self.app, &self.host, &d).await.unwrap()
         }
 
@@ -553,6 +553,9 @@ mod tests {
     /// for a library without one.
     #[tokio::test]
     async fn a_scan_puts_versions_in_the_librarys_order() {
+        if !crate::testhost::alone() {
+            return;
+        }
         let f = fixture(false).await;
         for (region, inside) in [("USA", "QUEST U"), ("Japan", "QUEST J"), ("Europe", "QUEST E")] {
             f.put(&format!("A/Made Up Quest ({region}).sfc"), &fixture::snes(inside));

@@ -146,7 +146,10 @@ impl Shelf {
     pub async fn read(&self, host: &HostClient, name: &str, max: usize) -> Result<Option<Vec<u8>>, String> {
         let id = self.item.to_string();
         if let Some((path, _)) = self.files.get(name) {
-            match host.read_item_file(&id, 0, &ReadItemFileParams { path: Some(path.clone()) }, HeaderMap::new()).await {
+            match host
+                .read_item_file(&id, 0, &ReadItemFileParams { path: Some(path.clone()), ..Default::default() }, HeaderMap::new())
+                .await
+            {
                 Ok(r) => return body_of(r, max).await,
                 Err(p) if p.status == 404 => {}
                 Err(p) => return Err(say(&p)),
@@ -195,7 +198,7 @@ impl Shelf {
     /// Works out checksums of the game's own file.
     pub async fn sums(&self, host: &HostClient, want: &[&str]) -> Option<Facts> {
         let (path, _) = self.files.get(&self.file)?;
-        let q = ReadItemFileParams { path: Some(path.clone()) };
+        let q = ReadItemFileParams { path: Some(path.clone()), ..Default::default() };
         let r = host.read_item_file(&self.item.to_string(), 0, &q, HeaderMap::new()).await.ok()?;
         let mut body = r.into_body().into_data_stream();
         let mut sums = Sums::new(want);
