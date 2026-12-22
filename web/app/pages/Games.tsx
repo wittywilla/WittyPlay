@@ -91,7 +91,7 @@ export function GamePage({ start }: { start: PlayStart }) {
       openSettings: () => { void bridge().navigate({ view: 'store' }) },
       chooseCore: user?.isAdmin ? () => new Promise<CoreChoiceAnswer>((answer) => setChoosing({ answer })) : undefined,
       joined: !!seat,
-      prepare: seat ? undefined : () => api.post<PrepareStatus>(`${M}/games/${it.id}/prepare`),
+      prepare: seat ? undefined : () => api.post<PrepareStatus>(`${M}/games/${it.id}/prepare`, {}),
       start: seat
         ? async () => {
           const sid = seatSid || (seatSid = (await api.post<{ sid: string }>(`${M}/games/online/invites/${encodeURIComponent(joined.invite!)}/accept`)).sid)

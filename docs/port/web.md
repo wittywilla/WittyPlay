@@ -34,27 +34,27 @@ Notes of each part: [web-kit.md](web-kit.md) (the local UI kit `web/app/host/`),
 
 ## Tests
 
-`npm test` builds every view, then runs 58 + 4 + 8 + 22 + 3 + 50 + 17 + 5 + 2 + 2 (web/*.test.mjs, scripts/test-web.mjs, scripts/test-units.mjs: `web/tests/*.test.ts`, 109 tests, and `web/tests/routes.test.ts`, 5 tests) and the `.mjs` tests; every old JS test passes except `specs.test.ts` (its subjects are gone). `npm run browser` (`scripts/browser.mjs`, Chrome, mute-audio, no port 9797) opens all eight views in a sandboxed frame under the content rules of a view with made-up answers and checks: no origin, no network of its own, no inline script, every media element muted, something drawn, no error or blocked request.
+`npm test` builds every view, then runs 58 + 4 + 8 + 22 + 3 + 50 + 17 + 5 + 2 + 2 (web/*.test.mjs, scripts/test-web.mjs, scripts/test-units.mjs: `web/tests/*.test.ts`, 109 tests, and `web/tests/routes.test.ts`, 5 tests) and the `.mjs` tests; every old JS test passes except `specs.test.ts` (its subjects are gone). `npm run browser` (`web/browser/*.test.mjs`, Chrome or Chromium, muted) opens the views in a sandboxed frame under the content rules of a view, with made-up answers checked against api.json, uses every page as a person would and checks what is shown and which routes are called; a console error or a blocked request fails it.
 
 ## Parity rows
 
 | Row | Status | Test |
 |---|---|---|
-| PLAY-255, PLAY-256, PLAY-257, PLAY-258, PLAY-259, PLAY-260, PLAY-261, PLAY-262, PLAY-263 | partly: the frame comes from screens.json (`frame: fullscreen` etc.), not the view; the route is a path of the view's memory router or a host navigate | scripts/browser.mjs; web/tests/routes.test.ts; scripts/test-web.mjs |
-| PLAY-264, PLAY-265, PLAY-266 | partly: the menus (`extends.menus`) open the views store, metadata, preferences; the pages are the views | scripts/browser.mjs; web/tests/switchrow.test.ts |
-| PLAY-267 | partly: view `setup` is the step; closing with {done:true} and navigate({page:'libraries'}) assume what the host knows | scripts/browser.mjs |
-| PLAY-268, PLAY-269, PLAY-270 | elsewhere: screens.json (page wittyplay-library, cardStyles, folds; sdk/host-tv); the shelves, cases and details inside are the view `games` | scripts/browser.mjs |
-| PLAY-513, PLAY-621, PLAY-620 | full (view `controllers`; params.console) | web/tests/virtualpad.test.ts; scripts/browser.mjs |
-| PLAY-560, PLAY-638 | full (in view `preferences`) | scripts/browser.mjs |
-| PLAY-611, PLAY-612, PLAY-613, PLAY-614, PLAY-615, PLAY-616, PLAY-622, PLAY-623, PLAY-625 | partly: all in view `games` as routes of its memory router; the games list, the game item and the libraries are `listGames`, `getGame` and `listGameLibraries` of api.json (crates/wittyplay/src/api/listing.rs); not run against a real host | scripts/browser.mjs; web/tests/routes.test.ts |
-| PLAY-617, PLAY-618, PLAY-619 | partly: the Settings hub is the host's; its game entries are the views store (gaming, games-support, emulators, performance, region-order, console-photos), metadata, preferences (with Layout, tabs and buttons) and games (/wittyplay/pictures); `module options` are settings.json | scripts/browser.mjs |
-| PLAY-624 | full (view `couch`) | scripts/browser.mjs |
-| PLAY-626 | partly: view `player` (hello params item, resume, slot, safe, emulator, join, invite); starting it with options needs the host to pass `?` params in navigate({view}) | web/tests/*.test.ts (167 with the .mjs); scripts/browser.mjs |
-| PLAY-627, PLAY-628, PLAY-629, PLAY-630, PLAY-632, PLAY-633, PLAY-634 | partly: view `store`; PUT /gaming/settings and the other writes need the operations api.json has (putGamingSettings); art preview pictures need a bytes route | web/tests/emulator.test.ts; web/tests/switchrow.test.ts; scripts/browser.mjs |
-| PLAY-631 | partly: uploads go as one Blob per call (octet-stream) with the password, sha256 and name in the query; no upload progress bar (indeterminate) | scripts/browser.mjs |
-| PLAY-635 | partly: view `metadata`; the keys are written through PUT /secrets/{name} (pending putGameSecret) until settings.json's x-witty-secret editor takes over | scripts/browser.mjs |
-| PLAY-636, PLAY-637, PLAY-639, PLAY-640, PLAY-641, PLAY-642, PLAY-647, PLAY-648, PLAY-650, PLAY-651 | partly: view `games`; the spec pages that drew these in the server (spec/specs/*) are plain React or screens.json now; the data comes through the operations (a library's scan and a game's edit are still PENDING) | scripts/browser.mjs |
-| PLAY-643, PLAY-644, PLAY-645, PLAY-646 | full (plain React in the views player and store, same words and fields) | web/tests/emulator.test.ts; scripts/browser.mjs |
+| PLAY-255, PLAY-256, PLAY-257, PLAY-258, PLAY-259, PLAY-260, PLAY-261, PLAY-262, PLAY-263 | partly: the frame comes from screens.json (`frame: fullscreen` etc.), not the view; the route is a path of the view's memory router or a host navigate | web/browser; web/tests/routes.test.ts; scripts/test-web.mjs |
+| PLAY-264, PLAY-265, PLAY-266 | partly: the menus (`extends.menus`) open the views store, metadata, preferences; the pages are the views | web/browser; web/tests/switchrow.test.ts |
+| PLAY-267 | partly: view `setup` is the step; closing with {done:true} and navigate({page:'libraries'}) assume what the host knows | web/browser |
+| PLAY-268, PLAY-269, PLAY-270 | elsewhere: screens.json (page wittyplay-library, cardStyles, folds; sdk/host-tv); the shelves, cases and details inside are the view `games` | web/browser |
+| PLAY-513, PLAY-621, PLAY-620 | full (view `controllers`; params.console) | web/tests/virtualpad.test.ts; web/browser |
+| PLAY-560, PLAY-638 | full (in view `preferences`) | web/browser |
+| PLAY-611, PLAY-612, PLAY-613, PLAY-614, PLAY-615, PLAY-616, PLAY-622, PLAY-623, PLAY-625 | partly: all in view `games` as routes of its memory router; the games list, the game item and the libraries are `listGames`, `getGame` and `listGameLibraries` of api.json (crates/wittyplay/src/api/listing.rs); not run against a real host | web/browser; web/tests/routes.test.ts |
+| PLAY-617, PLAY-618, PLAY-619 | partly: the Settings hub is the host's; its game entries are the views store (gaming, games-support, emulators, performance, region-order, console-photos), metadata, preferences (with Layout, tabs and buttons) and games (/wittyplay/pictures); `module options` are settings.json | web/browser |
+| PLAY-624 | full (view `couch`) | web/browser |
+| PLAY-626 | partly: view `player` (hello params item, resume, slot, safe, emulator, join, invite); starting it with options needs the host to pass `?` params in navigate({view}) | web/tests/*.test.ts (167 with the .mjs); web/browser |
+| PLAY-627, PLAY-628, PLAY-629, PLAY-630, PLAY-632, PLAY-633, PLAY-634 | partly: view `store`; PUT /gaming/settings and the other writes need the operations api.json has (putGamingSettings); art preview pictures need a bytes route | web/tests/emulator.test.ts; web/tests/switchrow.test.ts; web/browser |
+| PLAY-631 | partly: uploads go as one Blob per call (octet-stream) with the password, sha256 and name in the query; no upload progress bar (indeterminate) | web/browser |
+| PLAY-635 | partly: view `metadata`; the keys are written through PUT /secrets/{name} (pending putGameSecret) until settings.json's x-witty-secret editor takes over | web/browser |
+| PLAY-636, PLAY-637, PLAY-639, PLAY-640, PLAY-641, PLAY-642, PLAY-647, PLAY-648, PLAY-650, PLAY-651 | partly: view `games`; the spec pages that drew these in the server (spec/specs/*) are plain React or screens.json now; the data comes through the operations (a library's scan and a game's edit are still PENDING) | web/browser |
+| PLAY-643, PLAY-644, PLAY-645, PLAY-646 | full (plain React in the views player and store, same words and fields) | web/tests/emulator.test.ts; web/browser |
 | PLAY-649 | full | web/tests/virtualpad.test.ts |
 | PLAY-652 | full | web/tests/battery.test.ts |
 | PLAY-653 | full | web/tests/latency.test.ts |
