@@ -13,7 +13,6 @@ pub mod ages;
 pub mod client;
 pub mod ctx;
 pub mod error;
-pub mod gopath;
 pub mod hooks;
 pub mod http;
 pub mod identify;

@@ -14,7 +14,7 @@ pub mod coreoptions;
 pub mod custom;
 pub mod customconsoles;
 pub mod encrypted;
-pub mod gopath;
+pub mod paths;
 pub mod internet;
 pub mod layouts;
 pub mod libdragon;

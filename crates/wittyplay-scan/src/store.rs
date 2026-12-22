@@ -19,7 +19,7 @@ use wittyplay_store::Db;
 
 use crate::ScanError;
 use crate::detect::{GameVerdict, HOW_FOLDER, REVIEW_BLOCKED, REVIEW_NEEDS, consoles};
-use crate::gopath;
+use wittyplay_core::paths;
 
 /// This crate's tables: a step of the database's schema.
 pub const SCHEMA: &str = "
@@ -83,7 +83,7 @@ CREATE INDEX game_items_version ON game_items(library, version_of);
 /// a console), `ignore`, `own` (never put it under another version), or `forget`, which takes back
 /// whatever was said.
 pub fn decide(db: &Db, library: i64, p: &str, action: &str, console: &str) -> Result<(), ScanError> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     let c = db.lock();
     if action == "forget" {
         c.execute("DELETE FROM game_decisions WHERE library = ? AND path = ?", params![library, p])?;
@@ -111,7 +111,7 @@ pub fn decide_reviewed(db: &Db, library: i64, review_id: i64, action: &str, cons
 
 /// Says which file in a game's archive someone chose, or "".
 pub fn entry(db: Option<&Db>, library: i64, p: &str) -> String {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     let Some(db) = db else { return String::new() };
     db.lock()
         .query_row("SELECT entry FROM game_entries WHERE library = ? AND path = ?", params![library, p], |r| r.get(0))
@@ -120,7 +120,7 @@ pub fn entry(db: Option<&Db>, library: i64, p: &str) -> String {
 
 /// Says which file in a game's archive to play, or "" to choose by the rules.
 pub fn pin_entry(db: &Db, library: i64, p: &str, entry: &str) -> Result<(), ScanError> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     let c = db.lock();
     if entry.is_empty() {
         c.execute("DELETE FROM game_entries WHERE library = ? AND path = ?", params![library, p])?;
@@ -135,7 +135,7 @@ pub fn pin_entry(db: &Db, library: i64, p: &str, entry: &str) -> Result<(), Scan
 
 /// The product code a scan read in a game's file (or what else set it), or "".
 pub fn serial(db: Option<&Db>, library: i64, p: &str) -> String {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     let Some(db) = db else { return String::new() };
     db.lock()
         .query_row("SELECT serial FROM game_serials WHERE library = ? AND path = ?", params![library, p], |r| r.get(0))
@@ -144,7 +144,7 @@ pub fn serial(db: Option<&Db>, library: i64, p: &str) -> String {
 
 /// Keeps a game's product code. An empty one changes nothing.
 pub fn set_serial(db: &Db, library: i64, p: &str, serial: &str) -> Result<(), ScanError> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     if serial.is_empty() {
         return Ok(());
     }
@@ -210,14 +210,14 @@ fn read_listed(r: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     if !discs.is_empty()
         && let Ok(list) = serde_json::from_str::<Vec<SavedDisc>>(&discs)
     {
-        l.discs = list.into_iter().map(|d| GameDisc { disc: d.disc, name: gopath::file_base(&d.path), path: d.path }).collect();
+        l.discs = list.into_iter().map(|d| GameDisc { disc: d.disc, name: paths::file_base(&d.path), path: d.path }).collect();
     }
     Ok(l)
 }
 
 /// The game the last scan of a library answered at this path.
 pub fn listed_game(db: &Db, library: i64, p: &str) -> Result<Listed, ScanError> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     db.lock()
         .query_row(&format!("SELECT {LISTED_COLS} FROM game_items WHERE library = ? AND path = ?"), params![library, p], read_listed)
         .optional()?
@@ -226,7 +226,7 @@ pub fn listed_game(db: &Db, library: i64, p: &str) -> Result<Listed, ScanError> 
 
 /// The games the last scan put under `head`, by path.
 pub fn versions_of(db: &Db, library: i64, head: &str) -> Result<Vec<Listed>, ScanError> {
-    let head = &gopath::inner(head);
+    let head = &paths::inner(head);
     let c = db.lock();
     let mut st = c.prepare(&format!("SELECT {LISTED_COLS} FROM game_items WHERE library = ? AND version_of = ? ORDER BY path"))?;
     let rows = st.query_map(params![library, head], read_listed)?;
@@ -235,7 +235,7 @@ pub fn versions_of(db: &Db, library: i64, head: &str) -> Result<Vec<Listed>, Sca
 
 /// Remembers the server's id for a game's path, as the server says it (an item it sent).
 pub fn note_item(db: &Db, library: i64, p: &str, item: i64) -> Result<(), ScanError> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     if item <= 0 || p.is_empty() {
         return Ok(());
     }
@@ -252,7 +252,7 @@ pub fn match_item(db: &Db, library: i64, item: i64, files: &[(String, i64)]) -> 
         return Ok(Some(l.path));
     }
     let Some((first, size)) = files.first() else { return Ok(None) };
-    let name = gopath::base(&gopath::inner(first));
+    let name = paths::base(&paths::inner(first));
     let sizes: std::collections::HashSet<i64> = files.iter().map(|f| f.1).collect();
     let mut best: Option<((bool, bool, bool), String)> = None;
     {
@@ -267,7 +267,7 @@ pub fn match_item(db: &Db, library: i64, item: i64, files: &[(String, i64)]) -> 
         })?;
         for row in rows {
             let (path, had, was, raw) = row?;
-            if gopath::base(&path) != name {
+            if paths::base(&path) != name {
                 continue;
             }
             let payload = raw
@@ -286,7 +286,7 @@ pub fn match_item(db: &Db, library: i64, item: i64, files: &[(String, i64)]) -> 
 
 /// Which console the last scan took the game at a path to be for, or "".
 pub fn console_at(db: &Db, library: i64, p: &str) -> String {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     db.lock()
         .query_row("SELECT console FROM game_items WHERE library = ? AND path = ?", params![library, p], |r| r.get(0))
         .unwrap_or_default()
@@ -304,7 +304,7 @@ pub fn forget_items(db: &Db, items: &[i64]) -> Result<(), ScanError> {
 
 /// The server's id for the game at a path, or 0 when it isn't known.
 pub fn item_at(db: &Db, library: i64, p: &str) -> i64 {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     db.lock().query_row("SELECT item FROM game_items WHERE library = ? AND path = ?", params![library, p], |r| r.get(0)).unwrap_or(0)
 }
 
@@ -412,7 +412,7 @@ pub fn review_list(db: &Db, library: i64, kind: &str, limit: usize, offset: usiz
         let ids: Vec<String> = serde_json::from_str(&sug).unwrap_or_default();
         out.items.push(GameReviewItem {
             id,
-            name: gopath::file_base(&p),
+            name: paths::file_base(&p),
             path: p,
             size,
             kind,
@@ -494,7 +494,7 @@ pub struct Detected {
 
 /// What the last scan decided about a file.
 pub fn verdict(db: &Db, library: i64, p: &str) -> Option<GameVerdict> {
-    let p = &gopath::inner(p);
+    let p = &paths::inner(p);
     let raw: String =
         db.lock().query_row("SELECT verdict FROM game_files WHERE library = ? AND path = ?", params![library, p], |r| r.get(0)).ok()?;
     serde_json::from_str(&raw).ok()

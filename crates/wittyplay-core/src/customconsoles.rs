@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::consoles::{Bios, CONSOLES, Console, TEST_CONSOLE, contains, normalise};
 use crate::controls::has_own_pad;
-use crate::gopath;
+use crate::paths;
 use crate::settings::quote;
 use crate::util::is_control_or_format;
 
@@ -109,7 +109,7 @@ fn safe_bios_path(p: &str) -> bool {
     if p.is_empty() || p.len() > 200 || p.starts_with('/') || p.contains('\\') {
         return false;
     }
-    if gopath::clean(p) != p {
+    if paths::clean(p) != p {
         return false;
     }
     p.split('/').all(|seg| seg != "." && seg != ".." && !seg.ends_with('.') && !seg.ends_with(' ') && BIOS_SEGMENT_RE.is_match(seg))

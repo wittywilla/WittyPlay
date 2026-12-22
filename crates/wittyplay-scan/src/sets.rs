@@ -8,7 +8,7 @@ use regex::Regex;
 use wittyplay_gameid as gameid;
 
 use crate::detect::GameVerdict;
-use crate::gopath;
+use wittyplay_core::paths;
 use crate::names::{clean_name, game_base_name, name_key, search_title};
 
 /// A game as `game_items` has it, with which game it's another version of.
@@ -25,7 +25,7 @@ pub(crate) fn file_base_name(p: &str, v: &GameVerdict) -> String {
     if !v.name.is_empty() {
         return v.name.clone();
     }
-    game_base_name(&gopath::file_base(p))
+    game_base_name(&paths::file_base(p))
 }
 
 /// What's left of a name once everything that isn't its title has gone.
@@ -83,7 +83,7 @@ pub(crate) fn link_versions(games: &mut [ListedGame], own: &HashSet<String>, hea
     for (i, g) in games.iter_mut().enumerate() {
         g.version_of.clear();
         g.version_label.clear();
-        let stem = game_base_name(&gopath::file_base(&g.path));
+        let stem = game_base_name(&paths::file_base(&g.path));
         let (key, _, _) = game_key(&stem);
         if key.is_empty() || g.console.is_empty() {
             continue;

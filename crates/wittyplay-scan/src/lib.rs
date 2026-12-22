@@ -10,7 +10,6 @@
 
 pub mod detect;
 mod folder;
-mod gopath;
 pub mod names;
 mod sets;
 pub mod store;

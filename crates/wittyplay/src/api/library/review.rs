@@ -210,7 +210,7 @@ async fn archive_listing(path: &str) -> Result<Listing, Fail> {
 
 /// The files of a game's archive its console can play.
 fn playable<'a>(l: &'a Listing, c: &'a Console) -> impl Iterator<Item = &'a wittyplay_archive::Entry> {
-    l.entries.iter().filter(|e| c.accepts(&wittyplay_core::gopath::ext(&e.name).to_lowercase()))
+    l.entries.iter().filter(|e| c.accepts(&wittyplay_core::paths::ext(&e.name).to_lowercase()))
 }
 
 /// The versions inside a set: each file the console can play, with what its name's tags say, whether

@@ -12,7 +12,7 @@ use regex::bytes::Regex as BytesRegex;
 use wittyplay_archive::{Entry, Lister, Listing, SCAN_BUDGET};
 use wittyplay_gameid::ReadAt;
 
-use crate::gopath;
+use wittyplay_core::paths;
 use crate::hooks;
 use crate::lazy::lazy_re;
 
@@ -68,7 +68,7 @@ impl Identifier {
     /// Looks at a game file. It always returns something: at worst, nothing known. `chosen`, for an
     /// archive, is the file in it someone chose to play.
     pub fn identify(&mut self, p: &str, console: &str, chosen: &str) -> Identity {
-        let name = gopath::file_base(p);
+        let name = paths::file_base(p);
         if wittyplay_archive::is_archive(&name) {
             let l = self.lister.get_or_insert_with(Lister::new);
             return match l.list(Path::new(p), SCAN_BUDGET) {
@@ -76,7 +76,7 @@ impl Identifier {
                 Err(_) => Identity::default(),
             };
         }
-        let ext = gopath::file_ext(p).to_lowercase();
+        let ext = paths::file_ext(p).to_lowercase();
         match ext.as_str() {
             ".cue" | ".m3u" | ".gdi" => {
                 let first = first_track(p);
@@ -108,7 +108,7 @@ fn identify_disc(p: &str, console: &str) -> Identity {
     {
         id.size = st.len() as i64;
         if id.size <= MAX_HASHED {
-            id.crcs = file_crcs(p, id.size, &gopath::file_ext(p).to_lowercase());
+            id.crcs = file_crcs(p, id.size, &paths::file_ext(p).to_lowercase());
         }
     }
     id
@@ -119,7 +119,7 @@ pub fn identify_listing(l: &Listing, console: &str, archive: &str, chosen: &str)
     let c = wittyplay_core::by_id(console);
     let mut picks: Vec<&Entry> = Vec::new();
     for e in &l.entries {
-        let x = gopath::ext(&e.name).to_lowercase();
+        let x = paths::ext(&e.name).to_lowercase();
         if e.crc == 0 || NOT_GAME_EXTS.contains(&x.as_str()) {
             continue;
         }
@@ -138,7 +138,7 @@ pub fn identify_listing(l: &Listing, console: &str, archive: &str, chosen: &str)
     {
         chosen = plan.want[0].name.clone(); // the one file a core would be given
     }
-    let played: Vec<&Entry> = picks.iter().copied().filter(|e| hooks::played(&gopath::base(&e.name)) || e.name == chosen).collect();
+    let played: Vec<&Entry> = picks.iter().copied().filter(|e| hooks::played(&paths::base(&e.name)) || e.name == chosen).collect();
     if !played.is_empty() {
         picks = played;
     }
@@ -178,7 +178,7 @@ pub fn identify_listing(l: &Listing, console: &str, archive: &str, chosen: &str)
 lazy_re!(FIRST_TRACK_RE, r"(?i)track(?-u:\s)*0*1(?-u:\b)");
 
 fn is_first_track(name: &str) -> bool {
-    FIRST_TRACK_RE.is_match(&gopath::base(name))
+    FIRST_TRACK_RE.is_match(&paths::base(name))
 }
 
 lazy_re!(CUE_FILE_RE, r#"(?i)^(?-u:\s)*FILE(?-u:\s)+"?(.+?)"?(?-u:\s)+[A-Z0-9]+(?-u:\s)*$"#);
@@ -188,8 +188,8 @@ lazy_re!(GDI_LINE_RE, r#"^(?-u:\s)*[0-9]+(?-u:\s)+[0-9]+(?-u:\s)+[0-9]+(?-u:\s)+
 /// folder. "" if there's none.
 pub fn first_track(p: &str) -> String {
     let Ok(f) = File::open(p) else { return String::new() };
-    let x = gopath::file_ext(p).to_lowercase();
-    let dir = if cfg!(windows) { gopath::dir(&p.replace('\\', "/")) } else { gopath::dir(p) };
+    let x = paths::file_ext(p).to_lowercase();
+    let dir = if cfg!(windows) { paths::dir(&p.replace('\\', "/")) } else { paths::dir(p) };
     let mut data = Vec::new();
     if f.take(1 << 20).read_to_end(&mut data).is_err() {
         return String::new();
@@ -224,7 +224,7 @@ pub fn first_track(p: &str) -> String {
             continue;
         }
         let rel_name = name.replace('\\', "/");
-        let full = gopath::clean(&format!("{dir}/{rel_name}"));
+        let full = paths::clean(&format!("{dir}/{rel_name}"));
         // filepath.Rel(dir, full) must not start with ".."
         let rel = if dir == "." {
             full.clone()
@@ -250,7 +250,7 @@ pub fn first_track(p: &str) -> String {
 
 /// A playlist's first entry can itself be a cue sheet.
 fn first_in_list(p: &str) -> String {
-    match gopath::file_ext(p).to_lowercase().as_str() {
+    match paths::file_ext(p).to_lowercase().as_str() {
         ".cue" | ".gdi" => first_track(p),
         _ => p.to_string(),
     }

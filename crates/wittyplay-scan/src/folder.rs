@@ -24,7 +24,7 @@ use crate::detect::{
     GAME_JUDGE_VERSION, GameVerdict, HOW_CHOSEN, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_IGNORED, accept, consoles, fresh_consoles,
     needs_look,
 };
-use crate::gopath;
+use wittyplay_core::paths;
 use crate::names::{clean_name, title_case};
 use crate::sets::{ListedGame, file_base_name, game_key, link_versions};
 use crate::store::SavedDisc;
@@ -99,12 +99,12 @@ pub(crate) struct Batch<'a> {
 impl<'a> Batch<'a> {
     /// The other parts of the split archive whose first part this is, in order.
     fn volumes_of(&self, first: &str) -> Vec<String> {
-        let name = gopath::base(first);
+        let name = paths::base(first);
         let mut all: Vec<String> = self
             .files
             .values()
             .map(|f| &f.path)
-            .filter(|p| gopath::dir(p) == gopath::dir(first) && wittyplay_archive::is_volume_of(&gopath::base(p), &name))
+            .filter(|p| paths::dir(p) == paths::dir(first) && wittyplay_archive::is_volume_of(&paths::base(p), &name))
             .cloned()
             .collect();
         all.sort_by_key(|p| (p.len(), p.clone()));
@@ -114,7 +114,7 @@ impl<'a> Batch<'a> {
     pub fn new(source: &'a dyn Source, folder: &str, files: &'a [ScanFile], more: bool) -> Batch<'a> {
         let mut b = Batch {
             source,
-            dir: gopath::clean(folder),
+            dir: paths::clean(folder),
             files: HashMap::with_capacity(files.len()),
             lower: HashMap::with_capacity(files.len()),
             more,
@@ -158,8 +158,8 @@ impl<'a> Batch<'a> {
 
 impl Folder for Batch<'_> {
     fn find(&self, path: &Path) -> Option<PathBuf> {
-        let p = gopath::clean(&path.to_string_lossy().replace('\\', "/"));
-        if gopath::dir(&p) != self.dir {
+        let p = paths::clean(&path.to_string_lossy().replace('\\', "/"));
+        if paths::dir(&p) != self.dir {
             return None; // only a file's own folder can be read
         }
         if self.files.contains_key(&p) {
@@ -241,7 +241,7 @@ fn skipped_dir(n: &str) -> bool {
 }
 
 fn is_sheet(path: &str) -> bool {
-    matches!(gopath::file_ext(path).to_lowercase().as_str(), ".cue" | ".gdi" | ".ccd" | ".toc" | ".m3u")
+    matches!(paths::file_ext(path).to_lowercase().as_str(), ".cue" | ".gdi" | ".ccd" | ".toc" | ".m3u")
 }
 
 /// What a person can do with an encrypted game: nothing here decrypts one, or looks for keys, but
@@ -268,8 +268,8 @@ fn title_of(stem: &str, v: &GameVerdict) -> (String, String) {
     }
     let (title, mut tags) = clean_name(&rest);
     if tags.is_empty() && !v.entry.is_empty() {
-        let b = gopath::base(&v.entry);
-        tags = clean_name(&b[..b.len() - gopath::ext(&b).len()]).1;
+        let b = paths::base(&v.entry);
+        tags = clean_name(&b[..b.len() - paths::ext(&b).len()]).1;
     }
     if tags.is_empty() {
         tags = v.region.clone();
@@ -363,7 +363,7 @@ impl Scan {
             return Ok(out);
         }
         self.seen.extend(files.iter().map(|f| f.path.clone()));
-        let here = gopath::clean(folder);
+        let here = paths::clean(folder);
         let full = files.len() >= MOST_FILES;
         let more = full || self.parted.contains(&here);
         if full {
@@ -378,7 +378,7 @@ impl Scan {
         let mut verdicts: Vec<Option<GameVerdict>> = vec![None; files.len()];
 
         // Sheets first: what they name is part of what they describe, whatever else it might be.
-        let mut order: Vec<usize> = (0..files.len()).filter(|&i| !gopath::base(&files[i].path).starts_with(['.', '$'])).collect();
+        let mut order: Vec<usize> = (0..files.len()).filter(|&i| !paths::base(&files[i].path).starts_with(['.', '$'])).collect();
         order.sort_by_key(|&i| !is_sheet(&files[i].path));
         for i in order {
             let f = &files[i];
@@ -429,15 +429,15 @@ impl Scan {
                 let why = format!("{} {}", problem_text(&v.problem, &v.proof), v.proof);
                 notes.push(note(f, REVIEW_BLOCKED, &why, &v.console, &[]));
             }
-            let dir = gopath::dir(&f.path);
+            let dir = paths::dir(&f.path);
             let (mut key, mut disc, _) = game_key(&file_base_name(&f.path, v));
             let mut home = dir.clone();
             if disc == 0 {
                 // Discs are often kept in folders of their own: Game/Disc 2/game.cue.
-                let (d, _, rest) = gameid::disc_in(&gopath::base(&dir));
+                let (d, _, rest) = gameid::disc_in(&paths::base(&dir));
                 if d > 0 {
                     disc = d;
-                    home = gopath::dir(&dir);
+                    home = paths::dir(&dir);
                     key = game_key(&rest).0;
                 }
             }
@@ -476,13 +476,13 @@ impl Scan {
     fn judge(&mut self, batch: &Batch<'_>, f: &ScanFile) -> (GameVerdict, bool) {
         let console = self.console();
         // The library's own folder may be the one named for a console.
-        let rel = gopath::join(&self.library.home, &f.path);
+        let rel = paths::join(&self.library.home, &f.path);
         let mut j = Judge::new(batch, &mut self.lister);
         let mut v = j.judge(&f.path, &rel, &console, f.size);
         let sure = j.sure;
         #[cfg(test)]
         if j.opened {
-            self.opened.push(gopath::base(&f.path));
+            self.opened.push(paths::base(&f.path));
         }
         if is_sheet(&f.path)
             && let Ok(s) = gameid::read_sheet_in(batch, Path::new(&f.path))
@@ -493,7 +493,7 @@ impl Scan {
                 return (needs_look("None of the tracks it names are beside it.", &[&v.console]), sure);
             }
             // What belongs to an image without a sheet saying so.
-            let stem = f.path[..f.path.len() - gopath::file_ext(&f.path).len()].to_string();
+            let stem = f.path[..f.path.len() - paths::file_ext(&f.path).len()].to_string();
             for x in [".sub", ".sbi"] {
                 if let Some(p) = batch.find(Path::new(&format!("{stem}{x}"))) {
                     v.parts.push(path(&p));
@@ -515,11 +515,11 @@ impl Scan {
             v.parts.extend(batch.volumes_of(&f.path));
         }
         // A game kept as a folder is named by it.
-        let (base, dir) = (gopath::base(&f.path).to_lowercase(), gopath::dir(&f.path));
+        let (base, dir) = (paths::base(&f.path).to_lowercase(), paths::dir(&f.path));
         if base == "ps3_disc.sfb" && dir != "." {
-            v.name = gopath::base(&dir);
-        } else if base.ends_with(".rpx") && gopath::base(&dir).eq_ignore_ascii_case("code") && gopath::dir(&dir) != "." {
-            v.name = gopath::base(&gopath::dir(&dir));
+            v.name = paths::base(&dir);
+        } else if base.ends_with(".rpx") && paths::base(&dir).eq_ignore_ascii_case("code") && paths::dir(&dir) != "." {
+            v.name = paths::base(&paths::dir(&dir));
         }
         (v, sure)
     }
@@ -532,7 +532,7 @@ impl Scan {
         let mut order: Vec<usize> = (0..found.len()).filter(|&i| found[i].v.payload > 0 && found[i].v.crc != 0).collect();
         order.sort_by_key(|&i| {
             let p = &found[i].path;
-            (wittyplay_archive::is_archive(&gopath::base(p)), gopath::base(p).len(), i)
+            (wittyplay_archive::is_archive(&paths::base(p)), paths::base(p).len(), i)
         });
         let mut copy_of: HashMap<usize, String> = HashMap::new();
         for i in order {
@@ -547,7 +547,7 @@ impl Scan {
             match copy_of.get(&i) {
                 None => out.push(g),
                 Some(keep) => notes.push(Note {
-                    reason: format!("This is the same game as {}: their checksums match.", gopath::base(keep)),
+                    reason: format!("This is the same game as {}: their checksums match.", paths::base(keep)),
                     path: g.path,
                     size: g.size,
                     kind: REVIEW_DUPLICATE.into(),
@@ -562,7 +562,7 @@ impl Scan {
     /// Keeps one of each disc of a set: the unpacked one first.
     fn drop_repeated_discs(&mut self, mut found: Vec<Found>, notes: &mut Vec<Note>) -> Result<Vec<Found>, ScanError> {
         let mut order: Vec<usize> = (0..found.len()).filter(|&i| found[i].disc > 0).collect();
-        order.sort_by_key(|&i| (wittyplay_archive::is_archive(&gopath::base(&found[i].path)), i));
+        order.sort_by_key(|&i| (wittyplay_archive::is_archive(&paths::base(&found[i].path)), i));
         let mut gone = HashSet::new();
         for i in order {
             let g = &found[i];
@@ -575,7 +575,7 @@ impl Scan {
             match set.get(&g.disc) {
                 Some(p) if *p != g.path && self.seen.contains(p) => {
                     notes.push(Note {
-                        reason: format!("This is another copy of disc {} of {}.", g.disc, gopath::base(p)),
+                        reason: format!("This is another copy of disc {} of {}.", g.disc, paths::base(p)),
                         path: g.path.clone(),
                         size: g.size,
                         kind: REVIEW_DUPLICATE.into(),
@@ -730,7 +730,7 @@ impl Scan {
             let gone: Vec<String> = {
                 let mut st = tx.prepare(&format!("SELECT path FROM {table} WHERE library = ?"))?;
                 let all = st.query_map([lib], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
-                all.into_iter().filter(|p| !self.seen.contains(p) && (complete || self.whole.contains(&gopath::dir(p)))).collect()
+                all.into_iter().filter(|p| !self.seen.contains(p) && (complete || self.whole.contains(&paths::dir(p)))).collect()
             };
             let mut st = tx.prepare(&format!("DELETE FROM {table} WHERE library = ? AND path = ?"))?;
             for p in gone {
@@ -799,7 +799,7 @@ const MOST_STRIPPED: i64 = 32 << 20;
 /// A cartridge dump's checksum without the header a copier put before it: catalogues list some
 /// dumps with it and some without.
 fn without_header(batch: &Batch<'_>, f: &ScanFile) -> Option<u32> {
-    let ext = gopath::file_ext(&f.path).to_lowercase();
+    let ext = paths::file_ext(&f.path).to_lowercase();
     if f.size > MOST_STRIPPED || !matches!(ext.as_str(), ".nes" | ".fds" | ".a78" | ".lnx" | ".smc" | ".sfc" | ".fig" | ".swc") {
         return None;
     }
@@ -826,7 +826,7 @@ fn without_header(batch: &Batch<'_>, f: &ScanFile) -> Option<u32> {
 /// What a file is, by its own bytes: for a caller with the file in hand.
 pub(crate) fn sniff(batch: &Batch<'_>, path: &str) -> io::Result<Finding> {
     match gameid::sniff_in(batch, Path::new(path)) {
-        Ok(f) if f.kind == Kind::Data && gopath::file_ext(path).eq_ignore_ascii_case(".m3u") && elsewhere(batch, path) => {
+        Ok(f) if f.kind == Kind::Data && paths::file_ext(path).eq_ignore_ascii_case(".m3u") && elsewhere(batch, path) => {
             let proof = "This playlist names discs in folders of their own, which are listed by themselves.".into();
             Ok(Finding { kind: Kind::Other, proof, ..Default::default() })
         }

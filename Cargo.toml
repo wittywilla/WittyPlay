@@ -1,8 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# vendor/ holds patched copies of crates.io crates; see [patch.crates-io].
-exclude = ["vendor"]
+# vendor/ holds patched copies of crates.io crates; see [patch.crates-io]. wittyplay-app is an unfinished desktop app
+# that the SDK's own `witty app` replaces: it isn't built.
+exclude = ["vendor", "crates/wittyplay-app"]
 
 [workspace.package]
 version = "0.10.0-alpha"

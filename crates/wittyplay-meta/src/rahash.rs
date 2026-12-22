@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use md5::{Digest, Md5};
 
 use crate::error::{Error, Result};
-use crate::gopath;
+use wittyplay_core::paths;
 
 /// Maps WittyPlay's console ids to RetroAchievements' own. Game Boy and Game Boy Color are one
 /// console here and two there, so both of theirs are looked in.
@@ -55,7 +55,7 @@ fn hex(b: &[u8]) -> String {
 /// The checksum of an arcade set: of its file's name, without the folder or the extension,
 /// exactly as written.
 pub fn ra_hash_name(file: &str) -> String {
-    let mut base = gopath::file_base(file);
+    let mut base = paths::file_base(file);
     if let Some(i) = base.rfind('.')
         && i > 0
     {

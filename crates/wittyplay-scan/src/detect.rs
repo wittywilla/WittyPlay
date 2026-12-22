@@ -20,7 +20,7 @@ use wittyplay_core::Console;
 use wittyplay_gameid::{self as gameid, Finding, Folder, Kind, Quality};
 
 use crate::folder::{Batch, PIECE, ScanFile, sniff};
-use crate::gopath;
+use wittyplay_core::paths;
 use crate::names::{clean_name, name_key};
 
 /// Raised when these rules change, so that scans judge again.
@@ -218,17 +218,17 @@ fn is_custom_console(id: &str) -> bool {
 
 /// What the path says: the console of the nearest folder named after one.
 pub fn folder_hint(rel: &str) -> String {
-    let mut dir = gopath::file_dir(rel);
+    let mut dir = paths::file_dir(rel);
     let t = consoles();
     while dir != "." && dir != "/" && !dir.is_empty() {
-        for name in hint_names(&gopath::base(&dir)) {
+        for name in hint_names(&paths::base(&dir)) {
             for c in t.list() {
                 if !c.hidden && c.aliases.contains(&name) {
                     return c.id.clone();
                 }
             }
         }
-        dir = gopath::dir(&dir);
+        dir = paths::dir(&dir);
     }
     String::new()
 }
@@ -389,7 +389,7 @@ pub(crate) fn proven(f: &Finding, library: &str) -> GameVerdict {
 }
 
 fn lower_ext(p: &str) -> String {
-    gopath::file_ext(p).to_lowercase()
+    paths::file_ext(p).to_lowercase()
 }
 
 /// An archive up to this size is copied here whole to be read.
@@ -425,15 +425,15 @@ impl<'a> Judge<'a> {
     /// pictures, text and whatever else lives in a games folder. `rel` is where it sits, for what its
     /// folders are named.
     pub fn judge(&mut self, p: &str, rel: &str, library: &str, size: i64) -> GameVerdict {
-        let name = gopath::file_base(p);
-        let is_gz = gopath::file_ext(&name).eq_ignore_ascii_case(".gz");
+        let name = paths::file_base(p);
+        let is_gz = paths::file_ext(&name).eq_ignore_ascii_case(".gz");
         if wittyplay_archive::is_archive(&name) && !is_gz {
             return self.judge_archive(p, rel, library);
         }
         if is_gz {
             // Only a compressed PS2 image is plain .gz; anything else is an archive like any other.
             let stem = &name[..name.len() - 3];
-            let inner = gopath::ext(stem).to_lowercase();
+            let inner = paths::ext(stem).to_lowercase();
             if !library.eq_ignore_ascii_case("ps2") && inner != ".iso" {
                 return self.judge_archive(p, rel, library);
             }
@@ -444,8 +444,8 @@ impl<'a> Judge<'a> {
     /// Decides about one file that isn't an archive.
     fn judge_file(&mut self, p: &str, rel: &str, library: &str, size: i64) -> GameVerdict {
         let ext = lower_ext(p);
-        let base = gopath::file_base(p);
-        let stem = base[..base.len() - gopath::ext(&base).len()].to_string();
+        let base = paths::file_base(p);
+        let stem = base[..base.len() - paths::ext(&base).len()].to_string();
         let mut hint = library.to_string();
         if hint == wittyplay_core::AUTO || hint.is_empty() {
             hint = folder_hint(rel);
@@ -486,14 +486,14 @@ impl<'a> Judge<'a> {
     /// Copies an archive here, with its other volumes: its reader is a process of its own, that
     /// opens files.
     fn copy_here(&mut self, p: &str) -> Result<PathBuf, String> {
-        let name = gopath::base(p);
+        let name = paths::base(p);
         if let Some(d) = &self.copy {
             return Ok(d.path().join(&name));
         }
         let volumes: Vec<&ScanFile> = self
             .batch
             .paths()
-            .filter(|q| *q == p || wittyplay_archive::is_volume_of(&gopath::base(q), &name))
+            .filter(|q| *q == p || wittyplay_archive::is_volume_of(&paths::base(q), &name))
             .filter_map(|q| self.batch.file(q))
             .collect();
         let all: i64 = volumes.iter().map(|f| f.size).sum();
@@ -505,7 +505,7 @@ impl<'a> Judge<'a> {
         let dir = tempfile::Builder::new().prefix("wittyplay-scan-").tempdir().map_err(damaged)?;
         let mut buf = vec![0; PIECE];
         for f in volumes {
-            let mut out = File::create(dir.path().join(gopath::base(&f.path))).map_err(damaged)?;
+            let mut out = File::create(dir.path().join(paths::base(&f.path))).map_err(damaged)?;
             out.set_len(f.size.max(0) as u64).map_err(damaged)?;
             let spans = if self.ends { vec![(0, ENDS), (f.size - ENDS, f.size)] } else { vec![(0, f.size)] };
             for (from, to) in spans {
@@ -681,7 +681,7 @@ static GENERIC_STEM_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 fn ext_of(name: &str) -> String {
-    gopath::ext(name).to_lowercase()
+    paths::ext(name).to_lowercase()
 }
 
 fn is_sheet_ext(x: &str) -> bool {
@@ -692,7 +692,7 @@ impl Judge<'_> {
     /// Decides about an archive from what it lists, and looks inside only when the names can't
     /// settle it.
     fn judge_archive(&mut self, p: &str, rel: &str, library: &str) -> GameVerdict {
-        let name = gopath::file_base(p);
+        let name = paths::file_base(p);
         if wittyplay_archive::is_later_volume(&name) {
             return GameVerdict::default();
         }
@@ -814,8 +814,8 @@ impl Judge<'_> {
         let stem_key = name_key(&stem_title);
         let mut stem_matches = false;
         for e in &mine {
-            let base = gopath::base(&e.name);
-            let s = &base[..base.len() - gopath::ext(&base).len()];
+            let base = paths::base(&e.name);
+            let s = &base[..base.len() - paths::ext(&base).len()];
             let (k, _) = gameid::classify_name(s);
             *kinds.entry(k).or_default() += 1;
             *quality.entry(gameid::quality_of(s)).or_default() += 1;
@@ -867,7 +867,7 @@ impl Judge<'_> {
             );
         }
 
-        let Ok(plan) = wittyplay_archive::choose(l, c, &gopath::file_base(p)) else {
+        let Ok(plan) = wittyplay_archive::choose(l, c, &paths::file_base(p)) else {
             return needs_look(format!("Nothing in this archive plays on {}.", c.name), &[hint]);
         };
         let mut played = plan.entry.clone();
@@ -879,8 +879,8 @@ impl Judge<'_> {
             }
         }
         // What's played has to be a game, even if something else in the set is.
-        let pb = gopath::base(&played);
-        let played_stem = pb[..pb.len() - gopath::ext(&pb).len()].to_string();
+        let pb = paths::base(&played);
+        let played_stem = pb[..pb.len() - paths::ext(&pb).len()].to_string();
         let (k, why) = gameid::classify_name(&played_stem);
         if k != Kind::Unknown {
             return left_out(k, why, &[&c.id]);
@@ -908,7 +908,7 @@ impl Judge<'_> {
         let main = main_entry(&mine);
         v.payload = main.size;
         v.crc = main.crc;
-        let id = wittyplay_meta::identify::identify_listing(l, &v.console, &gopath::file_base(p), "");
+        let id = wittyplay_meta::identify::identify_listing(l, &v.console, &paths::file_base(p), "");
         (v.crcs, v.alt_crcs) = (id.crcs, id.alt_crcs);
         if id.size > 0 {
             v.crc_size = id.size;
@@ -923,7 +923,7 @@ impl Judge<'_> {
         let main = main_entry(mine);
         let x = ext_of(&main.name);
         let ambiguous = ext_has_no_proof(&x) || t.by_extension(&x).is_empty();
-        if gopath::file_ext(p).eq_ignore_ascii_case(".zip") || ambiguous {
+        if paths::file_ext(p).eq_ignore_ascii_case(".zip") || ambiguous {
             let f = self.peek(p, &main);
             if f.proven() && f.console == c.id {
                 let mut v = proven(&f, hint);

@@ -13,7 +13,7 @@ use wittyplay_store::Db;
 
 use crate::detect::{GameVerdict, Judge, REVIEW_BLOCKED, REVIEW_DUPLICATE, REVIEW_NEEDS};
 use crate::folder::{Batch, Note};
-use crate::gopath;
+use wittyplay_core::paths;
 use crate::{Claim, PIECE, Scan, ScanFile, ScanLibrary, Source};
 
 /// Tests that change the owner's order of regions run one at a time.
@@ -132,7 +132,7 @@ pub(crate) fn skipped_game_files(root: &Path, console: &str) -> std::collections
     let mut out = std::collections::BTreeMap::new();
     for n in &scan.notes {
         if n.kind == REVIEW_NEEDS || n.kind == REVIEW_BLOCKED {
-            let mut key = gopath::file_ext(&n.path).to_lowercase();
+            let mut key = paths::file_ext(&n.path).to_lowercase();
             if let Some(code) = problem_code(&n.reason) {
                 key = code.to_string();
             }
@@ -211,7 +211,7 @@ pub(crate) fn game_bytes(name: &str) -> Vec<u8> {
 }
 
 fn header_bytes(name: &str) -> Vec<u8> {
-    match gopath::ext(name).to_lowercase().as_str() {
+    match paths::ext(name).to_lowercase().as_str() {
         ".sfc" | ".smc" => fixture::snes("MADE UP GAME"),
         ".nes" => fixture::nes(),
         ".gba" => fixture::gba("MADE UP", "AXXE"),
@@ -236,8 +236,8 @@ pub(crate) fn discovered(root: &Path, console: &str) -> (Vec<String>, std::colle
 /// What one file under a root is taken for.
 pub(crate) fn judge_file(root: &Path, rel: &str, console: &str) -> GameVerdict {
     let source = OnDisk::new(root);
-    let dir = gopath::dir(rel);
-    let files: Vec<ScanFile> = walk(root).into_iter().filter(|(d, _)| gopath::clean(d) == dir).flat_map(|(_, f)| f).collect();
+    let dir = paths::dir(rel);
+    let files: Vec<ScanFile> = walk(root).into_iter().filter(|(d, _)| paths::clean(d) == dir).flat_map(|(_, f)| f).collect();
     let batch = Batch::new(&source, &dir, &files, false);
     let size = batch.file(rel).map_or(0, |f| f.size);
     Judge::new(&batch, &mut None).judge(rel, rel, console, size)

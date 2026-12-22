@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Lexical path helpers that behave as Go's `path` and `filepath` do, so that a library path
-//! sorts the same way in Rust as it did in Go. Paths here use `/`.
+//! A path worked on as text, never looked up on the disk: a library's paths, and those inside an
+//! archive. Paths here use `/` on every system.
 
-/// Go's `path.Clean`. On Windows a `\\` is a separator too, as it is to Go's `filepath`, and comes out
-/// as `/`, so every helper here can split on `/` alone.
+/// A path with no empty part, no `.` and no `..` that could be worked out; "" is `.`. On Windows a `\\` is a
+/// separator too and comes out as `/`, so every helper here can split on `/` alone.
 pub fn clean(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
@@ -37,19 +37,19 @@ pub fn clean(p: &str) -> String {
     }
 }
 
-/// A path that comes into this crate, written with `/` as paths inside are: on Windows a `\\`
+/// A path that comes from the system, written with `/` as paths inside are: on Windows a `\\`
 /// becomes `/`.
 pub fn inner(p: &str) -> String {
     if cfg!(windows) { p.replace('\\', "/") } else { p.to_string() }
 }
 
-/// Go's `path.Dir`.
+/// The folder a path is in, cleaned: `.` for a name alone.
 pub fn dir(p: &str) -> String {
     let i = p.rfind('/').map_or(0, |i| i + 1);
     clean(&p[..i])
 }
 
-/// Go's `path.Base`.
+/// The last name of a path: `.` for "", `/` for the root.
 pub fn base(p: &str) -> String {
     if p.is_empty() {
         return ".".into();
@@ -61,7 +61,7 @@ pub fn base(p: &str) -> String {
     p[p.rfind('/').map_or(0, |i| i + 1)..].to_string()
 }
 
-/// Go's `path.Ext`: from the last dot of the last element.
+/// A path's ending, from the last dot of its last name, with the dot; "" for none.
 pub fn ext(p: &str) -> &str {
     for (i, c) in p.char_indices().rev() {
         if c == '/' {
@@ -74,22 +74,22 @@ pub fn ext(p: &str) -> &str {
     ""
 }
 
-/// Go's `filepath.Base` on this platform's separators (a path with `\` is read as `/` on Windows).
+/// [`base`] of a path as this system writes it.
 pub fn file_base(p: &str) -> String {
     if cfg!(windows) { base(&p.replace('\\', "/")) } else { base(p) }
 }
 
-/// Go's `filepath.Ext`.
+/// [`ext`] of a path as this system writes it.
 pub fn file_ext(p: &str) -> String {
     if cfg!(windows) { ext(&p.replace('\\', "/")).to_string() } else { ext(p).to_string() }
 }
 
-/// Go's `filepath.Dir` (on this platform's separators).
+/// [`dir`] of a path as this system writes it.
 pub fn file_dir(p: &str) -> String {
     if cfg!(windows) { dir(&p.replace('\\', "/")) } else { dir(p) }
 }
 
-/// Go's `filepath.Join` for two parts.
+/// Two paths, one after the other, cleaned.
 pub fn join(a: &str, b: &str) -> String {
     if a.is_empty() {
         return clean(b);

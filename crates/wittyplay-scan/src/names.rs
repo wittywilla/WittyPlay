@@ -7,7 +7,7 @@ use regex::Regex;
 use unicode_general_category::{GeneralCategory as G, get_general_category};
 
 use crate::detect::consoles;
-use crate::gopath;
+use wittyplay_core::paths;
 
 fn re(p: &str) -> Regex {
     Regex::new(p).unwrap_or_else(|e| panic!("pattern {p}: {e}"))
@@ -221,11 +221,11 @@ pub fn sort_title(t: &str) -> String {
 /// (USA).tar.gz" are both "Game (USA)".
 pub fn game_base_name(name: &str) -> String {
     if !wittyplay_archive::is_archive(name) {
-        let x = gopath::ext(name);
+        let x = paths::ext(name);
         return name[..name.len() - x.len()].to_string();
     }
     let base = wittyplay_archive::base_name(name);
-    let x = gopath::ext(&base).to_lowercase();
+    let x = paths::ext(&base).to_lowercase();
     if !x.is_empty() && consoles().known(&x) {
         return base[..base.len() - x.len()].to_string();
     }

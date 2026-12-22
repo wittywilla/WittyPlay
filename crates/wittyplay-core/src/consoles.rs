@@ -11,7 +11,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 
 use serde::{Deserialize, Serialize};
 
-use crate::gopath;
+use crate::paths;
 
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
@@ -569,18 +569,18 @@ fn is_archive_ext(ext: &str) -> bool {
 /// extension only one console uses. It returns "" when nothing is sure.
 pub fn detect(rel_path: &str) -> String {
     let rel = if cfg!(windows) { rel_path.replace('\\', "/") } else { rel_path.to_string() };
-    let ext = gopath::ext(rel_path).to_lowercase();
-    let mut dir = gopath::dir(&rel);
+    let ext = paths::ext(rel_path).to_lowercase();
+    let mut dir = paths::dir(&rel);
     let all = all();
     while dir != "." && dir != "/" && !dir.is_empty() {
-        for name in folder_names(&gopath::base(&dir)) {
+        for name in folder_names(&paths::base(&dir)) {
             for c in all.iter() {
                 if !c.hidden && contains(&c.aliases, &name) && (c.accepts(&ext) || is_archive_ext(&ext)) {
                     return c.id.clone();
                 }
             }
         }
-        dir = gopath::dir(&dir);
+        dir = paths::dir(&dir);
     }
     by_extension(&ext)
 }
