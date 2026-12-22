@@ -25,6 +25,7 @@ use tokio::sync::{broadcast, mpsc};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::handshake::server::{Request as Asked, Response as Answered};
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
+use witty::host::ItemPatch;
 use witty_host::{Options, SocketWanted, WittyHost, people};
 
 const IMAGE: &str = "ghcr.io/wittywilla/wittyplay-emu-test:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -273,7 +274,12 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     let commands = manifest.processes.keys().map(|n| (n.clone(), run.to_vec())).collect();
     let mut o = Options::new(dir.path(), manifest, checked.routes, commands);
     o.keep = Some(keep.path().to_path_buf());
-    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![("Test game 1.wux".into(), b"a game".to_vec())])).unwrap();
+    let rom = keep.path().join("Test game 1.wux");
+    std::fs::write(&rom, b"a game").unwrap();
+    let rom = rom.to_string_lossy().into_owned();
+    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())])).unwrap();
+    let console = ItemPatch { fields: [("wittyplay.console".to_string(), json!("wiiu"))].into(), ..Default::default() };
+    h.client(None).update_item("41", &console).await.unwrap();
     let served = h.clone();
     let app = Router::new().route(
         "/api/socket/{op}",

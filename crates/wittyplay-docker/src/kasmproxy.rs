@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
@@ -149,9 +149,12 @@ mod tests {
             assert_eq!(p.upstream(session, given), None, "{session} with {given:?}");
         }
 
-        for (address, secret) in
-            [("http://203.0.113.5:6901", &*password), ("https://127.0.0.1:6901", &password), ("http://localhost:6901", &password), ("http://127.0.0.1:6901", "short")]
-        {
+        for (address, secret) in [
+            ("http://203.0.113.5:6901", &*password),
+            ("https://127.0.0.1:6901", &password),
+            ("http://localhost:6901", &password),
+            ("http://127.0.0.1:6901", "short"),
+        ] {
             assert!(p.register("x", address, secret, HOUR).is_err(), "{address} was accepted");
         }
         p.forget("sess1");

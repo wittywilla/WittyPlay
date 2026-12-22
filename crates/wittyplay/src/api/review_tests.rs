@@ -169,7 +169,9 @@ async fn a_library_has_its_own_order_of_regions_or_the_servers() {
     assert_eq!((first(1), first(2)), ("Japan", "USA"), "only that library's");
     put(r#"{"order":["japan","europe"]}"#).await.unwrap();
     assert_eq!(shelf.scans.lock().unwrap().as_slice(), ["1"], "the same order again changes nothing");
-    for bad in [r#"{"order":["mars"]}"#, r#"{"order":["usa","usa"]}"#, r#"{"order":["usa,japan"]}"#, r#"{"order":[]}"#, r#"{"order":"usa"}"#, "{}"] {
+    for bad in
+        [r#"{"order":["mars"]}"#, r#"{"order":["usa","usa"]}"#, r#"{"order":["usa,japan"]}"#, r#"{"order":[]}"#, r#"{"order":"usa"}"#, "{}"]
+    {
         assert_eq!(put(bad).await.unwrap_err().status, 400, "{bad}");
     }
     let plain = Who { id: 2, ..Default::default() };

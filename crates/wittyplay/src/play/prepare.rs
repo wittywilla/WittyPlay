@@ -77,7 +77,8 @@ pub async fn prepare_rom(
         return Ok(PathBuf::from(path));
     }
     let cache = app.play.archives(app)?;
-    let (rom, lease): (PathBuf, Lease) = cache.acquire_entry(cancel, Path::new(path), console, entry, library).await.map_err(|e| e.to_string())?;
+    let (rom, lease): (PathBuf, Lease) =
+        cache.acquire_entry(cancel, Path::new(path), console, entry, library).await.map_err(|e| e.to_string())?;
     held.then(move || drop(lease));
     Ok(rom)
 }

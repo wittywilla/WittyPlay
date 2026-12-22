@@ -24,8 +24,8 @@ use wittyplay_core::Console;
 use crate::error::{ERR_DAMAGED, ERR_NO_SPACE, ERR_TOO_BIG, ERR_UNSAFE, Error, Result};
 use crate::names::clean_name;
 use crate::plan::{Plan, choose_entry};
-use crate::region::{in_library, region_order};
 use crate::refs::{check_references, write_playlist};
+use crate::region::{in_library, region_order};
 use crate::unpack::Written;
 use crate::worker::{UnpackRequest, list, unpack_in};
 
@@ -275,7 +275,14 @@ impl Cache {
     }
 
     /// [`Cache::acquire`] for one chosen file of the archive ("" for none), which is in this library.
-    pub async fn acquire_entry(&self, cancel: &CancellationToken, p: &Path, console: &Console, entry: &str, library: i64) -> Result<(PathBuf, Lease)> {
+    pub async fn acquire_entry(
+        &self,
+        cancel: &CancellationToken,
+        p: &Path,
+        console: &Console,
+        entry: &str,
+        library: i64,
+    ) -> Result<(PathBuf, Lease)> {
         let inner = &self.inner;
         let key = key_of(p, console, entry, library).map_err(|_| Error::msg("the game file is missing"))?;
         // A game can be evicted just after it finishes, if the cache is that busy.
