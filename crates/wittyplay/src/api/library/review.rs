@@ -510,7 +510,8 @@ pub async fn do_scan_start(app: &App, host: &HostClient, who: &Who, library: i64
         return Ok((200, json!({"started": false, "mode": mode})));
     }
     if mode == "full" {
-        scan::reread_all(&app.db()?, library).map_err(scan_fail)?;
+        let db = app.db()?;
+        scan::reread_all(&db, library).map_err(scan_fail)?;
     }
     match host.rescan_library(&id).await {
         Ok(_) => {}
