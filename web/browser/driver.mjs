@@ -401,7 +401,7 @@ export async function open({ init, firstLaunch, ...options }) {
     await Promise.all([b.send('Runtime.enable', {}, top), b.send('Log.enable', {}, top), b.send('Page.enable', {}, top)])
     await b.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, top)
     await b.send('Target.activateTarget', { targetId })
-    await b.send('Page.navigate', { url: `${b.host.origin}/?view=${options.view}` }, top)
+    await b.send('Page.navigate', { url: `${b.host.origin}/?view=${options.view}&page=${session.page}` }, top)
     await eventually(async () => `the ${options.view} view is there\n${await page.report()}`, () => page.frame && page.eval('document.getElementById("root").children.length > 0'))
   } catch (e) {
     await page.done()

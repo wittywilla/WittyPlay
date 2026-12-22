@@ -34,7 +34,7 @@ frame.addEventListener('load', () => {
     if (!m.method || m.id === undefined) return
     let params = m.params
     if (m.method === 'call' && params.body !== undefined) params = { ...params, body: await plain(params.body) }
-    const r = await post('/bridge/' + m.method, params || {})
+    const r = await post('/bridge/' + m.method + '?page=' + q.get('page'), params || {})
     port1.postMessage(r.error ? { jsonrpc: '2.0', id: m.id, error: r.error } : { jsonrpc: '2.0', id: m.id, result: r.result })
   }
   frame.contentWindow.postMessage({ witty: 7 }, '*', [port2])
@@ -153,9 +153,10 @@ class Socket extends EventEmitter {
   close() { this.stream.destroy() }
 }
 
-/** Starts the host. `use(session)` says which test's view it serves now. */
+/** Starts the host. `use(session)` says which test's view it serves now; what an earlier view still asks is not that test's. */
 export async function serve() {
   let session = null
+  let pages = 0
   const sockets = new Set()
   const pictures = new Map()
   const server = createServer((req, res) => {
@@ -181,7 +182,7 @@ export async function serve() {
       return send(200, 'image/png', pictures.get(id), { 'access-control-allow-origin': '*' })
     }
     const bridge = /^\/bridge\/(\w+)$/.exec(url.pathname)
-    if (!bridge || !session) return send(404, 'text/plain', 'no')
+    if (!bridge || !session || url.searchParams.get('page') !== String(session.page)) return send(404, 'text/plain', 'no')
     const mine = session
     let body = ''
     req.on('data', (c) => (body += c))
@@ -209,7 +210,7 @@ export async function serve() {
   const origin = `http://127.0.0.1:${server.address().port}`
   return {
     origin,
-    use(s) { session = s; if (s) s.origin = origin },
+    use(s) { session = s; if (s) Object.assign(s, { origin, page: ++pages }) },
     drop() { for (const s of sockets) s.close() },
     close() { this.drop(); server.closeAllConnections(); server.close() },
   }
