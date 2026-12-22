@@ -391,7 +391,13 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
         "wittyplay.consoles" => consoles::answer(c).await?,
         "wittyplay.library" => library::library(c).await?,
         "wittyplay.collections" => online::collections(c).await?,
-        "wittyplay.game" | "wittyplay.gameFacts" | "wittyplay.gameVersions" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
+        "wittyplay.game" => {
+            let rows = game::rows(c, name).await?;
+            // While a game is being got ready the app asks again, so the page says how far it is without a press.
+            let refresh_sec = game::still_getting_ready(&rows).then_some(game::READY_AGAIN);
+            SourceAnswer { refresh_sec, ..page(rows, c.ask.offset, c.ask.limit) }
+        }
+        "wittyplay.gameFacts" | "wittyplay.gameVersions" => page(game::rows(c, name).await?, c.ask.offset, c.ask.limit),
         _ if STORE.contains(&name) => page(store::rows(c, name).await?, c.ask.offset, c.ask.limit),
         _ => page(online::rows(c, name).await?, c.ask.offset, c.ask.limit),
     };

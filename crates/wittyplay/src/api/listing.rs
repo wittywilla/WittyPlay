@@ -15,7 +15,7 @@
 use super::AppState;
 use crate::app::App;
 use crate::gameindex::{self, Mine, READ_MOST, card, mine_of};
-use crate::gameitem::GAME_KIND;
+use crate::gameitem::is_game;
 use crate::web::{Done, Fail, Who, done, first, path_int};
 use rusqlite::types::Value as Sql;
 use serde_json::{Value, json};
@@ -449,7 +449,7 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
         Err(e) if e.status == 404 || e.status == 403 => return Err(Fail::not_found("not found")),
         Err(e) => return Err(Fail::failed("the server couldn't say what this game is just now", e)),
     };
-    if it.kind != GAME_KIND {
+    if !is_game(&it) {
         return Err(Fail::not_found("not found"));
     }
     let m: Mine = mine_of(app, who.id)?.get(&n).copied().unwrap_or_default();

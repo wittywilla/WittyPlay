@@ -5,7 +5,7 @@
 //! by, and the game as the pages draw it: the server's item as it once answered, with the numbers as numbers.
 //! What a person keeps about a game (favourite, plays, last played) is added to it when it is answered.
 
-use crate::gameitem::{GAME_KIND, item_console, item_number};
+use crate::gameitem::{is_game, item_console, item_number};
 use serde_json::{Value, json};
 use witty::host::Item;
 
@@ -68,7 +68,7 @@ fn added(it: &Item) -> Option<i64> {
 /// The row of a game, or `None` for what is not a game of this module.
 pub fn row_of(it: &Item) -> Option<Row> {
     let id = item_number(it);
-    if it.kind != GAME_KIND || id <= 0 {
+    if !is_game(it) || id <= 0 {
         return None;
     }
     let names = [

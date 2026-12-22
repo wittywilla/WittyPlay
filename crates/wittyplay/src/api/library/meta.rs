@@ -37,7 +37,7 @@ pub async fn do_recent(app: &App, host: &HostClient, who: &Who, favourites: bool
             break;
         }
         let Ok(it) = host.get_item(&e.item_id.to_string(), &Default::default()).await else { continue };
-        if it.kind != crate::gameitem::GAME_KIND {
+        if !crate::gameitem::is_game(&it) {
             continue;
         }
         let mut it = it;

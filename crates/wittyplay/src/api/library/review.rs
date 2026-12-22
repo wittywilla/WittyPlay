@@ -9,7 +9,7 @@
 use crate::api::AppState;
 use crate::app::App;
 use crate::consoles::console_known;
-use crate::gameitem::{GAME_KIND, Game, item_console, path_base, visible_game};
+use crate::gameitem::{Game, item_console, path_base, visible_game};
 use crate::scans::LIBRARY_KIND;
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
@@ -143,10 +143,9 @@ pub async fn do_import(app: &App, host: &HostClient, module: &HostClient, who: &
         let page = host
             .list_items(&ListItemsParams {
                 library: Some(lib.to_string()),
-                kind: Some(GAME_KIND.into()),
                 limit: Some(500),
                 cursor: cursor.clone(),
-                ..Default::default()
+                ..crate::gameitem::games()
             })
             .await
             .map_err(|p| Fail::host(&p, 502, "PLAY502", "the server can't be reached right now"))?;

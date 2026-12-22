@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "repo": "wittywilla/WittyPlay",
   "status": "incomplete",
-  "statusNote": "Streaming and the controller sockets wait on the module SDK's sockets, and running downloaded cores waits on native.run, so games don't play yet.",
+  "statusNote": "Games, saves, controllers and playing together are all built. It is an early build that has yet to be tried on many kinds of server, so expect faults.",
   "api": "7",
   "server": ">=0.10.0-alpha <0.11.0",
   "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",

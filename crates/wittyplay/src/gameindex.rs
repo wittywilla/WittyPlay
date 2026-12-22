@@ -117,11 +117,10 @@ pub async fn ensure(app: &App, module: &HostClient, library: &str) -> Result<(),
     loop {
         let q = ListItemsParams {
             library: Some(library.into()),
-            kind: Some(crate::gameitem::GAME_KIND.into()),
             limit: Some(500),
             cursor: cursor.clone(),
             detail: Some(true),
-            ..Default::default()
+            ..crate::gameitem::games()
         };
         let p = module.list_items(&q).await?;
         rows.extend(p.items.iter().filter_map(row_of));
@@ -293,10 +292,9 @@ pub async fn visible(host: &HostClient, ids: &[i64]) -> Result<HashSet<i64>, Pro
     let mut out = HashSet::new();
     for chunk in ids.chunks(500) {
         let q = ListItemsParams {
-            kind: Some(crate::gameitem::GAME_KIND.into()),
             ids: Some(chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",")),
             limit: Some(500),
-            ..Default::default()
+            ..crate::gameitem::games()
         };
         out.extend(host.list_items(&q).await?.items.iter().filter_map(|i| i.id.parse::<i64>().ok()));
     }

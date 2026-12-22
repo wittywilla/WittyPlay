@@ -6,10 +6,22 @@
 //! numbers, so an item whose id isn't a whole number isn't one of the module's games.
 
 use crate::web::Fail;
-use witty::host::{GetItemParams, HostClient, Item};
+use witty::host::{GetItemParams, HostClient, Item, ListItemsParams};
 
-/// The kind of item a game is.
+/// The kind a scan gives the items it makes of games.
 pub const GAME_KIND: &str = "game";
+
+/// Whether an item is a game. This, with [`games`], is the only place that decides it: once an item says which
+/// module claimed it and as what (`module` and `moduleKind`), that is what is read here, and the item's own `kind`
+/// (`video` for what a module claimed) no longer is.
+pub fn is_game(it: &Item) -> bool {
+    it.kind == GAME_KIND
+}
+
+/// What asks the server for games alone.
+pub fn games() -> ListItemsParams {
+    ListItemsParams { kind: Some(GAME_KIND.into()), ..Default::default() }
+}
 
 /// The field of an item that says which console a game is for.
 pub const FIELD_CONSOLE: &str = "wittyplay.console";
@@ -33,7 +45,7 @@ pub struct Game {
 impl Game {
     /// The game an item is, or `None` for one that isn't a game or has an id that isn't a number.
     pub fn of(it: &Item) -> Option<Game> {
-        if it.kind != GAME_KIND {
+        if !is_game(it) {
             return None;
         }
         Some(Game {

@@ -14,7 +14,7 @@ use crate::api::online::{kids_friends, now_s, people, play_friends, play_presenc
 use crate::api::saves::{SaveSlot, list_saves_in};
 use crate::api::shots::list_shots;
 use crate::app::App;
-use crate::gameitem::{item_console, item_number};
+use crate::gameitem::{is_game, item_console, item_number};
 use crate::personal::game_list;
 use crate::play::seats::{SeatView, TableView};
 use crate::web::Fail;
@@ -73,15 +73,14 @@ pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -
     let (mut out, person) = (HashMap::new(), app.person_id(user));
     for chunk in ids.chunks(500) {
         let q = ListItemsParams {
-            kind: Some("game".into()),
             ids: Some(chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",")),
             limit: Some(chunk.len() as i64),
             detail: Some(true),
             watched_by: Some(person.clone()),
-            ..Default::default()
+            ..crate::gameitem::games()
         };
         for it in host.list_items(&q).await?.items {
-            if it.kind == "game" {
+            if is_game(&it) {
                 out.insert(item_number(&it), it);
             }
         }
@@ -91,7 +90,7 @@ pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -
 
 /// Says whether the person may open a game, from the host.
 pub async fn may_open(host: &HostClient, id: i64) -> bool {
-    id > 0 && host.get_item(&id.to_string(), &Default::default()).await.is_ok_and(|it| it.kind == "game")
+    id > 0 && host.get_item(&id.to_string(), &Default::default()).await.is_ok_and(|it| is_game(&it))
 }
 
 /// A console's short name (SNES, Mega Drive) for the home row's console bar; its id when it has none.

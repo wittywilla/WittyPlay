@@ -32,10 +32,9 @@ pub async fn library_counts(host: &HostClient, library: &str) -> HashMap<String,
     for _ in 0..50 {
         let q = ListItemsParams {
             library: Some(library.into()),
-            kind: Some("game".into()),
             limit: Some(500),
             cursor: cursor.clone(),
-            ..Default::default()
+            ..crate::gameitem::games()
         };
         let Ok(page) = host.list_items(&q).await else { return out };
         for it in &page.items {

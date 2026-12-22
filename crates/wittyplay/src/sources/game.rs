@@ -151,6 +151,14 @@ fn bytes_words(n: i64) -> String {
     if n >= 1 << 30 { format!("{:.1} GB", n as f64 / (1u64 << 30) as f64) } else { format!("{} MB", (n >> 20).max(1)) }
 }
 
+/// After how many seconds the page is asked for again while a game is being got ready.
+pub const READY_AGAIN: i64 = 2;
+
+/// Whether a game is being got ready now: its row is there, and says how far it is rather than why it stopped.
+pub fn still_getting_ready(rows: &[Row]) -> bool {
+    rows.iter().any(|r| r.get("id") == Some(&json!("ready")) && r.contains_key("actions"))
+}
+
 /// How far getting a game ready has got, or why it stopped.
 fn getting_ready(st: &wittyplay_archive::Status, again: Value) -> Row {
     if st.state == "failed" {
@@ -291,7 +299,10 @@ mod tests {
         let half = getting_ready(&st("unpacking", 50, 200, ""), json!({}));
         assert_eq!((half["progress"].clone(), half["trailing"].clone()), (json!(0.25), json!("25%")));
         assert_eq!(getting_ready(&st("waiting", 0, 0, ""), json!({}))["subtitle"], json!("Waiting for another game to unpack."));
-        assert_eq!(getting_ready(&st("failed", 0, 0, "It is damaged."), json!({}))["subtitle"], json!("It is damaged."));
+        assert!(still_getting_ready(&[half]));
+        let failed = getting_ready(&st("failed", 0, 0, "It is damaged."), json!({}));
+        assert_eq!(failed["subtitle"], json!("It is damaged."));
+        assert!(!still_getting_ready(&[failed]), "the page isn't asked for again once it stopped");
     }
 
     #[test]

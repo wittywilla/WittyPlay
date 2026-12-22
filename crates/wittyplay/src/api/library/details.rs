@@ -8,7 +8,7 @@ use super::serve_picture;
 use crate::api::AppState;
 use crate::app::App;
 use crate::details::GameDetails;
-use crate::gameitem::{GAME_KIND, game_of};
+use crate::gameitem::game_of;
 use crate::meta_sources::{SourceSetting, TestFailure, source_order, source_views, test_source};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use crate::worker::Worker;
@@ -382,10 +382,9 @@ pub async fn do_facets(app: &App, host: &HostClient, library: Option<&str>, cons
         let page = host
             .list_items(&ListItemsParams {
                 library: Some(lib.to_string()),
-                kind: Some(GAME_KIND.into()),
                 limit: Some(500),
                 cursor: cursor.clone(),
-                ..Default::default()
+                ..crate::gameitem::games()
             })
             .await
             .map_err(|p| {

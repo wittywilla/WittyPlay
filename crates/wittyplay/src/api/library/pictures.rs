@@ -8,7 +8,7 @@
 
 use crate::api::AppState;
 use crate::app::App;
-use crate::gameitem::{GAME_KIND, Game, game_of, item_console, path_base};
+use crate::gameitem::{Game, game_of, games, is_game, item_console, path_base};
 use crate::web::{Done, Fail, Who, body, done, path_int};
 use bytes::Bytes;
 use rusqlite::{OptionalExtension, params};
@@ -162,7 +162,7 @@ pub async fn game_match(module: &HostClient, m: &Match, limit: usize, b: &mut Ca
             Err(p) => return Err(Fail::from_host(&p)),
         };
         let file = it.files.first().map(|f| path_base(&f.path).to_string()).unwrap_or_default();
-        Ok(it.kind == GAME_KIND && m.matches(it.id.parse().unwrap_or(0), &item_console(&it), &file, &it.title))
+        Ok(is_game(&it) && m.matches(it.id.parse().unwrap_or(0), &item_console(&it), &file, &it.title))
     }
     if m.item > 0 {
         return Ok(if check(module, m, m.item, b).await? { vec![m.item] } else { vec![] });
@@ -175,7 +175,7 @@ pub async fn game_match(module: &HostClient, m: &Match, limit: usize, b: &mut Ca
         return Ok(vec![]);
     }
     let page = module
-        .list_items(&ListItemsParams { kind: Some(GAME_KIND.into()), q: Some(search), limit: Some(500), ..Default::default() })
+        .list_items(&ListItemsParams { q: Some(search), limit: Some(500), ..games() })
         .await
         .map_err(|p| Fail::from_host(&p))?;
     let (mut out, mut asked) = (Vec::new(), 0);
@@ -233,10 +233,10 @@ pub async fn visible_ids(host: &HostClient, ids: &[i64]) -> Result<std::collecti
     for chunk in ids.chunks(500) {
         let list = chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
         let page = host
-            .list_items(&ListItemsParams { ids: Some(list), kind: Some(GAME_KIND.into()), limit: Some(500), ..Default::default() })
+            .list_items(&ListItemsParams { ids: Some(list), limit: Some(500), ..games() })
             .await
             .map_err(|p| Fail::from_host(&p))?;
-        out.extend(page.items.iter().filter(|i| i.kind == GAME_KIND).filter_map(|i| i.id.parse::<i64>().ok()));
+        out.extend(page.items.iter().filter(|i| is_game(i)).filter_map(|i| i.id.parse::<i64>().ok()));
     }
     Ok(out)
 }
