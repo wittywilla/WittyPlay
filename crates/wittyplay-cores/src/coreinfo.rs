@@ -66,7 +66,7 @@ pub const MAX_INFO_SIZE: usize = 256 << 10;
 const MAX_INFO_FIRMWARE: usize = 64;
 const MAX_INFO_VALUE: usize = 1000;
 
-/// Drops every byte that is not valid UTF-8, as Go's `strings.ToValidUTF8(s, "")` does.
+/// Drops every byte that is not valid UTF-8.
 pub(crate) fn drop_invalid_utf8(mut b: &[u8]) -> String {
     let mut out = String::with_capacity(b.len());
     loop {

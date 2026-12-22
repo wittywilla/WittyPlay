@@ -1,4 +1,4 @@
-//! A cancellable, time-limited call, as Go's `context.Context` was for the sources.
+//! A cancellable, time-limited call.
 //!
 //! Waiting is done on a condition variable, so a cancel wakes a sleeper at once and an idle wait
 //! costs nothing.

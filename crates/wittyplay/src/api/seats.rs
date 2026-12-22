@@ -29,8 +29,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/play/{sid}/seats/{user}", put(move_seat).delete(leave_seat))
 }
 
-/// The name a profile goes by, from the server's list of accounts; empty when the server can't say (Go's
-/// `personName`).
+/// The name a profile goes by, from the server's list of accounts; empty when the server can't say.
 pub async fn person_name(app: &App, host: &HostClient, user: i64) -> String {
     let user = app.person_id(user);
     match host.list_users().await {
@@ -259,8 +258,7 @@ async fn leave_seat(witty::web::State(app): AppState, cx: Cx, Path((sid, user)):
     }
 }
 
-/// Tells the seats a game began, and forgets it (and its invites) when the game ends (Go's
-/// `noteGameStarted`).
+/// Tells the seats a game began, and forgets it (and its invites) when the game ends.
 pub fn note_game_started(
     app: &Arc<App>,
     sess: &Arc<wittyplay_stream::Session>,

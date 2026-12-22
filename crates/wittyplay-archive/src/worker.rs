@@ -149,7 +149,7 @@ fn run_worker(args: &[OsString]) -> i32 {
             // No folder: it writes nothing at all.
             let limits = Limits { memory_mb: WORKER_MEMORY_MB, ..Limits::default() };
             let _ = wittyplay_hostsandbox::confine(&limits);
-            // Windows: a job with the memory limit and no child processes, as the Go worker had.
+            // Windows: a job with the memory limit and no child processes.
             #[cfg(windows)]
             let _ = wittyplay_hostsandbox::confine_worker(&limits);
             let Ok(out) = wittyplay_hostsandbox::claim_stdout() else { return 1 };
@@ -186,7 +186,7 @@ fn run_worker(args: &[OsString]) -> i32 {
             let dst = PathBuf::from(&args[1]);
             let limits = Limits { save_dir: dst.clone(), memory_mb: WORKER_MEMORY_MB, ..Limits::default() };
             let _ = wittyplay_hostsandbox::confine(&limits);
-            // Windows: a job with the memory limit and no child processes, as the Go worker had.
+            // Windows: a job with the memory limit and no child processes.
             #[cfg(windows)]
             let _ = wittyplay_hostsandbox::confine_worker(&limits);
             let Ok(out) = wittyplay_hostsandbox::claim_stdout() else { return 1 };

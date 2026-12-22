@@ -175,7 +175,7 @@ fn signal_encoder(_dir: &std::path::Path) {}
 mod tests {
     use super::*;
 
-    /// The secret is gone from the process's environment once it is read, as in the Go.
+    /// The secret is gone from the process's environment once it is read.
     #[test]
     fn the_token_is_cleared_from_the_environment() {
         // SAFETY: this is the only test in the binary, so no other thread touches the environment.

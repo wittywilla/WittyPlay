@@ -366,7 +366,7 @@ fn screen_scraper() {
 fn screen_scraper_needs_a_developer_id() {
     let m = mock(|_| Response::new(200, "{}"));
     let src = ScreenScraper::new(m, ScreenScraperConfig { user: "me".into(), password: "pw".into(), ..Default::default() });
-    // A build without WITTYPLAY_SS_DEVID has none built in (the Go set DevID by linker flag).
+    // A build without WITTYPLAY_SS_DEVID has none built in.
     if crate::screenscraper::built_in_dev().0.is_empty() {
         assert!(!src.about().unavailable.is_empty(), "no reason given");
         assert!(matches!(src.lookup(&Ctx::background(), &query("", "x")), Err(Error::NotSet)));

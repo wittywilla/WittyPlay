@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A clock a test can move: milliseconds since 1970, as the Go books kept `time.Time` in a field a test
-//! could set.
+//! A clock a test can move: milliseconds since 1970.
 
 use std::sync::Arc;
 #[cfg(test)]

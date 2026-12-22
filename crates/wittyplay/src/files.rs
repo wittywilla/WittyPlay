@@ -2,8 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! File helpers shared by the routes that keep a person's files: files written whole or not at all, the places for
-//! a file being read in, the room an account has left, the name of an upload and the header of a picture (Go's
-//! api/background.go `writeFileAtomic`, api/patches.go `accountGameRoom` and api/cheats.go `takeUploadSlot`).
+//! a file being read in, the room an account has left, the name of an upload and the header of a picture.
 
 use crate::app::App;
 use crate::web::Fail;

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The standalone emulators set up to play a console. What is set up is the Docker group's to know: it plugs in an
-//! [`OfferSource`]. With none plugged in, or with the backend off, nothing is offered, as in Go.
+//! [`OfferSource`]. With none plugged in, or with the backend off, nothing is offered.
 
 use serde::Serialize;
 use std::collections::BTreeMap;

@@ -570,8 +570,7 @@ mod tests {
         assert_eq!(do_stop(&f.app, &viewer()).unwrap_err().status, 403);
     }
 
-    /// The server's conversion screen: counts, then gather, retiring what was gathered to .bak; then spread back out (Go
-    /// TestSetupConvertRoutes).
+    /// The server's conversion screen: counts, then gather, retiring what was gathered to .bak; then spread back out.
     #[tokio::test]
     async fn the_setup_convert_routes() {
         let f = Fixture::new().await;

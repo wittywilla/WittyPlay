@@ -209,8 +209,7 @@ mod tests {
         assert_eq!((&c["ready"], c.get("software"), &c["needsGpu"]), (&json!(true), None, &json!(true)), "with a card: {c}");
     }
 
-    /// A console whose every core needs a card, on a server without one, says so in the check (Go
-    /// TestAGPUGameSaysNotOnThisServerEverywhere).
+    /// A console whose every core needs a card, on a server without one, says so in the check.
     #[tokio::test]
     async fn a_gpu_game_says_not_on_this_server() {
         let d = tempfile::tempdir().unwrap();

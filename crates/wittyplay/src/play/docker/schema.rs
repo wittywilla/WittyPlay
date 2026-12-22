@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The settings every standalone emulator has, and what an emulator's settings are for one person (Go's
-//! rpc/docker.go commonSettings, rpc/docker_schema.go).
+//! The settings every standalone emulator has, and what an emulator's settings are for one person.
 
 use super::host::{ENCODER_AUTO, encoder_choices};
 use serde_json::{Value, json};

@@ -70,7 +70,7 @@ fn is_false(b: &bool) -> bool {
 /// One download of an emulator, for one platform.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Artifact {
-    /// The operating system, as Go names them: `linux`, `darwin`, `windows`, `freebsd`.
+    /// The operating system: `linux`, `darwin`, `windows`, `freebsd`.
     #[serde(default)]
     pub os: String,
     /// The processor: `amd64`, `arm64` or `universal`.

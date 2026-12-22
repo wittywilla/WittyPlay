@@ -212,7 +212,7 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-/// JSON `null` is the empty value, as Go reads it.
+/// JSON `null` is the empty value.
 fn null_default<'de, D, T>(d: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,

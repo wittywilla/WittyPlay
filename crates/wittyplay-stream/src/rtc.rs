@@ -5,8 +5,8 @@
 //! and is woken only by a packet, a command or its own next timer. Nothing polls.
 //!
 //! The browser makes the offer (receive-only video and audio, and the data channels `input`,
-//! `events` and `timing`, whose order and reliability it chooses); this answers it, as Go's `pion`
-//! peer did, and then sends video, sound and channel messages as the session gives them.
+//! `events` and `timing`, whose order and reliability it chooses); this answers it, and then sends video, sound and
+//! channel messages as the session gives them.
 //!
 //! The UDP sockets are shared by every connection ([`UdpMux`]): one per local address, on one port
 //! picked inside the range the host granted (or any port when none was). A packet from an unknown

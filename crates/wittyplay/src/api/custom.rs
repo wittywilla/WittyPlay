@@ -213,7 +213,7 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who) -> Done {
 }
 
 // A locked-off machine is reported as `locked`, which is true only when the lock is set; the lock
-// is dropped from the answer otherwise, as Go's `omitempty` did.
+// is dropped from the answer otherwise.
 fn drop_false_lock(mut v: Value) -> Value {
     if v["locked"] == Value::Bool(false) {
         v.as_object_mut().map(|m| m.remove("locked"));

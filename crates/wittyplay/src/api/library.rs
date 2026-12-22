@@ -2,9 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The library and metadata routes: what a person keeps about a game, brand logos, console photos,
-//! game pictures, what is found out about games and how, and putting a games library right (Go's
-//! api/gamemeta.go, gamelogos.go, consolephotos.go, gamepictures.go, gamedetails.go, gamesources.go,
-//! gamerefresh.go and games_review.go).
+//! game pictures, what is found out about games and how, and putting a games library right.
 
 pub mod details;
 pub mod edit;
@@ -47,8 +45,8 @@ pub fn image_type(b: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// Sends a picture from the module's own folder as what its bytes say it is, or 404 (Go's
-/// servePicture). Anything that isn't a picture is not sent.
+/// Sends a picture from the module's own folder as what its bytes say it is, or 404. Anything that isn't a picture is
+/// not sent.
 pub fn serve_picture(file: &std::path::Path, cache: &str) -> Response {
     let no = || crate::web::Fail::not_found("no such picture").into_response_();
     let Ok(b) = std::fs::read(file) else { return no() };

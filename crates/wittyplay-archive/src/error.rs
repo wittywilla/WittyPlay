@@ -52,20 +52,20 @@ const BY_CODE: [ArchiveError; 8] =
 pub enum Error {
     /// One of the eight reasons above.
     Archive(ArchiveError),
-    /// Nothing in the archive is a game for this console (the Go `ErrNoGame`).
+    /// Nothing in the archive is a game for this console.
     NoGame,
     /// The worker process stopped. It counts as damage, since that's the likely reason and it's
     /// all the owner can act on, but it isn't an answer about the file: it could be a busy
     /// machine. See [`Error::transient`].
     WorkerGone,
-    /// The caller gave up (the Go `context.Canceled`).
+    /// The caller gave up.
     Cancelled,
     /// Something else, in words for the owner (the cache's own messages, a failed file call).
     Message(String),
 }
 
 impl Error {
-    /// Which of the eight errors this is: its code, or `""` for any other (the Go `CodeOf`). A
+    /// Which of the eight errors this is: its code, or `""` for any other. A
     /// worker that stopped is `damaged`.
     pub fn code(&self) -> &'static str {
         match self {
@@ -75,13 +75,13 @@ impl Error {
         }
     }
 
-    /// Whether this is that error (the Go `errors.Is`). A worker that stopped is damage.
+    /// Whether this is that error. A worker that stopped is damage.
     pub fn is(&self, e: &ArchiveError) -> bool {
         self.code() == e.code
     }
 
     /// Says an error isn't a lasting fact about the archive, and is worth trying again at the next
-    /// scan (the Go `Transient`).
+    /// scan.
     pub fn transient(&self) -> bool {
         matches!(self, Error::WorkerGone | Error::Archive(ERR_UNAVAILABLE))
     }

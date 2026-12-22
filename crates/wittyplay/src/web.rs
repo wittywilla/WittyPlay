@@ -48,7 +48,7 @@ impl Who {
         })
     }
 
-    /// Refuses anyone but an administrator, as Go's admin-only routes did.
+    /// Refuses anyone but an administrator.
     pub fn admin_only(&self) -> Result<(), Fail> {
         if self.admin { Ok(()) } else { Err(Fail::new(403, "PLAY403", "only an administrator can do that")) }
     }
@@ -158,7 +158,7 @@ impl IntoResponse for Fail {
 /// What a `do_*` function answers: a status and JSON, or a refusal.
 pub type Done = Result<(u16, serde_json::Value), Fail>;
 
-/// JSON that nobody keeps, as Go's writeJSON wrote it.
+/// JSON that nobody keeps.
 pub fn reply<T: Serialize>(status: u16, v: &T) -> Response {
     match serde_json::to_vec(v) {
         Ok(mut b) => {
@@ -191,7 +191,7 @@ pub fn first<'a>(q: &'a [(String, String)], name: &str) -> Option<&'a str> {
     q.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
 }
 
-/// A positive number from a path, as Go's pathInt: anything else is 400 with `what` named.
+/// A positive number from a path: anything else is 400 with `what` named.
 pub fn path_int(s: &str, what: &str) -> Result<i64, Fail> {
     match s.parse::<i64>() {
         Ok(n) if n > 0 => Ok(n),

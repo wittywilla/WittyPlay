@@ -102,7 +102,7 @@ pub fn address_space(memory_mb: i64) -> u64 {
     if ceiling > 16 << 30 { ceiling } else { 16 << 30 }
 }
 
-/// The layers of the sandbox that couldn't be put on, all of them, like Go's joined errors. The
+/// The layers of the sandbox that couldn't be put on, all of them. The
 /// layers that worked stay on.
 #[derive(Debug, Default)]
 pub struct Error {

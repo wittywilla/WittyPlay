@@ -7,7 +7,7 @@
 //! Linux and macOS, Vulkan where a card can make a device), and implements the traits of
 //! `wittyplay-engine` so the runner can drive it.
 //!
-//! This crate calls C by address, as the Go it was ported from did through `purego`, so it uses
+//! This crate calls C by address, so it uses
 //! `unsafe` throughout; each block says why it holds. No callback from C unwinds: a panic inside an
 //! `extern "C"` function aborts the process (the language guarantees it), which is the only safe
 //! answer once C frames are on the stack.

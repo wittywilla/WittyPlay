@@ -291,7 +291,7 @@ fn other_files_are_not_libdragon() {
 
 #[test]
 fn a_real_libdragon_file() {
-    // Needs a file of the owner's; skipped without one, as in the Go test.
+    // Needs a file of the owner's; skipped without one.
     let Ok(p) = std::env::var("WITTYPLAY_LIBDRAGON_ROM") else { return };
     assert!(is_libdragon(&p), "{p}: not found");
 }

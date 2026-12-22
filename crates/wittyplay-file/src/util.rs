@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Deserializer};
 
-/// Reads `null` as the type's default, as Go's decoder leaves a field alone on `null`.
+/// Reads `null` as the type's default.
 pub(crate) fn nn<'de, D, T>(d: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,

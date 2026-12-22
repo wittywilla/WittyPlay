@@ -17,8 +17,8 @@ use wittyplay_archive::{
 };
 use wittyplay_core::{Console, by_id};
 
-/// The cache's tests take turns. Each starts worker processes at below-normal priority, as the
-/// Go did on Windows so that games come first; run all at once on a busy machine, the workers
+/// The cache's tests take turns. Each starts worker processes at below-normal priority; run all at once on a busy
+/// machine, the workers
 /// starve and the tests time out.
 async fn turn() -> tokio::sync::MutexGuard<'static, ()> {
     static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());

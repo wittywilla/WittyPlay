@@ -72,8 +72,7 @@ pub fn apply(l: &Limits) -> Result<(), Error> {
     if errs.is_empty() { Ok(()) } else { Err(Error::from_errors(errs)) }
 }
 
-/// Lowers this process's own token to the low integrity level, as the Go server gave the runner a
-/// low-integrity token when it started it: it can read what the account can read, but write only
+/// Lowers this process's own token to the low integrity level: it can read what the account can read, but write only
 /// where a low-integrity label allows, which is its save folder (`lowlabel::folder`). A process may
 /// always lower its own level, and nothing raises it again.
 pub fn lower_integrity() -> io::Result<()> {
@@ -143,7 +142,7 @@ fn create_worker_job(memory_mb: i64) -> io::Result<HANDLE> {
 
 /// For a worker process that decodes untrusted files (the archive reader): below-normal priority,
 /// and a job object that limits its memory to `limits.memory_mb`, allows no child process and ends
-/// with the process, as the Go `gamearchive` worker did. Call it first thing in the worker.
+/// with the process. Call it first thing in the worker.
 ///
 /// The job's handle is kept open for the life of the process: closing it would kill the worker.
 pub fn confine_worker(limits: &Limits) -> Result<(), Error> {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A pipe in memory with no buffer: a write returns when the reader has taken all of it, as Go's
-//! `io.Pipe` does, so a test can tell a writer that waits from one that doesn't.
+//! A pipe in memory with no buffer: a write returns when the reader has taken all of it, so a test can tell a writer
+//! that waits from one that doesn't.
 
 use std::io::{self, Read, Write};
 use std::sync::{Arc, Condvar, Mutex};

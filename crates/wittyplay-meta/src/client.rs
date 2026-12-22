@@ -206,13 +206,13 @@ impl Client {
     }
 }
 
-/// Decodes the first JSON value in a body and ignores what follows it, as Go's decoder did.
+/// Decodes the first JSON value in a body and ignores what follows it.
 pub fn decode<T: DeserializeOwned>(b: &[u8]) -> std::result::Result<T, serde_json::Error> {
     let mut de = serde_json::Deserializer::from_slice(b);
     T::deserialize(&mut de)
 }
 
-/// Makes a JSON `null` count as the type's default, as Go's decoder let it.
+/// Makes a JSON `null` count as the type's default.
 pub fn null_default<'de, D, T>(d: D) -> std::result::Result<T, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -325,7 +325,7 @@ pub fn unix_date(sec: i64) -> String {
 pub fn clean_date(s: &str) -> String {
     let mut s = s.trim();
     if s.len() > 10 {
-        // Cut at a character boundary at or before byte 10, as Go cut the bytes.
+        // Cut at a character boundary at or before byte 10.
         let mut n = 10;
         while !s.is_char_boundary(n) {
             n -= 1;
@@ -377,7 +377,7 @@ const PATH_SEGMENT: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANU
 const QUERY_COMPONENT: &percent_encoding::AsciiSet =
     &percent_encoding::NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
 
-/// Escapes a string for use as one segment of a path, as Go's `url.PathEscape` does.
+/// Escapes a string for use as one segment of a path.
 pub fn path_escape(s: &str) -> String {
     percent_encoding::utf8_percent_encode(s, PATH_SEGMENT).to_string()
 }

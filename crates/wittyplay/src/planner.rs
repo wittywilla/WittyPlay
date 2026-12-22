@@ -404,8 +404,7 @@ mod tests {
     }
 
     /// A console whose every core needs a card, on a server without one, isn't played here, and says so: Play is
-    /// turned away before a runner starts; a runner that says it can't find a card gets the same answer (Go
-    /// TestAGPUGameSaysNotOnThisServerEverywhere, the plan parts).
+    /// turned away before a runner starts; a runner that says it can't find a card gets the same answer.
     #[tokio::test]
     async fn a_gpu_game_is_turned_away_before_a_runner_starts() {
         let d = tempfile::tempdir().unwrap();

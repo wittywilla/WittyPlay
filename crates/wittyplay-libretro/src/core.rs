@@ -966,7 +966,7 @@ pub(crate) fn start_core(mut set: impl FnMut(&str, usize), init: impl FnOnce()) 
     }
 }
 
-/// Words for an I/O failure, as the Go's file errors said them: `open path: no such file or
+/// Words for an I/O failure: `open path: no such file or
 /// directory`.
 fn io_words(op: &str, path: &str, e: &std::io::Error) -> String {
     let mut text = e.to_string();

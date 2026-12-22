@@ -105,7 +105,7 @@ impl Parsed {
     }
 }
 
-/// Reads `1`, `t`, `true` and the like, as Go does.
+/// Reads `1`, `t`, `true` and the like.
 pub fn bool_value(s: &str) -> Option<bool> {
     match s {
         "1" | "t" | "T" | "true" | "TRUE" | "True" => Some(true),

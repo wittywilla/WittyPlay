@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The server's part of boxing a runner in, as the Go `stream` package did when it started one:
+//! The server's part of boxing a runner in:
 //! the Linux namespaces, parent-death signal and capability, the process-group kill, the Windows
 //! job object and the priority raise. The stream crate may not use unsafe code, so each of these
 //! is a small function here.
@@ -16,7 +16,7 @@ use std::process::{Child, Command};
 
 /// Set (to `1`) in a Windows runner's environment by the server when the save folder carries the
 /// low-integrity label, so the runner lowers its own token. Without the label the runner would be
-/// unable to write its saves, so it keeps normal integrity, as the Go did.
+/// unable to write its saves, so it keeps normal integrity.
 pub const LOW_INTEGRITY_ENV: &str = "WITTYPLAY_LOW_INTEGRITY";
 
 /// What [`confine_child`] set up for a runner about to be started.

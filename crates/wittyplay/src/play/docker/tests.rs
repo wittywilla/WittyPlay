@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! The standalone emulators, from the routes down to the container spec, on a Docker that is only a fake (Go's
-//! rpc/docker_test.go and api/emulators_test.go). Nothing here reaches a network or plays a sound, and no emulator
+//! The standalone emulators, from the routes down to the container spec, on a Docker that is only a fake. Nothing
+//! here reaches a network or plays a sound, and no emulator
 //! is started: what would be started is the spec the fake keeps.
 
 use super::*;
@@ -133,8 +133,7 @@ fn fail(r: crate::web::Done) -> (u16, String, String) {
     (f.status, f.code.to_string(), f.message)
 }
 
-/// Every administrator's route refuses someone who isn't one, and changes nothing (Go's
-/// TestDockerRoutesAreAdminOnly; signing in is the SDK's, and `Who::of` answers 401 for nobody).
+/// Every administrator's route refuses someone who isn't one, and changes nothing.
 #[tokio::test]
 async fn routes_are_admin_only() {
     let r = rig().await;
@@ -163,8 +162,7 @@ async fn routes_are_admin_only() {
     assert!(!r.docker.settings().enabled, "a refused request changed the settings");
 }
 
-/// Off by default: nothing is offered, a start is refused, and nothing reaches Docker (Go's
-/// TestDockerDisabledByDefault).
+/// Off by default: nothing is offered, a start is refused, and nothing reaches Docker.
 #[tokio::test]
 async fn disabled_by_default() {
     let r = rig().await;
@@ -383,8 +381,7 @@ async fn session_launch() {
     assert!(r.docker.offers("ps2", "").await.is_empty(), "an emulator set to process is offered");
 }
 
-/// A small machine is told plainly what it can't run, before anything is started (Go's
-/// TestDockerRefusesSmallMachines).
+/// A small machine is told plainly what it can't run, before anything is started.
 #[tokio::test]
 async fn refuses_small_machines() {
     let r = rig().await;
@@ -532,8 +529,8 @@ async fn wait_job(r: &Rig, id: &str, state: &str) -> Job {
     panic!("the job is {:?}, not {state:?}", r.docker.job(id).map(|j| j.state));
 }
 
-/// An install runs in the background, says how far it has got, can be cancelled, and a failed one says why (Go's
-/// TestDockerInstallJob). The download is refused by the fetcher, so nothing leaves the machine.
+/// An install runs in the background, says how far it has got, can be cancelled, and a failed one says why. The
+/// download is refused by the fetcher, so nothing leaves the machine.
 #[tokio::test]
 async fn install_job() {
     let r = rig().await;
@@ -679,8 +676,7 @@ async fn bios_status() {
     assert!(found, "the BIOS folder's mount: {:?}", r.fake.specs()[0].mounts);
 }
 
-/// An emulator is offered on a game's page by the game's console id, so the list has to use WittyPlay's own ids (Go's
-/// TestEmulatorsNameConsolesTheLibraryHas).
+/// An emulator is offered on a game's page by the game's console id, so the list has to use WittyPlay's own ids.
 #[test]
 fn emulators_name_consoles_the_library_has() {
     for e in &wittyplay_emulators::builtin().unwrap().emulators {

@@ -49,8 +49,7 @@ pub fn item_entry(app: &App, g: &Game) -> String {
     wittyplay_scan::store::entry(db.as_deref(), g.library, &crate::beside::scan_path(app, g))
 }
 
-/// Refreshes what the unpacked games may take and which version of a game an archive holds goes by (Go's
-/// `archives()`).
+/// Refreshes what the unpacked games may take and which version of a game an archive holds goes by.
 pub async fn archive_settings(app: &App, host: &HostClient) {
     let gb: i64 =
         app.settings.text(host, "gamingUnpackGB", "").await.parse().ok().filter(|n| *n >= 1).unwrap_or(crate::play::DEFAULT_UNPACK_GB);

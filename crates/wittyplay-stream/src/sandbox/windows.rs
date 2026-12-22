@@ -7,7 +7,7 @@
 //! The low-integrity token is the runner's own: the standard library can't start a process with a
 //! given token, so the server sets `LOW_INTEGRITY_ENV` and the runner lowers its own token first
 //! thing, before any core is loaded (`wittyplay_hostsandbox::apply`). If the folder can't be
-//! labelled the runner keeps normal integrity, as in Go, and the job still applies.
+//! labelled the runner keeps normal integrity, and the job still applies.
 
 use std::path::Path;
 

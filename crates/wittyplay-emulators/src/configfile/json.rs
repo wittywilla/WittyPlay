@@ -243,7 +243,7 @@ fn parse(data: &str) -> Result<Node> {
     Ok(n)
 }
 
-/// A string as JSON text, the way Go writes it with HTML escaping off.
+/// A string as JSON text.
 fn string_text(s: &str) -> String {
     let mut b = String::with_capacity(s.len() + 2);
     b.push('"');

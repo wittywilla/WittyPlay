@@ -120,7 +120,7 @@ pub(crate) fn path_ext(name: &str) -> &str {
     }
 }
 
-/// The last element of a slash path (the Go `path.Base`, for a name that isn't empty).
+/// The last element of a slash path.
 pub(crate) fn slash_base(name: &str) -> &str {
     let t = name.trim_end_matches('/');
     if t.is_empty() {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Installing and removing cores, and choosing which core plays a console or a game (Go's
-//! api/cores.go). Every route here is for administrators.
+//! Installing and removing cores, and choosing which core plays a console or a game. Every route here is for
+//! administrators.
 
 use super::AppState;
 use crate::app::App;

@@ -3,7 +3,7 @@
 
 //! Why a core, or a graphics context for one, could not be made.
 
-/// What went wrong. The text is what the person sees, as the Go package worded it.
+/// What went wrong. The text is what the person sees.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// A core needs a graphics card and there is none to use. The text after the fixed words says

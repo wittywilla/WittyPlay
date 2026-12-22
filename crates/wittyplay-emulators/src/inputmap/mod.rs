@@ -48,7 +48,7 @@ pub struct Target {
     pub value: Value,
 }
 
-/// The supported host OSes, as Go's `GOOS` names them.
+/// The supported host OSes.
 pub const ALL_OS: [&str; 3] = ["linux", "darwin", "windows"];
 
 /// Why [`targets`] refused.

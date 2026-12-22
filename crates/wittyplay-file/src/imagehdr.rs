@@ -1,5 +1,5 @@
-//! Reads a picture's type and size from its header alone, as Go's `image.DecodeConfig` does for
-//! JPEG, PNG and WebP, without decoding any pixels.
+//! Reads a picture's type and size from its header alone, for JPEG, PNG and WebP, without decoding
+//! any pixels.
 
 /// What a header says.
 pub(crate) struct Config {

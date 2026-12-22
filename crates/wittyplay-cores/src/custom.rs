@@ -125,7 +125,7 @@ fn is_library_ext(ext: &str) -> bool {
     matches!(ext, ".dll" | ".so" | ".dylib")
 }
 
-/// The extension of the last element of a path, with its dot, as Go's `Ext` finds it.
+/// The extension of the last element of a path, with its dot.
 fn ext_of(s: &str) -> &str {
     for (i, c) in s.char_indices().rev() {
         if c == '/' {

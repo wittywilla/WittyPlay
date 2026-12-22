@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! WittyPlay's settings for the whole server, as Settings, Consoles & cores shows them (Go's
-//! api/gaming_settings.go): which version of a game comes first, picture quality, how many games
+//! WittyPlay's settings for the whole server, as Settings, Consoles & cores shows them: which version of a game comes
+//! first, picture quality, how many games
 //! at once, the limits on fast-forward and rewind, the runner, the room for unpacked games and the
 //! network. They are `settings.json`'s: the server keeps them, and the module reads and writes
 //! them through the host.
@@ -41,7 +41,7 @@ enum Kind {
     List,
 }
 
-/// What a setting may hold, as Go's `gamingSettings` checked it.
+/// What a setting may hold.
 fn check(key: &str, v: &str) -> Option<(Kind, bool)> {
     let one_of = |vals: &[&str]| vals.contains(&v);
     let int_in = |lo: i64, hi: i64| v.parse::<i64>().is_ok_and(|n| n >= lo && n <= hi);

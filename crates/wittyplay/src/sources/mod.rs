@@ -169,7 +169,7 @@ pub fn page(all: Vec<Row>, offset: usize, limit: usize) -> SourceAnswer {
 
 // ---------------------------------------------------------------- rows
 
-/// A row being built. Empty things are left out, as the Go item's `omitempty` did.
+/// A row being built. Empty things are left out.
 pub struct Item(pub Row);
 
 /// A new row.

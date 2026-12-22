@@ -2,8 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! The worker and the routes that steer it, with a fake server, fake sources and a fake network:
-//! nothing here reaches the internet, plays a sound or touches a real game (Go's
-//! gamedetails_test.go).
+//! nothing here reaches the internet, plays a sound or touches a real game.
 
 use crate::api::library::details::*;
 use crate::app::App;

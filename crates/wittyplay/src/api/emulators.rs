@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Playing a game in a standalone emulator, and the desktop socket of one shown through KasmVNC (Go's
-//! api/emulators.go and api/docker_routes.go). The emulators themselves are [`crate::play::docker`].
+//! Playing a game in a standalone emulator, and the desktop socket of one shown through KasmVNC. The emulators
+//! themselves are [`crate::play::docker`].
 
 use super::AppState;
 use super::docker::{docker_for, system_dir};

@@ -173,7 +173,7 @@ pub fn hello_line(manifest: &str) -> Result<String, String> {
         _ => None,
     }
     .ok_or("the manifest has no api")?;
-    // Keys in order, as Go's map encoding writes them.
+    // Keys in order.
     let v = serde_json::json!({ "api": api, "module": text("id")?, "version": text("version")? });
     Ok(format!("{v}\n"))
 }

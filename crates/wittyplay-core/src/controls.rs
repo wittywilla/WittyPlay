@@ -681,14 +681,13 @@ pub fn check_key_name(key: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Parses the integer keys of a JSON object, as Go's decoder reads a `map[int]T`.
+/// Parses the integer keys of a JSON object.
 fn int_keys<T>(m: BTreeMap<String, T>) -> Option<BTreeMap<i64, T>> {
     m.into_iter().map(|(k, v)| k.parse::<i64>().ok().map(|k| (k, v))).collect()
 }
 
 /// Checks a layout someone wants to save, and returns it in the one form the server stores. It
-/// comes from a client, so nothing about it is taken on trust. Map keys come out in text order, as
-/// Go's encoder wrote them.
+/// comes from a client, so nothing about it is taken on trust. Map keys come out in text order.
 pub fn clean_control(console_id: &str, kind: &str, data: &[u8]) -> Result<String, String> {
     if data.len() > MAX_CONTROL_SIZE {
         return Err("this layout is too large".into());
