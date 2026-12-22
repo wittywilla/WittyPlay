@@ -4,7 +4,7 @@
 // server and the person chose.
 import assert from 'node:assert/strict'
 import { scenario } from './driver.mjs'
-import { chooseGame, closeTip, routes } from './fixtures/library.mjs'
+import { chooseGame, routes } from './fixtures/library.mjs'
 
 const lib = (more = {}) => () => ({ view: 'games', params: { path: '/wittyplay/library' }, routes: routes(more) })
 
@@ -23,7 +23,6 @@ const tilesWhen = async (page, what, ok) => {
 }
 
 scenario('each game stands in its console’s own case or cartridge, with its box art on the label', lib(), async (page) => {
-  await closeTip(page)
   const t = await tilesWhen(page, 'the cases with their art', (t) => Object.values(t).every((x) => x.style && x.pictures.some((p) => p.includes('/api/items/'))))
   assert.deepEqual(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.style])), { Apple: 'cart-nes', Birch: 'cart-nes', Cedar: 'cart-pocket', Dune: 'cart-pocket', Elm: 'cart-super', Fern: 'case-jewel' })
   for (const [k, v] of Object.entries(t)) assert.ok(v.drawing > 1, `${k} has a drawing around its art`)
@@ -31,7 +30,6 @@ scenario('each game stands in its console’s own case or cartridge, with its bo
 })
 
 scenario('the server’s choices: filled box art, or fitted', lib({ getGamePictures: { server: { default: { picture: 'filled' }, consoles: { gb: { picture: 'fitted' } } } } }), async (page) => {
-  await closeTip(page)
   const t = await tilesWhen(page, 'filled and fitted art', (t) => !t.Apple.style && t.Cedar.fit && t.Apple.pictures.length === 1)
   assert.deepEqual([t.Apple.style, t.Apple.fit, t.Birch.fit, t.Elm.fit], [null, false, false, false])
   assert.match(t.Apple.pictures[0], /\/api\/items\/301\/image/)
@@ -43,7 +41,6 @@ scenario('the server’s choices: filled box art, or fitted', lib({ getGamePictu
 scenario('the server’s choices for a console and for one game: the case, and the name on the label', lib({
   getGamePictures: { server: { consoles: { gb: { case: 'box-small' } } }, games: { 301: { case: 'case-keep', label: 'title' } } },
 }), async (page) => {
-  await closeTip(page)
   const t = await tilesWhen(page, 'the chosen cases', (t) => t.Apple.style === 'case-keep' && t.Cedar.style === 'box-small')
   assert.equal(t.Apple.title, 'Test game Apple')
   assert.equal(t.Birch.style, 'cart-nes')
@@ -52,7 +49,6 @@ scenario('the server’s choices for a console and for one game: the case, and t
 })
 
 scenario('a person chooses how one game is pictured, from every case style the module draws', lib(), async (page) => {
-  await closeTip(page)
   await chooseGame(page, 'Test game Apple, 1987')
   await page.click('button', 'Picture style')
   const dialog = await page.find('dialog', /How Test game Apple is pictured/)
@@ -78,7 +74,6 @@ scenario('a console’s downloaded logo is put on its cases when an administrato
   getBrandLogos: { enabled: true, warning: [], logos: { gb: { id: 9, version: 2, opaque: false, name: 'Test console B' } } },
   getBrandLogoImage: { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+pRdC0gAAAABJRU5ErkJggg==' },
 }), async (page) => {
-  await closeTip(page)
   await page.until('the logo on both of its games', async () => (await page.eval("document.querySelectorAll('.wpl-games .gcase-brand img').length")) === 2)
   assert.equal(await page.eval("[...document.querySelectorAll('.wpl-games .gcase-brand')].every((b) => b.closest('[data-case]').dataset.case === 'cart-pocket')"), true, 'only that console’s')
   const call = await page.called('getBrandLogoImage')

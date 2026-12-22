@@ -109,13 +109,6 @@ export const routes = (more = {}) => ({
   ...more,
 })
 
-/** Closes the first-visit tip, as a person does, on the pages in WittyPlay's frame (it opens a moment after the page). */
-export async function closeTip(page) {
-  await page.click('button', /Continue$/)
-  await page.click('button', /Got it$/)
-  await page.none('dialog')
-}
-
 /** Chooses a game beside the games, and waits for the panel to have what it asks about it: its buttons move until then. */
 export async function chooseGame(page, name) {
   await page.click('link', name)

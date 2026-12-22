@@ -4,14 +4,13 @@
 import assert from 'node:assert/strict'
 import { scenario } from './driver.mjs'
 import { everyView } from './fixtures/views.mjs'
-import { CONSOLES, GAMES, LIBRARIES, chooseGame, closeTip, drawn, game, gamePage, listGames, routes } from './fixtures/library.mjs'
+import { CONSOLES, GAMES, LIBRARIES, chooseGame, drawn, game, gamePage, listGames, routes } from './fixtures/library.mjs'
 
 const at = (path, more = {}, extra = {}) => () => ({ view: 'games', params: { path }, routes: routes(more), ...extra })
 const rowNames = (page) => page.eval("[...document.querySelectorAll('.wpl-row h2')].map((h) => h.textContent)")
 const listCall = (page, where) => page.called('listGames', { where: (c) => where(c.query) })
 
 scenario('the library shows a row for every console with games, most games first', at('/wittyplay/library'), async (page) => {
-  await closeTip(page)
   await page.find('heading', 'Test games')
   await page.until('the games counted', async () => (await page.eval("document.querySelector('.wpl-head .wpl-count')?.getAttribute('aria-label')")) === '6 games')
   await page.until('the rows', async () => (await rowNames(page)).join() === 'A2,B2,C1,D1')
@@ -25,7 +24,6 @@ scenario('the library shows a row for every console with games, most games first
 })
 
 scenario('the library has the tabs of the page, and All games is the one chosen', at('/wittyplay/library'), async (page) => {
-  await closeTip(page)
   const tabs = await page.until('the tabs', async () => { const t = await page.all('link', undefined, { within: ['navigation', 'Views'] }); return t.length ? t : null })
   assert.deepEqual(tabs.map((t) => t.name), ['Recent', 'Consoles', 'All games', 'Classics', 'Together', 'Memories', 'Discover'])
   assert.equal(await page.eval("document.querySelector('nav[aria-label=Views] [aria-current=page]').textContent"), 'All games')
@@ -36,7 +34,6 @@ scenario('the library has the tabs of the page, and All games is the one chosen'
 })
 
 scenario('All shows every game of a console by title, and Back returns to every console', at('/wittyplay/library'), async (page) => {
-  await closeTip(page)
   await page.click('button', 'All', { within: ['region', /^B/] })
   await page.find('heading', 'Test console B')
   await page.see('2 games')
@@ -48,7 +45,6 @@ scenario('All shows every game of a console by title, and Back returns to every 
 })
 
 scenario('a console in the address opens its own games', at('/wittyplay/library/7?console=nes'), async (page) => {
-  await closeTip(page)
   await page.find('heading', 'Test console A')
   await page.see('2 games')
   await listCall(page, (q) => q.console === 'nes' && q.library === '7' && q.sort === 'title')
@@ -61,19 +57,16 @@ scenario('a console in the address opens its own games', at('/wittyplay/library/
 scenario('a games library by id opens that library, not the first', at('/wittyplay/library/8', {
   listGameLibraries: [...LIBRARIES, { ...LIBRARIES[0], id: 8, name: 'Test shelf two' }],
 }), async (page) => {
-  await closeTip(page)
   await page.find('heading', 'Test shelf two')
   await listCall(page, (q) => q.library === '8')
   assert.equal(page.calls.some((c) => c.op === 'listGames' && c.query.library === '7'), false)
 })
 
 scenario('with no games library the page says so', at('/wittyplay/library', { listGameLibraries: [] }), async (page) => {
-  await closeTip(page)
   await page.see('No games library here yet.')
 })
 
 scenario('typing searches every game, and clearing it shows the rows again', at('/wittyplay/library'), async (page) => {
-  await closeTip(page)
   await page.type('searchbox', 'Search these games', 'birch')
   await page.see('1 game')
   assert.deepEqual((await listCall(page, (q) => q.q)).query, { library: '7', sort: 'title', q: 'birch', limit: '60', offset: '0' })
@@ -86,14 +79,12 @@ scenario('typing searches every game, and clearing it shows the rows again', at(
 })
 
 scenario('a search inside a console keeps to that console', at('/wittyplay/library/7?console=gb'), async (page) => {
-  await closeTip(page)
   await page.type('searchbox', 'Search these games', 'dune')
   await page.see('1 game')
   assert.deepEqual((await listCall(page, (q) => q.q)).query, { library: '7', sort: 'title', console: 'gb', q: 'dune', limit: '60', offset: '0' })
 })
 
 scenario('the layout and size switches change how a console’s games are drawn', at('/wittyplay/library/7?console=nes'), async (page) => {
-  await closeTip(page)
   const layout = ['group', 'Layout']
   assert.deepEqual((await page.until('the switch', async () => { const b = await page.all('button', undefined, { within: layout }); return b.length ? b : null })).map((b) => b.name), ['Grid', 'List'])
   await page.click('button', 'List', { within: layout })
@@ -107,7 +98,6 @@ scenario('the layout and size switches change how a console’s games are drawn'
 scenario('more games come as the grid is scrolled', at('/wittyplay/library/7?console=nes', {
   listGames: listGames(Array.from({ length: 70 }, (_, i) => game(400 + i, `Test game ${String(i).padStart(3, '0')}`, 'nes'))),
 }), async (page) => {
-  await closeTip(page)
   await page.see('70 games')
   await page.until('the end of the list in view', async () => {
     await page.eval("document.querySelector('.wpl-grid').lastElementChild.scrollIntoView()")
@@ -119,7 +109,6 @@ scenario('more games come as the grid is scrolled', at('/wittyplay/library/7?con
 scenario('the details panel shows the chosen game, and its Play asks the host to play it', () => ({
   view: 'games', params: { path: '/wittyplay/library' }, routes: { ...everyView('games').routes, ...routes() },
 }), async (page) => {
-  await closeTip(page)
   await chooseGame(page, 'Test game Dune, 2001')
   const panel = ['complementary', 'Test game Dune: details']
   await page.find('link', /Details$/, { within: panel })
@@ -133,7 +122,6 @@ scenario('a second click on the chosen game opens its page, and so does a first 
     ...gamePage,
   },
 }), async (page) => {
-  await closeTip(page)
   await page.click('button', 'Details panel')
   await page.until('no panel', () => page.eval("!document.querySelector('.wpl-panel')"))
   assert.equal((await page.find('button', 'Details panel')).pressed, false)
@@ -142,7 +130,6 @@ scenario('a second click on the chosen game opens its page, and so does a first 
 })
 
 scenario('Scan asks the server to scan the library and reads it again', at('/wittyplay/library', { startGamesLibraryScan: {} }), async (page) => {
-  await closeTip(page)
   await page.click('button', 'Scan')
   await page.find('button', 'Looking…')
   assert.deepEqual((await page.called('startGamesLibraryScan')).path, { id: '7' })
@@ -154,7 +141,6 @@ scenario('Refresh game details asks first, then looks every game of the library 
   getLibraryRefresh: { games: 6, waiting: 0, later: 0, pictures: 0, running: false, native: 0, english: 0, logos: 0, since: 0 },
   refreshLibraryDetails: { started: true, games: 6 },
 }), async (page) => {
-  await closeTip(page)
   await page.click('button', /Refresh game details$/)
   await page.find('alertdialog', 'Refresh every game’s details?')
   await page.click('button', 'Refresh game details', { within: ['alertdialog', 'Refresh every game’s details?'] })
@@ -170,7 +156,6 @@ for (const [name, scan, admin, words] of [
   ['scanned and empty, for anyone else', { scanning: false }, false, 'No games found in this library yet.'],
 ]) {
   scenario(`an empty library that is ${name} says so`, at('/wittyplay/library', { listGameConsoles: none, getGamesLibraryScan: scan }, { admin }), async (page) => {
-    await closeTip(page)
     await page.see(words)
     if (!admin) {
       await page.gone('Scan to look through its folders.')
