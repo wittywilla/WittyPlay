@@ -410,16 +410,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 32768,
         "responses": {
           "200": {
@@ -811,7 +801,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ObjectList"
                 }
               }
             }
@@ -902,16 +892,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -1821,16 +1801,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -2101,16 +2071,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 262144,
         "responses": {
           "200": {
@@ -3227,16 +3187,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -3555,16 +3505,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -3959,16 +3899,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -4038,16 +3968,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -4589,16 +4509,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 65536,
         "responses": {
           "200": {
@@ -4859,16 +4769,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 66560,
         "responses": {
           "200": {
@@ -5747,16 +5647,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -5794,16 +5684,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {
@@ -6772,16 +6652,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Object"
-              }
-            }
-          }
-        },
         "x-witty-max-body": 4096,
         "responses": {
           "200": {

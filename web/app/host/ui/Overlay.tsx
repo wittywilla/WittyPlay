@@ -43,7 +43,12 @@ function useModal(box: React.RefObject<HTMLElement | null>, onClose: () => void)
     if (el && !el.contains(document.activeElement)) (first() || el)?.focus({ preventScroll: true })
     const key = (e: KeyboardEvent) => {
       if (open[open.length - 1] !== me || !el) return
-      if (e.key === 'Escape' || isBackKey(e)) { e.preventDefault(); e.stopPropagation(); close.current(); return }
+      if (e.key === 'Escape' || isBackKey(e)) {
+        // Something open inside the dialog (a choice on a row) closes first, by its own handler.
+        const inner = (e.target as Element | null)?.closest?.('[data-owns-escape]')
+        if (inner && el.contains(inner)) return
+        e.preventDefault(); e.stopPropagation(); close.current(); return
+      }
       if (e.key !== 'Tab') return
       const list = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement)
       if (!list.length) { e.preventDefault(); return }

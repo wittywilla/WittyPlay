@@ -45,10 +45,14 @@ const profileHost: ProfileHost = {
   remove: async (id) => { await api.del(`${M}/game-profiles/${id}`) },
   copy: (id) => api.post<Profile>(`${M}/game-profiles/${id}/copy`),
   setActive: (id, active) => api.post<Profile>(`${M}/game-profiles/${id}/active`, { active }),
-  // The route took one `id` a profile; the bridge's query holds one value a key, so the ids go as a list (docs/port/web-player.md).
-  exportFile: async (ids) => JSON.stringify(await api.get(`${M}/game-profiles/export${ids?.length ? `?id=${ids.join(',')}` : ''}`), null, 2),
+  // The route takes one `id` a profile and the bridge's query holds one value a key, so each is asked for and they're put together.
+  exportFile: async (ids) => {
+    const files = await Promise.all((ids?.length ? ids : [0]).map((id) => api.get<{ profiles: unknown[] }>(`${M}/game-profiles/export${id ? `?id=${id}` : ''}`)))
+    return JSON.stringify({ ...files[0], profiles: files.flatMap((f) => f.profiles) }, null, 2)
+  },
   importFile: (text) => upload('POST', `${M}/game-profiles/import`, new Blob([text], { type: 'application/json' })),
-  setBackground: (b) => api.put<Background>(`${M}/game-background`, b),
+  // Which picture it is (`version`) is the server's to say: the route takes only how it's shown.
+  setBackground: ({ fit, x, y, dim }) => api.put<Background>(`${M}/game-background`, { fit, x, y, dim }),
   uploadBackground: (f) => upload<Background>('PUT', `${M}/game-background/image`, f),
   removeBackground: () => api.del<Background>(`${M}/game-background`),
 }

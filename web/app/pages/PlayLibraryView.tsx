@@ -22,6 +22,7 @@ import { TileSizeSwitch } from '../shell/GamePictureArt'
 import { LayoutSwitch } from '../shell/playPads'
 import { useMedia } from '../host/shell/useNav'
 import { useCover } from '../shell/ItemPicture'
+import { GameName, useGameName } from './games/GameName'
 
 const ROW = 24
 const PAGE = 60
@@ -54,12 +55,13 @@ function GamePanel({ shown }: { shown: Shown | null }) {
   const art = useContext(GameArtContext)
   const glyph = useContext(GlyphContext)
   const image = useCover(shown?.it, 'hero')
+  const { name, label } = useGameName(shown?.it)
   if (!shown) return <aside className="sdui-detail wpl-panel" aria-live="polite"><p className="wpl-panel-empty">Click a game, or move to one, to see it here.</p></aside>
   const { it, short } = shown
-  const args = { itemId: String(it.id), console: short || it.console || '', image, title: it.title }
+  const args = { itemId: String(it.id), console: short || it.console || '', image, title: name }
   const title = (
     <>
-      <b className="sdui-detail-title">{it.title}</b>
+      <b className="sdui-detail-title"><GameName item={it} /></b>
     </>
   )
   const actions = (
@@ -72,7 +74,7 @@ function GamePanel({ shown }: { shown: Shown | null }) {
     </div>
   )
   return (
-    <aside className={'sdui-detail wpl-panel' + (art?.bio ? ' has-bio' : '')} aria-live="polite" aria-label={`${it.title}: details`}>
+    <aside className={'sdui-detail wpl-panel' + (art?.bio ? ' has-bio' : '')} aria-live="polite" aria-label={`${label}: details`}>
       {art?.bio ? art.bio({ ...args, top: art.cover?.(args), actions, children: title }) : <>{art?.cover?.(args)}{title}{actions}</>}
     </aside>
   )
@@ -85,15 +87,16 @@ function GameTile({ it, short }: { it: Item; short: string }) {
   const panel = useContext(PickContext)
   const press = useChooseThenOpen()
   const image = useCover(it, 'card')
-  const drawn = art?.art({ itemId: String(it.id), console: short || it.console || '', image, title: it.title })
+  const { name, label } = useGameName(it)
+  const drawn = art?.art({ itemId: String(it.id), console: short || it.console || '', image, title: name })
   const show = panel ? () => panel.pick({ it, short }) : undefined
   return (
-    <Link className="wpl-game" to={playGamePath(it.id)} aria-label={it.title + (it.year ? `, ${it.year}` : '')} onFocus={show}
+    <Link className="wpl-game" to={playGamePath(it.id)} aria-label={label + (it.year ? `, ${it.year}` : '')} onFocus={show}
       aria-current={panel?.chosen === it.id ? 'true' : undefined}
       onPointerDown={panel ? () => press.press(panel.chosen === it.id) : undefined}
       onClick={panel ? (e) => { if (!press.opens(e.detail)) { e.preventDefault(); show?.() } } : undefined}>
-      <span className="wpl-game-art">{drawn ?? (image ? <img src={image} alt="" loading="lazy" /> : <span className="wpl-game-blank">{it.title}</span>)}</span>
-      <span className="wpl-game-name">{it.title}</span>
+      <span className="wpl-game-art">{drawn ?? (image ? <img src={image} alt="" loading="lazy" /> : <span className="wpl-game-blank">{name}</span>)}</span>
+      <span className="wpl-game-name"><GameName item={it} /></span>
     </Link>
   )
 }

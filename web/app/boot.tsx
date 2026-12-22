@@ -15,6 +15,17 @@ import './host/base.css'
 export const startPath = (params: Record<string, unknown> | undefined, fallback: string) =>
   typeof params?.path === 'string' && params.path.startsWith('/') ? params.path : fallback
 
+// A view's frame may not submit forms (it is sandboxed without allow-forms), and the browser drops the submission before any
+// `submit` event is made. So a press of a form's submit button, which is also what Enter in a field does, hands the form its
+// event here instead: every <form onSubmit> then works as written. Heard on the way down, as a dialog may stop a click there.
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element | null)?.closest?.('button, input') as HTMLButtonElement | null
+  const form = b?.form
+  if (!b || !form || b.type !== 'submit' || b.disabled) return
+  e.preventDefault()
+  setTimeout(() => { if (form.noValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })) })
+}, true)
+
 /** Starts a view in the page's own root. `children` gets the host's answer to hello. */
 export async function boot(first: string, view: (hello: Awaited<ReturnType<typeof start>>['hello']) => ReactNode) {
   const root = createRoot(document.getElementById('root')!)
