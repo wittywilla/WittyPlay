@@ -24,11 +24,11 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["signal"] }
-witty-api = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
-witty-host = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
-witty-hostkit = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
-witty-manifest = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
-witty-schemas = { git = "https://github.com/wittywilla/WittyModule", rev = "3c0665c" }
+witty-api = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-host = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-hostkit = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-manifest = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
+witty-schemas = { git = "https://github.com/wittywilla/WittyModule", rev = "1a48f7a96185fcec5dd194e1b4852981763abf12" }
 tao = { version = "0.38", optional = true }
 wry = { version = "0.58", optional = true }
 
