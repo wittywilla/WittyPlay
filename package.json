@@ -25,6 +25,6 @@
     "@novnc/novnc": "1.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.6"
+    "react-router-dom": "^7.18.8"
   }
 }
