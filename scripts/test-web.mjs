@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// WittyPlay's pages, checked without a browser (scripts/browser.mjs drives one):
+// WittyPlay's pages, checked without a browser (web/browser drives one):
 //  - witty.json's views are the ones the build makes, in the folders it names, and each folder holds a page that runs
 //    under a view's strict content rules: one module script, one stylesheet, no inline script, nothing from outside;
 //  - web/app/operations.ts is exactly api.json's routes;
@@ -57,7 +57,7 @@ test('web/witty.js is the SDK bridge, with the socket request', () => {
 test('nothing of module API 6 is left in the pages', () => {
   for (const f of ['module.json.', 'web/app/register.tsx', 'kit', 'web/index.ts', 'web/package.json']) assert.ok(!existsSync(join(root, f)), `${f} is still here`)
   const bad = /\b(posterUrl|mediaUrl|mediaUrlQ|serverBase|getToken|uploadFile|XMLHttpRequest|localStorage\.getItem\(['"]token)|@wms\/|kit\/web|\/api\/v1\//
-  for (const f of walk(join(root, 'web')).map((p) => p.replaceAll('\\', '/')).filter((p) => /\.(tsx?|mjs)$/.test(p) && !/\.test\.|\/tests\//.test(p))) {
+  for (const f of walk(join(root, 'web')).map((p) => p.replaceAll('\\', '/')).filter((p) => /\.(tsx?|mjs)$/.test(p) && !/\.test\.|\/tests\/|\/browser\//.test(p))) {
     const src = readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
     if (/web\/app\/host\/api\.ts$|web\/emulator\.ts$|web\/EmulatorPlayer\.tsx$|pictures\.ts$/.test(f)) continue
     assert.ok(!bad.test(src), `${f} still has an API 6 call`)

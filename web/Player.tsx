@@ -15,7 +15,7 @@ import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
 import { BezelImage, CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
-import { downloadBlob, downloadRoute, fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
+import { downloadBlob, fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation } from './TouchControls'
@@ -119,7 +119,9 @@ export default function GamePlayer({ host }: { host: PlayHost }) {
     // A list of pads is a help, not a need: the game runs without it.
     Promise.all([host.controls(deviceId()), host.controllers().catch(() => ({ layouts: {}, pads: [] }))])
       .then(([c, k]) => { setKnown(k); setControls(c) }).catch((e) => setError(e?.message || 'The game could not start.'))
-  }, [host])
+    // Once a game: the app's host is made anew as the cover arrives, and new controls would make an input reader that
+    // nothing starts, while the started one kept sending to the game through menus and without the shortcuts.
+  }, [host.itemId]) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) {
     return (
       <div className="wp-root"><ProblemScreen title={host.title} cover={host.cover} problem={explain(error, null, host.isAdmin, host.consoleName)} onBack={() => host.close()} onRetry={() => host.relaunch({ resume: host.resume, safeMode: host.safeMode })} onDefaults={() => host.relaunch({ resume: host.resume, safeMode: true })} /></div>
@@ -525,16 +527,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     if (!s) return null
     return host.action(s.id, type, slot, on, extra)
   }, [host])
+  // Kept with the game, in its memories: a view's frame can't save a file of bytes, and the server has the picture.
   const screenshot = useCallback(async () => {
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-    const name = `${fileName(host.title)} ${stamp}.png`
-    const b = await engine.current?.capture()
-    if (b) { void downloadBlob(b, name).then((ok) => { if (ok) say('Screenshot saved') }) } else {
-      const s = session()
-      if (!s) return
-      // The server's own picture of the game, for a way of connecting that draws nothing in this page.
-      void downloadRoute(`/modules/wittyplay/play/${s.id}/screenshot`, name).then(() => say('Screenshot saved'), () => say('The screenshot could not be taken'))
-    }
+    const s = session()
+    if (!s) return
+    await host.request('POST', `/modules/wittyplay/play/${s.id}/screenshot`, {}).then(() => say('Screenshot kept in Memories'), (e) => say(e?.message || 'The screenshot could not be taken'))
   }, [host, say])
   const clip = useRef<{ rec: MediaRecorder; timer: number } | null>(null)
   const canClip = typeof MediaRecorder !== 'undefined'

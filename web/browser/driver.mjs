@@ -34,6 +34,9 @@ const chrome = [
 
 const WAIT = 30_000
 
+// What the view shows, after it has drawn twice. A hidden view draws nothing, so it is given a turn of its timers instead.
+const SHOWN = 'new Promise((r) => { const done = () => r(document.body.innerHTML.length + " " + performance.getEntriesByType("resource").length); document.hidden ? setTimeout(done) : requestAnimationFrame(() => requestAnimationFrame(done)) })'
+
 /** Waits until `f` answers something true, looking again after each turn of the event loop's timers. */
 async function eventually(what, f, ms = WAIT) {
   const end = Date.now() + ms
@@ -50,8 +53,14 @@ async function eventually(what, f, ms = WAIT) {
   }
 }
 
+// One Chrome, one profile and one host for each test file (node:test runs files at the same time), ended when the file's tests are done.
 let shared = null
-async function browser() {
+after(async () => {
+  const b = await shared?.catch(() => null)
+  shared = null
+  await b?.close()
+})
+function browser() {
   if (shared) return shared
   shared = (async () => {
     assert(chrome, 'Chrome is missing. Set CHROME to its program.')
@@ -95,7 +104,8 @@ async function browser() {
     }
     return { host, send, listeners, close }
   })()
-  after(async () => { if (shared) await (await shared).close(); shared = null })
+  // A Chrome that did not come up is tried again by the next test.
+  shared.catch(() => { shared = null })
   return shared
 }
 
@@ -278,7 +288,7 @@ export class Page {
     let was = ''
     let same = 0
     await this.until('the page to settle', async () => {
-      const now = `${this.calls.length} ${this.asked.length} ${this.session.pending} ${await this.eval('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(document.body.innerHTML.length + " " + performance.getEntriesByType("resource").length))))')}`
+      const now = `${this.calls.length} ${this.asked.length} ${this.session.pending} ${await this.eval(SHOWN)}`
       same = now === was && this.session.pending === 0 ? same + 1 : 0
       was = now
       return same >= 8
