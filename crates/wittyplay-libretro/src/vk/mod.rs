@@ -865,6 +865,8 @@ impl VkOut {
 
     /// Makes the instance, from the core's application info where it gives one.
     fn create_instance(&mut self, neg: Option<&VkNegotiation>) -> Result<(), Error> {
+        #[cfg(target_os = "linux")]
+        let _driver = crate::keep::Keep::new();
         let app_name = cstring("WittyPlay");
         let mut own = VkApplicationInfo {
             s_type: VK_STRUCT_APPLICATION_INFO,
@@ -980,6 +982,8 @@ impl VkOut {
     /// Makes the device: through the core's negotiation interface where it has one, so it gets the
     /// extensions and features it needs, or here.
     fn create_device(&mut self, neg: Option<&VkNegotiation>, g: &VkGpuInfo) -> Result<(), Error> {
+        #[cfg(target_os = "linux")]
+        let _driver = crate::keep::Keep::new();
         self.gpu = g.handle;
         // On the heap: the core calls back into the runner while it fills this in.
         let mut ctx = Box::<VkRetroContext>::default();

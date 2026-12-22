@@ -30,10 +30,12 @@ const ERA_EARLY_3D: &str = "early-3d";
 const ERA_DISC: &str = "disc";
 const ERA_POCKET: &str = "pocket";
 
-// How a console's games come, which sets the shape of their spines on a shelf.
-const MEDIA_CART: &str = "cart";
-const MEDIA_POCKET: &str = "pocket";
-const MEDIA_DISC: &str = "disc";
+/// A console's games come on cartridges. What they come on sets the shape of their spines on a shelf.
+pub const MEDIA_CART: &str = "cart";
+/// They come on a handheld's small cartridges.
+pub const MEDIA_POCKET: &str = "pocket";
+/// They come on discs.
+pub const MEDIA_DISC: &str = "disc";
 
 const LOOK_CLEAN: &str = "Clean";
 const LOOK_SCANLINES: &str = "Scanlines";

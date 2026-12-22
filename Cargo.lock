@@ -4013,6 +4013,7 @@ dependencies = [
  "witty-api",
  "witty-host",
  "witty-manifest",
+ "witty-screens",
  "wittyplay-appcontrol",
  "wittyplay-archive",
  "wittyplay-core",
@@ -4283,6 +4284,7 @@ dependencies = [
  "wittyplay-engine",
  "wittyplay-fakecore",
  "wittyplay-ipc",
+ "wittyplay-testbins",
 ]
 
 [[package]]
