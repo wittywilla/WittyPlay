@@ -354,7 +354,11 @@ impl Session {
         if !ok {
             return Err(Error::msg("this core doesn't offer that option or value"));
         }
-        self.send_option(key, value)
+        self.send_option(key, value)?;
+        if let Some(o) = self.ctl.lock().options.iter_mut().find(|o| o.key == key) {
+            o.value = value.to_string(); // the runner says the same in a moment
+        }
+        Ok(())
     }
 
     fn send_option(&self, key: &str, value: &str) -> Result<(), Error> {

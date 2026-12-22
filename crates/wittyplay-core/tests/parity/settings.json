@@ -771,6 +771,45 @@
    "kind": "toggle"
   },
   {
+   "row": "GAM-031",
+   "key": "controller.rumble",
+   "label": "Vibration",
+   "help": "How strongly a controller or phone shakes. The least is off.",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05
+  },
+  {
+   "row": "GAM-031",
+   "key": "controller.lights",
+   "label": "Controller lights",
+   "help": "How bright a game may make the lights of a controller that has them. The least is off.",
+   "caution": "",
+   "default": 1.0,
+   "shader": false,
+   "motion": false,
+   "kind": "slider",
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05
+  },
+  {
+   "row": "GAM-031",
+   "key": "controller.hints",
+   "label": "Button hints",
+   "help": "Shows which button does what, in the menus and as a game starts.",
+   "caution": "",
+   "default": true,
+   "shader": false,
+   "motion": false,
+   "kind": "toggle"
+  },
+  {
    "row": "PLAY-049",
    "key": "audio.latency",
    "label": "Sound buffer",

@@ -166,7 +166,7 @@ pub async fn do_play_game_emulator(
 /// reaches them.
 pub fn emulator_answer(v: &Value) -> Value {
     let mut out = v.clone();
-    for key in ["connect", "stop", "pause", "resume"] {
+    for key in ["connect", "socket", "stop", "pause", "resume"] {
         if let Some(p) = v.get(key).and_then(Value::as_str) {
             out[key] = json!(if p.starts_with('/') { format!("{ROUTE_BASE}{p}") } else { String::new() });
         }
@@ -180,6 +180,29 @@ async fn play_emulator(witty::web::State(app): AppState, cx: Cx, Path(id): Path<
         Err(f) => return f.into_response(),
     };
     done(do_play_game_emulator(&app, cx.host(), cx.host_as_module(), &who, &id, &raw, &Req::of(&h)).await)
+}
+
+// ---------------------------------------------------------------- the stream on a WebSocket
+
+/// The stream of an emulator's game on a WebSocket (`openDockerSessionSocket`), for a device with no WebRTC or a
+/// network that won't carry it: the messages a core's game has there. Only the player's own.
+pub async fn docker_stream_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Problem> {
+    let who = caller(&app, &cx)?;
+    if let Some(f) = super::refused(&who.limits) {
+        return Err(f.into());
+    }
+    let sid = socket.path("sid").unwrap_or("").to_string();
+    let mine = app.play.docker(&app).ok().and_then(|d| d.session(&sid)).filter(|s| s.user_id == who.id);
+    let Some(relay) = mine.and_then(|s| s.relay().cloned()) else {
+        say(&socket, "error", "no-session", "No such game is being played.").await;
+        return Ok(());
+    };
+    let Some(_place) = app.play.peers.socket(&sid, app.play.now()) else {
+        say(&socket, "error", "busy", "Too many connections to this game. Try again in a minute.").await;
+        return Ok(());
+    };
+    relay.serve_stream(super::play::HostSocket(socket)).await;
+    Ok(())
 }
 
 // ---------------------------------------------------------------- a desktop

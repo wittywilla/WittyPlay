@@ -38,7 +38,7 @@ async fn binary_before_the_hello_is_skipped() {
     let (s, _d) = start_game(&m, tmp(), false).await;
     let (client, server) = pair();
     let s2 = s.clone();
-    tokio::spawn(async move { s2.serve_stream(server, false).await });
+    tokio::spawn(async move { s2.serve_stream(server, false, None).await });
     let (rd, wr) = client.split();
     let mut c = Client { tx: wr.0, rx: rd.0, held: Vec::new(), binaries: 0 };
     c.binary(&[0xF7]).await;
@@ -46,6 +46,30 @@ async fn binary_before_the_hello_is_skipped() {
     c.tx.send(crate::wsv2::WsMessage { kind: WsKind::Text, data: br#"{"type":"hello","v":2}"#.to_vec() }).await.unwrap();
     let d = c.event("stream").await;
     assert_eq!(d["type"], "stream");
+    s.stop().await;
+}
+
+/// Someone who joined with a code has the players it gave them, whatever their hello says, and can't take another's.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_guest_cannot_take_a_player() {
+    let Some(m) = manager(false) else { return };
+    let (s, _d) = start_game(&m, tmp(), false).await;
+    let mut host = dial_hello(&s, r#"{"type":"hello","v":2,"seats":[0]}"#);
+    host.event("stream").await;
+    let (client, server) = pair();
+    let s2 = s.clone();
+    tokio::spawn(async move { s2.serve_stream(server, false, Some(vec![1])).await });
+    let (rd, wr) = client.split();
+    let mut guest = Client { tx: wr.0, rx: rd.0, held: Vec::new(), binaries: 0 };
+    let hello = br#"{"type":"hello","v":2,"seats":[0],"guest":false}"#.to_vec();
+    guest.tx.send(crate::wsv2::WsMessage { kind: WsKind::Text, data: hello }).await.unwrap();
+    let d = guest.event("stream").await;
+    let mine: Vec<_> = d["seats"].as_array().unwrap().iter().filter(|x| x["you"] == true).map(|x| x["port"].clone()).collect();
+    assert_eq!(mine, [serde_json::json!(1)], "{d}");
+    let take = br#"{"type":"seats","ports":[0],"take":true}"#.to_vec();
+    guest.tx.send(crate::wsv2::WsMessage { kind: WsKind::Text, data: take }).await.unwrap();
+    let e = guest.event("error").await;
+    assert_eq!(e["code"], "seat-taken", "{e}");
     s.stop().await;
 }
 

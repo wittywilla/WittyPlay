@@ -128,7 +128,7 @@ pub async fn do_play_join(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -
     let host_name = app.play.seats.view(&j.sid, false).map(|v| v.host.name).unwrap_or_default();
     Ok((
         200,
-        json!({"sid": j.sid, "seat": j.seat, "itemId": info.item_id, "title": info.title, "console": info.console, "host": host_name, "yours": j.host}),
+        json!({"sid": j.sid, "userId": who.id, "seat": j.seat, "itemId": info.item_id, "title": info.title, "console": info.console, "host": host_name, "yours": j.host}),
     ))
 }
 
@@ -137,6 +137,11 @@ pub fn do_play_invite(app: &App, who: &Who, sid: &str) -> Done {
     let s = session(app, who, sid).ok_or_else(|| Fail::not_found("not found"))?;
     let (code, expires) = app.play.seats.invite(s.id(), who.id).ok_or_else(|| Fail::not_found("not found"))?;
     Ok((200, json!({"code": code, "expiresAt": expires / 1000})))
+}
+
+/// Whose seat a route names: a person by their number, or `me` for whoever is asking.
+fn seat_person(user: &str, who: &Who) -> Option<i64> {
+    if user == "me" { Some(who.id) } else { path_int(user, "user").ok() }
 }
 
 /// GET /play/{sid}/seats: who holds which seat, and for the host the code.
@@ -149,7 +154,7 @@ pub fn do_play_seats(app: &App, who: &Who, sid: &str) -> Done {
 /// DELETE /play/{sid}/seats/{user}: frees a seat. The host may free anyone's, and anyone may leave.
 pub fn do_leave_seat(app: &App, who: &Who, sid: &str, user: &str) -> Result<(), Fail> {
     let s = watch_session(app, who, sid);
-    let user = path_int(user, "user").ok();
+    let user = seat_person(user, who);
     let (Some(s), Some(user)) = (s, user) else { return Err(Fail::not_found("not found")) };
     if app.play.seats.leave(s.id(), who.id, user) { Ok(()) } else { Err(Fail::not_found("not found")) }
 }
@@ -202,7 +207,7 @@ pub fn do_move_seat(app: &App, who: &Who, sid: &str, user: &str, raw: &[u8]) -> 
     }
     let b: B = body(raw, 64 << 10)?;
     let s = session(app, who, sid);
-    let user = path_int(user, "user").ok();
+    let user = seat_person(user, who);
     let (Some(s), Some(user)) = (s, user) else { return Err(Fail::not_found("not found")) };
     if let Err(e) = app.play.seats.assign(s.id(), who.id, user, b.seat) {
         let status = if matches!(e, SeatErr::Nobody | SeatErr::NotHost) { 404 } else { 400 };

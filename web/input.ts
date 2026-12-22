@@ -591,10 +591,13 @@ export class InputManager {
   // effect 0 is the strong motor and 1 the weak one, each 0 to 65535. ms, from a server with
   // version 2 of the stream, is how long it lasts unless it's said again: the server renews a
   // motor that's still on, so one that isn't renewed (a lost connection) stops by itself.
+  // How strongly, 0 to 1: the person's own choice (controller.rumble).
+  rumbleLevel = 1
+
   rumble(port: number, strength: number, effect = 0, ms = 0) {
     let m = this.motors.get(port)
     if (!m) { m = { strong: 0, weak: 0, timer: 0, until: [0, 0] }; this.motors.set(port, m) }
-    const level = Math.max(0, Math.min(1, strength / 0xffff))
+    const level = Math.max(0, Math.min(1, strength / 0xffff)) * this.rumbleLevel
     if (effect === 1) m.weak = level
     else m.strong = level
     m.until[effect === 1 ? 1 : 0] = ms > 0 && level > 0 ? performance.now() + ms : 0

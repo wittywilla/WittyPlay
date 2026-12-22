@@ -5,13 +5,14 @@
 //! FFmpeg captures its display and sound and sends H.264 and Opus over RTP. The relay hands those
 //! packets, as they are, to the same kind of WebRTC connection a libretro game has, with the same
 //! data channels, so a client connects to either the same way. Input that arrives on the `input`
-//! channel goes to [`RelayOptions::input`], which sends it to the container's input agent.
+//! channel goes to [`RelayOptions::input`], which sends it to the container's input agent. A device that
+//! can't use WebRTC gets the same over a WebSocket ([`Relay::serve_stream`]).
 //!
 //! Nothing is encoded here. The container keeps its keyframes close together (a GOP of a second), as
 //! there's no way to ask its FFmpeg for one; a browser that joins waits at most that long.
 
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
@@ -24,9 +25,11 @@ use crate::hello::{
     CODE_FAILED, CODE_NO_SESSION, CODE_TOO_LARGE, Connected, Hello, STREAM_VERSION, StreamError, StreamInfo, clean_hello, stream_err,
 };
 use crate::ratelad::RateLadder;
+use crate::relayws::{Frames, WsSide};
 use crate::rtc::{PeerHandle, PeerHandler, PeerParams};
 use crate::session::{Manager, new_id};
 use crate::viewer::MAX_VIEWERS;
+use crate::wsv2::WsKind;
 
 /// Far more than a server runs at once: the limit that matters is the administrator's
 /// (`docker.maxContainers`). This one only stops the map growing without end.
@@ -67,19 +70,30 @@ pub struct RelayOptions {
     pub kbps: i32,
 }
 
-struct RelayViewer {
+pub(crate) struct RelayViewer {
     peer: OnceLock<PeerHandle>,
+    /// What it is sent, for one on a WebSocket.
+    pub(crate) ws: Option<WsSide>,
     conn: String,
-    closed: AtomicBool,
+    closed: tokio::sync::watch::Sender<bool>,
 }
 
 impl RelayViewer {
     fn close(&self) {
-        if !self.closed.swap(true, Ordering::AcqRel)
-            && let Some(p) = self.peer.get()
-        {
+        if self.closed.send_replace(true) {
+            return;
+        }
+        if let Some(p) = self.peer.get() {
             p.close();
         }
+        if let Some(w) = &self.ws {
+            w.q.close("");
+        }
+    }
+
+    /// Turns true when it is closed.
+    pub(crate) fn closed_signal(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.closed.subscribe()
     }
 }
 
@@ -100,6 +114,10 @@ pub struct Relay {
     /// Unix nanoseconds since nobody has been connected; 0 while someone is.
     unwatched: AtomicI64,
     rate: Mutex<RateLadder>,
+    /// The picture's frames, put together only while someone is on a WebSocket.
+    frames: Mutex<Frames>,
+    number: AtomicU32,
+    began: Instant,
 }
 
 fn unmap(ip: IpAddr) -> IpAddr {
@@ -167,6 +185,9 @@ impl Manager {
             source: Source::new(opt.bind),
             unwatched: AtomicI64::new(now),
             rate: Mutex::new(RateLadder::new(opt.kbps)),
+            frames: Mutex::new(Frames::default()),
+            number: AtomicU32::new(0),
+            began: Instant::now(),
             opt: opt.clone(),
         });
         if let Some(f) = opt.from {
@@ -291,8 +312,22 @@ impl Relay {
     fn push_packet(&self, video: bool, p: &[u8]) {
         let Some((_, seq, time, marker, payload)) = parse_rtp(p) else { return };
         self.packets.fetch_add(1, Ordering::Relaxed);
+        let viewers = self.viewers.lock().unwrap_or_else(|e| e.into_inner());
+        if viewers.iter().any(|v| v.ws.is_some()) {
+            // Both clocks count from when the game began, so a device can line the sound up with the picture.
+            let clock = self.began.elapsed();
+            let whole = if video { self.frames.lock().unwrap_or_else(|e| e.into_inner()).push(seq, time, marker, payload) } else { None };
+            let number = if whole.is_some() { self.number.fetch_add(1, Ordering::Relaxed) } else { 0 };
+            for w in viewers.iter().filter_map(|v| v.ws.as_ref()) {
+                match &whole {
+                    Some(f) => w.picture(clock, number, f),
+                    None if !video => w.sound(clock, payload),
+                    None => {}
+                }
+            }
+        }
         let payload: Arc<[u8]> = Arc::from(payload);
-        for v in self.viewers.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        for v in viewers.iter() {
             if let Some(peer) = v.peer.get() {
                 peer.send_rtp(video, seq, time, marker, payload.clone());
             }
@@ -311,7 +346,7 @@ impl Relay {
     /// Tells everyone connected the game has ended and why, then stops the relay. `reason` is one of
     /// the `END_*` constants; `text` is a sentence for the player, or "".
     pub async fn end(&self, reason: &str, text: &str) {
-        let mut j = serde_json::json!({"type": "ended", "reason": reason});
+        let mut j = serde_json::json!({"type": "ended", "code": reason});
         if !text.is_empty() {
             j["text"] = text.into();
         }
@@ -322,6 +357,9 @@ impl Relay {
                 && p.is_open("events")
             {
                 p.send_text("events", b.clone());
+            }
+            if let Some(w) = &v.ws {
+                w.q.push_ctrl(WsKind::Text, b.clone().into_bytes());
             }
         }
         if !vs.is_empty() {
@@ -351,7 +389,7 @@ impl Relay {
 
     /// Hears how much of the picture one browser says it lost, and asks for another bitrate when
     /// the ladder says to.
-    fn report_loss(&self, loss: f64) {
+    pub(crate) fn report_loss(&self, loss: f64) {
         let Some(f) = &self.opt.set_bitrate else { return };
         let (kbps, changed) = self.rate.lock().unwrap_or_else(|e| e.into_inner()).report(loss, Instant::now());
         if changed {
@@ -374,16 +412,28 @@ impl Relay {
         let failed = |e: String| stream_err(500, CODE_FAILED, e);
         let mux = self.m.udp_mux().await.map_err(|e| failed(format!("the WebRTC UDP port is unavailable: {e}")))?;
         let cfg = self.m.config();
-        let v = Arc::new(RelayViewer {
-            peer: OnceLock::new(),
-            conn: format!("k{}", self.seq.fetch_add(1, Ordering::AcqRel) + 1),
-            closed: AtomicBool::new(false),
-        });
+        let v = self.new_viewer(None);
         let info = self.stream_info(&v, hello.watching());
         let handler = Arc::new(RelayPeer { r: Arc::downgrade(self), v: Arc::downgrade(&v), info: info.clone() });
         let params = PeerParams { codec: "h264".into(), public_ips: cfg.offered_ips(&hello.reached), rtp_mode: true };
         let (handle, sdp) = crate::rtc::accept(&mux, params, offer, handler).await.map_err(failed)?;
         let _ = v.peer.set(handle);
+        self.attach(&v);
+        Ok(Connected { stream: info, sdp })
+    }
+
+    /// A viewer, not counted in yet.
+    pub(crate) fn new_viewer(&self, ws: Option<WsSide>) -> Arc<RelayViewer> {
+        Arc::new(RelayViewer {
+            peer: OnceLock::new(),
+            ws,
+            conn: format!("k{}", self.seq.fetch_add(1, Ordering::AcqRel) + 1),
+            closed: tokio::sync::watch::channel(false).0,
+        })
+    }
+
+    /// Counts a viewer in. Past the most a game takes, the oldest goes.
+    pub(crate) fn attach(&self, v: &Arc<RelayViewer>) {
         let (oldest, n) = {
             let mut vs = self.viewers.lock().unwrap_or_else(|e| e.into_inner());
             vs.push(v.clone());
@@ -395,10 +445,12 @@ impl Relay {
         if let Some(o) = oldest {
             o.close();
         }
-        Ok(Connected { stream: info, sdp })
+        if self.is_done() {
+            self.drop_viewer(v); // it ended while this one was joining
+        }
     }
 
-    fn stream_info(&self, v: &RelayViewer, watch: bool) -> StreamInfo {
+    pub(crate) fn stream_info(&self, v: &RelayViewer, watch: bool) -> StreamInfo {
         let mut out = StreamInfo {
             kind: "stream".into(),
             v: STREAM_VERSION,
@@ -422,7 +474,7 @@ impl Relay {
 
     /// Passes on what the input agent understands: pad states, a pointer, touches. Anything else is
     /// dropped here, so the agent only ever parses fixed shapes.
-    fn input(&self, p: &[u8]) {
+    pub(crate) fn input(&self, p: &[u8]) {
         let ok = if p.len() == ipc::POINTER_SIZE && p[0] == ipc::POINTER_MARK {
             ipc::parse_pointer(p).is_some()
         } else if !p.is_empty() && p[0] == ipc::TOUCHES_MARK {
@@ -438,7 +490,7 @@ impl Relay {
         f(p.to_vec());
     }
 
-    fn drop_viewer(&self, v: &Arc<RelayViewer>) {
+    pub(crate) fn drop_viewer(&self, v: &Arc<RelayViewer>) {
         let (was, n) = {
             let mut vs = self.viewers.lock().unwrap_or_else(|e| e.into_inner());
             let before = vs.len();

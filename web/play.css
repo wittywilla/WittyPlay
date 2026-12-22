@@ -651,3 +651,6 @@
 
 /* TV mode: a slider's row is 48 tall, as everything a remote lands on is (it was the small control's height, 43). */
 html.tv-mode .wp-slider input { height: 48px; }
+
+/* Someone who knows the buttons turned the hints off (controller.hints). */
+.wp-no-hints :is(.wp-prompts, .wp-tile-glyph, .wp-load-tip) { display: none; }

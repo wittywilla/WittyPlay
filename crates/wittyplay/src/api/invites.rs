@@ -115,7 +115,7 @@ pub async fn do_invite_accept(app: &App, host: &HostClient, who: &Who, id: &str)
     let info = sess.info();
     Ok((
         200,
-        json!({"sid": j.sid, "seat": j.seat, "itemId": info.item_id, "title": info.title, "console": info.console,
+        json!({"sid": j.sid, "userId": who.id, "seat": j.seat, "itemId": info.item_id, "title": info.title, "console": info.console,
                "host": inv.from_name, "yours": j.host, "route": join_route(info.item_id, &j.sid)}),
     ))
 }

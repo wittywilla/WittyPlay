@@ -66,6 +66,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["PUT","/docker/emulators/{id}/settings","putDockerEmulatorSettings"],
   ["GET","/docker/sessions","listDockerSessions"],
   ["POST","/docker/sessions/{sid}/connect","connectDockerSession"],
+  ["GET","/docker/sessions/{sid}/stream","openDockerSessionSocket"],
   ["GET","/docker/sessions/{sid}/input","desktopInputSocket"],
   ["POST","/docker/sessions/{sid}/pause","pauseDockerSession"],
   ["POST","/docker/sessions/{sid}/resume","resumeDockerSession"],

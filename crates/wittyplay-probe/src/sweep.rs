@@ -447,7 +447,7 @@ struct Viewer {
 async fn connect_viewer(sess: &Arc<Session>, video: &Path) -> Result<(Viewer, mem::MemWrite), String> {
     let (server_end, viewer_end) = mem::pair();
     let s = sess.clone();
-    tokio::spawn(async move { s.serve_stream(server_end, false).await });
+    tokio::spawn(async move { s.serve_stream(server_end, false, None).await });
     let (mut rd, mut wr) = viewer_end.split();
     let hello = Hello {
         kind: "hello".into(),

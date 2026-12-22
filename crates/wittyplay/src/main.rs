@@ -83,6 +83,7 @@ async fn main() -> std::process::ExitCode {
     let kasm = app.clone();
     let sound = app.clone();
     let pads = app.clone();
+    let relayed = app.clone();
     let ending = app.clone();
     let checking = app.clone();
     // What an earlier run left behind is found and removed once the module is up.
@@ -210,6 +211,7 @@ async fn main() -> std::process::ExitCode {
         .socket("openPlayStreamSocket", move |cx, s| api::play::play_socket(socket.clone(), cx, s))
         .socket("kasmSocket", move |cx, s| api::emulators::kasm_socket(kasm.clone(), cx, s))
         .socket("desktopSoundSocket", move |cx, s| api::emulators::desktop_sound_socket(sound.clone(), cx, s))
+        .socket("openDockerSessionSocket", move |cx, s| api::emulators::docker_stream_socket(relayed.clone(), cx, s))
         .socket("desktopInputSocket", move |cx, s| api::emulators::desktop_input_socket(pads.clone(), cx, s))
         .run()
         .await;

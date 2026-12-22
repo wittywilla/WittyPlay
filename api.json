@@ -46,7 +46,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ConsoleControls"
                 }
               }
             }
@@ -76,7 +76,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/SaveControlsBody"
               }
             }
           }
@@ -672,7 +672,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PreparedGame"
                 }
               }
             }
@@ -687,7 +687,7 @@
       "post": {
         "operationId": "playGame",
         "summary": "Starts a game on a core and answers the session to connect to.",
-        "description": "The server checks the person may see the game before the call reaches the module. Counts as playing: the server may refuse it when the profile may not play now. May take up to 3m.",
+        "description": "Counts as playing: the server may refuse it when the profile may not play now. 201 with the game. 409 says rig when the game plays only on another computer, or reason gpu when it needs a graphics card; 422 says encrypted for a protected game; 503 when every place is taken. docs/CLIENTS.md says what comes next.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
         "x-witty-plays": true,
@@ -708,7 +708,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/StartPlayBody"
               }
             }
           }
@@ -720,7 +720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlaySession"
                 }
               }
             }
@@ -756,7 +756,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/StartEmulatorBody"
               }
             }
           }
@@ -768,7 +768,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/EmulatorSession"
                 }
               }
             }
@@ -1243,7 +1243,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayingNow"
                 }
               }
             }
@@ -1278,7 +1278,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayJoined"
                 }
               }
             }
@@ -1323,7 +1323,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlaySession"
                 }
               }
             }
@@ -1381,7 +1381,7 @@
       "get": {
         "operationId": "openPlayStreamSocket",
         "summary": "The stream's fallback: the same messages as the WebRTC stream, on a WebSocket, with the input going back.",
-        "description": "Counts as playing: the server may refuse it when the profile may not play now.",
+        "description": "Counts as playing: the server may refuse it when the profile may not play now. The first message is a StreamHello as text, within 5 seconds; the answer is a StreamInfo, then binary frames. A refusal is a text {type: error, code, text}, then the socket closes. docs/CLIENTS.md has every message.",
         "x-witty-auth": "user",
         "x-witty-socket": true,
         "x-witty-plays": true,
@@ -1408,7 +1408,7 @@
       "post": {
         "operationId": "offerPlayStream",
         "summary": "Connects a device over WebRTC: its hello and offer in, the answer out.",
-        "description": "Counts as playing: the server may refuse it when the profile may not play now.",
+        "description": "Counts as playing: the server may refuse it when the profile may not play now. A refusal says code: bad-hello 400, no-session 404, too-large 413, no-codec 415, busy 429 with Retry-After, failed 500. The channels' messages are in docs/CLIENTS.md.",
         "x-witty-auth": "user",
         "x-witty-plays": true,
         "parameters": [
@@ -1427,7 +1427,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/StreamOffer"
               }
             }
           }
@@ -1439,7 +1439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/StreamConnected"
                 }
               }
             }
@@ -1454,7 +1454,7 @@
       "post": {
         "operationId": "actPlay",
         "summary": "Pause, resume, save, load, reset, change disc and other actions.",
-        "description": "Counts as playing: the server may refuse it when the profile may not play now. May take up to 2m.",
+        "description": "Counts as playing: the server may refuse it when the profile may not play now. 422 when the game can't do it now, in words for the person.",
         "x-witty-auth": "user",
         "x-witty-plays": true,
         "x-witty-time-limit": "2m",
@@ -1486,7 +1486,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/ActPlayAnswer"
                 }
               }
             }
@@ -1519,7 +1519,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayStats"
                 }
               }
             }
@@ -1639,7 +1639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayInvite"
                 }
               }
             }
@@ -1683,7 +1683,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayRoom"
                 }
               }
             }
@@ -1716,7 +1716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlaySeats"
                 }
               }
             }
@@ -1746,9 +1746,10 @@
             "name": "user",
             "in": "path",
             "required": true,
-            "description": "The user.",
+            "description": "The person, by their number, or me for whoever asks.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^(me|[0-9]+)$"
             }
           }
         ],
@@ -1769,7 +1770,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlaySeats"
                 }
               }
             }
@@ -1797,9 +1798,10 @@
             "name": "user",
             "in": "path",
             "required": true,
-            "description": "The user.",
+            "description": "The person, by their number, or me for whoever asks.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^(me|[0-9]+)$"
             }
           }
         ],
@@ -1818,7 +1820,8 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "description": "The game's host may free anyone's seat, and anyone may give up their own. 204 when it is free; 404 when there was none, or it isn't theirs to free."
       }
     },
     "/docker/status": {
@@ -2402,7 +2405,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Object"
+                "$ref": "#/components/schemas/EmulatorOffer"
               }
             }
           }
@@ -2414,10 +2417,39 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/StreamConnected"
                 }
               }
             }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/docker/sessions/{sid}/stream": {
+      "get": {
+        "operationId": "openDockerSessionSocket",
+        "summary": "The stream of a standalone emulator's game on a WebSocket, for a device with no WebRTC.",
+        "description": "Counts as playing: the server may refuse it when the profile may not play now. The messages are those of openPlayStreamSocket. The picture is H.264 and the sound Opus, and its input may be for any player.",
+        "x-witty-auth": "user",
+        "x-witty-socket": true,
+        "x-witty-plays": true,
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "description": "The sid.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection upgrades to a WebSocket."
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -2676,7 +2708,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/GameSettingsSchema"
                 }
               }
             }
@@ -3580,7 +3612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayJoined"
                 }
               }
             }
@@ -3778,7 +3810,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Object"
+                  "$ref": "#/components/schemas/PlayModes"
                 }
               }
             }
@@ -7309,8 +7341,14 @@
               "disc",
               "device",
               "speed",
-              "rewind"
-            ]
+              "rewind",
+              "advance",
+              "undo",
+              "option",
+              "swap",
+              "screens"
+            ],
+            "description": "save and load: slot. pause and rewind: on. disc: slot, from 0. device: port and device. speed: value. advance: value, in frames. undo: takes back the last load. option: key and text. swap: the two screens change places. screens: text, a layout of getPlay's screens."
           },
           "slot": {
             "type": "integer"
@@ -7340,7 +7378,8 @@
         "additionalProperties": true,
         "required": [
           "type"
-        ]
+        ],
+        "description": "What to do to the game. Only the account that started it may."
       },
       "OpenPlayRoomBody": {
         "type": "object",
@@ -7801,6 +7840,1443 @@
           }
         },
         "additionalProperties": false
+      },
+      "PlayMode": {
+        "type": "object",
+        "description": "One way of connecting to a game, as listGameModes and a game list them, best first.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "webrtc",
+              "ws-h264",
+              "ws-jpeg"
+            ],
+            "description": "webrtc: offerPlayStream. ws-h264 and ws-jpeg: openPlayStreamSocket."
+          },
+          "video": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Picture formats this server can send this way."
+          },
+          "audio": {
+            "type": "string",
+            "description": "The sound's format."
+          },
+          "input": {
+            "type": "string",
+            "description": "How the input goes back."
+          },
+          "needs": {
+            "type": "string",
+            "description": "What a browser must have for it."
+          },
+          "browserOnly": {
+            "type": "boolean",
+            "description": "Only for a browser."
+          },
+          "stream": {
+            "type": "integer",
+            "description": "The stream's version: 2."
+          }
+        },
+        "required": [
+          "id",
+          "video",
+          "audio",
+          "input"
+        ],
+        "additionalProperties": true
+      },
+      "PlayModes": {
+        "type": "object",
+        "description": "How a kind of client can connect.",
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayMode"
+            }
+          }
+        },
+        "required": [
+          "modes"
+        ],
+        "additionalProperties": true
+      },
+      "StartPlayBody": {
+        "type": "object",
+        "description": "How to start a game. Everything may be left out.",
+        "properties": {
+          "resume": {
+            "type": "boolean",
+            "description": "Go on from where it was left, if there is a resume state."
+          },
+          "client": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "native"
+            ],
+            "description": "What is asking: a native app says native."
+          },
+          "safeMode": {
+            "type": "boolean",
+            "description": "Default settings, no cheats and no patches."
+          },
+          "device": {
+            "type": "string",
+            "description": "What the device is called, for \"Continue here\" on the account's others."
+          }
+        },
+        "additionalProperties": true
+      },
+      "ControllerPort": {
+        "type": "object",
+        "description": "The kinds of controller a player of this game may have.",
+        "properties": {
+          "port": {
+            "type": "integer"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One kind.",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "current": {
+            "type": "integer",
+            "description": "The id of the one plugged in."
+          }
+        },
+        "required": [
+          "port",
+          "types",
+          "current"
+        ],
+        "additionalProperties": true
+      },
+      "ScreensNow": {
+        "type": "object",
+        "description": "How a console with two screens shows them.",
+        "properties": {
+          "layouts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "stacked, side, big and single, those this console has."
+          },
+          "layout": {
+            "type": "string",
+            "description": "The one shown."
+          },
+          "swapped": {
+            "type": "boolean",
+            "description": "The two have changed places."
+          }
+        },
+        "required": [
+          "layouts",
+          "layout",
+          "swapped"
+        ],
+        "additionalProperties": true
+      },
+      "PlaySession": {
+        "type": "object",
+        "description": "A game being played.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The session: `sid` in the other routes."
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "console": {
+            "type": "string"
+          },
+          "core": {
+            "type": "string",
+            "description": "The core's name."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "aspect": {
+            "type": "number",
+            "description": "Width over height to draw at; 0 for square pixels."
+          },
+          "fps": {
+            "type": "number"
+          },
+          "sampleRate": {
+            "type": "number"
+          },
+          "resumed": {
+            "type": "boolean",
+            "description": "It went on from its resume state."
+          },
+          "encoder": {
+            "type": "string"
+          },
+          "turns": {
+            "type": "integer",
+            "description": "Quarter turns anticlockwise to draw the picture."
+          },
+          "disc": {
+            "type": "integer",
+            "description": "The disc in, from 0; left out for the first."
+          },
+          "discs": {
+            "type": "integer"
+          },
+          "renderer": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayMode"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControllerPort"
+            }
+          },
+          "safeMode": {
+            "type": "boolean"
+          },
+          "maxSpeed": {
+            "type": "number",
+            "description": "The fastest it may be made to run here."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Things worth telling the person."
+          },
+          "screens": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScreensNow"
+              }
+            ],
+            "description": "For a game on a console with two screens, once its core has said what it can do: a moment after the start, so ask getPlay when connected."
+          },
+          "memoryCards": {
+            "type": "integer",
+            "description": "How many memory cards the console takes."
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "title",
+          "console",
+          "core",
+          "width",
+          "height",
+          "aspect",
+          "fps",
+          "sampleRate",
+          "resumed",
+          "modes",
+          "maxSpeed"
+        ],
+        "additionalProperties": true
+      },
+      "StreamHello": {
+        "type": "object",
+        "description": "What a device says first, over WebRTC and over a WebSocket.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "hello"
+            ],
+            "description": "Only on a WebSocket."
+          },
+          "v": {
+            "type": "integer",
+            "const": 2,
+            "description": "The stream's version."
+          },
+          "app": {
+            "type": "string",
+            "description": "The app and its version, for the log."
+          },
+          "device": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$",
+            "description": "The same each time for one device: connecting again takes the place of its old connection."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "What people call the device."
+          },
+          "watch": {
+            "type": "boolean",
+            "description": "false: only a controller, so no picture or sound."
+          },
+          "video": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "h264",
+                "hevc",
+                "av1",
+                "vp8",
+                "jpeg"
+              ]
+            },
+            "description": "Formats it takes, best first."
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "opus",
+                "pcm"
+              ]
+            },
+            "description": "Formats it takes, best first."
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "description": "The players it is. Left out: the first nobody is. Someone who joined has the seat they were given, whatever this says."
+          },
+          "display": {
+            "type": "object",
+            "description": "Its screen.",
+            "properties": {
+              "hz": {
+                "type": "number"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "additionalProperties": true
+          },
+          "latency": {
+            "type": "string",
+            "description": "How much delay it takes for steadiness."
+          },
+          "maxKbps": {
+            "type": "integer",
+            "description": "The most its connection should carry."
+          }
+        },
+        "required": [
+          "v"
+        ],
+        "additionalProperties": true
+      },
+      "StreamSeat": {
+        "type": "object",
+        "description": "Who is a player.",
+        "properties": {
+          "port": {
+            "type": "integer",
+            "description": "The player, from 0."
+          },
+          "conn": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "port",
+          "conn"
+        ],
+        "additionalProperties": true
+      },
+      "StreamInfo": {
+        "type": "object",
+        "description": "What a device gets: the answer to its hello.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "stream"
+            ],
+            "description": "Always stream."
+          },
+          "v": {
+            "type": "integer"
+          },
+          "conn": {
+            "type": "string",
+            "description": "This connection."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "webrtc",
+              "websocket"
+            ],
+            "description": "How it goes."
+          },
+          "video": {
+            "type": "string",
+            "description": "h264, vp8 or jpeg; empty for a controller."
+          },
+          "audio": {
+            "type": "string",
+            "description": "opus or pcm; empty for none."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "aspect": {
+            "type": "number"
+          },
+          "fps": {
+            "type": "number"
+          },
+          "rate": {
+            "type": "integer",
+            "description": "The sound's rate; 0 for none."
+          },
+          "turns": {
+            "type": "integer"
+          },
+          "ports": {
+            "type": "integer",
+            "description": "How many players it takes."
+          },
+          "motion": {
+            "type": "boolean",
+            "description": "The game can read motion."
+          },
+          "motionOn": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A player whose motion is read now.",
+              "properties": {
+                "port": {
+                  "type": "integer"
+                },
+                "accel": {
+                  "type": "boolean"
+                },
+                "gyro": {
+                  "type": "boolean"
+                },
+                "hz": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "port"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "leds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A light.",
+              "properties": {
+                "index": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "index",
+                "state"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "pace": {
+            "type": "number"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamSeat"
+            }
+          },
+          "kbps": {
+            "type": "integer"
+          },
+          "away": {
+            "type": "boolean",
+            "description": "The device is away from home."
+          }
+        },
+        "required": [
+          "type",
+          "v",
+          "conn",
+          "transport",
+          "video",
+          "audio",
+          "width",
+          "height",
+          "fps",
+          "rate",
+          "ports",
+          "seats"
+        ],
+        "additionalProperties": true
+      },
+      "StreamOffer": {
+        "type": "object",
+        "description": "A device's side of a WebRTC connection.",
+        "properties": {
+          "hello": {
+            "$ref": "#/components/schemas/StreamHello"
+          },
+          "sdp": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "The offer: audio and video recvonly, data channels input and events, no ICE servers, candidates gathered."
+          }
+        },
+        "required": [
+          "hello",
+          "sdp"
+        ],
+        "additionalProperties": true
+      },
+      "StreamConnected": {
+        "type": "object",
+        "description": "The server's side of a WebRTC connection.",
+        "properties": {
+          "stream": {
+            "$ref": "#/components/schemas/StreamInfo"
+          },
+          "sdp": {
+            "type": "string",
+            "description": "The answer."
+          }
+        },
+        "required": [
+          "stream",
+          "sdp"
+        ],
+        "additionalProperties": true
+      },
+      "ActPlayAnswer": {
+        "type": "object",
+        "description": "What an action did.",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "speed": {
+            "type": "number",
+            "description": "For speed: the one it is held to."
+          },
+          "screens": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScreensNow"
+              }
+            ],
+            "description": "For swap and screens."
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": true
+      },
+      "PlayStats": {
+        "type": "object",
+        "description": "A game's numbers.",
+        "properties": {
+          "gameFps": {
+            "type": "number"
+          },
+          "sentFps": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "integer"
+          },
+          "encodedFps": {
+            "type": "number"
+          },
+          "encodeMs": {
+            "type": "number"
+          },
+          "kbps": {
+            "type": "number"
+          },
+          "droppedFrames": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "core": {
+            "type": "string"
+          },
+          "encoder": {
+            "type": "string"
+          },
+          "speed": {
+            "type": "number"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "rewindBytes": {
+            "type": "integer"
+          },
+          "rewindFrames": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gameFps",
+          "sentFps",
+          "kbps"
+        ],
+        "additionalProperties": true
+      },
+      "PlayJoined": {
+        "type": "object",
+        "description": "A seat in someone's game: joining and accepting an invite answer the same.",
+        "properties": {
+          "sid": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "description": "The person who joined: themselves in listPlaySeats, movePlaySeat and leavePlaySeat."
+          },
+          "seat": {
+            "type": "integer",
+            "description": "Their player: 1 to 7, 0 when the game is their own, -1 to watch only."
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "console": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string",
+            "description": "Whose game it is."
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "It is their own game."
+          },
+          "route": {
+            "type": "string",
+            "description": "For an invite: the page the game is played on."
+          }
+        },
+        "required": [
+          "sid",
+          "userId",
+          "seat",
+          "itemId",
+          "title",
+          "console",
+          "host",
+          "yours"
+        ],
+        "additionalProperties": true
+      },
+      "PlaySeats": {
+        "type": "object",
+        "description": "Who is in a game.",
+        "properties": {
+          "host": {
+            "type": "object",
+            "description": "Whose game it is.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "startedAt"
+            ],
+            "additionalProperties": true
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Someone who joined.",
+              "properties": {
+                "userId": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "seat": {
+                  "type": "integer",
+                  "description": "1 to 7, or -1 to watch only."
+                },
+                "since": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "seat",
+                "since"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "code": {
+            "type": "string",
+            "description": "For its host, while it lasts."
+          },
+          "expiresAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "seats"
+        ],
+        "additionalProperties": true
+      },
+      "PlayInvite": {
+        "type": "object",
+        "description": "A code for a game.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "description": "In seconds since 1970."
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "additionalProperties": true
+      },
+      "PlayRoom": {
+        "type": "object",
+        "description": "Whether a game is open to friends.",
+        "properties": {
+          "sid": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sid",
+          "open"
+        ],
+        "additionalProperties": true
+      },
+      "PlayingNow": {
+        "type": "object",
+        "description": "The game this account is playing, or an empty object.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "console": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "description": "The device that started it."
+          },
+          "startedAt": {
+            "type": "integer"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "PreparedGame": {
+        "type": "object",
+        "description": "How far a game that has to be unpacked is. Ask again until it is ready.",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "additionalProperties": true
+      },
+      "PadButton": {
+        "type": "object",
+        "description": "One button.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Its bit in the input's buttons, 0 to 15; 16 to 23 push a stick."
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": true
+      },
+      "TouchSpot": {
+        "type": "object",
+        "description": "Where a control is on the screen.",
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "0 to 1, its middle."
+          },
+          "y": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number",
+            "description": "Of the screen's shorter side."
+          },
+          "opacity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "size",
+          "opacity"
+        ],
+        "additionalProperties": true
+      },
+      "SavedLayout": {
+        "type": "object",
+        "description": "How a person arranged a game screen, for one shape of device. What isn't in it is where it came.",
+        "additionalProperties": false,
+        "properties": {
+          "controls": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TouchSpot"
+            },
+            "description": "By a control's key."
+          },
+          "menu": {
+            "type": "object",
+            "description": "The menu button.",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          "touchbar": {
+            "type": "object",
+            "description": "The shortcuts bar.",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          "screens": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "description": "A picture.",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "size": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "size"
+              ],
+              "additionalProperties": true
+            },
+            "description": "One picture, or each of two screens."
+          },
+          "faceTogether": {
+            "type": "boolean",
+            "description": "The face buttons move as one while arranging."
+          },
+          "screensTogether": {
+            "type": "boolean",
+            "description": "The two screens move as one while arranging."
+          }
+        }
+      },
+      "ConsoleControls": {
+        "type": "object",
+        "description": "A console's controller: what it has, how it is mapped as it comes, and what this person changed.",
+        "properties": {
+          "console": {
+            "type": "string"
+          },
+          "pad": {
+            "type": "object",
+            "description": "What the controller has, to draw it.",
+            "properties": {
+              "face": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PadButton"
+                }
+              },
+              "shoulder": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PadButton"
+                }
+              },
+              "meta": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PadButton"
+                }
+              },
+              "extra": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PadButton"
+                }
+              },
+              "right": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PadButton"
+                }
+              },
+              "sticks": {
+                "type": "boolean"
+              },
+              "pointer": {
+                "type": "boolean",
+                "description": "It has a touch screen."
+              },
+              "aim": {
+                "type": "boolean",
+                "description": "It points at the screen."
+              },
+              "aimPress": {
+                "type": "integer"
+              },
+              "art": {
+                "type": "string"
+              },
+              "stickFirst": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "face",
+              "meta",
+              "art"
+            ],
+            "additionalProperties": true
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The on-screen controls, by key."
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "What a button or key can be mapped to."
+          },
+          "fromFile": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the game's own .wittyplay file maps."
+          },
+          "defaults": {
+            "type": "object",
+            "description": "As it comes.",
+            "properties": {
+              "gamepad": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                },
+                "description": "By target: button, axis or hat of a standard gamepad."
+              },
+              "keyboard": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "By target: the key's code."
+              },
+              "remote": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "By target: a TV remote's key."
+              },
+              "options": {
+                "type": "object"
+              },
+              "touch": {
+                "type": "object",
+                "description": "On-screen controls.",
+                "properties": {
+                  "landscape": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/components/schemas/TouchSpot"
+                    }
+                  },
+                  "portrait": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "#/components/schemas/TouchSpot"
+                    }
+                  }
+                },
+                "required": [
+                  "landscape",
+                  "portrait"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "gamepad",
+              "keyboard",
+              "remote",
+              "touch"
+            ],
+            "additionalProperties": true
+          },
+          "saved": {
+            "type": "object",
+            "description": "As this person changed it.",
+            "properties": {
+              "keyboard": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "touch": {
+                "type": "object"
+              },
+              "layouts": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SavedLayout"
+                },
+                "description": "By shape: phone-portrait, phone-landscape, tablet-portrait, tablet-landscape, desktop, tv."
+              }
+            },
+            "required": [
+              "touch",
+              "layouts"
+            ],
+            "additionalProperties": true
+          },
+          "game": {
+            "type": "integer",
+            "description": "The game these are for, or 0."
+          },
+          "profiles": {
+            "description": "The controller profiles in use."
+          },
+          "background": {
+            "description": "The picture behind the controls."
+          }
+        },
+        "required": [
+          "console",
+          "pad",
+          "controls",
+          "targets",
+          "defaults",
+          "saved"
+        ],
+        "additionalProperties": true
+      },
+      "SaveControlsBody": {
+        "type": "object",
+        "description": "One layout to keep, or to put back as it came when data is null.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "keyboard",
+              "touch",
+              "layout"
+            ],
+            "description": "What it is."
+          },
+          "key": {
+            "type": "string",
+            "description": "touch: the device. layout: the shape."
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "landscape",
+              "portrait"
+            ],
+            "description": "Only for touch."
+          },
+          "data": {
+            "description": "The layout: SavedLayout for layout, TouchSpot by key for touch, a key's code by target for keyboard."
+          }
+        },
+        "required": [
+          "kind",
+          "data"
+        ],
+        "additionalProperties": true
+      },
+      "EmulatorSession": {
+        "type": "object",
+        "description": "A game played in a standalone emulator. The paths are from the server's root.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "backend": {
+            "type": "string"
+          },
+          "emulator": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connect": {
+            "type": "string",
+            "description": "connectDockerSession, when its picture is streamed."
+          },
+          "socket": {
+            "type": "string",
+            "description": "openDockerSessionSocket, when its picture is streamed."
+          },
+          "desktop": {
+            "type": "string",
+            "description": "The ticket of its desktop, when it is shown as one."
+          },
+          "stop": {
+            "type": "string"
+          },
+          "pause": {
+            "type": "string"
+          },
+          "resume": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "fps": {
+            "type": "number"
+          },
+          "players": {
+            "type": "integer"
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "emulator",
+          "name",
+          "stop",
+          "pause",
+          "resume",
+          "width",
+          "height",
+          "fps",
+          "players",
+          "notices"
+        ],
+        "additionalProperties": true
+      },
+      "StartEmulatorBody": {
+        "type": "object",
+        "properties": {
+          "emulator": {
+            "type": "string",
+            "description": "One of listGameEmulators."
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PictureEffects": {
+        "type": "object",
+        "description": "The picture's effects, in the order they are done, so that every app draws the same.",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "about": {
+            "type": "string",
+            "description": "What the letters in the formulas are."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One effect.",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "setting": {
+                  "type": "string",
+                  "description": "The setting that says how much."
+                },
+                "settings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "off": {
+                  "description": "The setting's value that leaves the step out."
+                },
+                "motion": {
+                  "type": "boolean",
+                  "description": "Not for someone who asks for less motion."
+                },
+                "numbers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "description": "The formula's own numbers."
+                },
+                "does": {
+                  "type": "string",
+                  "description": "The formula."
+                }
+              },
+              "required": [
+                "id",
+                "numbers",
+                "does"
+              ],
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "version",
+          "about",
+          "steps"
+        ],
+        "additionalProperties": true
+      },
+      "GameSettingsSchema": {
+        "type": "object",
+        "description": "Every setting of playing games.",
+        "properties": {
+          "settings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxSlot": {
+            "type": "integer"
+          },
+          "undoSlot": {
+            "type": "integer"
+          },
+          "prevAutoSlot": {
+            "type": "integer"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/PictureEffects"
+          }
+        },
+        "required": [
+          "settings",
+          "presets",
+          "levels",
+          "effects"
+        ],
+        "additionalProperties": true
+      },
+      "EmulatorOffer": {
+        "type": "object",
+        "description": "A device's side of a WebRTC connection to a standalone emulator's game. The picture is H.264 and the sound Opus.",
+        "properties": {
+          "hello": {
+            "$ref": "#/components/schemas/StreamHello"
+          },
+          "offer": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "The offer."
+          }
+        },
+        "required": [
+          "offer"
+        ],
+        "additionalProperties": true
       }
     },
     "responses": {

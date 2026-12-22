@@ -1778,6 +1778,30 @@
               ]
             },
             {
+              "id": "controller",
+              "component": "Tab",
+              "props": {
+                "label": "Controller",
+                "icon": "game"
+              },
+              "children": [
+                {
+                  "id": "controller-rows",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true
+                  },
+                  "source": {
+                    "type": "wittyplay.playSettings",
+                    "group": "controller",
+                    "item": "$item",
+                    "console": "$of"
+                  }
+                }
+              ]
+            },
+            {
               "id": "shortcuts",
               "component": "Tab",
               "props": {
@@ -2051,6 +2075,30 @@
                   "source": {
                     "type": "wittyplay.playSettings",
                     "group": "states",
+                    "for": "server",
+                    "console": "$of"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "controller",
+              "component": "Tab",
+              "props": {
+                "label": "Controller",
+                "icon": "game"
+              },
+              "children": [
+                {
+                  "id": "controller-rows",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true
+                  },
+                  "source": {
+                    "type": "wittyplay.playSettings",
+                    "group": "controller",
                     "for": "server",
                     "console": "$of"
                   }

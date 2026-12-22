@@ -357,7 +357,7 @@ impl Session {
                 }
                 let (refused, released) = {
                     let mut st = self.view();
-                    self.claim_seats_locked(&mut st, v, Some(&ports), m.take)
+                    self.claim_seats_locked(&mut st, v, Some(&ports), m.take && !v.hello.guest)
                 };
                 self.release_pads(&released);
                 for p in refused {

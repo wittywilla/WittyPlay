@@ -29,7 +29,7 @@ import './play.css'
 // and passes controllers along. Everything it needs from the app comes through
 // PlayHost, so the module works in any app that can provide one.
 
-export type SessionInfo = { id: string; itemId: number; title: string; console: string; core: string; width: number; height: number; aspect: number; fps: number; sampleRate: number; resumed: boolean; encoder?: string; renderer?: string; turns?: number; disc?: number; discs?: number; modes: { id: string; stream?: number }[]; devices?: PortChoice[]; safeMode?: boolean; maxSpeed?: number; notices?: string[] }
+export type SessionInfo = { id: string; itemId: number; title: string; console: string; core: string; width: number; height: number; aspect: number; fps: number; sampleRate: number; resumed: boolean; encoder?: string; renderer?: string; turns?: number; disc?: number; discs?: number; modes: { id: string; stream?: number }[]; devices?: PortChoice[]; safeMode?: boolean; maxSpeed?: number; notices?: string[]; screens?: { layouts: string[]; layout: string; swapped: boolean }; memoryCards?: number }
 export type { SaveSlot } from './saves'
 export type PrepareStatus = { state: 'ready' | 'waiting' | 'reading' | 'unpacking'; done: number; total: number }
 
@@ -62,7 +62,7 @@ export interface PlayHost extends SettingsHost {
   report?(level: 'error' | 'warn', message: string): void // for the app's error log, if it keeps one
 }
 
-type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'hotkeys'
+type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'controller' | 'hotkeys'
 type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved'
 // What Back goes to from each screen. Anything not listed goes to the game menu.
 const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'settings', hotkeys: 'settings', core: 'settings', cheats: 'settings', patches: 'settings', json: 'settings', connection: 'more', discs: 'more' }
@@ -90,7 +90,7 @@ function mayRestart(): boolean {
 
 // The screens that want the game in view, so that a change can be seen as it's made.
 const SIDE_PANELS: Panel[] = ['display', 'osd', 'audio', 'core', 'save', 'load']
-const GROUP_TITLES: Record<SettingsGroup, string> = { display: 'Picture', osd: 'On-screen numbers', emulation: 'Speed and rewind', audio: 'Sound', states: 'Saves', hotkeys: 'Shortcuts' }
+const GROUP_TITLES: Record<SettingsGroup, string> = { display: 'Picture', osd: 'On-screen numbers', emulation: 'Speed and rewind', audio: 'Sound', states: 'Saves', controller: 'Controller', hotkeys: 'Shortcuts' }
 
 // prepared waits for a game that has to be unpacked before it can start, saying how
 // that's going. A large disc can take minutes on a small server.
@@ -219,6 +219,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   }, [safe, schema, settings.view])
   const valuesRef = useRef(values)
   valuesRef.current = values
+  input.rumbleLevel = typeof values['controller.rumble'] === 'number' ? values['controller.rumble'] as number : 1
   const setLevel = (l: Level) => { setLevelState(l); void setUserPref(forDevice(LEVEL_KEY), l) }
 
   const onEvent = useCallback((e: PlayEvent) => {
@@ -299,7 +300,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
           void host.action(s.id, 'load', host.startSlot).then(() => say(`Loaded slot ${host.startSlot}`), (e) => say(e?.message || 'That save couldn’t be loaded'))
         }
         // A picture has arrived, so the real size of the game's pixels is known now.
-        host.request<SessionInfo>('GET', `/modules/wittyplay/play/${s.id}?client=browser`).then((now) => setInfo((i) => i && ({ ...i, width: now.width, height: now.height }))).catch(() => {})
+        host.request<SessionInfo>('GET', `/modules/wittyplay/play/${s.id}?client=browser`).then((now) => setInfo((i) => i && ({ ...i, width: now.width, height: now.height, screens: now.screens }))).catch(() => {})
         return
       } catch (e: any) {
         t.close()
@@ -745,7 +746,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const tile = { onClickCapture: noteTile }
   const rewindOn = values['emulation.rewind'] === true
   return (
-    <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}`}>
+    <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}${values['controller.hints'] === false ? ' wp-no-hints' : ''}`}>
       <div ref={areaRef} className="wp-video-area" style={bezel === 'color' ? { background: String(values['display.bezelColor'] || '#000') } : undefined}>
         {bezel === 'image' && !!values['display.bezelImage'] && <BezelImage className="wp-bezel-img" id={String(values['display.bezelImage'])} />}
         <div className={'wp-stage' + (hasPointer ? ' wp-has-pointer' : '') + (hasPointer && values['display.crosshair'] === false ? ' wp-no-crosshair' : '')} style={{ width: layout.boxW, height: layout.boxH }}
@@ -858,6 +859,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="emulation" icon="speed" label="Speed and rewind" onClick={() => setPanel('emulation')} />
                   <Tile id="states" icon="saves" label="Saves" sub="Slots, resuming" onClick={() => setPanel('states')} />
                   <Tile id="cheats" icon="cheat" label="Cheats" onClick={() => setPanel('cheats')} />
+                  <Tile id="controller" icon="pad" label="Controller" sub="Vibration, lights, hints" onClick={() => setPanel('controller')} />
                   <Tile id="hotkeys" icon="keys" label="Shortcuts" onClick={() => setPanel('hotkeys')} />
                   <Tile id="osd" icon="numbers" label="On-screen numbers" onClick={() => setPanel('osd')} />
                   <Tile id="core" icon="core" label="Core options" sub="Advanced" onClick={() => setPanel('core')} />
@@ -871,6 +873,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
               <MenuFrame title="More" sub={host.title}>
                 <TileGrid label="More">
                   {(info?.discs || 0) > 1 && <Tile id="disc" icon="disc" label="Change disc" sub={`Disc ${(info?.disc || 0) + 1} of ${info?.discs}`} onClick={() => setPanel('discs')} />}
+                  {info?.screens && <Tile id="swap" icon="picture" label="Swap screens" pressed={info.screens.swapped} onClick={() => act('swap').then((r) => { const s = (r as { screens?: SessionInfo['screens'] } | null)?.screens; if (s) setInfo((i) => i && ({ ...i, screens: s })); setPanel(null) }, (e) => say(e?.message || 'That didn’t work'))} />}
                   <Tile id="undo" icon="reset" label="Undo load" onClick={() => act('undo').then(() => { say('Undone'); setPanel(null) }, (e) => say(e?.message || 'There’s nothing to undo'))} />
                   <Tile id="pause" icon="pause" label={frozen ? 'Unpause' : 'Pause'} pressed={frozen} onClick={() => { setFrozen((x) => !x); setPanel(null) }} />
                   <Tile id="slow" icon="slow" label={slow ? 'Normal speed' : 'Slow motion'} pressed={slow} onClick={() => { setPanel(null); window.setTimeout(() => setSlow((x) => !x), 50) }} />

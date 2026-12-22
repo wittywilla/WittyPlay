@@ -138,11 +138,10 @@ fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
 /// The operations served as sockets (`x-witty-socket`), registered with `Module::socket` in
 /// `main.rs` rather than in [`router`].
 #[cfg(test)]
-pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket", "desktopSoundSocket", "desktopInputSocket"];
+pub const SOCKETS: &[&str] = &["openPlayStreamSocket", "kasmSocket", "desktopSoundSocket", "desktopInputSocket", "openDockerSessionSocket"];
 
-/// The `api.json` operations that have no route yet: (method, path, operationId). Each port of a
-/// route group takes its lines out; the test `every_operation_has_a_route` keeps this list exact,
-/// and it is empty when the port is done.
+/// The `api.json` operations that have no route yet: (method, path, operationId). The test
+/// `every_operation_has_a_route` keeps this list exact.
 #[cfg(test)]
 pub const PENDING: &[(&str, &str, &str)] = &[];
 

@@ -373,7 +373,7 @@ pub fn do_schema() -> Done {
     use wittyplay_stream_consts as s;
     Ok((
         200,
-        json!({"settings": &*SETTINGS, "presets": &*BUILTIN_PRESETS,
+        json!({"settings": &*SETTINGS, "presets": &*BUILTIN_PRESETS, "effects": &*wittyplay_core::settings::EFFECTS,
             "levels": [LEVEL_SERVER, LEVEL_SERVER_CONSOLE, LEVEL_PERSON, LEVEL_CONSOLE, LEVEL_GAME],
             "maxSlot": s::MAX_SLOT, "undoSlot": s::SLOT_UNDO, "prevAutoSlot": s::SLOT_PREV_AUTO}),
     ))
