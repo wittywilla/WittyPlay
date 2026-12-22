@@ -233,6 +233,27 @@ export function openable() {
   return ['zip', 'tar.gz', 'tar.xz', '7z', 'appimage', ...(process.platform === 'darwin' ? ['dmg'] : [])];
 }
 
+/** The support files some cores need: pinned too, or the module installs none. */
+export async function pinSupport(doc, { write = false, fetchFn = fetch, wait = 2000 } = {}) {
+  const changed = [];
+  const failed = [];
+  for (const s of doc.support ?? []) {
+    const dir = await mkdtemp(join(tmpdir(), 'pin-'));
+    try {
+      const got = await download(`${SUPPORT}/${s.name}.zip`, join(dir, 'support.zip'), fetchFn, { wait });
+      if (got.sha256 !== s.sha256 || got.size !== s.size) {
+        changed.push(`${s.name} support files`);
+        if (write) Object.assign(s, got);
+      }
+    } catch (e) {
+      failed.push(`${s.name} support files: ${e.message}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  return { changed, failed };
+}
+
 /**
  * Works out native.json from the catalogue.
  *   doc       builds.json, whose programs get the sha256 and size of their download when write is set
@@ -303,21 +324,9 @@ export async function pin(doc, { write = false, base = BUILDBOT, jobs = 4, fetch
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
-  // The support files some cores need: pinned too, or the module installs none.
-  for (const s of doc.support ?? []) {
-    const dir = await mkdtemp(join(tmpdir(), 'pin-'));
-    try {
-      const got = await download(`${SUPPORT}/${s.name}.zip`, join(dir, 'support.zip'), fetchFn, { wait });
-      if (got.sha256 !== s.sha256 || got.size !== s.size) {
-        changed.push(`${s.name} support files`);
-        if (write) Object.assign(s, got);
-      }
-    } catch (e) {
-      failed.push(`${s.name} support files: ${e.message}`);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  }
+  const support = await pinSupport(doc, { write, fetchFn, wait });
+  changed.push(...support.changed);
+  failed.push(...support.failed);
   entries.sort(order);
   failed.push(...validate(entries));
   return { entries, dropped, failed, notes, changed };
@@ -332,6 +341,7 @@ async function main(argv) {
     const a = argv[i];
     if (a === '--write') opt.write = true;
     else if (a === '--check') opt.write = false;
+    else if (a === '--support-only') opt.supportOnly = true;
     else if (a === '--file') opt.file = resolve(argv[++i]);
     else if (a === '--out') opt.out = resolve(argv[++i]);
     else if (a === '--base') opt.base = argv[++i].replace(/\/+$/, '');
@@ -343,6 +353,18 @@ async function main(argv) {
   const out = opt.out || join(dirname(opt.file), 'native.json');
   const doc = JSON.parse(await readFile(opt.file, 'utf8'));
   const before = JSON.stringify(doc);
+  // Only the three support downloads: no core build is fetched and native.json stays as it is.
+  if (opt.supportOnly) {
+    const { changed, failed } = await pinSupport(doc, { write: opt.write });
+    for (const f of failed) console.error(`FAILED ${f}`);
+    if (!opt.write) {
+      for (const c of changed) console.error(`DIFFERS ${c}`);
+      return failed.length || changed.length ? 1 : 0;
+    }
+    if (failed.length) return 1;
+    if (JSON.stringify(doc) !== before) await writeFile(opt.file, JSON.stringify(doc, null, 2) + '\n');
+    return 0;
+  }
   const existing = JSON.parse(await readFile(out, 'utf8').catch(() => '[]'));
   const open = openArchive(opt.unpacker ? commandUnpacker(opt.unpacker) : rustUnpacker());
   const { entries, dropped, failed, notes, changed } = await pin(doc, {

@@ -145,5 +145,15 @@ pub fn no_core_body(c: &Console) -> Value {
     if c.cores.is_empty() {
         return json!({"error": format!("{} games play on a standalone emulator. Install one in Settings, Consoles & cores.", c.name), "needEmulator": true, "console": c.id});
     }
+    // Where every core for it needs support files this version can't install, offering an install helps nobody.
+    let builds = wittyplay_cores::Builds::embedded();
+    let files_missing = |id: &str| {
+        let assets = wittyplay_core::traits::traits(id).assets;
+        !assets.is_empty() && builds.support(assets).is_none()
+    };
+    if c.cores.iter().all(|k| files_missing(&k.id)) {
+        let error = format!("{} games can't be played yet: this version of WittyPlay can't install the support files their core needs.", c.name);
+        return json!({"error": error, "console": c.id});
+    }
     json!({"error": format!("No core is installed for {}.", c.name), "needCore": true, "console": c.id})
 }

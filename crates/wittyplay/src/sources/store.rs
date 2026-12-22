@@ -243,6 +243,9 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     } else if !can_download {
         extra = " There are no prebuilt cores for this platform.".into();
         "No downloads here"
+    } else if k.files_unavailable {
+        extra = " The support files it needs can't be installed yet in this version of WittyPlay, so its games don't start.".into();
+        "Can't be installed yet"
     } else {
         "Not installed"
     };
