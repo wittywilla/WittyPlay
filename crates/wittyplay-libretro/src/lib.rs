@@ -28,6 +28,8 @@ mod ffi;
 mod flags;
 mod gl;
 mod hw;
+#[cfg(target_os = "linux")]
+mod keep;
 mod logformat;
 mod options;
 mod sensorbar;

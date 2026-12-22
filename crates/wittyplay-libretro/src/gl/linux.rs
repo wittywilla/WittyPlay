@@ -213,6 +213,7 @@ pub(crate) fn integrated_gpu(name: &str) -> bool {
 }
 
 fn start_egl(f: EglFuncs, dpy: usize, req: GlRequest) -> Result<EglPlatform, String> {
+    let _driver = crate::keep::Keep::new();
     let (mut major, mut minor) = (0i32, 0i32);
     // SAFETY: EGL's functions, called as its headers say, with room for what they write.
     unsafe {

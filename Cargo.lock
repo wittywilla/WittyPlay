@@ -4283,6 +4283,7 @@ dependencies = [
  "wittyplay-engine",
  "wittyplay-fakecore",
  "wittyplay-ipc",
+ "wittyplay-testbins",
 ]
 
 [[package]]
