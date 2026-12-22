@@ -543,7 +543,7 @@ pub fn render_node_reason(dev_dri: &Path, container: bool) -> String {
     nodes.sort();
     if nodes.is_empty() {
         if container {
-            return "no graphics device was passed into the container. Add /dev/dri under devices: (docs/DOCKER.md, Games)".into();
+            return "no graphics device was passed into the container. Add /dev/dri under devices".into();
         }
         return String::new();
     }
@@ -570,7 +570,7 @@ pub fn render_node_reason(dev_dri: &Path, container: bool) -> String {
     let denied = denied.display();
     if gid == 0 {
         return format!(
-            "this server's user can't open {denied}, which only root may use. Allow its group on the host (docs/DOCKER.md, Only root may open the render node)"
+            "this server's user can't open {denied}, which only root may use. Allow its group on the host"
         );
     }
     format!("this server's user can't open {denied}, which belongs to group {gid}. Add that group to the container: group_add: - \"{gid}\"")
