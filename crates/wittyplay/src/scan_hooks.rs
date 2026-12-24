@@ -29,6 +29,7 @@ use witty::host::{HostClient, ReadScanFileParams};
 use witty::module::{Artwork, Describe, Described, Identified, IdentifiedBatch, Identify, IdentifyBatch};
 use witty::web::HeaderMap;
 use witty::{Cx, Problem};
+use crate::api::library::console_choice::console_of;
 use wittyplay_archive::in_library;
 use wittyplay_gamefiles::{Beside, GAMELIST, MAX_GAMELIST, Names};
 use wittyplay_scan::{MOST_FILES, PIECE, Scan, ScanFile, ScanLibrary, Source, store};
@@ -168,7 +169,7 @@ pub async fn identify_batch(app: Arc<App>, host: &HostClient, b: IdentifyBatch) 
         None => {
             let (home, read_nfo) = library_of(host, &b.library).await;
             let db = app.db().map_err(|e| Problem::new(503, "PLAY503", "WittyPlay can't keep a scan", e.message))?;
-            let scan = Scan::new(Some(db), ScanLibrary { id: library, console: String::new(), home });
+            let scan = Scan::new(Some(db), ScanLibrary { id: library, console: console_of(&app, library), home });
             let new = Arc::new(Mutex::new(LibraryScan { scan: Some(scan), read_nfo, lists: HashSet::new() }));
             lock(&app.hooks.open).entry(library).or_insert(new).clone()
         }
@@ -680,5 +681,21 @@ mod tests {
         f.send("A").await;
         f.finish().await;
         assert!(known("A/One (USA).sfc") && !known("B/Two (USA).sfc"));
+    }
+
+    #[tokio::test]
+    async fn a_scan_takes_the_librarys_chosen_console_for_a_shared_file_type() {
+        let f = fixture(false).await;
+        // Several consoles use `.bin`, and nothing here says which.
+        f.put("Stuff/Made Up.bin", &[7; 4096]);
+        f.send("Stuff").await;
+        f.finish().await;
+        let db = f.app.db().unwrap();
+        assert!(store::listed_game(&db, 1, "Stuff/Made Up.bin").is_err());
+        let admin = crate::web::Who { id: 1, admin: true, ..Default::default() };
+        crate::api::library::console_choice::do_put(&f.app, &f.host, &admin, 1, br#"{"console":"a2600"}"#).await.unwrap();
+        f.send("Stuff").await;
+        f.finish().await;
+        assert_eq!(store::console_at(&db, 1, "Stuff/Made Up.bin"), "a2600");
     }
 }

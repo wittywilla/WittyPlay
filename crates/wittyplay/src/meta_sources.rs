@@ -104,7 +104,12 @@ pub fn gamemeta_cache(app: &App) -> std::path::PathBuf {
 /// The production sources: every one WittyPlay knows, over `http`.
 pub fn build_sources(app: &App, keys: &BTreeMap<String, String>) -> Built {
     use wittyplay_meta::screenscraper::ScreenScraperConfig;
-    let http = crate::net::shared();
+    let shared: Arc<dyn wittyplay_meta::http::Http> = crate::net::shared();
+    // Without its database the module can ask nobody.
+    let http = match app.db() {
+        Ok(db) => crate::online::asking(db, shared),
+        Err(_) => crate::online::nobody(),
+    };
     let key = |k: &str| keys.get(k).cloned().unwrap_or_default();
     let cache = gamemeta_cache(app);
     let libretro = Arc::new(Libretro::new(http.clone(), cache.join("libretro")));
@@ -162,6 +167,14 @@ pub fn saved_source_order(app: &App) -> Vec<SourceSetting> {
 /// Whether Wikidata may be asked.
 pub fn wikidata_on(app: &App) -> bool {
     app.config::<bool>(CFG_WIKIDATA).ok().flatten().unwrap_or(true)
+}
+
+/// Takes over the server's "Ask Wikidata" setting.
+pub async fn use_wikidata(app: &App, host: &HostClient) {
+    let on = app.settings.text(host, CFG_WIKIDATA, "1").await != "0";
+    if let Err(e) = app.set_config(CFG_WIKIDATA, Some(&on)) {
+        tracing::warn!(cat = "games", err = %e.message, "the Wikidata setting could not be kept");
+    }
 }
 
 /// Builds the sources the keys and the owner's list ask for.

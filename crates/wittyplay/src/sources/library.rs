@@ -60,10 +60,27 @@ pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
         }
         _ => return Ok(SourceAnswer::default()),
     }
+    // With games of several consoles together, each says which it is for.
+    let mixed = ask.console.is_empty();
+    let named = |row: Row, g: &Value| if mixed { with_console(c, row, g["console"].as_str().unwrap_or("")) } else { row };
     if show == "continue" {
-        return answer(c, &library, &ask, |g| going_on(c, g)).await;
+        return answer(c, &library, &ask, |g| named(going_on(c, g), g)).await;
     }
-    answer(c, &library, &ask, |g| in_library(c, g)).await
+    answer(c, &library, &ask, |g| named(in_library(c, g), g)).await
+}
+
+/// A game's row with its console's name under its title, before whatever it already says there.
+pub fn with_console(c: &Ctx<'_>, mut row: Row, console: &str) -> Row {
+    if console.is_empty() {
+        return row;
+    }
+    let name = super::online::console_short(c, console);
+    let said = match row.get("subtitle").and_then(Value::as_str) {
+        Some(rest) if !rest.is_empty() => format!("{name} · {rest}"),
+        _ => name,
+    };
+    row.insert("subtitle".into(), Value::String(said));
+    row
 }
 
 /// A game in a library: opening it opens its page, and its buttons play it or open it.
@@ -177,7 +194,8 @@ async fn consoles(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> {
         if !library.is_empty() {
             to += &format!("&of={}", query_escape(library));
         }
-        out.push(super::consoles::about(item(&k.id, "view", name).count(n).icon("game").route(to), k, line).done());
+        let it = item(&k.id, "view", name).count(n).icon("game").route(to).image("backdrop", crate::api::console_art::picture(c.app, &k.id));
+        out.push(super::consoles::about(it, k, line).done());
     }
     Ok(out)
 }

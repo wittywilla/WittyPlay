@@ -305,6 +305,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         let (it, mut line) = era_line(game_item(c, &crate::gameindex_shape::shape(g)), &item_console(g));
         // One press goes straight into the game, unless the person is to choose first.
         let it = it.route(card_route(e.item_id, saved));
+        line.insert(0, console_short(c, &item_console(g)));
         let words = played_words(e.plays, e.last_played);
         if !words.is_empty() {
             line.push(words);
@@ -334,7 +335,8 @@ async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         .map(|g| {
             let id = g["id"].as_i64().unwrap_or(0);
             let (it, line) = era_line(game_item(c, g).route(play_route(id, false)), g["console"].as_str().unwrap_or(""));
-            it.sub(line.join(" · ")).actions(game_actions(id, None)).done()
+            let row = it.sub(line.join(" · ")).actions(game_actions(id, None)).done();
+            super::library::with_console(c, row, g["console"].as_str().unwrap_or(""))
         })
         .collect())
 }
@@ -352,7 +354,8 @@ pub async fn collections(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     if !era.is_empty() {
         let (consoles, Some((badge, _))) = (era_consoles(&era), era_label(&era)) else { return Ok(SourceAnswer::default()) };
         let ask = listing::Ask { consoles, ..super::library::page_ask(c)? };
-        return super::library::answer(c, "", &ask, |g| game_item(c, g).badges([badge]).done()).await;
+        let tile = |g: &Value| super::library::with_console(c, game_item(c, g).badges([badge]).done(), g["console"].as_str().unwrap_or(""));
+        return super::library::answer(c, "", &ask, tile).await;
     }
     let libs = listing::libraries_of(c.app, c.host, c.module, None).await?;
     let counts = listing::console_counts(c.app, c.host, c.who.limited, &libs).await?;

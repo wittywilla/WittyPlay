@@ -71,6 +71,22 @@ impl World {
     }
 }
 
+/// The page of what this server plays has two groups, and says once that a core is needed.
+#[tokio::test]
+async fn the_consoles_that_play_come_in_a_group_of_their_own() {
+    let _turn = crate::custom::CONSOLES_TURN.lock().await;
+    wittyplay_core::consoles::set_custom_consoles(&[]);
+    let w = world().await;
+    let (playing, badged) = w.row("playing", 0).await;
+    assert_eq!((playing, badged), (vec!["nes".to_string()], false));
+    let (rest, badged) = w.row("rest", 0).await;
+    assert!(rest.len() > 10 && !rest.contains(&"nes".to_string()) && !badged);
+    w.set_server("showConsoles", json!(false));
+    assert_eq!(w.row("playing", 0).await.0, ["nes"], "the page is not the Games row");
+    w.set_person("onlyPlayable", json!(true));
+    assert!(w.row("rest", 0).await.0.is_empty());
+}
+
 /// The Games page's row of what this server plays shows the consoles that play, and goes when an
 /// administrator turns `showConsoles` off; the settings page's own list of every console is not that row.
 #[tokio::test]

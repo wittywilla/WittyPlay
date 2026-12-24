@@ -323,7 +323,7 @@ async fn a_game_played_is_in_the_recent_row() {
     );
     assert_eq!(r["images"]["poster"], "/api/v2/pictures/p");
     let last = super::online::saved_words(86400);
-    assert_eq!(s(r, "subtitle"), format!("16-bit classics · 1 to 2 players · Played 3 times, last {last} · Save state 3 ready"));
+    assert_eq!(s(r, "subtitle"), format!("SNES · 16-bit classics · 1 to 2 players · Played 3 times, last {last} · Save state 3 ready"));
     assert_eq!(super::online::played_words(1, 0), "Played once");
     let acts = r["actions"].as_array().unwrap();
     assert_eq!(
@@ -338,7 +338,7 @@ async fn a_game_played_is_in_the_recent_row() {
         (s(&classics[0], "title"), s(&classics[1], "title"), s(&classics[0]["actions"][0], "label")),
         ("Moth Racer".into(), "Star Tide".into(), "Play".into())
     );
-    assert_eq!(s(&classics[0], "subtitle"), "8-bit classics · 1 to 2 players");
+    assert_eq!(s(&classics[0], "subtitle"), "NES · 8-bit classics · 1 to 2 players");
 
     let eras = w.rows(&alex(), "wittyplay.collections", json!({})).await;
     assert_eq!((s(&eras[0], "id"), s(&eras[1], "id"), eras[1]["count"].as_i64()), ("era-8-bit".into(), "era-16-bit".into(), Some(2)));

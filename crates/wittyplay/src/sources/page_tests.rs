@@ -225,6 +225,7 @@ fn open_on(at: &At<'_>, ui: &ModuleUi, (platform, form): (&str, &str), route: &s
     let ctx = RenderContext {
         platform: platform.into(),
         profile: profile_for(form, ""),
+        viewport: witty_screens::Viewport { width: if form == "phone" { 390 } else { 1280 }, ..Default::default() },
         profile_kind: at.who.kind.clone(),
         admin: at.who.admin,
         modules: vec!["wittyplay".into()],
@@ -914,5 +915,30 @@ async fn every_page_is_the_same_page_on_every_device() {
                 Some(f) => assert_eq!(f, &ids, "{route} on {}", form.1),
             }
         }
+    }
+}
+
+/// Games of no console the list knows still fill the front page: no row there says the library is empty.
+#[tokio::test(flavor = "multi_thread")]
+async fn games_of_no_known_console_leave_out_the_console_row() {
+    let w = world().await;
+    w.open(&alex(), "/library/1");
+    w.app.db().unwrap().lock().execute("UPDATE wittyplay_game_index SET console = ''", []).unwrap();
+    let page = w.open(&alex(), "/library/1");
+    assert!(!titles(&page, "added").is_empty());
+    assert!(section(&page, "consoles-row").is_none() && !sees(&page, "No games here yet"), "{page:#}");
+}
+
+/// A narrow window keeps search and the online page at the top and the rest behind "More"; no button there is a main one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_keeps_the_lesser_buttons_behind_more() {
+    let w = world().await;
+    let viewer = alex();
+    for (form, more) in [("phone", true), ("web", false)] {
+        let at = w.at(&viewer);
+        let page = open_on(&at, &w.ui, ("web", form), "/library/1");
+        let row = section(&page, "quick").unwrap().to_string();
+        assert_eq!((row.contains("\"More\""), row.contains("\"Couch mode\"")), (more, !more), "{form}: {row}");
+        assert!(!row.contains("primary"), "{row}");
     }
 }
