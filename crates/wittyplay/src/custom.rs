@@ -37,8 +37,7 @@ pub type HostRoomsCell = Arc<OnceLock<Arc<crate::rooms::HostRooms>>>;
 pub type Machine = Arc<Mutex<Option<(Instant, bool)>>>;
 
 /// What whoever runs the server does to lift the lock.
-pub const HOW_TO_ALLOW: &str =
-    "Custom cores are off on this server. To allow them, start the server with --gaming-custom-cores, or put gaming-custom-cores = true in its config file.";
+pub const HOW_TO_ALLOW: &str = "Custom cores are off on this server. To allow them, start the server with --gaming-custom-cores, or put gaming-custom-cores = true in its config file.";
 
 /// The machine's owner has locked custom cores off.
 pub fn custom_locked(app: &App) -> bool {

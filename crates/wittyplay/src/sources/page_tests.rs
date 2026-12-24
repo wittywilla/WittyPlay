@@ -418,7 +418,8 @@ async fn the_library_opens_on_what_you_were_playing_and_what_there_is() {
     assert_eq!(titles(&page, "most-played"), ["Moth Racer", "Star Tide"], "by how often");
     assert_eq!(titles(&page, "two"), ["Star Tide II"]);
     // One press goes on where they left off; a game never saved starts.
-    assert_eq!(row(section(&page, "playing").unwrap(), "Star Tide")["action"]["to"], "/game/7?resume=1");
+    // The setting asks by default, so the card opens the page that offers both.
+    assert_eq!(row(section(&page, "playing").unwrap(), "Star Tide")["action"]["to"], "/item/7");
     assert_eq!(row(section(&page, "playing").unwrap(), "Moth Racer")["action"]["to"], "/game/13");
     // Anywhere else a game opens its page.
     assert_eq!(row(section(&page, "favourites").unwrap(), "Ant Farmer")["action"]["to"], "/item/14");
@@ -590,6 +591,15 @@ async fn a_game_can_be_played_resumed_or_started_over() {
     assert!(resume["props"]["subtitle"].as_str().unwrap().starts_with("You left off today"), "{resume:?}");
     assert_eq!(row(&page, "Start with default settings")["action"]["to"], "/game/7?safe=1&resume=1");
     assert_eq!(row(section(&page, "saves").unwrap(), "Save state 3")["action"]["to"], "/game/7?slot=3");
+    // "When a game is opened": each choice changes what Play does.
+    for (choice, play, to, other) in [("never", "Play", "/game/7", "Resume"), ("always", "Resume", "/game/7?resume=1", "Start over")] {
+        let me = crate::web::Who { id: 2, ..Default::default() };
+        let body = json!({"level": "person", "settings": {"states.resume": choice}}).to_string();
+        crate::api::options::do_put(&w.app, &w.host, &me, body.as_bytes()).await.unwrap();
+        let page = w.open(&alex(), "/item/7");
+        assert_eq!(row(&page, play)["action"]["to"], to, "{choice}");
+        button(row(&page, play), other);
+    }
     // The page of a game someone may not open shows none of it.
     let page = w.open(&kit(), "/item/12");
     assert!(titles(&page, "play").is_empty() && titles(&page, "about").is_empty());

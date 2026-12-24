@@ -8,7 +8,7 @@
 //! Every answer is one page read from the module's own index ([`crate::gameindex`]), so a library of 20,000 games
 //! costs what one of twenty does. What a person may see is the host's to say (`crate::api::listing::page_of`).
 
-use super::online::{auto_save, era_label, era_line, game_actions, game_item, play_route, query_escape, saved_words, saves_of};
+use super::online::{auto_save, card_route, era_label, era_line, game_actions, game_item, opening_of, query_escape, saved_words, saves_of};
 use super::{Ctx, Row, item, plural, thousands};
 use crate::api::listing::{self, Ask, Sort};
 use crate::gameindex::shapes;
@@ -73,7 +73,8 @@ fn in_library(c: &Ctx<'_>, g: &Value) -> Row {
         it = it.sub(line.join(" · "));
     }
     let id = g["id"].as_i64().unwrap_or(0);
-    it.actions(game_actions(id, auto_save(&saves_of(c, id)).is_some())).done()
+    let saved = opening_of(c, g["console"].as_str().unwrap_or(""), id, auto_save(&saves_of(c, id)).is_some());
+    it.actions(game_actions(id, saved)).done()
 }
 
 /// A game someone was playing: opening it goes on where they left off, and it says when that was.
@@ -81,7 +82,8 @@ fn going_on(c: &Ctx<'_>, g: &Value) -> Row {
     let id = g["id"].as_i64().unwrap_or(0);
     let saves = saves_of(c, id);
     let left = auto_save(&saves);
-    let mut it = game_item(c, g).route(play_route(id, left.is_some())).actions(game_actions(id, left.is_some()));
+    let saved = opening_of(c, g["console"].as_str().unwrap_or(""), id, left.is_some());
+    let mut it = game_item(c, g).route(card_route(id, saved)).actions(game_actions(id, saved));
     if let Some(s) = left {
         it = it.sub(format!("Left off {}", at_the_end(&saved_words(s.updated_at))));
     }

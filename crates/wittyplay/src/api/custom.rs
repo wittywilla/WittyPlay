@@ -18,9 +18,9 @@
 use super::AppState;
 use crate::app::App;
 use crate::custom::{
-    CoreReport, CustomCore, HOW_TO_ALLOW, SETTING_CUSTOM_CORES, STAGE_LIFE, StagedCore, apply_info_to_report, audit_core,
-    build_report, core_license, core_play_totals, core_versions, custom_allowed, custom_core_row, custom_core_rows, custom_cores_on,
-    custom_locked, custom_state, now, prune_versions, publish_custom_consoles, sandbox_state, save_custom_core, stored_consoles, test_load,
+    CoreReport, CustomCore, HOW_TO_ALLOW, SETTING_CUSTOM_CORES, STAGE_LIFE, StagedCore, apply_info_to_report, audit_core, build_report,
+    core_license, core_play_totals, core_versions, custom_allowed, custom_core_row, custom_core_rows, custom_cores_on, custom_locked,
+    custom_state, now, prune_versions, publish_custom_consoles, sandbox_state, save_custom_core, stored_consoles, test_load,
 };
 use crate::decide::{SETTING_CORES, preferred_cores};
 use crate::platforms::{host_goarch, host_goos};

@@ -8,7 +8,7 @@
 //! Reading the page starts nothing: a game in an archive is unpacked when someone plays it
 //! (`wittyplay:game.play`), and the page then says how far that has got.
 
-use super::online::{auto_save, play_route, saved_words, saves_of};
+use super::online::{Opening, auto_save, opening, play_route, saved_words, saves_of};
 use super::{Ctx, Item, Row, button, cmd, cmd_with, item, nav, switch};
 use crate::api::games::unpacking;
 use crate::api::library::review::do_versions;
@@ -108,24 +108,27 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
         );
     } else {
         if let Some(st) = archive.as_ref().filter(|s| !matches!(s.state.as_str(), "" | "ready")) {
-            out.push(getting_ready(st, start(left.is_some(), false)));
+            let resume = left.is_some() && opening(c.app, c.who.id, &game.console, game.id) != Opening::Fresh;
+            out.push(getting_ready(st, start(resume, false)));
         }
-        let mut play =
-            item("play", "view", if left.is_some() { "Resume" } else { "Play" }).icon("play").action(start(left.is_some(), false));
+        // "When a game is opened": from the beginning leaves where the person left off one press further.
+        let fresh = left.is_some() && opening(c.app, c.who.id, &game.console, game.id) == Opening::Fresh;
+        let resume = left.is_some() && !fresh;
+        let mut play = item("play", "view", if resume { "Resume" } else { "Play" }).icon("play").action(start(resume, false));
         if let Some(s) = left {
-            play = play.sub(format!("You left off {}", super::library::at_the_end(&saved_words(s.updated_at)))).actions(vec![button(
-                "restart",
-                "Start over",
-                "x",
-                start(false, false),
-            )]);
+            let other = if fresh {
+                button("resume", "Resume", "x", start(true, false))
+            } else {
+                button("restart", "Start over", "x", start(false, false))
+            };
+            play = play.sub(format!("You left off {}", super::library::at_the_end(&saved_words(s.updated_at)))).actions(vec![other]);
         }
         out.push(play.done());
         out.push(
             item("defaults", "view", "Start with default settings")
                 .icon("shield")
                 .sub("Your settings, cheats and patches for this game stay off this once.")
-                .action(start(left.is_some(), true))
+                .action(start(resume, true))
                 .done(),
         );
     }

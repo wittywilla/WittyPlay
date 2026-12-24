@@ -178,13 +178,51 @@ pub fn slot_route(id: i64, slot: i32) -> String {
     if slot == 0 { play_route(id, true) } else { format!("/game/{id}?slot={slot}") }
 }
 
+/// What the setting "When a game is opened" asks for, where there is an automatic save.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Opening {
+    /// Both are offered.
+    Ask,
+    Resume,
+    /// From the beginning.
+    Fresh,
+}
+
+/// The setting as it is for this person, console and game.
+pub fn opening(app: &App, user: i64, console: &str, id: i64) -> Opening {
+    let layers = crate::api::options::game_layers(app, user, console, id);
+    let set = wittyplay_core::settings::resolve(&crate::api::options::named(&layers));
+    match set.values.get("states.resume").and_then(Value::as_str) {
+        Some("always") => Opening::Resume,
+        Some("never") => Opening::Fresh,
+        _ => Opening::Ask,
+    }
+}
+
+/// [`opening`] for a game in a list: it only matters where there is something to resume.
+pub fn opening_of(c: &Ctx<'_>, console: &str, id: i64, saved: bool) -> Option<Opening> {
+    saved.then(|| opening(c.app, c.who.id, console, id))
+}
+
+/// Where opening a game's card goes: into the game, or to its page where both are offered. `saved` is `None` for a game
+/// with no automatic save.
+pub fn card_route(id: i64, saved: Option<Opening>) -> String {
+    match saved {
+        Some(Opening::Ask) => format!("/item/{id}"),
+        other => play_route(id, other == Some(Opening::Resume)),
+    }
+}
+
 /// A game's buttons in a row's detail panel: A plays it (Resume from where the person left off, when there is such a
-/// save), Y opens its page.
-pub fn game_actions(id: i64, resume: bool) -> Vec<Value> {
-    vec![
-        button("play", if resume { "Resume" } else { "Play" }, "a", nav(play_route(id, resume))),
-        button("details", "Details", "y", nav(format!("/item/{id}"))),
-    ]
+/// save and the setting has it), X starts it over where both are offered, Y opens its page.
+pub fn game_actions(id: i64, saved: Option<Opening>) -> Vec<Value> {
+    let resume = matches!(saved, Some(Opening::Ask | Opening::Resume));
+    let mut out = vec![button("play", if resume { "Resume" } else { "Play" }, "a", nav(play_route(id, resume)))];
+    if saved == Some(Opening::Ask) {
+        out.push(button("restart", "Start over", "x", nav(play_route(id, false))));
+    }
+    out.push(button("details", "Details", "y", nav(format!("/item/{id}"))));
+    out
 }
 
 // ---------------------------------------------------------------- saves
@@ -264,10 +302,10 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
         let saves = saves_of(c, e.item_id);
-        let resume = auto_save(&saves).is_some();
+        let saved = opening_of(c, &item_console(g), e.item_id, auto_save(&saves).is_some());
         let (it, mut line) = era_line(game_item(c, &crate::gameindex_shape::shape(g)), &item_console(g));
-        // one press goes straight into the game
-        let mut it = it.route(play_route(e.item_id, resume));
+        // One press goes straight into the game, unless the person is to choose first.
+        let mut it = it.route(card_route(e.item_id, saved));
         let pos = g.watched.iter().find(|w| w.person == me).and_then(|w| w.position).unwrap_or(0.0);
         let words = played_words(pos);
         if !words.is_empty() {
@@ -278,7 +316,7 @@ async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         if slot > 0 {
             line.push(format!("Save state {slot} ready"));
         }
-        out.push(it.sub(line.join(" · ")).actions(game_actions(e.item_id, resume)).done());
+        out.push(it.sub(line.join(" · ")).actions(game_actions(e.item_id, saved)).done());
     }
     // Nothing played yet: the home row is never empty while there are games. It shows the classics,
     // by title, in the same large tiles, so the first game is one press away.
@@ -299,7 +337,7 @@ async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         .map(|g| {
             let id = g["id"].as_i64().unwrap_or(0);
             let (it, line) = era_line(game_item(c, g).route(play_route(id, false)), g["console"].as_str().unwrap_or(""));
-            it.sub(line.join(" · ")).actions(game_actions(id, false)).done()
+            it.sub(line.join(" · ")).actions(game_actions(id, None)).done()
         })
         .collect())
 }
