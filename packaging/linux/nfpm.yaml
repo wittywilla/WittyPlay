@@ -1,0 +1,31 @@
+# The .deb, .rpm and Arch packages, made by package.sh with nfpm.
+name: wittyplay
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: games
+maintainer: WittyWilla <wittywilla@users.noreply.github.com>
+description: Play your own games on your own computer
+homepage: https://github.com/wittywilla/WittyPlay
+license: AGPL-3.0-or-later
+contents:
+  - src: ${STAGE}/app/
+    dst: /opt/wittyplay
+    type: tree
+  - src: /opt/wittyplay/wittyplay-app
+    dst: /usr/bin/wittyplay-app
+    type: symlink
+  - src: ${STAGE}/share/
+    dst: /usr/share
+    type: tree
+scripts:
+  postinstall: packaging/linux/refresh.sh
+  postremove: packaging/linux/after-remove.sh
+# Everything else comes with the app. These are what every desktop has already.
+overrides:
+  deb:
+    depends: [libudev1, libasound2 | libasound2t64, xdg-utils]
+  rpm:
+    depends: [systemd-libs, alsa-lib, xdg-utils]
+  archlinux:
+    depends: [systemd-libs, alsa-lib, xdg-utils]

@@ -197,7 +197,7 @@ fn one_core(v: &Value, k: &Value) -> Vec<Row> {
         );
         out.push(
             item("note", "view", "Your note")
-                .control(field("note", word(k, "note"), 2000, "For administrators"))
+                .control(field("note", word(k, "note"), 2000, "A note about this core"))
                 .action(set("note"))
                 .done(),
         );

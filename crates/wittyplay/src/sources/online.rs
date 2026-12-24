@@ -69,14 +69,13 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
 // ---------------------------------------------------------------- games as the host describes them
 
 /// These games as far as the person may see them, by number.
-pub async fn games_by_id(app: &App, host: &HostClient, user: i64, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
-    let (mut out, person) = (HashMap::new(), app.person_id(user));
+pub async fn games_by_id(host: &HostClient, ids: &[i64]) -> Result<HashMap<i64, Item>, Fail> {
+    let mut out = HashMap::new();
     for chunk in ids.chunks(500) {
         let q = ListItemsParams {
             ids: Some(chunk.iter().map(i64::to_string).collect::<Vec<_>>().join(",")),
             limit: Some(chunk.len() as i64),
             detail: Some(true),
-            watched_by: Some(person.clone()),
             ..crate::gameitem::games()
         };
         for it in host.list_items(&q).await?.items {
@@ -140,17 +139,17 @@ pub fn players_words(ports: i64) -> String {
     if ports <= 1 { "1 player".into() } else { format!("1 to {ports} players") }
 }
 
-/// Time played as a person says it: "Played 3 hr 12 min".
-pub fn played_words(sec: f64) -> String {
-    if sec < 60.0 {
-        return String::new();
+/// How often a game was played, and when last: "Played 3 times, last today 19:42".
+pub fn played_words(plays: i64, last: i64) -> String {
+    let times = match plays {
+        ..=0 => return String::new(),
+        1 => "Played once".to_string(),
+        n => format!("Played {n} times"),
+    };
+    if last <= 0 {
+        return times;
     }
-    let (h, m) = ((sec / 3600.0) as i64, ((sec / 60.0) as i64) % 60);
-    match (h, m) {
-        (0, m) => format!("Played {m} min"),
-        (h, 0) => format!("Played {h} hr"),
-        (h, m) => format!("Played {h} hr {m} min"),
-    }
+    format!("{times}, {}{}", if plays == 1 { "" } else { "last " }, super::library::at_the_end(&saved_words(last)))
 }
 
 /// Starts a game's line with its era and how many may play, and gives it its era's badge.
@@ -289,28 +288,27 @@ pub fn shot_picture(item: i64, name: &str) -> String {
 
 // ---------------------------------------------------------------- the sources
 
-/// recent: the games this profile played, newest first, with their era, how many may play, how long
-/// it has played and its latest save.
+/// recent: the games this profile played, newest first, with their era, how many may play, how often
+/// and when it played them, and its latest save.
 async fn recent(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let limit = if c.ask.limit == 0 { 200 } else { c.ask.limit };
     // Each part kept under the cap before adding, so a caller's huge offset or limit can't wrap.
     let want = 2 * (c.ask.offset.min(400) + limit.min(400));
     let entries = game_list(c.app, c.who.id, false, false, want.min(400) as i64)?;
     let ids: Vec<i64> = entries.iter().map(|e| e.item_id).collect();
-    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
-    let (mut out, me) = (vec![], c.app.person_id(c.who.id));
+    let seen = games_by_id(c.host, &ids).await?;
+    let mut out = vec![];
     for e in &entries {
         let Some(g) = seen.get(&e.item_id) else { continue };
         let saves = saves_of(c, e.item_id);
         let saved = opening_of(c, &item_console(g), e.item_id, auto_save(&saves).is_some());
         let (it, mut line) = era_line(game_item(c, &crate::gameindex_shape::shape(g)), &item_console(g));
         // One press goes straight into the game, unless the person is to choose first.
-        let mut it = it.route(card_route(e.item_id, saved));
-        let pos = g.watched.iter().find(|w| w.person == me).and_then(|w| w.position).unwrap_or(0.0);
-        let words = played_words(pos);
+        let it = it.route(card_route(e.item_id, saved));
+        line.insert(0, console_short(c, &item_console(g)));
+        let words = played_words(e.plays, e.last_played);
         if !words.is_empty() {
             line.push(words);
-            it = it.set("runtimeSec", json!(pos));
         }
         let slot = latest_own_save(&saves);
         if slot > 0 {
@@ -337,7 +335,8 @@ async fn classics_row(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         .map(|g| {
             let id = g["id"].as_i64().unwrap_or(0);
             let (it, line) = era_line(game_item(c, g).route(play_route(id, false)), g["console"].as_str().unwrap_or(""));
-            it.sub(line.join(" · ")).actions(game_actions(id, None)).done()
+            let row = it.sub(line.join(" · ")).actions(game_actions(id, None)).done();
+            super::library::with_console(c, row, g["console"].as_str().unwrap_or(""))
         })
         .collect())
 }
@@ -355,7 +354,8 @@ pub async fn collections(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     if !era.is_empty() {
         let (consoles, Some((badge, _))) = (era_consoles(&era), era_label(&era)) else { return Ok(SourceAnswer::default()) };
         let ask = listing::Ask { consoles, ..super::library::page_ask(c)? };
-        return super::library::answer(c, "", &ask, |g| game_item(c, g).badges([badge]).done()).await;
+        let tile = |g: &Value| super::library::with_console(c, game_item(c, g).badges([badge]).done(), g["console"].as_str().unwrap_or(""));
+        return super::library::answer(c, "", &ask, tile).await;
     }
     let libs = listing::libraries_of(c.app, c.host, c.module, None).await?;
     let counts = listing::console_counts(c.app, c.host, c.who.limited, &libs).await?;
@@ -691,7 +691,7 @@ async fn memories(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     if behind && c.who.kind == "guest" {
         return Ok(vec![]); // a guest only looks
     }
-    let seen = games_by_id(c.app, c.host, c.who.id, &ids).await?;
+    let seen = games_by_id(c.host, &ids).await?;
     let mut all: Vec<(i64, Row)> = vec![];
     for id in &ids {
         let Some(g) = seen.get(id) else { continue };

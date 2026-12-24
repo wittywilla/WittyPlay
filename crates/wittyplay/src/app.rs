@@ -149,7 +149,10 @@ impl App {
         let l = wittyplay_meta::logos::Logos::new(db, dir).with_allowed(move || crate::brand::logos_agreed(&agreed));
         // Tests never reach the network: without a source the service looks for nothing.
         #[cfg(not(test))]
-        let l = l.with_source(Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::net::shared())));
+        let l = {
+            let http = crate::online::asking(self.db()?, crate::net::shared());
+            l.with_source(Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(http)))
+        };
         Ok(self.logos.get_or_init(|| Arc::new(l)).clone())
     }
 
@@ -161,7 +164,14 @@ impl App {
     /// Where console photos come from: Wikimedia Commons, or what a test gave.
     pub fn photo_source(&self) -> Arc<dyn crate::api::library::photos::PhotoSource> {
         let mut slot = self.photos.lock().unwrap_or_else(PoisonError::into_inner);
-        slot.get_or_insert_with(|| Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(crate::net::shared()))).clone()
+        slot.get_or_insert_with(|| {
+            let http = match self.db() {
+                Ok(db) => crate::online::asking(db, crate::net::shared()),
+                Err(_) => crate::online::nobody(),
+            };
+            Arc::new(wittyplay_meta::logos::wikimedia::WikimediaLogos::new(http))
+        })
+        .clone()
     }
 
     /// Gives console photos another source (for tests).

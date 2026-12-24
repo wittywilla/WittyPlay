@@ -109,15 +109,15 @@ pub fn standalone_words(c: &Console, offers: &[Offer]) -> String {
     }
     if c.emulators.is_empty() {
         return format!(
-            "{} games play in an emulator program you install yourself. An administrator can add one in Settings, Standalone emulators, Your own emulator programs.",
+            "{} games play in an emulator program you install yourself. Add one in Settings, Standalone emulators, Your own emulator programs.",
             c.name
         );
     }
     if c.id == "switch" || c.id == "switch2" {
         return format!(
-            "{} games play in an emulator this server never downloads: an administrator installs it from its own project and adds it in Settings, Standalone emulators, with keys and firmware from their own console.",
+            "{} games play in an emulator WittyPlay never downloads: it is installed from its own project and added in Settings, Standalone emulators, with keys and firmware from their own console.",
             c.name
         );
     }
-    format!("{} games play in a standalone emulator. An administrator can install one in Settings, Standalone emulators.", c.name)
+    format!("{} games play in a standalone emulator. One is installed in Settings, Standalone emulators.", c.name)
 }

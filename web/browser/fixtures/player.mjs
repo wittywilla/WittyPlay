@@ -7,7 +7,7 @@ import { png } from '../png.mjs'
 import { CONSOLES, GAMES } from './common.mjs'
 import { everyView } from './views.mjs'
 
-export const SESSION = { id: 's1', itemId: 301, title: 'Test game 1', console: 'nes', core: 'Test core', width: 256, height: 224, aspect: 4 / 3, fps: 60, sampleRate: 48000, resumed: false, modes: [{ id: 'ws-jpeg' }] }
+export const SESSION = { id: 's1', itemId: 301, title: 'Test game 1', console: 'nes', core: 'Test core', width: 256, height: 224, aspect: 4 / 3, fps: 60, sampleRate: 48000, resumed: false, modes: [{ id: 'ws-jpeg', video: ['jpeg'], audio: 'pcm', input: 'socket' }], maxSpeed: 4 }
 
 const DEFAULTS = {
   'states.confirm': true, 'states.quickSlot': 1, 'emulation.pauseHidden': true,
@@ -86,7 +86,7 @@ export const playing = ({ values = {}, routes = {}, params = { item: '301' }, li
     putGameSettings: settings(values),
     playGame: SESSION,
     getPlay: SESSION,
-    actPlay: {},
+    actPlay: { ok: true },
     stopPlay: {},
     listGameSaves: SAVES,
     getPlayStats: STATS,

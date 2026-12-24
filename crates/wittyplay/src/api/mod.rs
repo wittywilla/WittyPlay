@@ -9,6 +9,7 @@ pub mod background;
 pub mod bezels;
 mod cheats;
 pub mod commands;
+pub mod console_art;
 mod consoles;
 mod controls;
 pub mod convert;
@@ -68,7 +69,7 @@ fn for_players(method: &str, path: &str) -> bool {
         ["docker", "sessions", ..] | ["docker", "emulators", _, "settings"] => true,
         ["games" | "play" | "consoles" | "game-controllers" | "game-profiles" | "game-background" | "game-bezels" | "game-logos", ..]
         | ["items", _, "achievements", ..] => true,
-        ["console-photos", _] | ["console-photos", _, "image"] => true,
+        ["console-art" | "console-photos", _] | ["console-photos", _, "image"] => true,
         _ => false,
     }
 }
@@ -103,6 +104,7 @@ pub fn router(app: Arc<App>) -> Router {
 fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
     Router::new()
         .merge(consoles::routes())
+        .merge(console_art::routes())
         .merge(cores::routes())
         .merge(custom::routes())
         .merge(performance::routes())

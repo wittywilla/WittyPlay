@@ -186,3 +186,27 @@ async fn a_library_has_its_own_order_of_regions_or_the_servers() {
     forget_library(&app, 1);
     assert_eq!(do_get(&app, &host, &admin, 1).await.unwrap().1["order"], Value::Null);
 }
+
+/// A library's console: an administrator chooses a known one for a games library, and it goes with the library.
+#[tokio::test]
+async fn only_an_administrator_chooses_a_librarys_console_and_only_a_known_one() {
+    use super::library::console_choice::{console_of, do_get, do_put, forget_library};
+    let shelf = Shelf::default();
+    let (_h, host) = serve(shelf.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = App::new(Some(dir.path().to_path_buf()));
+    let admin = Who { id: 1, admin: true, ..Default::default() };
+    let plain = Who { id: 2, ..Default::default() };
+    assert_eq!(do_get(&app, &host, &admin, 1).await.unwrap().1["console"], "auto");
+    assert_eq!(do_put(&app, &host, &plain, 1, br#"{"console":"snes"}"#).await.unwrap_err().status, 403);
+    for bad in [r#"{"console":"made-up"}"#, r#"{"console":""}"#, "{}"] {
+        assert_eq!(do_put(&app, &host, &admin, 1, bad.as_bytes()).await.unwrap_err().status, 400, "{bad}");
+    }
+    assert_eq!(do_put(&app, &host, &admin, 9, br#"{"console":"snes"}"#).await.unwrap_err().status, 404);
+    let (_, v) = do_put(&app, &host, &admin, 1, br#"{"console":"snes"}"#).await.unwrap();
+    assert_eq!((v["console"].as_str(), v["scanning"].as_bool()), (Some("snes"), Some(true)));
+    do_put(&app, &host, &admin, 1, br#"{"console":"snes"}"#).await.unwrap();
+    assert_eq!(shelf.scans.lock().unwrap().as_slice(), ["1"], "the same console again changes nothing");
+    forget_library(&app, 1);
+    assert_eq!(console_of(&app, 1), "auto");
+}

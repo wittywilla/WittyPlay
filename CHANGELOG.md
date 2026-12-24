@@ -7,6 +7,16 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **WittyPlay is an app too,** for Windows, macOS and Linux: play your own games with no server. Add a games folder or open
+  one game's file, with a keyboard, a mouse, touch or controllers. Each game runs in a closed room there as well, and nothing is looked up online until you turn it on.
+- A games library with games of no known console no longer says it is empty, and the buttons above the games are quiet, with the lesser ones behind "More" on a phone.
+- The set-up step and Settings have one switch, "Look up pictures and details online". Off, nothing about your games is sent anywhere. The set-up step asks for that choice before it can be finished, and looking something up by hand while it is off says where to turn it on. "Ask Wikidata" now takes effect.
+- **What this server plays is easier to read:** consoles that play come first, the others below, and what a core is and where to add one is said once at the top.
+- **Each console has its own drawing,** on that page and in your games library, instead of one grey picture. A console photo you turned on still comes first.
+- **Games of the same name are told apart:** where several consoles’ games stand together, each says which console it is for.
+- **A games library can be said to hold one console’s games** (WittyPlay’s Settings, Games libraries), so file types that several consoles share are taken as that one’s.
+- **Settings read as plain words:** every choice has a name, groups have short titles and explanations are full sentences.
+- **Done and Do this later end the first-run step.** Home stops asking to finish setting up WittyPlay.
 - **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
 - **Couch mode** is on a games library: your games alone, full screen and large, for a TV and a controller.
 - **“When a game is opened” is followed:** offer both, always resume, or start from the beginning.

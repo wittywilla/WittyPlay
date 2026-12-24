@@ -5,7 +5,7 @@
 //! checked at every load, on the very file that is then loaded.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
 use std::path::Path;
 
 use serde::Deserialize;
@@ -120,6 +120,8 @@ fn open_matching(path: &Path, name: &str, want_size: Option<u64>, sha256: &str, 
     if want_size.is_some_and(|w| w != size) || !sum.eq_ignore_ascii_case(sha256) {
         return Err(changed());
     }
+    // On macOS a file opened again by its handle goes on where this one stopped reading.
+    file.rewind().map_err(|e| format!("{name} can't be read: {e}"))?;
     let from = from_handle(&file, path);
     Ok(Checked { file, from })
 }

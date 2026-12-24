@@ -12,6 +12,7 @@
   "server": ">=0.10.0-alpha <0.11.0",
   "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",
   "description": "docs/description.md",
+  "icon": "icon.svg",
   "categories": [
     "games"
   ],

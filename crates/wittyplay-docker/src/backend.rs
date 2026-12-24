@@ -505,7 +505,7 @@ pub fn choose(s: &Settings, docker_up: bool, emulator_id: &str, stream: &str) ->
         return Ok(Backend::Process);
     }
     if !s.enabled {
-        return Err(Error::msg("standalone emulators are off; an administrator can turn them on in Settings, Standalone emulators"));
+        return Err(Error::msg("standalone emulators are off; they are turned on in Settings, Standalone emulators"));
     }
     if !docker_up {
         return Err(Error::Unavailable);

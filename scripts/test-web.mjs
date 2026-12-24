@@ -64,3 +64,11 @@ test('nothing of module API 6 is left in the pages', () => {
     assert.ok(!/\bnew WebSocket\(/.test(src) || /witty\.js$/.test(f), `${f} opens a WebSocket itself`)
   }
 })
+
+test('every setting reads as plain words and every choice has a name', () => {
+  for (const [key, p] of Object.entries(json('settings.json').properties)) {
+    assert.equal(p.enum ?? p.items?.enum, undefined, `${key}: choices are oneOf, each with a title`)
+    for (const c of p.oneOf ?? p.items?.oneOf ?? []) assert.ok(c.title?.trim(), `${key}: ${c.const} has a title`)
+    assert.doesNotMatch(p.description ?? '', /choices:|\(Group|Key[A-Z]/, key)
+  }
+})

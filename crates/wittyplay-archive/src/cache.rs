@@ -673,7 +673,7 @@ impl Inner {
         let mut limit = (self.limit)();
         if plan.size > limit {
             return Err(Error::msg(format!(
-                "this game needs {:.1} GB unpacked, and the space for unpacked games is {:.1} GB. An admin can raise that in Settings, Consoles & cores",
+                "this game needs {:.1} GB unpacked, and the space for unpacked games is {:.1} GB. That can be raised in Settings, Consoles & cores",
                 gib(plan.size),
                 gib(limit)
             )));

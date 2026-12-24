@@ -110,7 +110,7 @@ fn game_id(s: &str) -> Result<i64, Fail> {
 fn no_key() -> AchievementsAnswer {
     AchievementsAnswer::without_game(
         NO_KEY,
-        "To see this game's achievements, an administrator can add a RetroAchievements Web API key in WittyPlay's settings, Game details.",
+        "This game's achievements need a RetroAchievements Web API key. It goes in WittyPlay's settings, Game details.",
     )
 }
 
@@ -132,7 +132,7 @@ fn error_answer(e: &MetaError) -> AchievementsAnswer {
         MetaError::NotSet => no_key(),
         MetaError::Key => AchievementsAnswer::without_game(
             ERROR,
-            "RetroAchievements didn't accept the Web API key. An administrator can check it in WittyPlay's settings, Game details.",
+            "RetroAchievements didn't accept the Web API key. Check it in WittyPlay's settings, Game details.",
         ),
         MetaError::RateLimited(_) => {
             AchievementsAnswer::without_game(ERROR, "RetroAchievements asked for a pause. Try again in a few minutes.")

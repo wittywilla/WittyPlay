@@ -5,6 +5,19 @@
 // socket is never the desktop's: it's the module saying that the game has ended or that the desktop didn't answer.
 import RFB, { type Queue } from '@novnc/novnc'
 
+// KasmVNC's pointer message: 16 bits of buttons, the place, and how far a wheel turned each way (SMsgReader.cxx,
+// readPointerEvent). A wheel is sent as noVNC does, by its buttons, which KasmVNC takes too.
+export function pointerEvent(s: Queue, x: number, y: number, mask: number) {
+  s.sQpush8(5)
+  s.sQpush16(mask & 0x7fff)
+  s.sQpush16(x)
+  s.sQpush16(y)
+  s.sQpush16(0)
+  s.sQpush16(0)
+  s.flush()
+}
+RFB.messages.pointerEvent = pointerEvent
+
 // Steps over a message made of a type and one length-prefixed text. False when not all of it is here yet, with
 // nothing taken.
 function text(s: Queue): boolean {

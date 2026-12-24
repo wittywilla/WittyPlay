@@ -4,8 +4,9 @@
 
 // Puts the support files some cores need into the package's folders, bundled/<os>-<arch>/support/,
 // where witty.json lists them. They aren't kept in git. They come from a folder that has them
-// (the argument, or WITTYPLAY_SUPPORT_DIR), or else from the address they are published at, which
-// is rebuilt from time to time. Either way a file is used only if it is the one builds.json pins.
+// (the argument, or WITTYPLAY_SUPPORT_DIR), or else from the address they are published at. The files there
+// are rebuilt now and then under the same name, so the pinned one may be gone from it. Either way a file is
+// used only if it is the one builds.json pins.
 //
 //   node scripts/fetch-support.mjs [folder]
 
@@ -22,27 +23,46 @@ const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'))
 const { support } = read('builds.json')
 const platforms = [...new Set(read('witty.json').bundled.flatMap((b) => Object.keys(b.files ?? {})))]
 
-const isPinned = (bytes, pin) =>
-  bytes.length === pin.size && createHash('sha256').update(bytes).digest('hex') === pin.sha256
+const sum = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const isPinned = (bytes, pin) => bytes.length === pin.size && sum(bytes) === pin.sha256
+
+/** The file at the address it is published at, or why there is none. */
+async function published(pin) {
+  try {
+    const answer = await fetch(address(pin.name))
+    if (answer.ok) return { bytes: Buffer.from(await answer.arrayBuffer()) }
+    return { why: `answered ${answer.status}` }
+  } catch (e) {
+    return { why: `can't be reached (${e.cause?.message ?? e.message})` }
+  }
+}
+
+/** The pinned file: from the packages' folders, the folder given, or else its address. Stops with one line. */
+async function pinned(pin, places) {
+  const here = places.filter(existsSync).map((f) => readFileSync(f)).find((b) => isPinned(b, pin))
+  if (here) return here
+  const tried = []
+  const look = (where, { bytes, why }) => {
+    if (bytes && isPinned(bytes, pin)) return bytes
+    tried.push(bytes ? `${where} is ${bytes.length} bytes, sha256 ${sum(bytes)}` : `${where} ${why}`)
+  }
+  let found
+  if (from) {
+    const file = join(from, `${pin.name}.zip`)
+    found = look(file, existsSync(file) ? { bytes: readFileSync(file) } : { why: "isn't there" })
+  }
+  found ??= look(address(pin.name), await published(pin))
+  if (found) return found
+  console.error(
+    `${pin.name}: no file fits builds.json, which wants ${pin.size} bytes, sha256 ${pin.sha256}; ${tried.join('; ')}. ` +
+      'Give a folder that has it: WITTYPLAY_SUPPORT_DIR=<folder>',
+  )
+  process.exit(1)
+}
 
 for (const pin of support) {
   const places = platforms.map((p) => join(root, 'bundled', p, 'support', `${pin.name}.zip`))
-  let bytes = places.filter(existsSync).map((f) => readFileSync(f)).find((b) => isPinned(b, pin))
-  if (!bytes) {
-    if (from) {
-      bytes = readFileSync(join(from, `${pin.name}.zip`))
-    } else {
-      const answer = await fetch(address(pin.name))
-      if (!answer.ok) throw new Error(`${pin.name}: ${address(pin.name)} answered ${answer.status}`)
-      bytes = Buffer.from(await answer.arrayBuffer())
-    }
-    if (!isPinned(bytes, pin)) {
-      throw new Error(
-        `${pin.name}: this isn't the file builds.json pins, so it wasn't used. ` +
-          'Give a folder that has the pinned file: node scripts/fetch-support.mjs <folder>',
-      )
-    }
-  }
+  const bytes = await pinned(pin, places)
   for (const [i, place] of places.entries()) {
     mkdirSync(dirname(place), { recursive: true })
     rmSync(place, { force: true })

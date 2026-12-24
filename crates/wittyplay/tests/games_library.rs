@@ -3,6 +3,9 @@
 
 //! WittyPlay itself, started by the SDK's test host as a server starts it, with a games library.
 
+mod patient;
+
+use patient::patient;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
@@ -61,7 +64,7 @@ async fn a_library_is_scanned_and_written_beside() {
     let o = Options::new(&repo, project.manifest.unwrap(), project.routes, commands)
         .item_files("900", LIBRARY, "games", "Nothing", vec![])
         .item_files("901", LIBRARY, "game", "Made Up Quest", files);
-    let h = WittyHost::start(o).unwrap();
+    let h = WittyHost::start(patient(o)).unwrap();
 
     // The scan, as far as it has got.
     h.scan_started(LIBRARY).unwrap();
@@ -109,7 +112,7 @@ async fn a_game_is_described_and_written_beside() {
         .item_files("900", LIBRARY, "games", "Nothing", vec![])
         .item_files("901", LIBRARY, "game", "Made Up Quest", files)
         .identified_as("901", "game");
-    let h = WittyHost::start(o).unwrap();
+    let h = WittyHost::start(patient(o)).unwrap();
 
     // The scan knows it first.
     h.scan_started(LIBRARY).unwrap();
@@ -175,7 +178,7 @@ async fn a_folder_of_archives_and_discs_becomes_its_games() {
     assert_eq!(files.len(), 10, "every file but the readme is sent");
     let commands = BTreeMap::from([("main".to_string(), vec![env!("CARGO_BIN_EXE_wittyplay").to_string()])]);
     let o = Options::new(&repo, manifest, project.routes, commands).item_files("900", LIBRARY, "games", "Nothing", vec![]);
-    let h = WittyHost::start(o).unwrap();
+    let h = WittyHost::start(patient(o)).unwrap();
     h.scan_started(LIBRARY).unwrap();
     let sent: Vec<(&str, &[u8])> = files.iter().map(|(p, b)| (p.as_str(), b.as_slice())).collect();
     let got = h.scan_identify(LIBRARY, "games", &sent).await.unwrap();

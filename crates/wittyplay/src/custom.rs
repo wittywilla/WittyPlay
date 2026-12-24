@@ -552,10 +552,7 @@ pub async fn check_custom_core(app: &App, host: &HostClient, core: &Core) -> Res
         return Ok(());
     }
     notice_change(app, host, &c, &state).await;
-    Err(format!(
-        "The core {} has changed since it was approved, so it won't start. An administrator can look at it in Settings, Consoles & cores.",
-        c.name
-    ))
+    Err(format!("The core {} has changed since it was approved, so it won't start. Look at it in Settings, Consoles & cores.", c.name))
 }
 
 /// Says whether an approved custom core has been assigned to a console. That is an administrator's

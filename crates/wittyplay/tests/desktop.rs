@@ -6,6 +6,8 @@
 //! input agent on this machine. No container is started and nothing makes a sound.
 #![cfg(unix)]
 
+mod patient;
+
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::ws::WebSocketUpgrade;
@@ -14,6 +16,7 @@ use axum::http::{Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use futures_util::{SinkExt, StreamExt};
+use patient::patient;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::Path as File;
@@ -184,7 +187,7 @@ async fn agent() -> (u16, mpsc::UnboundedReceiver<Vec<u8>>) {
 fn module_folder() -> tempfile::TempDir {
     let root = File::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let dir = tempfile::tempdir().unwrap();
-    for name in ["witty.json", "api.json", "settings.json", "screens.json", "native.json", "docs/description.md"] {
+    for name in ["witty.json", "icon.svg", "api.json", "settings.json", "screens.json", "native.json", "docs/description.md"] {
         let to = dir.path().join(name);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(root.join(name), to).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -277,7 +280,7 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     assert!(checked.routes.is_some(), "{found:?}");
     let run = ["/usr/bin/env".to_string(), format!("DOCKER_HOST={daemon}"), env!("CARGO_BIN_EXE_wittyplay").to_string()];
     let commands = manifest.processes.keys().map(|n| (n.clone(), run.to_vec())).collect();
-    let mut o = Options::new(dir.path(), manifest, checked.routes, commands);
+    let mut o = patient(Options::new(dir.path(), manifest, checked.routes, commands));
     o.keep = Some(keep.path().to_path_buf());
     std::fs::create_dir_all(keep.path().join("data/bios")).unwrap();
     std::fs::write(keep.path().join("data/bios/keys.txt"), "").unwrap();

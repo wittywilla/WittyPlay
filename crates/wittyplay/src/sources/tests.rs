@@ -21,9 +21,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use witty::Problem;
-use witty::host::{
-    GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, ItemWatched, Libraries, Library, ListItemsParams, User, Users,
-};
+use witty::host::{GetItemParams, HostApi, HostClient, Item, ItemDetail, ItemPage, Libraries, Library, ListItemsParams, User, Users};
 use witty::module::SourceAnswer;
 
 fn viewer(id: i64, admin: bool, kind: &str) -> Viewer {
@@ -61,7 +59,7 @@ fn game(id: i64, title: &str, console: &str, year: i64) -> Item {
     }
 }
 
-/// Games 7 (SNES, 3 hr 12 min played by user 2), 12 (SNES, not for Kids profiles) and 13 (NES).
+/// Games 7 (SNES), 12 (SNES, not for Kids profiles) and 13 (NES).
 #[derive(Clone)]
 struct Fake {
     who: Arc<AtomicI64>,
@@ -70,9 +68,7 @@ struct Fake {
 impl Fake {
     fn items(&self) -> Vec<Item> {
         let who = self.who.load(Ordering::SeqCst);
-        let mut seven = game(7, "Star Tide", "snes", 1993);
-        seven.watched = vec![ItemWatched { person: "2".into(), done: false, position: Some(3.0 * 3600.0 + 12.0 * 60.0), at: None }];
-        let all = vec![seven, game(12, "Grown-up game", "snes", 1994), game(13, "Moth Racer", "nes", 1987)];
+        let all = vec![game(7, "Star Tide", "snes", 1993), game(12, "Grown-up game", "snes", 1994), game(13, "Moth Racer", "nes", 1987)];
         all.into_iter().filter(|i| !(i.id == "12" && who == 4)).collect()
     }
 }
@@ -83,6 +79,12 @@ impl HostApi for Fake {
         self.items().into_iter().find(|i| i.id == id).ok_or_else(|| Problem::new(404, "WM404", "no such item", ""))
     }
     async fn list_items(&self, (): (), q: ListItemsParams) -> Result<ItemPage, Problem> {
+        // As a host does: what someone watched is only for a module that asked for it in witty.json.
+        let asked: Value = serde_json::from_str(include_str!("../../../../witty.json")).unwrap();
+        let may = asked["permissions"].as_array().unwrap().iter().any(|p| p["capability"] == "history.read");
+        if q.watched_by.is_some() && !may {
+            return Err(Problem::new(403, "WM2003", "The module may not do this", "watchedBy needs the capability history.read"));
+        }
         let ids: Option<Vec<String>> = q.ids.as_ref().map(|s| s.split(',').map(str::to_string).collect());
         let items = self.items().into_iter().filter(|i| ids.as_ref().is_none_or(|v| v.contains(&i.id))).collect();
         Ok(ItemPage { items, next: None })
@@ -301,7 +303,7 @@ async fn a_game_played_is_in_the_recent_row() {
         .db()
         .unwrap()
         .lock()
-        .execute("UPDATE wittyplay_game_meta SET plays = 1, last_played = 5 WHERE user_id = 2 AND item_id = 7", [])
+        .execute("UPDATE wittyplay_game_meta SET plays = 3, last_played = 86400 WHERE user_id = 2 AND item_id = 7", [])
         .unwrap();
     let mem = w.rows(&alex(), "wittyplay.memories", json!({})).await;
     assert!(mem.is_empty(), "no folder for the game yet");
@@ -319,9 +321,10 @@ async fn a_game_played_is_in_the_recent_row() {
         ("game".into(), Some("16-bit"), "/game/7".into(), "SNES".into()),
         "one press plays it"
     );
-    assert_eq!(r["runtimeSec"], 3.0 * 3600.0 + 12.0 * 60.0);
     assert_eq!(r["images"]["poster"], "/api/v2/pictures/p");
-    assert_eq!(s(r, "subtitle"), "16-bit classics · 1 to 2 players · Played 3 hr 12 min · Save state 3 ready");
+    let last = super::online::saved_words(86400);
+    assert_eq!(s(r, "subtitle"), format!("SNES · 16-bit classics · 1 to 2 players · Played 3 times, last {last} · Save state 3 ready"));
+    assert_eq!(super::online::played_words(1, 0), "Played once");
     let acts = r["actions"].as_array().unwrap();
     assert_eq!(
         (s(&acts[0], "label"), s(&acts[0]["action"], "to"), s(&acts[1]["action"], "to")),
@@ -335,7 +338,7 @@ async fn a_game_played_is_in_the_recent_row() {
         (s(&classics[0], "title"), s(&classics[1], "title"), s(&classics[0]["actions"][0], "label")),
         ("Moth Racer".into(), "Star Tide".into(), "Play".into())
     );
-    assert_eq!(s(&classics[0], "subtitle"), "8-bit classics · 1 to 2 players");
+    assert_eq!(s(&classics[0], "subtitle"), "NES · 8-bit classics · 1 to 2 players");
 
     let eras = w.rows(&alex(), "wittyplay.collections", json!({})).await;
     assert_eq!((s(&eras[0], "id"), s(&eras[1], "id"), eras[1]["count"].as_i64()), ("era-8-bit".into(), "era-16-bit".into(), Some(2)));
@@ -644,10 +647,16 @@ async fn setup_refresh_photos_and_performance_rows() {
     w.app.set_config("wikidata", Some(&false)).unwrap();
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
     assert_eq!((s(&setup[0], "id"), s(&setup[1], "id")), ("done".into(), "later".into()));
-    assert_eq!(setup[0]["action"], json!({"type": "command", "op": "wittyplay:setup.done"}));
-    w.app.set_config("setupDone", Some(&true)).unwrap();
+    // Done waits for the choice about looking games up online, which its own rows ask for.
+    assert!(setup[0].get("action").is_none() && setup[1].get("action").is_some(), "{setup:?}");
+    let choice = w.rows(&owner(), "wittyplay.onlineLookups", json!({"choose": true})).await;
+    assert_eq!(choice.iter().map(|r| s(r, "id")).collect::<Vec<_>>(), ["online-yes", "online-no"]);
+    crate::online::set_online(&w.app, false).unwrap();
+    assert_eq!(w.rows(&owner(), "wittyplay.onlineLookups", json!({"choose": true})).await.len(), 1, "then the switch");
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
-    assert_eq!((setup.len(), s(&setup[0], "id"), setup[0]["action"].clone()), (1, "finished".into(), json!({"type": "back"})));
+    for (row, op) in setup.iter().zip(["setup.done", "setup.skip"]) {
+        assert_eq!(row["action"], json!({"type": "command", "op": op, "params": {"module": "wittyplay", "step": "games"}}));
+    }
 
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
     assert_eq!((lib.len(), s(&lib[0], "id"), s(&lib[1], "id")), (2, "review".into(), "refresh".into()));

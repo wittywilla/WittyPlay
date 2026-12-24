@@ -310,3 +310,12 @@ fn every_kind_of_game_file_is_sent_to_a_scan() {
     let missing: Vec<&String> = wanted.iter().filter(|x| !listed.contains(x.as_str())).collect();
     assert!(missing.is_empty(), "witty.json's extends.scan.extensions lacks {}", json!(missing));
 }
+
+/// A module's page inside the app has no bar of its own: nothing of it is drawn at the window's edges.
+#[test]
+fn no_page_draws_a_bar_of_its_own() {
+    for p in docs().screens["pages"].as_array().unwrap() {
+        let variants = p["variants"].as_array().into_iter().flatten();
+        assert!(std::iter::once(p).chain(variants).all(|v| v.get("regions").is_none()), "{}", p["id"]);
+    }
+}

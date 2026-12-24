@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.wittywilla.wittyplay</string>
+	<key>CFBundleName</key><string>WittyPlay</string>
+	<key>CFBundleExecutable</key><string>wittyplay-app</string>
+	<key>CFBundleIconFile</key><string>icon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>LSMinimumSystemVersion</key><string>12.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSHumanReadableCopyright</key><string>Copyright 2026 WittyWilla and contributors</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Game</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<!-- Offered, and never taken from the app that opens them now. -->
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.wittywilla.game</string></array>
+			<key>CFBundleTypeExtensions</key>
+			<array><string>nes</string><string>sfc</string><string>smc</string><string>gb</string><string>gbc</string><string>gba</string><string>n64</string><string>z64</string><string>v64</string><string>nds</string><string>3ds</string><string>gen</string><string>smd</string><string>sms</string><string>gg</string><string>pce</string><string>ngp</string><string>ngpc</string><string>ws</string><string>wsc</string><string>lnx</string><string>a26</string><string>a78</string><string>vb</string><string>chd</string><string>cue</string><string>rvz</string><string>cso</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Folder of games</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>None</string>
+			<key>LSItemContentTypes</key><array><string>public.folder</string></array>
+		</dict>
+	</array>
+	<!-- macOS has no type of its own for a game's file. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>com.wittywilla.game</string>
+		<key>UTTypeDescription</key><string>Game</string>
+		<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+		<key>UTTypeTagSpecification</key>
+		<dict><key>public.filename-extension</key>
+		<array><string>nes</string><string>sfc</string><string>smc</string><string>gb</string><string>gbc</string><string>gba</string><string>n64</string><string>z64</string><string>v64</string><string>nds</string><string>3ds</string><string>gen</string><string>smd</string><string>sms</string><string>gg</string><string>pce</string><string>ngp</string><string>ngpc</string><string>ws</string><string>wsc</string><string>lnx</string><string>a26</string><string>a78</string><string>vb</string><string>chd</string><string>cue</string><string>rvz</string><string>cso</string></array></dict>
+	</dict></array>
+</dict>
+</plist>
