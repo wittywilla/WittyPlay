@@ -68,7 +68,7 @@ pub async fn do_memories(app: &App, host: &HostClient, who: &Who) -> Done {
         .filter_map(|e| e.file_name().to_str()?.strip_prefix('i')?.parse::<i64>().ok())
         .filter(|n| *n > 0)
         .collect();
-    let seen = crate::sources::online::games_by_id(app, host, who.id, &games).await?;
+    let seen = crate::sources::online::games_by_id(host, &games).await?;
     let mut all: Vec<(i64, serde_json::Value)> = vec![];
     for (id, it) in &seen {
         let Ok(dir) = app.save_dir(who.id, *id) else { continue };

@@ -4,7 +4,6 @@
 // opens: { at, item, console }.
 import { boot } from '../boot'
 import { World } from '../world/World'
-import '../world/font.css'
 import '../world/world.css'
 
 void boot('/', (hello) => <World hello={hello} />)

@@ -20,8 +20,6 @@ Third-party components:
   pako 2 it carries (MIT and Zlib), bundled into the player's page, which draws a
   standalone emulator's own desktop with it. Their licences come with the
   @novnc/novnc package on npm.
-- The Nunito typeface (OFL-1.1, unmodified; https://github.com/googlefonts/nunito),
-  the letters of the world of games. Its licence is licenses/nunito-OFL.txt.
 - The support files of the PPSSPP, Dolphin and LRPS2 cores, unmodified, in the
   packages (not in this repository). Their licences are in licenses/; each
   package's CREDITS.md lists them.

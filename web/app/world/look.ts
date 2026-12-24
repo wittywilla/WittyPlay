@@ -41,7 +41,7 @@ export function readable(accent: string, t: Theme): string {
 }
 
 const FONTS: Record<Look['type'], string> = {
-  round: '"Nunito World", "Nunito", ui-rounded, "Segoe UI Variable Text", system-ui, var(--font-intl), sans-serif',
+  round: 'ui-rounded, "Segoe UI Variable Text", system-ui, var(--font-intl), sans-serif',
   plain: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--font-intl), sans-serif',
   block: 'ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Consolas, var(--font-intl), monospace',
 }

@@ -23,7 +23,6 @@
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "5.3.1",
     "@novnc/novnc": "1.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
