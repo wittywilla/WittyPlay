@@ -34,7 +34,7 @@ export function Fix({ c, onFixed, first, brief }: { c: GameConsole; onFixed: () 
     try { await api.post(`${M}/gaming/cores/${offer.id}/install`); await getConsoles(true); forget(); w.say(`${c.short} is ready`); onFixed() }
     catch (e) {
       const m = e instanceof Error ? e.message : ''
-      setFailed(/not the build/.test(m) ? 'What came from the download server is not the version this release was checked with, so it was not kept. Another one can be chosen in Settings, under Games on this server.' : m || 'It could not be installed. Look if the server reaches the internet, and try again.')
+      setFailed(m || 'It could not be installed. Look if the server reaches the internet, and try again.')
     } finally { window.clearInterval(watch); setAt(null) }
   }
   const files = c.biosMissing ? [c.biosMissing] : (c.bios ?? []).filter((b) => b.required).map((b) => b.file)
@@ -46,7 +46,7 @@ export function Fix({ c, onFixed, first, brief }: { c: GameConsole; onFixed: () 
   return (
     <section className={'w-fix' + (brief && !failed && s.need === 'core' ? ' brief' : '')} aria-live="polite">
       <Icon name={failed ? 'warn' : signOf(s)} />
-      <div><b>{failed ? 'That didn’t work' : s.need === 'core' ? 'Almost ready' : s.need === 'bios' ? 'One file is missing' : s.word}</b><p>{failed || words}{w.admin && s.need === 'core' && offer && !detail && <> <button type="button" className="w-link" data-key="fix-detail" onClick={() => setDetail(true)}>What is downloaded?</button></>}</p>{detail && offer && <p>{`${offer.name}, the program that plays these games.${offer.about ? ' ' + offer.about.replace(/\.?$/, '.') : ''} It comes from the libretro download server, under the ${offer.license} licence.`}</p>}{at && <div className="w-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Installing"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>}</div>
+      <div><b>{failed ? 'That didn’t work' : s.need === 'core' ? (w.admin && !offer ? 'Not on this server' : 'Almost ready') : s.need === 'bios' ? 'One file is missing' : s.word}</b><p>{failed || words}{w.admin && s.need === 'core' && offer && !detail && <> <button type="button" className="w-link" data-key="fix-detail" onClick={() => setDetail(true)}>What is downloaded?</button></>}</p>{detail && offer && <p>{`${offer.name}, the program that plays these games.${offer.about ? ' ' + offer.about.replace(/\.?$/, '.') : ''} It comes from the libretro download server, under the ${offer.license} licence.`}</p>}{at && <div className="w-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Installing"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>}</div>
       {w.admin && s.need === 'core' && offer && <Btn kind={brief ? 'soft' : 'main'} icon="download" first={first} id="fix" busy={!!at} onClick={() => void install()}>{at ? (pct ? `${pct}%` : 'Installing') : failed ? 'Try again' : 'Set it up'}</Btn>}
       {w.admin && s.need === 'bios' && <Btn kind="main" icon="folder" first={first} id="fix" onClick={() => w.go({ at: 'admin', q: 'bios' })}>Add the file</Btn>}
       {w.admin && s.need === 'emulator' && <Btn kind="main" icon="settings" first={first} id="fix" onClick={() => void host().navigate({ page: 'wittyplay-emulators' })}>Set it up</Btn>}

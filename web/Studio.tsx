@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ControllerPicture } from './art'
 import type { Background, ControlsData, Target } from './consoles'
 import { MAX_PLAYERS, onTV, padSupport, type InputManager, type PadInfo } from './input'
+import { useInputKind } from './prompts'
 import {
   conflicts, describeKey, describeSource, effectiveKeys, effectiveMap, effectiveOptions, findPress, keyConflicts, noteReleases, rawFromDefaults, resolveProfile, snapshot, standingOf, toStandard,
   type Binding, type ControllerData, type KeyMap, type PadMap, type Profile, type ProfileOptions,
@@ -158,6 +159,7 @@ export function ControllerStudio(props: Props) {
     return () => { input.onChange = prev; clearInterval(iv) }
   }, [input])
   const [device, setDevice] = useState<Device>(() => input.listPads()[0]?.index ?? 'keyboard')
+  const inHand = useInputKind()
   useEffect(() => { if (typeof device === 'number' && !pads.some((p) => p.index === device)) setDevice(pads[0]?.index ?? 'keyboard') }, [pads, device])
   // A controller turned on while the keyboard is showing is what someone came here for.
   const seen = useRef(pads.length)
@@ -191,7 +193,7 @@ export function ControllerStudio(props: Props) {
           </button>
         ))}
         <button type="button" className="wsc-device" aria-pressed={isKeys} onClick={() => setDevice('keyboard')}>
-          <DeviceIcon kind="keyboard" /><span className="wsc-device-text"><b>Keyboard</b><small>Player {input.keyboardPlayer + 1}</small></span>
+          <DeviceIcon kind="keyboard" /><span className="wsc-device-text"><b>{onTV() || inHand.kind === 'remote' ? 'TV remote' : 'Keyboard'}</b><small>Player {input.keyboardPlayer + 1}</small></span>
         </button>
         {onTouch && (
           <button type="button" className="wsc-device" onClick={onTouch}>

@@ -260,3 +260,5 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 /* Very wide: what the game says stays together in the middle. */
 @media (min-aspect-ratio: 21/10) and (min-width: 1800px) { .world:not(.on-tv) .w-hero:has(.w-hero-screen) { grid-template-columns: clamp(7rem, min(14vw, 19.5vh), 17rem) minmax(0, 40rem) clamp(12rem, min(25vw, 33vh), 27rem); justify-content: center; } }
 .w-console .w-state { padding-inline: .55rem; white-space: nowrap; } .on-tv .w-console .w-state { font-size: .86rem; }
+/* On a television the focused button is always marked, however it came to have the focus. */
+:is(.world, .w-sheet).on-tv button:focus { outline: 4px solid var(--text); outline-offset: 4px; }

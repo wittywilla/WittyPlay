@@ -202,7 +202,8 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
   const [grabbed, setGrabbed] = useState(false)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
-  const [tucked, setTucked] = useState(false) // the panel out of the way, to see all of the layout
+  // On a phone the options would squash the picture of the layout, so they wait behind their button.
+  const [tucked, setTucked] = useState(() => Math.min(window.innerWidth, window.innerHeight) < 600) // the panel out of the way, to see all of the layout
   const drag = useRef<{ id: number; key: string; dx: number; dy: number } | null>(null)
   const scaleFrom = useRef<Layout | null>(null)
   useEffect(() => {
@@ -283,7 +284,7 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
     <div className={'wp-editor' + (tucked ? ' tucked' : '') + ' wp-pad-' + (data.pad?.art || 'dual')} role="dialog" aria-label={`Touch controls for ${orientation} screens`}>
       {/* With the options out of the way, the way out stays: Cancel, as Esc and Back do. */}
       <div className="wp-editor-corner">
-        <button type="button" className="wp-btn wp-editor-tuck" onClick={() => setTucked((t) => !t)} aria-expanded={!tucked}>{tucked ? 'Show options' : 'Hide options'}</button>
+        <button type="button" className="wp-btn wp-editor-tuck" onClick={() => setTucked((t) => !t)} aria-expanded={!tucked}>{tucked ? 'Options' : 'Hide options'}</button>
         {tucked && <button type="button" className="wp-btn" onClick={onClose}>Cancel</button>}
         {tucked && <button type="button" className="wp-btn primary" disabled={saving} aria-busy={saving} onClick={finish}>{saving ? 'Saving…' : 'Save'}</button>}
       </div>
