@@ -131,6 +131,19 @@ const noPadWords = (): string => {
   return 'No controller yet. Turn one on or plug it in, then press any button on it: browsers only show a controller once it has been pressed.'
 }
 
+const REMOTE_KEYS: Record<string, string> = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Enter: 'OK', MediaPlayPause: 'Play/Pause', MediaRewind: 'Rewind', MediaFastForward: 'Fast forward' }
+
+// What each button of a TV remote presses in the game.
+function RemoteSection({ targets, buttons }: { targets: { id: number; label: string }[]; buttons: Record<string, string> }) {
+  return (
+    <section className="wsc-remote" aria-label="Remote buttons">
+      <h2>Your remote</h2>
+      <ul>{targets.map((t) => { const key = buttons[String(t.id)]; return <li key={t.id}><span>{t.label}</span><b>{key ? REMOTE_KEYS[key] ?? key : 'In the game menu'}</b></li> })}</ul>
+      <p className="wp-muted">Back opens the game menu. A game that needs more buttons is easier with a controller or your phone.</p>
+    </section>
+  )
+}
+
 // A drawing of a kind of controller, for its card: a pad, or a keyboard.
 function DeviceIcon({ kind }: { kind: 'pad' | 'keyboard' | 'touch' }) {
   const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
@@ -167,12 +180,14 @@ export function ControllerStudio(props: Props) {
 
   const ed = useEditor(props, device, pads, say)
   const isKeys = device === 'keyboard'
+  // A television's remote has fixed buttons: they are told, not set.
+  const remote = isKeys && (onTV() || inHand.kind === 'remote')
   const sections: [Section, string][] = [
     ['buttons', 'Buttons'],
     ...(!isKeys ? [['sticks', 'Sticks and triggers'] as [Section, string]] : []),
     ...(!isKeys && data.pad.aim ? [['pointer', 'Pointer'] as [Section, string]] : []),
     ...(!isKeys ? [['vibration', 'Vibration'] as [Section, string]] : []),
-    ...(props.onProfiles ? [] : [['players', 'Players'], ['profiles', 'Profiles'], ['background', 'Background']] as [Section, string][]),
+    ...(props.onProfiles ? [] : [['players', 'Players'], ...(remote ? [] : [['profiles', 'Profiles']]), ['background', 'Background']] as [Section, string][]),
   ]
   const [section, setSection] = useState<Section>('buttons')
   useEffect(() => { if (!sections.some(([s]) => s === section)) setSection('buttons') }) // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,7 +210,7 @@ export function ControllerStudio(props: Props) {
         <button type="button" className="wsc-device" aria-pressed={isKeys} onClick={() => setDevice('keyboard')}>
           <DeviceIcon kind="keyboard" /><span className="wsc-device-text"><b>{onTV() || inHand.kind === 'remote' ? 'TV remote' : 'Keyboard'}</b><small>Player {input.keyboardPlayer + 1}</small></span>
         </button>
-        {onTouch && (
+        {onTouch && !onTV() && inHand.kind !== 'remote' && (
           <button type="button" className="wsc-device" onClick={onTouch}>
             <DeviceIcon kind="touch" /><span className="wsc-device-text"><b>Touch controls</b><small>Edit on screen…</small></span>
           </button>
@@ -210,8 +225,9 @@ export function ControllerStudio(props: Props) {
         </nav>
         <main className="wsc-main">
           <div className="wps-note" role="status" aria-live="polite">{note}</div>
-          {['buttons', 'sticks', 'pointer', 'vibration'].includes(section) && <ProfileBar ed={ed} props={props} say={say} goProfiles={() => (props.onProfiles ? props.onProfiles() : setSection('profiles'))} />}
-          {section === 'buttons' && <ButtonsSection ed={ed} props={props} say={say} goSticks={() => setSection(data.pad.aim && ed.options.pointerStick !== 'off' ? 'pointer' : 'sticks')} />}
+          {!remote && ['buttons', 'sticks', 'pointer', 'vibration'].includes(section) && <ProfileBar ed={ed} props={props} say={say} goProfiles={() => (props.onProfiles ? props.onProfiles() : setSection('profiles'))} />}
+          {section === 'buttons' && remote && <RemoteSection targets={data.targets} buttons={data.defaults.remote} />}
+          {section === 'buttons' && !remote && <ButtonsSection ed={ed} props={props} say={say} goSticks={() => setSection(data.pad.aim && ed.options.pointerStick !== 'off' ? 'pointer' : 'sticks')} />}
           {section === 'sticks' && <SticksSection ed={ed} props={props} say={say} />}
           {section === 'pointer' && <PointerSection ed={ed} />}
           {section === 'vibration' && <VibrationSection ed={ed} props={props} />}
