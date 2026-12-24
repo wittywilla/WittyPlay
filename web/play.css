@@ -653,3 +653,5 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wp-group .wp-tile-ic { inline-size: 2.375rem; block-size: 2.375rem; }
 @media (max-width: 720px) and (orientation: portrait) { .wp-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) and (orientation: portrait) { .wp-tiles.four .wp-tile.wide { grid-column: 1 / -1; } }
+/* The way out of a menu stands in one place, whatever the menu's height. */
+.wp-big .wp-menu > .wp-sheet-bar { position: absolute; inset-inline: max(var(--play-gutter), env(safe-area-inset-right)); top: max(var(--sp-4), 3.4vh, env(safe-area-inset-top)); margin: 0; padding: 0; } .wp-big .wp-menu { position: relative; padding-top: max(5.2rem, 12vh); }

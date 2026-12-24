@@ -8,7 +8,7 @@ import { ask as askFirst, Dialog } from '../../host/ui/Overlay'
 import { host } from '../../bridge'
 import { binaryUrl } from '../../api'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, Row, useAsk, usePicture, useWorld, Wait, when, type HomeData } from '../kit'
+import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, readyFirst, Row, useAsk, usePicture, useWorld, Wait, when, type HomeData } from '../kit'
 import { useInputKind } from '../../../prompts'
 
 type Friend = { id: number; name: string; state: 'playing' | 'online' | 'away' | 'offline'; game?: string; item?: number }
@@ -31,7 +31,7 @@ export function Together() {
   }
   const list = [...(friends.data ?? [])].sort((a, b) => ['playing', 'online', 'away', 'offline'].indexOf(a.state) - ['playing', 'online', 'away', 'offline'].indexOf(b.state))
   const received = invites.data?.received ?? []
-  const party = [...(home.data?.recent ?? [])].filter((g) => /party|fighting|sports|racing|puzzle/i.test(String(g.genres)))
+  const party = readyFirst((home.data?.recent ?? []).filter((g) => /party|fighting|sports|racing|puzzle/i.test(String(g.genres))), w.consoleOf)
   return (
     <>
       <Head title="Together" sub="On one sofa, or each at home" />
@@ -61,8 +61,9 @@ const pathOf = (m: Memory) => (m.kind === 'shot' ? `${M}/games/${m.item}/shots/$
 function Picture({ m, open, first }: { m: Memory; open: () => void; first?: boolean }) {
   const shot = useBinaryUrl(pathOf(m), m.at)
   const [cover] = usePicture(pathOf(m) ? undefined : m.item, 'poster', 480)
-  const src = shot || cover
-  return <button type="button" className="w-save" data-first={first || undefined} data-key={`m${m.item}${m.kind}${m.name}${m.slot ?? ''}`} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}{m.kind === 'save' && <em className="w-badge"><Icon name="save" />Save</em>}</span><b dir="auto">{m.title}</b><small>{when(m.at)}</small></button>
+  const [bad, setBad] = useState('')
+  const src = [shot, cover].find((u) => u && u !== bad)
+  return <button type="button" className="w-save" data-first={first || undefined} data-key={`m${m.item}${m.kind}${m.name}${m.slot ?? ''}`} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" onError={() => setBad(src)} /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}{m.kind === 'save' && <em className="w-badge"><Icon name="save" />Save</em>}</span><b dir="auto">{m.title}</b><small>{when(m.at)}</small></button>
 }
 
 export function Memories() {

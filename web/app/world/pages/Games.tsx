@@ -8,7 +8,7 @@ import { useUserPref } from '../../host/ui/userPrefs'
 import { Sheet } from '../../host/ui/Overlay'
 import { Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, NoGames, Pick, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
+import { Btn, count, Empty, Failed, GameTile, Head, M, NoGames, Pick, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
 import { useLook, type Look } from '../look'
 
 type Page = { items: Game[]; total: number }
@@ -159,7 +159,7 @@ export function Search() {
       {!!consoles.length && <div className="w-chips" role="group" aria-label="Consoles">{consoles.map((c) => <button key={c.id} type="button" onClick={() => w.go({ at: 'console', console: c.id, title: c.name })}>{c.name}</button>)}</div>}
       {asked ? (error ? <Failed what="The search" why={error} retry={retry} /> : !data ? <Wait what="Looking" /> : !data.items.length ? (!consoles.length && <Empty title={`Nothing called “${asked}”`} text="Try fewer letters, or another word of its name." />)
         : <><h2 className="w-sub" role="status">{count(data.total, 'game')}</h2><div className="w-grid">{data.items.map((g) => <GameTile key={g.id} g={g} />)}</div></>)
-        : <><h2 className="w-sub">Suggestions</h2><div className="w-grid">{(home.data?.recent ?? []).slice(0, 12).map((g) => <GameTile key={g.id} g={g} />)}</div></>}
+        : <><h2 className="w-sub">Suggestions</h2><div className="w-grid">{readyFirst(home.data?.recent ?? [], w.consoleOf).slice(0, 12).map((g) => <GameTile key={g.id} g={g} />)}</div></>}
     </>
   )
 }

@@ -8,7 +8,7 @@ import { getConsoles } from '../../pages/games/consoles'
 import type { GameConsole } from '../../gameTypes'
 import { ConsoleArt, colours } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, forget, Go, Head, M, Pick, stateOf, useAsk, useWorld, Wait } from '../kit'
+import { Btn, count, Empty, forget, Go, Head, M, Pick, signOf, stateOf, useAsk, useWorld, Wait } from '../kit'
 import { Fix, offerOf } from './Consoles'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
@@ -54,7 +54,7 @@ function Cores({ retry }: { retry: () => void }) {
       {needs.length > 1 && <section className="w-fix" aria-live="polite"><Icon name="info" /><div><b>{`${needs.length} consoles need one small download each`}</b><p>{setting ? `Setting up ${setting}…` : 'The one recommended for each is taken from the libretro download server, once. Then its games play for everyone here.'}</p></div><Btn kind="main" id="set-all" icon="download" busy={!!setting} onClick={() => void setUpAll()}>{`Set up all ${needs.length}`}</Btn></section>}
       <div className="w-cores">{shown.map((c, i) => { const s = stateOf(c); return (
         <section key={c.id} className="w-panel w-core" style={colours(c.id)} data-block><ConsoleArt c={c} />
-          <div><h2>{c.name}</h2><p className="w-soft">{[count(c.totalGames ?? 0, 'game'), s.tone === 'ok' && c.playsOn ? `plays with ${c.installed.find((k) => k.id === c.playsOn)?.name ?? c.playsOn}` : ''].filter(Boolean).join(' · ')}</p><span className={`w-state ${s.tone}`}><Icon name={s.tone === 'ok' ? 'check' : 'warn'} />{s.word}</span></div>
+          <div><h2>{c.name}</h2><p className="w-soft">{[count(c.totalGames ?? 0, 'game'), s.tone === 'ok' && c.playsOn ? `plays with ${c.installed.find((k) => k.id === c.playsOn)?.name ?? c.playsOn}` : ''].filter(Boolean).join(' · ')}</p><span className={`w-state ${s.tone}`}><Icon name={signOf(s)} />{s.word}</span></div>
           {s.need === 'core' && <Fix c={c} onFixed={again} brief />}
           {!!c.cores.length && <Btn kind="soft" first={i === 0} id={'core' + c.id} onClick={() => setPicking(c)}>{s.tone === 'ok' ? 'Change' : 'Choose another'}</Btn>}
           {s.tone !== 'ok' && s.need !== 'core' && <Fix c={c} onFixed={again} />}
