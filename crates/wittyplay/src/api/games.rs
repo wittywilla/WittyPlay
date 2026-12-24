@@ -17,7 +17,9 @@ use crate::personal::note_game_played;
 use crate::play::game::{RIG_CONSOLE, caller};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::plan::Plan;
-use crate::play::prepare::{Checked3ds, Held, NEW_3DS, encrypted_message, item_discs, prepare_3ds, prepare_game, with_option};
+use crate::play::prepare::{
+    Checked3ds, Held, NEW_3DS, encrypted_message, item_discs, prepare_3ds, prepare_game, stage_for_room, with_option,
+};
 use crate::play::reach;
 use crate::play::seats::SeatGame;
 use crate::web::{Done, Fail, Who, body, done};
@@ -33,7 +35,7 @@ use witty::host::HostClient;
 use witty::web::{HeaderMap, IntoResponse, Path, Response, Router, State, header, post};
 use wittyplay_archive::is_archive;
 use wittyplay_core::consoles::Console;
-use wittyplay_stream::{Error as StreamError, Options};
+use wittyplay_stream::{Error as StreamError, ItemFile, Options};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -158,6 +160,30 @@ impl Req {
     }
 }
 
+/// Says what the game's room is given: the library's own file by its item and number, or a file
+/// of this module's data folder, staged there when a sheet names others beside it.
+async fn room_game(app: &App, host: &HostClient, game: &Game, held: &Held, opts: &mut Options) -> Result<(), String> {
+    let rom = stage_for_room(app, std::path::Path::new(&opts.rom), held).await?;
+    opts.rom = rom.to_string_lossy().into_owned();
+    if !held.is_empty() {
+        let (before, held) = (opts.cleanup.take(), held.clone());
+        opts.cleanup = Some(Arc::new(move || {
+            if let Some(f) = &before {
+                f();
+            }
+            held.finish();
+        }));
+    }
+    if rom.starts_with(app.data_dir().map_err(|f| f.message)?) {
+        return Ok(());
+    }
+    let item = game.id.to_string();
+    let found = host.get_item(&item, &Default::default()).await.map_err(|p| p.title)?;
+    let file = found.files.iter().position(|f| f.path == opts.rom).ok_or("the game file is no longer in the library")?;
+    opts.source = Some(ItemFile { item, file: i64::try_from(file).unwrap_or_default(), path: opts.rom.clone() });
+    Ok(())
+}
+
 /// POST /games/{id}/play: starts a game. `host` acts as the person; `module` is the host as the module itself,
 /// which the game's session outlives the request with.
 pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient, who: &Who, id: &str, raw: &[u8], req: &Req) -> Done {
@@ -175,6 +201,9 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     };
     std::fs::create_dir_all(&plan.system_dir).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
     if let Err(e) = planner.configure(app, host).await {
+        return Err(Fail::new(503, "PLAY503", e));
+    }
+    if let Err(e) = crate::planner::rooms_ready(app).await {
         return Err(Fail::new(503, "PLAY503", e));
     }
     if !std::fs::metadata(game.path()).is_ok_and(|m| !m.is_dir()) {
@@ -254,6 +283,12 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     if plan.software {
         // Over whatever anyone chose: without these, the core asks for a graphics card that isn't here.
         opts.core_options = over_options(&opts.core_options, &plan.cpu_options);
+    }
+    // Last, the file the room is given: it may be another one than the library's by now.
+    if let Err(e) = room_game(app, host, &game, &held, &mut opts).await {
+        held.finish();
+        abandon_session(module, &hid).await;
+        return Err(Fail::new(422, "PLAY422", e));
     }
     let sess = match app.play.manager.start(opts).await {
         Ok(s) => s,

@@ -11,6 +11,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use wittyplay_ipc as ipc;
 
+use crate::direct::DirectRooms;
 use crate::hello::{Hello, STREAM_VERSION};
 use crate::session::{Manager, Session};
 use crate::wsv2::{WebSocket, WsKind, WsMessage, WsRead, WsWrite};
@@ -93,7 +94,7 @@ pub(crate) fn fake_runner() -> String {
 pub(crate) fn fake_manager(mode: &str) -> Manager {
     let runner = fake_runner();
     let cfg = Config {
-        runner,
+        rooms: Some(DirectRooms::new(runner)),
         runner_args: vec![mode.into()],
         ffmpeg: "ffmpeg-is-not-needed".into(),
         have_encoder: Arc::new(|_| true),
@@ -137,7 +138,12 @@ pub(crate) fn skip(why: &str) {
 /// A manager with the real runner; `None` when there's no runner to be had.
 pub(crate) fn manager(with_ffmpeg: bool) -> Option<Manager> {
     let runner = runner();
-    let mut cfg = Config { runner, runner_args: vec!["-normal-priority".into()], loopback_only: true, ..Config::default() };
+    let mut cfg = Config {
+        rooms: Some(DirectRooms::new(runner)),
+        runner_args: vec!["-normal-priority".into()],
+        loopback_only: true,
+        ..Config::default()
+    };
     if with_ffmpeg {
         let Some(ff) = ffmpeg() else {
             skip("no FFmpeg on PATH; set WMS_TEST_FFMPEG to run this");

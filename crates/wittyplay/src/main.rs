@@ -33,6 +33,7 @@ mod personal;
 mod planner;
 mod platforms;
 mod play;
+mod rooms;
 mod scan_hooks;
 mod scans;
 mod schema;
@@ -77,6 +78,7 @@ async fn main() -> std::process::ExitCode {
     let describing = app.clone();
     let scanning = app.clone();
     let looking_at = app.clone();
+    let in_room = app.clone();
     let stopped = app.clone();
     let deleted = app.clone();
     let socket = app.clone();
@@ -103,7 +105,16 @@ async fn main() -> std::process::ExitCode {
             let app = started.clone();
             let host = cx.host().clone();
             let module_host = cx.host_as_module().clone();
+            // Games run in rooms the server makes, asked for as the module itself.
+            if let Some(dir) = app.dir.clone() {
+                let _ = app.host_rooms.set(std::sync::Arc::new(rooms::HostRooms::new(module_host.clone(), dir)));
+            }
             async move {
+                if let Some(r) = app.rooms()
+                    && let Err(why) = r.support().await
+                {
+                    tracing::warn!(cat = "games", "{why}");
+                }
                 // The details worker, and what the host says about native code, asked once now so
                 // what lists approved cores knows.
                 let w = worker::Worker::new(app.clone(), module_host, tokio::runtime::Handle::current(), net::shared(), None);
@@ -193,6 +204,12 @@ async fn main() -> std::process::ExitCode {
             gameindex::on_item_removed(&on_item, &e.data);
             if let Some(w) = on_item.worker() {
                 w.prune_soon();
+            }
+            async { Ok(()) }
+        })
+        .event(events::ROOM_ENDED, move |_, e| {
+            if let Some(r) = in_room.host_rooms.get() {
+                r.on_ended(&e.data);
             }
             async { Ok(()) }
         })

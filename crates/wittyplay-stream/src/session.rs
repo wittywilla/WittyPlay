@@ -7,7 +7,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, ChildStdout};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
@@ -26,6 +25,7 @@ use crate::haptics::MotionWant;
 use crate::hello::{END_CRASHED, END_IDLE, END_QUIT, END_STOPPED};
 use crate::modes::{ClientKind, Mode};
 use crate::relay::Relay;
+use crate::room::{Ask, Grant, Room, RoomControl};
 use crate::rtc::UdpMux;
 use crate::timing::{FrameTimesRing, FrameTrace, InputClock};
 use crate::viewer::Viewer;
@@ -35,6 +35,9 @@ use wittyplay_core::folder::SafeDir;
 /// How long a game may go with nobody watching, and with nobody playing, and without a frame.
 pub(crate) const NO_VIEWER_LIMIT: Duration = Duration::from_secs(60);
 pub(crate) const IDLE_LIMIT: Duration = Duration::from_secs(30 * 60);
+/// How long the host is given to say how a room ended, once its channel has.
+const ROOM_END_WAIT: Duration = Duration::from_secs(10);
+
 /// How long what a runner already wrote gets to be read after it has ended, in milliseconds.
 pub(crate) static PIPES_GRACE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(5000);
 /// The longest a session waits, once its runner has gone, for what it wrote to be dealt with.
@@ -278,6 +281,7 @@ impl Manager {
             attempt.gpu = next.gpu;
             attempt.runner_args = next.runner_args.clone();
             attempt.core_id = next.core_id.clone();
+            attempt.core_sha256 = String::new(); // only a core of native.json is ever tried next
             let last = i == opt.fallbacks.len() - 1;
             let (r, _) = self.start_on(attempt, !last).await;
             match r {
@@ -337,7 +341,7 @@ impl Manager {
             let n = sessions.len();
             (s, n)
         };
-        crate::sandbox::games_playing(n);
+        crate::machine::games_playing(n);
         match s.start().await {
             Ok(()) => {
                 if let Some(k) = &opt.keep {
@@ -362,7 +366,7 @@ impl Manager {
             m.remove(&s.id);
             m.len()
         };
-        crate::sandbox::games_playing(n);
+        crate::machine::games_playing(n);
     }
 
     /// Ends games nobody is watching or playing, because an abandoned tab must not keep a low-end
@@ -477,7 +481,8 @@ pub struct Session {
     /// Since when the runner's messages have been waited for; `None` while one is being dealt with,
     /// such as a save on its way to the disk.
     quiet_since: Mutex<Option<Instant>>,
-    pub(crate) stdin: Mutex<Option<ChildStdin>>,
+    pub(crate) stdin: Mutex<Option<Box<dyn Write + Send>>>,
+    room: Mutex<Option<Arc<dyn RoomControl>>>,
     /// The game has ended.
     pub(crate) done: watch::Sender<bool>,
     pub(crate) done_flag: AtomicBool,
@@ -546,6 +551,7 @@ impl Session {
             runner_gone: AtomicBool::new(false),
             quiet_since: Mutex::new(Some(Instant::now())),
             stdin: Mutex::new(None),
+            room: Mutex::new(None),
             done: tokio_watch(),
             done_flag: AtomicBool::new(false),
             resumed: AtomicBool::new(false),
@@ -728,7 +734,7 @@ impl Session {
         // The session is shared from here on, so what start() would change in its options is
         // worked out first, in `prepare`.
         let prep = self.prepare();
-        let args_all = {
+        let mut args_all = {
             let mut a = self.cfg.runner_args.clone();
             a.extend(self.opt.runner_args.iter().cloned());
             // Not while frame stamps are drawn: they're colours a viewer reads back, drawn on the
@@ -744,85 +750,88 @@ impl Session {
             // processor runs is a graphics driver too.
             memory = self.cfg.gpu_memory_mb;
         }
-        let rn = match crate::runner::start_runner(&self.cfg.runner, &args_all, &save_dir, memory) {
+        args_all.extend(["-memory-mb".into(), memory.to_string()]);
+        let plan = self.room_plan(&prep, &save_dir, args_all, memory);
+        let Some(rooms) = self.cfg.rooms.clone() else {
+            prep.system.release();
+            return Err(no_runner(Error::msg("the game runner is missing from this install")));
+        };
+        let rn = match crate::room::enter(rooms.as_ref(), plan.ask.clone()).await {
             Ok(r) => r,
             Err(e) => {
                 prep.system.release();
-                return Err(no_runner(e.into()));
+                return Err(no_runner(Error::Msg(e)));
             }
         };
-        self.runner_pid.store(rn.child.id(), Ordering::Release);
-        *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = Some(rn.stdin);
-        let system_dir = prep.system.dir.clone();
+        let load = plan.load(&self.opt, &rn);
+        let room = rn.ctl.clone();
+        self.runner_pid.store(room.pid(), Ordering::Release);
+        *self.room.lock().unwrap_or_else(|e| e.into_inner()) = Some(room.clone());
+        *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = Some(rn.input);
         *self.release_system.lock().unwrap_or_else(|e| e.into_inner()) = Some(prep.system);
         let _ = self.spawned.send_replace(true);
         let started = Instant::now();
 
         // Give up on a game that won't load, however it fails.
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<(), Error>>();
-        // Each reader holds a sender and drops it when it ends, so the waiting thread learns that
-        // every pipe has been read to its end.
+        // The reader holds a sender and drops it when it ends, so the waiting thread learns that
+        // the channel has been read to its end.
         let (pipes_tx, pipes_rx) = std::sync::mpsc::channel::<()>();
-        let stderr_thread = {
-            let s = self.clone();
-            let mut r = rn.stderr;
-            let held = pipes_tx.clone();
-            std::thread::Builder::new().name("runner-stderr".into()).spawn(move || {
-                let _held = held;
-                // However much it says, the end is what's kept.
-                let mut buf = [0u8; 4096];
-                while let Ok(n) = r.read(&mut buf) {
-                    if n == 0 {
-                        break;
-                    }
-                    s.stderr.write(&buf[..n]);
-                    s.runner_said.write(&buf[..n]);
-                }
-            })
-        };
         let reader_thread = {
             let s = self.clone();
-            let stdout = rn.stdout;
-            let held = pipes_tx;
+            let output = rn.output;
             std::thread::Builder::new().name("runner-reader".into()).spawn(move || {
-                let _held = held;
-                s.clone().read_runner(stdout, ready_tx);
+                let _held = pipes_tx;
+                s.clone().read_runner(output, ready_tx);
                 s.set_quiet(true);
             })
         };
         self.spawn_loops();
         {
             let s = self.clone();
-            let mut child = rn.child;
-            let job = rn.job;
             let _ = std::thread::Builder::new().name("runner-wait".into()).spawn(move || {
-                let status = child.wait();
-                s.runner_gone.store(true, Ordering::Release);
-                job.close();
+                use std::sync::mpsc::RecvTimeoutError::{Disconnected, Timeout};
+                let mut over = false;
+                while !over {
+                    match pipes_rx.recv_timeout(Duration::from_millis(100)) {
+                        Err(Disconnected) => break,
+                        Ok(()) | Err(Timeout) => over = room.ended(),
+                    }
+                }
                 // What the runner wrote before it ended is read, and written where it goes, however
                 // slow the disk is: that may be the game's save. Only once nothing has come for a
-                // while is whatever still holds the pipes a child that outlived the runner, with
-                // nothing more to say: the readers are left (they end with the child), or the
-                // session would never end.
-                let grace = Duration::from_millis(PIPES_GRACE_MS.load(Ordering::Relaxed));
-                let end = Instant::now();
-                let mut wait = grace;
-                while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = pipes_rx.recv_timeout(wait) {
-                    let quiet = s.quiet_since.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.max(end).elapsed());
-                    if quiet.is_some_and(|q| q >= grace) || end.elapsed() >= PIPES_LIMIT {
-                        tracing::warn!(session = %s.id, "something still holds the runner's pipes; not waiting for them");
-                        break;
+                // while is whatever still holds the channel something that outlived the runner,
+                // with nothing more to say: the reader is left, or the session would never end.
+                if over {
+                    let grace = Duration::from_millis(PIPES_GRACE_MS.load(Ordering::Relaxed));
+                    let end = Instant::now();
+                    let mut wait = grace;
+                    while let Err(Timeout) = pipes_rx.recv_timeout(wait) {
+                        let quiet = s.quiet_since.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.max(end).elapsed());
+                        if quiet.is_some_and(|q| q >= grace) || end.elapsed() >= PIPES_LIMIT {
+                            tracing::warn!(session = %s.id, "something still holds the runner's channel; not waiting for it");
+                            break;
+                        }
+                        wait = quiet.map_or(Duration::from_millis(100), |q| grace - q);
                     }
-                    wait = quiet.map_or(Duration::from_millis(100), |q| grace - q);
                 }
-                drop((reader_thread, stderr_thread));
-                let failed = !status.as_ref().is_ok_and(|st| st.success());
-                if failed && s.exit_err.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+                let ended = room.wait(ROOM_END_WAIT);
+                s.runner_gone.store(true, Ordering::Release);
+                drop(reader_thread);
+                s.stderr.write(ended.log.as_bytes());
+                s.runner_said.write(ended.log.as_bytes());
+                if let Some(why) = &ended.why
+                    && !s.stopping.load(Ordering::Acquire)
+                {
+                    s.set_exit_err_if_none(why);
+                    s.died.store(true, Ordering::Release);
+                }
+                if ended.failed && s.exit_err.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
                     *s.exit_err.lock().unwrap_or_else(|e| e.into_inner()) = Some(describe_exit(&s.stderr.string()));
                     s.died.store(true, Ordering::Release);
                 }
-                if failed && !s.stopping.load(Ordering::Acquire) {
-                    tracing::warn!(session = %s.id, topic = "runner", err = ?status, stderr = %s.runner_said.string(), ran = ?started.elapsed(), "the runner ended");
+                if ended.failed && !s.stopping.load(Ordering::Acquire) {
+                    tracing::warn!(session = %s.id, topic = "runner", stderr = %s.runner_said.string(), ran = ?started.elapsed(), "the runner ended");
                 } else {
                     tracing::debug!(session = %s.id, topic = "runner", ran = ?started.elapsed(), "the runner ended");
                 }
@@ -834,17 +843,6 @@ impl Session {
             });
         }
 
-        let load = ipc::Load {
-            core: self.opt.core.clone(),
-            rom: prep.rom.clone(),
-            system: system_dir,
-            save: self.opt.save_dir.clone(),
-            options: self.opt.core_options.clone(),
-            assets: self.opt.core_assets.clone(),
-            prefer_devices: self.opt.prefer_devices.clone(),
-            stamp: self.opt.stamp,
-            ..ipc::Load::default()
-        };
         let load = serde_json::to_vec(&load).unwrap_or_default();
         if let Err(e) = self.command(ipc::CMD_LOAD, &[&load]) {
             self.kill();
@@ -907,17 +905,8 @@ impl Session {
         Ok(())
     }
 
-    /// Works out what a start needs before the session is shared: the disc folder and the system
-    /// folder.
+    /// Works out what a start needs before the session is shared: the system folder.
     fn prepare(&self) -> Prepared {
-        let save = Path::new(&self.opt.save_dir);
-        let rom = match crate::discnames::disc_folder(&self.opt.rom, save) {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!(session = %self.id, "couldn't line up the names in a disc's sheet: {e}");
-                self.opt.rom.clone()
-            }
-        };
         let (system, err) =
             crate::ownsystem::own_system(&self.opt.core_id, &self.opt.system_dir, &self.opt.save_dir, &self.opt.core_options);
         if let Err(e) = err {
@@ -925,7 +914,52 @@ impl Session {
             tracing::warn!(session = %self.id, "no folder of its own for memory cards: {e}");
             self.notices_add("Memory cards won't work in this game this time, because the server couldn't set up a folder for them. Save slots still work.");
         }
-        Prepared { rom, system }
+        Prepared { system }
+    }
+
+    /// What this game's room is asked for, and where each thing is in it afterwards.
+    fn room_plan(&self, prep: &Prepared, save_dir: &Path, mut args: Vec<String>, memory_mb: i64) -> RoomPlan {
+        let has = |a: &[String], f: &str| a.iter().any(|x| x == f);
+        let gpu = self.opt.gpu || has(&args, "-gpu");
+        let (home, shared_memory) = (has(&args, "-own-home"), has(&args, "-shared-memory"));
+        let mut read = Vec::new();
+        let core = (self.opt.core != ipc::TEST_CORE).then(|| {
+            read.push(crate::room::core_grant(&self.opt.core, &self.opt.core_sha256, &mut args));
+            Place::granted(read.len() - 1, None)
+        });
+        let rom = Path::new(&self.opt.rom);
+        let rom = match &self.opt.source {
+            Some(s) if s.path == self.opt.rom => {
+                read.push(Grant::Item { item: s.item.clone(), file: s.file, path: rom.to_path_buf() });
+                Some(Place::granted(read.len() - 1, None))
+            }
+            // What a sheet names is beside it, so the room gets their folder.
+            _ if rom.is_file() && is_sheet(rom) => rom.parent().map(|dir| {
+                read.push(Grant::Data(dir.to_path_buf()));
+                Place::granted(read.len() - 1, rom.file_name().map(PathBuf::from))
+            }),
+            _ => rom.exists().then(|| {
+                read.push(Grant::Data(rom.to_path_buf()));
+                Place::granted(read.len() - 1, None)
+            }),
+        };
+        let mut folder = |dir: &str| {
+            if dir.is_empty() {
+                return None;
+            }
+            let dir = Path::new(dir);
+            if let Ok(below) = dir.strip_prefix(save_dir) {
+                return Some(Place::Written(below.to_path_buf()));
+            }
+            dir.is_dir().then(|| {
+                read.push(Grant::Data(dir.to_path_buf()));
+                Place::granted(read.len() - 1, None)
+            })
+        };
+        let system = folder(&prep.system.dir);
+        let assets = folder(&self.opt.core_assets);
+        let ask = Ask { args, read, write: save_dir.to_path_buf(), home, memory_mb, gpu, shared_memory };
+        RoomPlan { ask, core, rom, system, assets }
     }
 
     fn notices_add(&self, text: &str) {
@@ -970,7 +1004,7 @@ impl Session {
 
     /// Handles everything the runner sends. Nothing here may block for long, or the game itself
     /// stalls behind the pipe.
-    fn read_runner(self: Arc<Self>, stdout: ChildStdout, ready: tokio::sync::oneshot::Sender<Result<(), Error>>) {
+    fn read_runner(self: Arc<Self>, stdout: Box<dyn Read + Send>, ready: tokio::sync::oneshot::Sender<Result<(), Error>>) {
         let mut ready = Some(ready);
         let mut is_ready = false;
         let mut timing = ipc::FrameTiming::default();
@@ -1283,7 +1317,7 @@ impl Session {
             // a runner may be on its way, and this needs its pipes
             let mut sp = self.spawned.subscribe();
             let _ = sp.wait_for(|v| *v).await;
-            if self.runner_pid.load(Ordering::Acquire) != 0 {
+            if self.room.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
                 let keep: u8 = if self.ctl.no_auto_save.load(Ordering::Relaxed) { 0 } else { 1 };
                 // Not waited for: a runner that has stopped reading would hold this forever.
                 let s = self.me();
@@ -1306,11 +1340,10 @@ impl Session {
 
     pub(crate) fn kill(&self) {
         if self.runner_gone.load(Ordering::Acquire) {
-            return; // its number may already be another program's
+            return;
         }
-        let pid = self.runner_pid.load(Ordering::Acquire);
-        if pid != 0 {
-            crate::runner::kill_runner(pid);
+        if let Some(room) = self.room.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+            room.stop();
         }
     }
 
@@ -1444,8 +1477,64 @@ pub struct ProcessIds {
 }
 
 struct Prepared {
-    rom: String,
     system: crate::ownsystem::OwnSystem,
+}
+
+/// Where something of a game is inside its room.
+enum Place {
+    /// An entry of what it reads, or a name under it.
+    Granted(usize, Option<PathBuf>),
+    /// Under the folder it writes.
+    Written(PathBuf),
+}
+
+impl Place {
+    fn granted(at: usize, below: Option<PathBuf>) -> Place {
+        Place::Granted(at, below)
+    }
+
+    fn inside(&self, room: &Room) -> String {
+        let (base, below) = match self {
+            Place::Granted(at, below) => (room.read.get(*at).cloned().unwrap_or_default(), below.as_deref()),
+            Place::Written(below) => (room.write.clone(), Some(below.as_path())),
+        };
+        match below {
+            Some(b) if !b.as_os_str().is_empty() => Path::new(&base).join(b).to_string_lossy().into_owned(),
+            _ => base,
+        }
+    }
+}
+
+struct RoomPlan {
+    ask: Ask,
+    core: Option<Place>,
+    rom: Option<Place>,
+    system: Option<Place>,
+    assets: Option<Place>,
+}
+
+impl RoomPlan {
+    /// The load command, in the room's own paths.
+    fn load(&self, opt: &Options, room: &Room) -> ipc::Load {
+        let at = |p: &Option<Place>, or: &str| p.as_ref().map_or_else(|| or.to_string(), |p| p.inside(room));
+        ipc::Load {
+            core: at(&self.core, &opt.core),
+            rom: at(&self.rom, &opt.rom),
+            system: at(&self.system, ""),
+            save: room.write.clone(),
+            options: opt.core_options.clone(),
+            assets: at(&self.assets, ""),
+            prefer_devices: opt.prefer_devices.clone(),
+            stamp: opt.stamp,
+            ..ipc::Load::default()
+        }
+    }
+}
+
+/// A file that names others beside it.
+fn is_sheet(p: &Path) -> bool {
+    let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    matches!(ext.as_str(), "m3u" | "cue" | "gdi" | "ccd" | "toc")
 }
 
 fn make_private(p: &Path) {

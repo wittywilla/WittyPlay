@@ -44,7 +44,12 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mode = args.first().cloned().unwrap_or_else(|| "plain".into());
     let mut rd = ipc::Reader::new(std::io::stdin());
-    let Some((_, first)) = next(&mut rd) else { exit(1) };
+    let Some((t, mut first)) = next(&mut rd) else { exit(1) };
+    // What a runner in a room is told before anything else.
+    if t == ipc::CMD_ROOM {
+        let Some(m) = next(&mut rd) else { exit(1) };
+        first = m.1;
+    }
     let load: ipc::Load = serde_json::from_slice(&first).unwrap_or_default();
     if load.core == "dies" {
         exit(3);

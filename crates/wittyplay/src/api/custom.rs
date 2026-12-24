@@ -196,7 +196,7 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who) -> Done {
             "canEnable": sandboxed && !locked && allowed,
             "needsSwitch": !allowed,
             "sandbox": why,
-            "haveRunner": !app.own_runner().is_empty(),
+            "haveRunner": app.rooms().is_some(),
             "platform": Binary { os: host_goos().into(), arch: host_goarch().into(), ..Binary::default() }.describe(),
             "libraryExt": wittyplay_cores::library_ext(),
             "maxUploadMB": limits.package >> 20,

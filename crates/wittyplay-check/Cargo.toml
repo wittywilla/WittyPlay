@@ -30,7 +30,7 @@ wittyplay-cores = { path = "../wittyplay-cores" }
 wittyplay-engine = { path = "../wittyplay-engine" }
 wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }
-wittyplay-stream = { path = "../wittyplay-stream" }
+wittyplay-stream = { path = "../wittyplay-stream", features = ["direct"] }
 # What -install downloads a core with: the same client, the same TLS provider (ring, no aws-lc) as the module's.
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

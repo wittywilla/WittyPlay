@@ -60,12 +60,15 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }
 wittyplay-testbins = { path = "../wittyplay-testbins" }
+wittyplay-stream = { path = "../wittyplay-stream", features = ["direct"] }
 # Its shared library is the real core the custom core routes are tested with.
 wittyplay-fakecore = { path = "../wittyplay-fakecore" }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 witty-api.workspace = true
 witty-host.workspace = true
+# The server's rooms themselves: the game runner is tested in one.
+witty-hostkit.workspace = true
 witty-manifest.workspace = true
 # The server's own page renderer: the pages are tested as an app is sent them.
 witty-screens.workspace = true

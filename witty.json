@@ -126,7 +126,7 @@
     },
     {
       "capability": "programs",
-      "why": "Starts FFmpeg, the game runner, the input agent, and itself again to open archives, each in its own sandboxed process.",
+      "why": "Starts FFmpeg, the input agent, and itself again to open archives, each in its own sandboxed process. The game runner is listed so that it is in the package; the server starts it, in a room.",
       "programs": [
         "main",
         "tool:ffmpeg",
@@ -143,11 +143,6 @@
           "memory": "1GB",
           "cpu": 8,
           "reason": "Encodes a game's picture as it is played, at up to four times its size."
-        },
-        "wittyplay-game-runner": {
-          "memory": "4GB",
-          "cpu": 8,
-          "reason": "Runs the game itself: a disc console's emulation and its picture at up to four times its size."
         },
         "wittyplay-input-agent": {
           "memory": "64MB",
@@ -167,10 +162,28 @@
       ]
     },
     {
+      "capability": "rooms.run",
+      "why": "Has the server run each game in a closed room of its own, with no network and only the files that game needs."
+    },
+    {
       "capability": "native.run",
-      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only inside the sandboxed game runner."
+      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only in the game runner's closed room."
     }
   ],
+  "rooms": {
+    "runner": {
+      "program": {
+        "package": "wittyplay-game-runner"
+      },
+      "atOnce": 16,
+      "memoryMb": 8192,
+      "seconds": 604800,
+      "gpu": true,
+      "jit": true,
+      "sharedMemory": true,
+      "why": "Runs one game: the emulator core, which works on game files and translates their code as it runs."
+    }
+  },
   "libraryFiles": {
     "maxBytes": 68719476736
   },
@@ -565,6 +578,9 @@
       {
         "type": "user.deleted",
         "wake": true
+      },
+      {
+        "type": "room.ended"
       },
       {
         "type": "session.stopped",

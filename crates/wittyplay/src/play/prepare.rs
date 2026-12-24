@@ -99,9 +99,8 @@ pub async fn prepare_game(
     prepare_discs(app, cancel, &discs, console, game.library, held).await
 }
 
-/// Makes a folder holding a playlist of a game's discs, and the discs or links to them. A core reads a playlist's
-/// names relative to itself, and can't follow one across drives, so what's beside it has to be real, or as near as
-/// the system allows.
+/// Makes a folder holding a playlist of a game's discs, and copies of the discs. A core reads a playlist's
+/// names relative to itself, and its room has only real files of this module's own, never links.
 pub async fn prepare_discs(
     app: &App,
     cancel: &CancellationToken,
@@ -110,18 +109,7 @@ pub async fn prepare_discs(
     library: i64,
     held: &Held,
 ) -> Result<PathBuf, String> {
-    let tmp_root = app.data_dir().map_err(|f| f.message)?.join("tmp");
-    std::fs::create_dir_all(&tmp_root).map_err(|e| e.to_string())?;
-    let mut r = [0u8; 8];
-    getrandom::fill(&mut r).map_err(|e| e.to_string())?;
-    let dir = tmp_root.join(format!("rom-{}", r.iter().map(|b| format!("{b:02x}")).collect::<String>()));
-    std::fs::create_dir(&dir).map_err(|e| e.to_string())?;
-    {
-        let dir = dir.clone();
-        held.then(move || {
-            let _ = std::fs::remove_dir_all(dir);
-        });
-    }
+    let dir = staging_folder(app, held)?;
     // Every disc is made ready at once: unpacking is what takes the time, and the cache unpacks two at a time.
     let got = futures_util::future::join_all(discs.iter().map(|d| prepare_rom(app, cancel, &d.path, console, "", library, held))).await;
     let mut list = String::new();
@@ -129,12 +117,18 @@ pub async fn prepare_discs(
         let one = one?;
         let sub = format!("disc{}", d.disc);
         std::fs::create_dir(dir.join(&sub)).map_err(|e| e.to_string())?;
-        let mut files = vec![one.clone()];
-        files.extend(sheet_files(&one));
-        for f in files {
-            let name = f.file_name().ok_or("a disc has no name")?;
-            link_or_copy(&f, &dir.join(&sub).join(name)).map_err(|e| e.to_string())?;
-        }
+        let (disc, into) = (one.clone(), dir.join(&sub));
+        tokio::task::spawn_blocking(move || {
+            let mut files = vec![disc.clone()];
+            files.extend(sheet_files(&disc));
+            for f in files {
+                let name = f.file_name().ok_or("a disc has no name")?;
+                copy_beside(&f, &into.join(name)).map_err(|e| e.to_string())?;
+            }
+            Ok::<(), String>(())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
         list.push_str(&format!("{sub}/{}\n", one.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
     }
     let m3u = dir.join("game.m3u");
@@ -142,16 +136,103 @@ pub async fn prepare_discs(
     Ok(m3u)
 }
 
-fn link_or_copy(from: &Path, to: &Path) -> std::io::Result<()> {
+/// A new folder for one game's files, which goes when the game has ended.
+fn staging_folder(app: &App, held: &Held) -> Result<PathBuf, String> {
+    let tmp_root = app.data_dir().map_err(|f| f.message)?.join("tmp");
+    std::fs::create_dir_all(&tmp_root).map_err(|e| e.to_string())?;
+    let mut r = [0u8; 8];
+    getrandom::fill(&mut r).map_err(|e| e.to_string())?;
+    let dir = tmp_root.join(format!("rom-{}", r.iter().map(|b| format!("{b:02x}")).collect::<String>()));
+    std::fs::create_dir(&dir).map_err(|e| e.to_string())?;
+    let gone = dir.clone();
+    held.then(move || {
+        let _ = std::fs::remove_dir_all(gone);
+    });
+    Ok(dir)
+}
+
+/// A playlist or a disc's sheet: what it names is beside it.
+fn is_sheet(path: &Path) -> bool {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    matches!(ext.as_str(), "m3u" | "cue" | "gdi" | "ccd" | "toc")
+}
+
+/// What the game's room is to be given for `rom`. A room sees only what it is given: a sheet and
+/// what it names have to be together in a folder of this module's, with the names the sheet uses.
+/// Any other file is given as it is.
+pub async fn stage_for_room(app: &App, rom: &Path, held: &Held) -> Result<PathBuf, String> {
+    if !is_sheet(rom) || !rom.is_file() {
+        return Ok(rom.to_path_buf());
+    }
+    // Opening the cache of unpacked games first: the first time, it empties `tmp`.
+    app.play.archives(app)?;
+    let data = app.data_dir().map_err(|f| f.message)?.to_path_buf();
+    let dir = staging_folder(app, held)?;
+    let rom = rom.to_path_buf();
+    tokio::task::spawn_blocking(move || stage_into(&rom, &data, &dir)).await.map_err(|e| e.to_string())?
+}
+
+/// The copying of [`stage_for_room`].
+fn stage_into(rom: &Path, data: &Path, dir: &Path) -> Result<PathBuf, String> {
+    let renamed = wittyplay_stream::discnames::disc_folder(&rom.to_string_lossy(), dir).map_err(|e| e.to_string())?;
+    if Path::new(&renamed) != rom {
+        return Ok(PathBuf::from(renamed));
+    }
+    if rom.starts_with(data) {
+        return Ok(rom.to_path_buf());
+    }
+    let beside = rom.parent().ok_or("the game has no folder")?;
+    let mut files = vec![rom.to_path_buf()];
+    for named in playlist_files(rom) {
+        files.push(named.clone());
+        files.extend(sheet_files(&named));
+    }
+    files.extend(sheet_files(rom));
+    for one in files.clone() {
+        for ext in ["sbi", "sub"] {
+            let extra = one.with_extension(ext);
+            if extra.is_file() {
+                files.push(extra);
+            }
+        }
+    }
+    for f in files {
+        let Ok(below) = f.strip_prefix(beside) else { continue };
+        let to = dir.join(below);
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        copy_beside(&f, &to).map_err(|e| e.to_string())?;
+    }
+    Ok(dir.join(rom.file_name().ok_or("the game has no name")?))
+}
+
+/// The files a playlist names in its own folder or below it. At most 1 MB is read.
+fn playlist_files(path: &Path) -> Vec<PathBuf> {
+    if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("m3u")) {
+        return Vec::new();
+    }
+    let dir = path.parent().unwrap_or(Path::new("."));
+    let Ok(f) = std::fs::File::open(path) else { return Vec::new() };
+    let mut text = Vec::new();
+    if f.take(1 << 20).read_to_end(&mut text).is_err() {
+        return Vec::new();
+    }
+    String::from_utf8_lossy(&text)
+        .lines()
+        .map(|l| l.trim_start_matches('\u{feff}').trim().replace('\\', "/"))
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter(|l| Path::new(l).components().all(|c| matches!(c, std::path::Component::Normal(_))))
+        .map(|l| dir.join(l))
+        .filter(|p| p.is_file())
+        .collect()
+}
+
+/// A copy of a file, unless one is there. Never a link: a room is given none. Where the drive can
+/// share the bytes between the two, it does.
+fn copy_beside(from: &Path, to: &Path) -> std::io::Result<()> {
     if std::fs::symlink_metadata(to).is_ok() {
         return Ok(()); // a track two sheets name
-    }
-    if std::fs::hard_link(from, to).is_ok() {
-        return Ok(());
-    }
-    #[cfg(unix)]
-    if std::os::unix::fs::symlink(from, to).is_ok() {
-        return Ok(());
     }
     std::fs::copy(from, to).map(|_| ())
 }

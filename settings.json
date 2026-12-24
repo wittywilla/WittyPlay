@@ -119,18 +119,6 @@
       "default": true,
       "x-witty-page": "gaming"
     },
-    "gamingRunner": {
-      "type": "string",
-      "title": "Game runner",
-      "description": "Which runner plays games.",
-      "enum": [
-        "auto",
-        "builtin",
-        "retroarch"
-      ],
-      "default": "auto",
-      "x-witty-page": "gaming"
-    },
     "gamingBiosFolder": {
       "type": "string",
       "title": "BIOS folder",

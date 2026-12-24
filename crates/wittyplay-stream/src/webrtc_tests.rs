@@ -358,7 +358,7 @@ async fn a_stopped_encoder_is_replaced() {
         // twice, as one that came back once might not again
         let pid = s.processes().video;
         assert_ne!(pid, 0, "no encoder to stop");
-        crate::runner::kill_runner(pid);
+        wittyplay_hostsandbox::kill_tree(pid);
         wait_for(Duration::from_secs(10), "another encoder", || {
             let p = s.processes().video;
             p != 0 && p != pid

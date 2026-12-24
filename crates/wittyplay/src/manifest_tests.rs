@@ -256,7 +256,7 @@ fn abilities() -> Vec<Ability> {
                     w["processes"]["main"]["run"],
                     w["server"],
                     [has("network"), has("programs"), has("devices"), has("data"), has("native.run")],
-                    programs.contains(&"tool:ffmpeg") && programs.contains(&"wittyplay-game-runner"),
+                    programs.contains(&"tool:ffmpeg") && w["rooms"]["runner"]["program"]["package"] == "wittyplay-game-runner",
                     w["native"],
                     by_hash,
                     page(d, "wittyplay-emulators")["id"],

@@ -249,7 +249,7 @@ async fn probe_lists_without_a_game() {
     let Some(m) = manager(false) else { return };
     let (_t, tmp) = save_dir();
     let (_s, sys) = save_dir();
-    let list = m.probe_options(ipc::TEST_CORE, &sys.to_string_lossy(), &tmp).await.unwrap();
+    let list = m.probe_options(ipc::TEST_CORE, "", &sys.to_string_lossy(), &tmp).await.unwrap();
     assert!(list.len() == 2 && list[0].key == "test_colours", "got {list:?}");
 }
 

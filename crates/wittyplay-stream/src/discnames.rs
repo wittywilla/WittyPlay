@@ -5,7 +5,7 @@
 //! hold the data, and those names were mostly written on systems where capitals don't matter.
 //! "GAME.BIN" in a sheet beside "Game.bin" plays on Windows, and on Linux most cores can't open it.
 //! The library belongs to its owner and stays as it is, so a game like that is given a folder of its
-//! own with links under the names its sheet uses.
+//! own with copies under the names its sheet uses.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -16,11 +16,11 @@ use wittyplay_core::folder::SafeDir;
 /// How much of a sheet is read. Real ones are a few kilobytes.
 const MAX_SHEET: u64 = 1 << 20;
 
-/// The folder, under the save folder, that holds the links.
+/// The folder, under the save folder, that holds the copies.
 pub const DISC_FOLDER_NAME: &str = ".disc-names";
 
 /// Returns the file to give a core: `rom` itself when every name in its sheet is right, or a copy of
-/// the sheet in a folder under `save_dir` beside links to the real files.
+/// the sheet in a folder under `save_dir` beside copies of the files.
 pub fn disc_folder(rom: &str, save_dir: &Path) -> io::Result<String> {
     let folder = save_dir.join(DISC_FOLDER_NAME);
     // Whatever the last game left, if it was killed.
@@ -41,7 +41,7 @@ pub fn disc_folder(rom: &str, save_dir: &Path) -> io::Result<String> {
     }
     for (name, real) in &links {
         let to = folder.join(name);
-        if let Err(e) = symlink(real, &to)
+        if let Err(e) = copy_as(real, &to)
             && e.kind() != io::ErrorKind::AlreadyExists
         {
             return Err(e);
@@ -61,18 +61,12 @@ fn make_private_dir(p: &Path) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(unix)]
-fn symlink(from: &Path, to: &Path) -> io::Result<()> {
-    std::os::unix::fs::symlink(from, to)
-}
-
-#[cfg(windows)]
-fn symlink(from: &Path, to: &Path) -> io::Result<()> {
-    std::os::windows::fs::symlink_file(from, to)
-}
-
-#[cfg(not(any(unix, windows)))]
-fn symlink(from: &Path, to: &Path) -> io::Result<()> {
+/// The file under another name: a copy, never a link, as a room is given none. A name that is
+/// taken is left as it is.
+fn copy_as(from: &Path, to: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(to).is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
     fs::copy(from, to).map(|_| ())
 }
 

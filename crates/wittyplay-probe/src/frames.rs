@@ -10,7 +10,8 @@ use std::path::Path;
 use std::time::Instant;
 
 use wittyplay_ipc as ipc;
-use wittyplay_stream::runner::{Runner, kill_runner, start_runner};
+use wittyplay_stream::direct::start_runner;
+use wittyplay_stream::room::Room;
 
 use crate::flags::{Spec, parse};
 use crate::game::{GAME_FLAGS, GameFlags, Press, add_press, add_tap, button_id, input_message, parse_presses, write_png};
@@ -96,22 +97,11 @@ pub fn frames(args: &[String]) -> Result<(), String> {
     let presses = parse_presses(&p.text("press"))?;
     crate::log::init(tracing::Level::WARN, None);
     g.check()?;
-    let (load, runner_args) = g.load();
+    let (load, mut runner_args) = g.load();
     std::fs::create_dir_all(&g.save).map_err(|e| format!("{}: {e}", g.save))?;
-    let Runner { mut child, mut stdin, stdout, mut stderr, job } =
-        start_runner(&g.runner, &runner_args, Path::new(&g.save), g.memory_mb()).map_err(|e| e.to_string())?;
+    runner_args.extend(["-memory-mb".into(), g.memory_mb().to_string()]);
+    let Room { input: mut stdin, output: stdout, ctl, .. } = start_runner(&g.runner, &runner_args, Path::new(&g.save))?;
     let verbose = g.verbose;
-    std::thread::spawn(move || {
-        let mut b = [0u8; 4096];
-        while let Ok(n) = stderr.read(&mut b) {
-            if n == 0 {
-                return;
-            }
-            if verbose {
-                let _ = std::io::stderr().write_all(&b[..n]);
-            }
-        }
-    });
     let body = serde_json::to_vec(&load).map_err(|e| e.to_string())?;
     let mut rd = ipc::Reader::new(stdout);
     let result = ipc::write(&mut stdin, ipc::CMD_LOAD, &[body.as_slice()]).map_err(|e| e.to_string()).and_then(|()| {
@@ -131,9 +121,11 @@ pub fn frames(args: &[String]) -> Result<(), String> {
         )
     });
     let _ = ipc::write(&mut stdin, ipc::CMD_QUIT, &[&[0]]);
-    kill_runner(child.id());
-    let _ = child.wait();
-    job.close();
+    ctl.stop();
+    let ended = ctl.wait(std::time::Duration::from_secs(30));
+    if verbose {
+        let _ = std::io::stderr().write_all(ended.log.as_bytes());
+    }
     result
 }
 

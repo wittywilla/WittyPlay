@@ -353,7 +353,7 @@ impl Rig {
         }
         crate::log::init(tracing::Level::INFO, None);
         let mgr = Manager::new(Config {
-            runner: flags.game.runner.clone(),
+            rooms: Some(wittyplay_stream::direct::DirectRooms::new(flags.game.runner.clone())),
             ffmpeg: flags.ffmpeg.clone(),
             hw_encoders: hw.clone(),
             gpu_encoders: hw,

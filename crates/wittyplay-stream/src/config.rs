@@ -12,8 +12,8 @@ use wittyplay_ipc as ipc;
 /// Config is how the server runs games.
 #[derive(Clone)]
 pub struct Config {
-    /// The `wittyplay-game-runner` program, or another runner speaking ipc.
-    pub runner: String,
+    /// Who starts the game runner, each time in a closed room of its own; `None` when nobody can.
+    pub rooms: Option<Arc<dyn crate::room::Rooms>>,
     /// Extra arguments, before the ones added here.
     pub runner_args: Vec<String>,
     /// The FFmpeg program (a path the module host's tools list gave).
@@ -54,7 +54,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            runner: String::new(),
+            rooms: None,
             runner_args: Vec::new(),
             ffmpeg: String::new(),
             hw_encoders: Vec::new(),
@@ -77,7 +77,7 @@ impl Default for Config {
 
 impl std::fmt::Debug for Config {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Config").field("runner", &self.runner).field("ffmpeg", &self.ffmpeg).finish_non_exhaustive()
+        f.debug_struct("Config").field("rooms", &self.rooms.is_some()).field("ffmpeg", &self.ffmpeg).finish_non_exhaustive()
     }
 }
 
@@ -96,6 +96,17 @@ pub struct CoreChoice {
     pub core_id: String,
 }
 
+/// The file of a library item a game is played from.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ItemFile {
+    /// The item's id.
+    pub item: String,
+    /// The index of the file in the item.
+    pub file: i64,
+    /// The file itself: the grant is only for this one.
+    pub path: String,
+}
+
 /// A running game's things to tell the module.
 pub type CoreOptionsFn = Arc<dyn Fn(&str, &[ipc::CoreOption]) + Send + Sync>;
 
@@ -112,8 +123,13 @@ pub struct Options {
     pub console: String,
     /// A shared library path, or `ipc::TEST_CORE`.
     pub core: String,
-    /// The game file.
+    /// The game file: in the module's data folder, or the library file [`Options::source`] names.
     pub rom: String,
+    /// Which file of the library `rom` is, when it is one.
+    pub source: Option<ItemFile>,
+    /// For a core an administrator added, the SHA-256 it was approved with; empty for a core of
+    /// `native.json`.
+    pub core_sha256: String,
     /// The shared system folder.
     pub system_dir: String,
     /// This account's folder for this game.
