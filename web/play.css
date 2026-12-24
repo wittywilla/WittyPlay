@@ -668,3 +668,7 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wps-join.far output { font-size: 4.5rem; } .wps-join.far h2 { font-size: 1.6rem; } .wps-join.far p { font-size: 1.15rem; }
 /* With the options away, their buttons stand in the middle, clear of the game's controls and the two chips. */
 .wp-editor.tucked .wp-editor-corner { top: 34%; inset-inline: 0; justify-content: center; pointer-events: none; } .wp-editor.tucked .wp-editor-corner .wp-btn { pointer-events: auto; }
+.wsc-remote h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
+.wsc-remote ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem; }
+.wsc-remote li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem .9rem; border-radius: 12px; background: color-mix(in srgb, currentColor 8%, transparent); }
+@media (min-width: 1600px) { .wsc-remote { font-size: 1.35rem; } .wsc-remote h2 { font-size: 1.6rem; } .wsc-remote ul { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); } }
