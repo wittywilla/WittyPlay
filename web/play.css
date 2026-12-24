@@ -634,3 +634,10 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wp-status, .wp-error { color: var(--on-image); }
 :is(.wp-status, .wp-error, .wp-state) .wp-btn:not(.primary), :is(.wp-status, .wp-error, .wp-state) .wp-btn:not(.primary):hover:not(:disabled) { background: var(--glass-hover); color: var(--on-image); }
 .wp-batt-alert, .wp-batt-alert .wp-batt.low { color: color-mix(in srgb, var(--warn) 55%, var(--on-image)); }
+/* The tiles keep their height and the menu scrolls, however small the screen. An upright phone has the icon beside the words. */
+.wp-tiles { flex: none; grid-auto-rows: max-content; }
+@media (max-width: 520px) and (orientation: portrait) {
+  .wp-tile { min-height: 4.25rem; height: 100%; flex-direction: row; align-items: center; padding: var(--sp-2) var(--sp-3); }
+  .wp-tile :is(kbd, .wp-tile-nosub), .wp-menu .wp-qm-prompts { display: none; }
+  .wp-tile:not(.wide) small { display: none; }
+}

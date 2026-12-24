@@ -12,8 +12,8 @@ const el = (tag, props = {}, ...kids) => {
 const THEME = {
   mode: 'dark',
   tokens: {
-    surface: '#101114', surfaceRaised: '#1a1c21', text: '#f2f3f5', textMuted: '#a3a7b0', accent: '#6c8cff', onAccent: '#0b0d12',
-    border: '#2b2e36', field: '#15171c', danger: '#ff6b6b', focus: '#9db4ff', radius: 8,
+    surface: '#14123f', surfaceRaised: '#211f55', text: '#f6f5ff', textMuted: '#c5c2ea', accent: '#4be3c1', onAccent: '#06281f',
+    border: '#3d3b72', field: '#2f2d6b', danger: '#ff8c97', focus: '#ffffff', radius: 18,
     font: 'system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   },
 }
@@ -65,7 +65,7 @@ function bridge(frame, name, params) {
   const does = {
     hello: () => ({
       api: '7.0', module: state.module, view: name, person: { id: person.id, name: person.name, admin: true },
-      device: 'desktop', platform: state.platform, theme: THEME, locale: navigator.language || 'en',
+      app: 'wittyplay', device: 'desktop', platform: state.platform, theme: THEME, locale: navigator.language || 'en',
       ...(params && Object.keys(params).length ? { params } : {}),
     }),
     call: async (p) => {
@@ -91,7 +91,8 @@ function bridge(frame, name, params) {
       if (p.view) {
         if (!state.views.includes(p.view)) throw new Failed(`There is no view ${p.view}`)
         openView(p.view, p.params ?? {})
-      } else toast('That page is part of WittyMediaServer, and this app has only the games.')
+      } else if (p.page === 'folders') chooser(false)
+      else toast('That page is part of WittyMediaServer, and this app has only the games.')
     },
     play: (p) => {
       if ((p.item === undefined) === (p.stream === undefined)) throw new Failed('play takes an item or a stream, not both and not neither')
@@ -165,7 +166,8 @@ function openView(name, params = {}, push = true) {
   })
   frame.addEventListener('load', () => bridge(frame, name, params))
   $('stage').replaceChildren(frame)
-  $('gear').hidden = name === state.playerView
+  // The world of games has a way to the folders of its own, and nothing lies over a game.
+  $('gear').hidden = name === state.playerView || name === state.startView
   frame.focus()
 }
 
@@ -192,7 +194,7 @@ function chooser(first) {
   const draw = () => {
     const kids = [el('h2', { id: 'folders-title' }, first ? 'Choose your games folder' : 'Games folders')]
     kids.push(el('p', {}, first
-      ? 'WittyPlay finds the games in the folders you choose. You can change them later with the folder button at the top right.'
+      ? 'WittyPlay finds the games in the folders you choose. You can change them later, with Games folders at the top.'
       : 'WittyPlay finds the games in these folders, and the folders inside them.'))
     if (error) kids.push(el('p', { className: 'err', role: 'alert' }, error))
     if (chosen.length) {
@@ -252,7 +254,7 @@ function chooser(first) {
     }
   }
   if (first) dlg.addEventListener('cancel', (e) => e.preventDefault())
-  dlg.addEventListener('close', () => $('gear').focus(), { once: true })
+  dlg.addEventListener('close', () => ($('gear').hidden ? $('stage').querySelector('iframe') : $('gear'))?.focus(), { once: true })
   draw()
   if (!dlg.open) dlg.showModal()
 }

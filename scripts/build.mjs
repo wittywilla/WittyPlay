@@ -13,6 +13,7 @@ import { build } from 'esbuild'
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 export const views = {
+  world: { title: 'Games', entry: 'web/app/views/world.tsx' },
   player: { title: 'Game player', entry: 'web/app/views/player.tsx' },
   mapping: { title: 'Choose buttons by pressing them', entry: 'web/app/views/mapping.tsx' },
   'custom-cores': { title: 'Custom cores', entry: 'web/app/views/custom-cores.tsx' },
@@ -54,7 +55,7 @@ export async function buildViews(out = join(root, 'web/dist'), only = Object.key
       minify: !process.env.WP_UNMINIFIED,
       sourcemap: false,
       legalComments: 'none',
-      loader: { '.txt': 'text', '.svg': 'dataurl', '.png': 'dataurl' },
+      loader: { '.txt': 'text', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'file' },
       define: { 'process.env.NODE_ENV': '"production"' },
       logLevel: 'warning',
     })

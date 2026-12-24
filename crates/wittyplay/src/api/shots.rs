@@ -6,20 +6,20 @@
 use super::AppState;
 use super::play::session;
 use crate::app::App;
-use crate::gameitem::{game_number, personal_game};
+use crate::gameitem::{game_number, item_console, personal_game};
 use crate::play::game::{ROUTE_BASE, caller};
-use crate::web::{Done, Fail, Who};
+use crate::web::{Done, Fail, Who, done};
 use serde_json::json;
 use std::path::Path as FsPath;
 use std::sync::Arc;
-use witty::Cx;
+use witty::{Cx, Problem};
 use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get, header};
 use wittyplay_core::folder::SafeDir;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/games/{id}/shots/{name}", get(get_shot).delete(delete_shot))
+    Router::new().route("/games/memories", get(memories)).route("/games/{id}/shots/{name}", get(get_shot).delete(delete_shot))
 }
 
 /// How many screenshots of one game a profile keeps; the oldest go first.
@@ -54,6 +54,42 @@ pub fn list_shots(dir: &FsPath) -> Vec<KeptShot> {
         .collect();
     out.sort_by(|a, b| b.name.cmp(&a.name));
     out
+}
+
+/// `GET /games/memories`: this person's kept screenshots and saves, in every game they may still see, newest first.
+pub async fn do_memories(app: &App, host: &HostClient, who: &Who) -> Done {
+    let games: Vec<i64> = app
+        .data_dir()
+        .ok()
+        .and_then(|d| std::fs::read_dir(d.join("saves").join(format!("u{}", who.id))).ok())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_prefix('i')?.parse::<i64>().ok())
+        .filter(|n| *n > 0)
+        .collect();
+    let seen = crate::sources::online::games_by_id(app, host, who.id, &games).await?;
+    let mut all: Vec<(i64, serde_json::Value)> = vec![];
+    for (id, it) in &seen {
+        let Ok(dir) = app.save_dir(who.id, *id) else { continue };
+        let console = item_console(it);
+        for s in super::saves::list_saves_in(&dir) {
+            if (1..=wittyplay_ipc::MAX_STATE_SLOT).contains(&s.slot) {
+                let name = crate::sources::online::save_title(&s);
+                all.push((s.updated_at, json!({"kind": "save", "item": id, "title": it.title, "console": console, "at": s.updated_at, "name": name, "slot": s.slot, "hasThumb": s.has_thumb})));
+            }
+        }
+        for s in list_shots(&dir.join("shots")) {
+            all.push((s.taken, json!({"kind": "shot", "item": id, "title": it.title, "console": console, "at": s.taken, "name": s.name, "hasThumb": true})));
+        }
+    }
+    all.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    Ok((200, all.into_iter().map(|(_, m)| m).collect::<Vec<_>>().into()))
+}
+
+async fn memories(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
+    let who = Who::of(&app, &cx)?;
+    Ok(done(do_memories(&app, cx.host(), &who).await))
 }
 
 /// POST /play/{sid}/screenshot: keeps a screenshot of the host's game in its memories.

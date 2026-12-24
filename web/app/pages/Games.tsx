@@ -66,7 +66,8 @@ const getControllers = () => {
 const consoleName = (id: string) => knownConsoles.get(id) || id.toUpperCase()
 
 // The full-window page around the player, and the player's way to the module's routes. `start` is what opened the view.
-export function GamePage({ start }: { start: PlayStart }) {
+// `onClose` and `onSettings` are the world's (../world), which the game is played inside: it goes back to where it was started.
+export function GamePage({ start, onClose, onSettings }: { start: PlayStart; onClose?: () => void; onSettings?: () => void }) {
   const id = start.item
   const [opts, setOpts] = useState(start)
   // Starting the game again (a new core, safe mode, a seat that was lost) draws the player anew.
@@ -85,13 +86,13 @@ export function GamePage({ start }: { start: PlayStart }) {
     if (!it) return null
     const seat = joined.join || joined.invite
     let seatSid = joined.join // an invite, once accepted, is this seat: starting again doesn't accept it twice
-    const close = () => { void bridge().navigate({ page: 'detail', params: { item: String(it.id) } }).catch(() => bridge().close()) }
+    const close = () => { if (onClose) { onClose(); return } void bridge().navigate({ page: 'detail', params: { item: String(it.id) } }).catch(() => bridge().close()) }
     return {
       ...settingsHost,
       itemId: it.id, title: it.title, consoleId: it.console || '', consoleName: consoleName(it.console || ''), resume: !!opts.resume, safeMode: !!opts.safe,
       startSlot: opts.slot, cover: cover || undefined,
       // An administrator installs a core where the cores are.
-      openSettings: () => { void bridge().navigate({ page: 'wittyplay-store' }) },
+      openSettings: () => { if (onSettings) { onSettings(); return } void bridge().navigate({ page: 'wittyplay-store' }) },
       chooseCore: user?.isAdmin ? () => new Promise<CoreChoiceAnswer>((answer) => setChoosing({ answer })) : undefined,
       joined: !!seat,
       prepare: seat ? undefined : () => api.post<PrepareStatus>(`${M}/games/${it.id}/prepare`, {}),
@@ -128,7 +129,7 @@ export function GamePage({ start }: { start: PlayStart }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [it, settingsHost, user?.isAdmin, joined, opts.resume, opts.safe, opts.slot, cover])
-  if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => window.location.reload()} /><p className="muted">{err}</p></div>
+  if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => { if (onClose) onClose(); else window.location.reload() }} /><p className="muted">{err}</p></div>
   if (!host) return <Spinner />
   if (opts.emulator && it) return <Suspense fallback={<Spinner />}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>
   return (
@@ -146,7 +147,8 @@ export function GamePage({ start }: { start: PlayStart }) {
 
 // Choosing buttons by pressing them, and the touch layout editor, on a page of their own: the game menu has the same ones. Who is on
 // which player, the list of profiles and the background are the app's own pages.
-export function MappingScreen({ initial }: { initial?: string }) {
+export function MappingScreen({ initial, onClose }: { initial?: string; onClose?: () => void }) {
+  const leave = () => { if (onClose) onClose(); else void bridge().close() }
   const [params, setParams] = useSearchParams()
   const { list, error, retry } = useConsoles()
   const consoles = useMemo(() => list || [], [list])
@@ -156,7 +158,7 @@ export function MappingScreen({ initial }: { initial?: string }) {
     <>
       <h1 className="sr-only">Choose buttons by pressing them</h1>
       {error ? <LoadError what="The consoles" onRetry={retry} />
-        : list ? <EmptyState title="No consoles yet" text="Consoles appear here once your library has games for them." action={<button type="button" className="btn" onClick={() => { void bridge().close() }}>Back</button>} />
+        : list ? <EmptyState title="No consoles yet" text="Consoles appear here once your library has games for them." action={<button type="button" className="btn" onClick={leave}>Back</button>} />
           : <Spinner />}
     </>
   )
@@ -165,7 +167,7 @@ export function MappingScreen({ initial }: { initial?: string }) {
       <h1 className="sr-only">Choose buttons by pressing them</h1>
       <Controllers profiles={profileHost} controls={controls} controllers={getControllers} consoles={consoles} consoleId={consoleId}
         onConsole={(id: string) => setParams({ console: id }, { replace: true })} saveControl={async (id: string, s: SaveControl) => { await api.put(`${M}/consoles/${id}/controls`, s) }}
-        onProfiles={() => { void bridge().navigate({ page: 'wittyplay-profiles' }) }} onClose={() => { void bridge().close() }} />
+        onProfiles={() => { void bridge().navigate({ page: 'wittyplay-profiles' }) }} onClose={leave} />
     </Suspense>
   )
 }

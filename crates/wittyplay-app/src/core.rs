@@ -218,7 +218,7 @@ impl Core {
             "skipped": *lock(&self.skipped),
             "owner": { "id": owner().id, "name": owner().name, "admin": true },
             "platform": platform(),
-            "startView": "games",
+            "startView": "world",
             "playerView": player,
             "views": self.manifest.views.keys().collect::<Vec<_>>(),
             "features": self.raw["views"].as_object().map(|v| v.iter().map(|(k, v)| (k.clone(), v["features"].clone())).collect::<BTreeMap<_, _>>()),
