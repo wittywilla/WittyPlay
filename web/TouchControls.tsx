@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useUserPref } from './app/host/ui/userPrefs'
+import { colours } from './app/world/art'
 import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation, type SavedLayout, type Shape, type Spot } from './consoles'
 import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick, unitOf, boxOf, oneHanded, type Hand } from './touch'
 
@@ -119,6 +121,7 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
   const hasStick = useMemo(() => controls.some((c) => isStick(c) && !layout[c.key]?.hidden), [controls, layout])
   const [knob, setKnob] = useState({ x: 0, y: 0 })
   const stickFinger = useRef<number | null>(null)
+  const [tick] = useUserPref('touchTick', 1)
 
   const update = useCallback(() => {
     const el = area.current
@@ -133,12 +136,14 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
       onStick(s.x, s.y)
     }
     if (m !== lastMask.current) {
-      if (m & ~lastMask.current) navigator.vibrate?.(8) // a press, not a release
+      if (tick && m & ~lastMask.current) navigator.vibrate?.(8) // a press, not a release
       lastMask.current = m
       setMask(m)
       onMask(m)
     }
-  }, [controls, layout, onMask, onStick, hasStick])
+  }, [controls, layout, onMask, onStick, hasStick, tick])
+  // Held upright nothing lies over the picture, so the buttons are solid.
+  const tall = shape.endsWith('-portrait')
 
   useEffect(() => () => { onMask(0); onStick(0, 0) }, [onMask, onStick])
 
@@ -169,14 +174,14 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
   }
   const unit = unitOf(size)
   return (
-    <div ref={area} className={'wp-touch wp-pad-' + (data.pad?.art || 'dual')} aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); try { (e.target as Element).setPointerCapture?.(e.pointerId) } catch { /* fine */ } track(e) }} onPointerMove={(e) => { if (points.current.has(e.pointerId) || stylus.current === e.pointerId) track(e) }}
+    <div ref={area} className={'wp-touch wp-pad-' + (data.pad?.art || 'dual') + (tall ? ' tall' : '')} style={colours(data.console)} aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); try { (e.target as Element).setPointerCapture?.(e.pointerId) } catch { /* fine */ } track(e) }} onPointerMove={(e) => { if (points.current.has(e.pointerId) || stylus.current === e.pointerId) track(e) }}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onContextMenu={(e) => e.preventDefault()}>
       {size.w > 0 && controls.map((c) => {
         const p = layout[c.key]
         if (!p || p.hidden) return null
         const px = p.size * unit, box = boxOf(c, p.size, unit)
         return (
-          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 13) : px * 0.38 }}>
+          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: tall ? 1 : p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 16) : c.kind === 'shoulder' ? Math.max(px * 0.38, 18) : px * 0.38 }}>
             <ControlFace c={c} active={c.kind !== 'dpad' && c.kind !== 'stick' && !!(mask & (1 << c.id))} mask={c.kind === 'dpad' ? mask : undefined} knob={isStick(c) ? knob : undefined} />
           </div>
         )
@@ -190,6 +195,7 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
 // OK picks a control up, the arrows move it, and OK puts it down.
 export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsData; shape: Shape; onSave: (l: SavedLayout | null) => Promise<void>; onClose: () => void }) {
   const orientation = orientationOf(shape)
+  const [tick, setTick] = useUserPref('touchTick', 1)
   const saved = data.saved.layouts[shape]
   const area = useRef<HTMLDivElement>(null)
   const size = useSize(area)
@@ -336,6 +342,7 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
             </label>
           ))}
         </fieldset>
+        <label className="wp-editor-all wp-editor-tick"><input type="checkbox" checked={!!tick} onChange={(e) => void setTick(e.target.checked ? 1 : 0)} /> Tick when a button is pressed</label>
         <label className="wp-editor-all">All controls’ size
           <input type="range" min={0.6} max={1.5} step={0.05} defaultValue={1} onPointerDown={() => { scaleFrom.current = layout }} onFocus={() => { scaleFrom.current = layout }} onChange={(e) => {
             const v = Number(e.target.value)
@@ -344,7 +351,7 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
           }} />
         </label>
         <label className="wp-editor-all">All controls’ opacity
-          <input type="range" min={0.1} max={1} step={0.05} defaultValue={selP?.opacity ?? 0.55} onChange={(e) => {
+          <input type="range" min={0.1} max={1} step={0.05} defaultValue={selP?.opacity ?? 0.7} onChange={(e) => {
             const v = Number(e.target.value)
             setLayout((l) => Object.fromEntries(Object.entries(l).map(([k, p]) => [k, { ...p, opacity: v }])))
           }} />
