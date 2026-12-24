@@ -275,6 +275,12 @@
     ]
   },
   "views": {
+    "world": {
+      "root": "web/dist/world",
+      "title": "Games",
+      "fallback": "wittyplay-couch",
+      "features": ["fullscreen", "pointer-lock", "gamepad", "autoplay"]
+    },
     "player": {
       "root": "web/dist/player",
       "title": "Game player",

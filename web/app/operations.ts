@@ -31,6 +31,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["PUT","/games/{id}/saves/{slot}/file","importGameSave"],
   ["GET","/games/{id}/battery","exportGameBattery"],
   ["PUT","/games/{id}/battery","importGameBattery"],
+  ["GET","/games/memories","listGameMemories"],
   ["GET","/games/{id}/shots/{name}","getGameShot"],
   ["DELETE","/games/{id}/shots/{name}","deleteGameShot"],
   ["GET","/games/playing","listGamesPlaying"],

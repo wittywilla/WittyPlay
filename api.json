@@ -1145,6 +1145,28 @@
         }
       }
     },
+    "/games/memories": {
+      "get": {
+        "operationId": "listGameMemories",
+        "summary": "This person's kept screenshots and saves in every game, newest first.",
+        "x-witty-auth": "user",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/shots/{name}": {
       "get": {
         "operationId": "getGameShot",

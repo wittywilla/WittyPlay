@@ -24,6 +24,8 @@ pub struct GamePersonal {
     /// Seconds since 1970; 0 for never.
     #[serde(rename = "lastPlayed")]
     pub last_played: i64,
+    /// How long they have played it, in seconds.
+    pub seconds: i64,
     /// Their cheats.
     pub cheats: Vec<Cheat>,
     /// It has a battery save to download.
@@ -51,18 +53,21 @@ fn fail(e: rusqlite::Error) -> Fail {
 /// What a person keeps about a game: nothing, when nothing was kept.
 pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> {
     let battery = app.save_dir(user, item).is_ok_and(|d| SafeDir::open(&d).is_ok_and(|d| d.has("save.srm")));
-    let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, cheats: vec![], has_battery: battery };
+    let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, seconds: 0, cheats: vec![], has_battery: battery };
     let row = app
         .db()?
         .lock()
         .query_row(
-            "SELECT favourite, note, plays, last_played, cheats FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?",
+            "SELECT favourite, note, plays, last_played, cheats, seconds FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?",
             params![user, item],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?)),
+            |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?, r.get::<_, i64>(5)?))
+            },
         )
         .optional()
         .map_err(fail)?;
-    if let Some((fav, note, plays, last, cheats)) = row {
+    if let Some((fav, note, plays, last, cheats, seconds)) = row {
+        m.seconds = seconds;
         m.favourite = fav != 0;
         m.note = note;
         m.plays = plays;
@@ -82,6 +87,18 @@ pub fn note_game_played(app: &App, user: i64, item: i64) -> Result<(), Fail> {
             "INSERT INTO wittyplay_game_meta(user_id, item_id, plays, last_played) VALUES(?,?,1,strftime('%s','now'))
              ON CONFLICT(user_id, item_id) DO UPDATE SET plays = plays + 1, last_played = excluded.last_played",
             params![user, item],
+        )
+        .map(|_| ())
+        .map_err(fail)
+}
+
+/// Adds the time a game was played for to what its person has played of it.
+pub fn note_game_time(app: &App, user: i64, item: i64, seconds: i64) -> Result<(), Fail> {
+    app.db()?
+        .lock()
+        .execute(
+            "UPDATE wittyplay_game_meta SET seconds = seconds + ? WHERE user_id = ? AND item_id = ?",
+            params![seconds.max(0), user, item],
         )
         .map(|_| ())
         .map_err(fail)

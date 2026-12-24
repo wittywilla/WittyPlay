@@ -83,9 +83,6 @@ export const api = {
   del: <T = unknown>(path: string, body?: unknown) => send<T>('DELETE', path, body),
 }
 
-/** What a route that answers bytes gives a view: the host has no bytes in JSON-RPC, so the module's route answers this. */
-export type Bytes = { contentType: string; base64: string } | { url: string }
-
 const blobs = new Map<string, Promise<string>>()
 const BLOB_CAP = 96
 
@@ -94,14 +91,8 @@ export function binaryUrl(path: string, version?: string | number): Promise<stri
   const key = version === undefined ? path : `${path}#${version}`
   const have = blobs.get(key)
   if (have) return have
-  const p = send<Bytes>('GET', path).then((b) => {
-    if ('url' in b && b.url) return b.url
-    const { contentType, base64 } = b as { contentType: string; base64: string }
-    const bin = atob(base64)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    return URL.createObjectURL(new Blob([bytes], { type: contentType || 'application/octet-stream' }))
-  })
+  // A host answers a route's bytes as an ArrayBuffer, without their type: a picture's first bytes say what it is.
+  const p = send<ArrayBuffer>('GET', path).then((b) => URL.createObjectURL(new Blob([b])))
   p.catch(() => blobs.delete(key))
   blobs.set(key, p)
   if (blobs.size > BLOB_CAP) {

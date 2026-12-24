@@ -1,0 +1,25 @@
+{
+  "$comment": "The themes of WittyPlay's own world. The web view, the standalone app and the native apps draw from this one list. Colours are CSS colours; scene names the drawn background.",
+  "themes": [
+    {"id": "glow", "name": "Glow", "about": "Deep blue and violet, with mint", "mode": "dark", "scene": "glow", "radius": 18,
+      "surface": "#14123f", "surfaceRaised": "#211f55", "field": "#2f2d6b", "text": "#f6f5ff", "textMuted": "#c5c2ea", "accent": "#4be3c1", "onAccent": "#06281f", "border": "#ffffff26", "danger": "#ff8c97", "ok": "#6ee7b0", "warn": "#ffcf70", "focus": "#ffffff",
+      "glows": ["#8a2f74", "#1f6f8f", "#4a3bc4"]},
+    {"id": "midnight", "name": "Midnight", "about": "Dark and quiet, for an evening", "mode": "dark", "scene": "plain", "radius": 14,
+      "surface": "#0b0d12", "surfaceRaised": "#161a22", "field": "#222834", "text": "#f2f4f8", "textMuted": "#aeb6c4", "accent": "#7cb8ff", "onAccent": "#04182e", "border": "#ffffff1f", "danger": "#ff8c97", "ok": "#6ee7b0", "warn": "#ffcf70", "focus": "#ffffff",
+      "glows": ["#1b2a45", "#13263a", "#1c1f38"]},
+    {"id": "daylight", "name": "Daylight", "about": "Bright and clean, for a sunny room", "mode": "light", "scene": "sky", "radius": 20,
+      "surface": "#e9f1fb", "surfaceRaised": "#ffffff", "field": "#d7e3f3", "text": "#14213a", "textMuted": "#485873", "accent": "#1f5fd6", "onAccent": "#ffffff", "border": "#14213a26", "danger": "#b3202f", "ok": "#0c6b45", "warn": "#7a4d00", "focus": "#14213a",
+      "glows": ["#ffe3c2", "#bfe4ff", "#d9d2ff"]},
+    {"id": "arcade", "name": "Arcade", "about": "Neon lines in a dark hall", "mode": "dark", "scene": "arcade", "radius": 6,
+      "surface": "#0d0618", "surfaceRaised": "#1d0f33", "field": "#2c184b", "text": "#fff4fd", "textMuted": "#d3b6e6", "accent": "#ffd23f", "onAccent": "#2a1c00", "border": "#ff5fd252", "danger": "#ff8f8f", "ok": "#5cf2c0", "warn": "#ffd23f", "focus": "#ff7ae0",
+      "glows": ["#c2187a", "#2a5bd7", "#6a1fb0"]},
+    {"id": "pocket", "name": "Pocket", "about": "Four greens, like a small screen", "mode": "dark", "scene": "pocket", "radius": 4,
+      "surface": "#10261c", "surfaceRaised": "#1b3a2a", "field": "#28503a", "text": "#e6f5c4", "textMuted": "#b0cd94", "accent": "#b9e35b", "onAccent": "#12260f", "border": "#c5e88a3d", "danger": "#ffb199", "ok": "#c9f27c", "warn": "#f3dd6d", "focus": "#f3ffd2",
+      "glows": ["#2c5a3c", "#1f4a38", "#3b6b3a"]},
+    {"id": "paper", "name": "Paper", "about": "Warm paper and ink", "mode": "light", "scene": "paper", "radius": 10,
+      "surface": "#f3ead9", "surfaceRaised": "#fffaf0", "field": "#e6d9c1", "text": "#2e2218", "textMuted": "#635343", "accent": "#a8391f", "onAccent": "#ffffff", "border": "#2e221833", "danger": "#9c1c1c", "ok": "#2d6134", "warn": "#74500a", "focus": "#2e2218",
+      "glows": ["#f8dcb8", "#e8d5b5", "#f6e4cf"]}
+  ],
+  "accents": ["#4be3c1", "#7cb8ff", "#b59bff", "#ff8fc7", "#ff9d6c", "#ffd23f", "#a5e85a"],
+  "start": {"theme": "glow", "accent": "", "background": "moving", "pictures": "case", "layout": "shelf", "size": "m", "type": "round", "sounds": false}
+}

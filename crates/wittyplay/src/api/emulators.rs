@@ -159,7 +159,7 @@ pub async fn do_play_game_emulator(
             });
         })
     };
-    follow_session(app, module.clone(), LiveGame { host: hid, sid: sid.clone(), item: game.id, stop }, ended);
+    follow_session(app, module.clone(), LiveGame { host: hid, sid: sid.clone(), user: who.id, item: game.id, stop }, ended);
     if let Err(e) = note_game_played(app, who.id, game.id) {
         tracing::warn!(cat = "emulators", session = %sid, err = %e.message, "wittyplay: recording a play");
     }

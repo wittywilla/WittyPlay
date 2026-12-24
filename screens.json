@@ -3126,7 +3126,7 @@
     {
       "id": "wittyplay-couch",
       "kind": "custom",
-      "title": "Couch mode",
+      "title": "Games",
       "icon": "game",
       "scope": "wittyplay",
       "description": "Your games alone, full screen and large, for a TV and a controller: what you were playing, the consoles, search, and the way back.",
@@ -10659,11 +10659,11 @@
   ],
   "navigation": [
     {
-      "id": "wittyplay-online",
+      "id": "wittyplay-games",
       "label": "Games",
       "icon": "game",
       "type": "page",
-      "page": "wittyplay-online",
+      "page": "wittyplay-couch",
       "placement": {
         "desktop": "more",
         "headset": "more",
