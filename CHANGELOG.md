@@ -7,6 +7,10 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **What this server plays is easier to read:** consoles that play come first, the others below, and what a core is and where to add one is said once at the top.
+- **Each console has its own drawing,** on that page and in your games library, instead of one grey picture. A console photo you turned on still comes first.
+- **Games of the same name are told apart:** where several consoles’ games stand together, each says which console it is for.
+- **A games library can be said to hold one console’s games** (WittyPlay’s Settings, Games libraries), so file types that several consoles share are taken as that one’s.
 - **Settings read as plain words:** every choice has a name, groups have short titles and explanations are full sentences.
 - **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
 - **Couch mode** is on a games library: your games alone, full screen and large, for a TV and a controller.

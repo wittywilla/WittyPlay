@@ -17,18 +17,41 @@
       "description": "Every console, whether its games play on this server, and how.",
       "sections": [
         {
-          "id": "consoles",
+          "id": "consoles-note",
+          "component": "Notice",
+          "props": {
+            "tone": "info"
+          },
+          "source": {
+            "type": "wittyplay.consolesNote"
+          }
+        },
+        {
+          "id": "consoles-playing",
           "component": "Grid",
           "props": {
-            "title": "",
-            "empty": "message",
-            "emptyText": "No console plays here yet. An administrator sets them up in Settings.",
+            "title": "Can play now",
+            "empty": "hide",
             "cardStyle": "landscape"
           },
           "source": {
-            "limit": 60,
-            "only": "all",
-            "type": "wittyplay.consoles"
+            "type": "wittyplay.consoles",
+            "only": "playing",
+            "limit": 60
+          }
+        },
+        {
+          "id": "consoles-rest",
+          "component": "Grid",
+          "props": {
+            "title": "Not ready yet",
+            "empty": "hide",
+            "cardStyle": "landscape"
+          },
+          "source": {
+            "type": "wittyplay.consoles",
+            "only": "rest",
+            "limit": 60
           }
         }
       ],
@@ -4144,6 +4167,20 @@
           ]
         },
         {
+          "id": "libraries",
+          "component": "List",
+          "props": {
+            "title": "Games libraries",
+            "focusable": true
+          },
+          "source": {
+            "type": "wittyplay.libraryConsoles"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
           "id": "performance-notice",
           "component": "Notice",
           "props": {
@@ -4372,15 +4409,41 @@
               },
               "children": [
                 {
-                  "id": "support-grid",
-                  "component": "Grid",
+                  "id": "support-note",
+                  "component": "Notice",
                   "props": {
-                    "title": ""
+                    "tone": "info"
                   },
                   "source": {
-                    "limit": 60,
-                    "only": "all",
-                    "type": "wittyplay.consoles"
+                    "type": "wittyplay.consolesNote"
+                  }
+                },
+                {
+                  "id": "support-playing",
+                  "component": "Grid",
+                  "props": {
+                    "title": "Can play now",
+                    "empty": "hide",
+                    "cardStyle": "landscape"
+                  },
+                  "source": {
+                    "type": "wittyplay.consoles",
+                    "only": "playing",
+                    "limit": 60
+                  }
+                },
+                {
+                  "id": "support-rest",
+                  "component": "Grid",
+                  "props": {
+                    "title": "Not ready yet",
+                    "empty": "hide",
+                    "cardStyle": "landscape"
+                  },
+                  "source": {
+                    "type": "wittyplay.consoles",
+                    "only": "rest",
+                    "limit": 60
                   }
                 }
               ]
@@ -7786,6 +7849,14 @@
             {
               "value": "ready",
               "label": "Those that play here"
+            },
+            {
+              "value": "playing",
+              "label": "Those that play here, on the page of what this server plays"
+            },
+            {
+              "value": "rest",
+              "label": "Those that do not play here yet"
             }
           ]
         },
@@ -7805,6 +7876,34 @@
       "paged": false,
       "seeAll": "/page/wittyplay",
       "title": "What this server plays"
+    },
+    {
+      "type": "wittyplay.consolesNote",
+      "label": "Consoles that need a core",
+      "description": "One message while some console waits for a core: what a core is and what to do about it. Nothing otherwise.",
+      "icon": "disc",
+      "category": "",
+      "params": [],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Cores"
+    },
+    {
+      "type": "wittyplay.libraryConsoles",
+      "label": "Each games library's console",
+      "description": "For administrators: one row for each games library, choosing whether it holds one console's games.",
+      "icon": "folder",
+      "category": "",
+      "params": [],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Games libraries"
     },
     {
       "type": "wittyplay.recent",
@@ -10543,6 +10642,11 @@
       "op": "wittyplay:convert.stop",
       "label": "Stop converting",
       "description": "Administrators: stops after the game it is on."
+    },
+    {
+      "op": "wittyplay:library.console",
+      "label": "Choose a library's console",
+      "description": "Administrators: says which console's games a games library (item: its ID) holds (value: a console, or auto), and scans it again."
     }
   ]
 }

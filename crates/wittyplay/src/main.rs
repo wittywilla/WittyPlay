@@ -183,6 +183,7 @@ async fn main() -> std::process::ExitCode {
             lifecycle::library_removed(&on_library, &e.data);
             if let Some(id) = e.data["library"].as_str().and_then(|l| l.parse().ok()) {
                 api::library::regions::forget_library(&on_library, id);
+                api::library::console_choice::forget_library(&on_library, id);
             }
             if let Some(w) = on_library.worker() {
                 w.prune_soon();

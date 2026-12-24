@@ -143,6 +143,13 @@ pub fn photos_on(app: &App) -> bool {
     config_text(app, CFG_CONSOLE_PHOTOS).as_deref() == Some(CONSOLE_PHOTOS_VERSION)
 }
 
+/// The address of the photo kept of a console, when photos are on.
+pub fn kept_photo(app: &App, id: &str) -> Option<String> {
+    let f = photos_on(app).then(|| read_photo(app, id).ok().flatten()).flatten().filter(|f| !f.none)?;
+    let cut = if cutout_on(app) { CUTOUT_VERSION } else { "0" };
+    Some(format!("{ROUTE_BASE}/console-photos/{id}/image?v={}&cut={cut}", f.at))
+}
+
 /// Says whether Wikimedia may be asked now.
 fn photo_allowed(app: &App) -> bool {
     photos_on(app) && wikidata_on(app)

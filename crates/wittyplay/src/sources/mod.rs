@@ -19,6 +19,7 @@ pub mod file;
 pub mod game;
 pub mod keep;
 pub mod library;
+pub mod library_console;
 pub mod looks;
 pub mod online;
 pub mod options;
@@ -45,6 +46,8 @@ pub type Row = std::collections::BTreeMap<String, serde_json::Value>;
 /// The sources, by the names `screens.json` gives them.
 pub const NAMES: &[&str] = &[
     "wittyplay.consoles",
+    "wittyplay.consolesNote",
+    "wittyplay.libraryConsoles",
     "wittyplay.recent",
     "wittyplay.collections",
     "wittyplay.friends",
@@ -461,6 +464,8 @@ pub async fn answer_for(c: &Ctx<'_>, name: &str) -> Result<SourceAnswer, crate::
     }
     let answer = match name {
         "wittyplay.consoles" => consoles::answer(c).await?,
+        "wittyplay.consolesNote" => page(consoles::note(c).await, c.ask.offset, c.ask.limit),
+        "wittyplay.libraryConsoles" => page(library_console::rows(c).await?, c.ask.offset, c.ask.limit),
         "wittyplay.library" => library::library(c).await?,
         "wittyplay.collections" => online::collections(c).await?,
         "wittyplay.game" => {
