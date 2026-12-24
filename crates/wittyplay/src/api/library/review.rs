@@ -9,7 +9,9 @@
 use crate::api::AppState;
 use crate::app::App;
 use crate::consoles::console_known;
+use crate::fetch::Local;
 use crate::gameitem::{Game, item_console, path_base, visible_game};
+use crate::play::prepare::wanted;
 use crate::scans::LIBRARY_KIND;
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use bytes::Bytes;
@@ -198,9 +200,26 @@ async fn game_at(app: &App, host: &HostClient, id: i64) -> Result<(Game, String)
     Ok((g, p))
 }
 
+/// The largest archive a game's page brings here just to list what is inside. A set of versions is small; a bigger
+/// one lists them once it has been played.
+const PAGE_FETCH_MOST: i64 = 64 << 20;
+
+/// A game's archive, brought here: `None` when it is bigger than `most` and isn't here yet.
+async fn archive_here(app: &App, host: &HostClient, game: &Game, most: i64) -> Result<Option<Arc<Local>>, Fail> {
+    crate::api::games::archive_settings(app, host).await;
+    let want = wanted(app, host, game).await?;
+    let all = app.play.fetched(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
+    if let Some(l) = all.here(&want) {
+        return Ok(Some(Arc::new(l)));
+    }
+    if want.total() > most {
+        return Ok(None);
+    }
+    Ok(Some(Arc::new(all.bring(host, &want).await.map_err(|e| Fail::new(422, "PLAY422", e))?)))
+}
+
 /// The files an archive holds, read in a worker of their own.
-async fn archive_listing(path: &str) -> Result<Listing, Fail> {
-    let path = std::path::PathBuf::from(path);
+async fn archive_listing(path: std::path::PathBuf) -> Result<Listing, Fail> {
     tokio::task::spawn_blocking(move || wittyplay_archive::list(&path))
         .await
         .map_err(|e| Fail::failed("the archive couldn't be read", e))?
@@ -220,7 +239,8 @@ async fn versions_inside(app: &App, host: &HostClient, it: &Game, p: &str) -> Op
     }
     let console = wittyplay_core::by_id(&it.console)?;
     // A damaged archive has no list to offer; playing it says what is wrong with it.
-    let l = archive_listing(p).await.ok()?;
+    let local = archive_here(app, host, it, PAGE_FETCH_MOST).await.ok()??;
+    let l = archive_listing(local.path(it.path())).await.ok()?;
     let files: Vec<&wittyplay_archive::Entry> = playable(&l, &console).collect();
     if files.len() < 2 {
         return None;
@@ -325,7 +345,8 @@ pub async fn do_version_pick(app: &App, host: &HostClient, who: &Who, id: i64, r
             return Err(none());
         }
         let console = wittyplay_core::by_id(&it.console).ok_or_else(none)?;
-        let l = archive_listing(&p).await?;
+        let local = archive_here(app, host, &it, i64::MAX).await?.ok_or_else(none)?;
+        let l = archive_listing(local.path(it.path())).await?;
         if !playable(&l, &console).any(|e| e.name == b.entry) {
             return Err(none());
         }

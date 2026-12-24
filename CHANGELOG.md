@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **Games play when the server keeps the library to itself.** A game’s files are copied to WittyPlay when first played, with the page saying how far that has got, and kept for next time. The copies share **Room for games** with unpacked archives.
 - **Every game runs in a closed room the server makes,** with no network and only the files that game needs. A server that can't make one starts no game and says what it lacks. WittyRetroArch and the `gamingRunner` setting are no longer used.
 - **An app with no web view can play a game.** What it asks, in what order, and every message of the stream are in [docs/CLIENTS.md](docs/CLIENTS.md), and the routes say the shape of their answers.
 - **A standalone emulator's game plays where WebRTC can't,** over a WebSocket.

@@ -225,6 +225,12 @@ pub(crate) fn clean_name(raw: &str) -> Result<String> {
     Ok(out)
 }
 
+/// Whether a name is a plain relative path with forward slashes that stays inside the folder it is put in: the rule
+/// for names from inside an archive, with nothing changed.
+pub fn inside_name(name: &str) -> bool {
+    clean_name(name).is_ok_and(|n| n == name)
+}
+
 /// The names Windows keeps for devices, with or without an extension.
 fn is_reserved_name(seg: &str) -> bool {
     let stem = seg.split('.').next().unwrap_or(seg).trim_end().to_ascii_uppercase();

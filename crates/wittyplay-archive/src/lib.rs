@@ -29,15 +29,15 @@ mod zipsafe;
 pub(crate) mod testutil;
 
 pub use cache::{
-    ABANDON_AFTER, Cache, FAILURE_MEMORY, FREE_RESERVE, Lease, MAX_JOBS, STATE_FAILED, STATE_READING, STATE_READY, STATE_UNPACKING,
-    STATE_WAITING, Status, free_bytes,
+    ABANDON_AFTER, Cache, FAILURE_MEMORY, FREE_RESERVE, Lease, MAX_JOBS, Neighbour, STATE_FAILED, STATE_READING, STATE_READY,
+    STATE_UNPACKING, STATE_WAITING, Status, free_bytes,
 };
 pub use error::{
     ArchiveError, ERR_DAMAGED, ERR_ENCRYPTED, ERR_METHOD, ERR_NO_SPACE, ERR_TOO_BIG, ERR_TOO_MANY, ERR_UNAVAILABLE, ERR_UNSAFE, Error,
     Result,
 };
 pub use list::{Entry, Listing, MAX_ENTRIES, MAX_RATIO, MAX_UNPACKED, RATIO_FLOOR};
-pub use names::{base_name, is_archive, is_later_volume, is_volume_of};
+pub use names::{base_name, inside_name, is_archive, is_later_volume, is_volume_of};
 pub use peek::PEEK_SIZE;
 pub use plan::{Plan, Want, altered, choose, choose_entry, holds_game, score};
 pub use region::{

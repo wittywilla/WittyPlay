@@ -91,8 +91,8 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     let left = auto_save(&saves);
     let emulator = check["emulator"]["id"].as_str().zip(check["emulator"]["name"].as_str());
     let mut out = vec![];
-    let archive = if ready && emulator.is_none() { unpacking(c.app, game) } else { None };
-    // An archive not unpacked yet is got ready by the command, which goes on to the game once it is.
+    let archive = if ready && emulator.is_none() { unpacking(c.app, c.host, game).await } else { None };
+    // A game not ready yet is got ready by the command, which goes on to the game once it is.
     let start = |resume: bool, safe: bool| {
         if archive.is_some() {
             return cmd_with("wittyplay:game.play", game.id.to_string(), json!({"resume": resume, "safe": safe}));
@@ -172,10 +172,13 @@ fn getting_ready(st: &wittyplay_archive::Status, again: Value) -> Row {
         return item("ready", "view", "This game couldn’t be got ready").icon("warning").sub(&st.error).done();
     }
     let mut it = item("ready", "view", "Getting this game ready").icon("clock");
-    if st.total > 0 {
+    let copying = st.state == "reading" && st.total > 0;
+    if st.state == "waiting" && st.total > 0 {
+        it = it.sub("Waiting for another game to be got ready.");
+    } else if st.total > 0 {
         let part = (st.done as f64 / st.total as f64).clamp(0.0, 1.0);
         it = it
-            .sub(format!("Unpacking: {} of {}", bytes_words(st.done), bytes_words(st.total)))
+            .sub(format!("{}: {} of {}", if copying { "Copying" } else { "Unpacking" }, bytes_words(st.done), bytes_words(st.total)))
             .trailing(format!("{}%", (part * 100.0) as i64))
             .set("progress", json!(part));
     } else {

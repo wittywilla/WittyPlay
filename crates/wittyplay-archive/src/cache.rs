@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -127,6 +127,19 @@ struct State {
 
 type FreeFn = Arc<dyn Fn(&Path) -> i64 + Send + Sync>;
 
+/// Something else kept within the same limit (the games a module has brought to itself). The limit is for both, and
+/// whichever was played longest ago goes first.
+pub trait Neighbour: Send + Sync {
+    /// The bytes it holds.
+    fn used(&self) -> i64;
+    /// When the longest-unplayed of what may go now was last played; `None` when nothing may.
+    fn oldest(&self) -> Option<SystemTime>;
+    /// Removes that one. False when nothing went.
+    fn drop_oldest(&self) -> bool;
+    /// Removes everything that isn't in use.
+    fn clear(&self);
+}
+
 struct Inner {
     dir: PathBuf,
     limit: Box<dyn Fn() -> i64 + Send + Sync>,
@@ -138,6 +151,7 @@ struct Inner {
     failure_memory: Mutex<Duration>,
     before_build: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     disk_free: Mutex<FreeFn>,
+    neighbour: OnceLock<Weak<dyn Neighbour>>,
 }
 
 /// Unpacks games on demand. The limit is its size in bytes, asked for each time so that a setting
@@ -223,8 +237,34 @@ impl Cache {
                 failure_memory: Mutex::new(FAILURE_MEMORY),
                 before_build: Mutex::new(None),
                 disk_free: Mutex::new(Arc::new(free_bytes)),
+                neighbour: OnceLock::new(),
             }),
         }
+    }
+
+    /// Puts something else under the same limit. Only the first one given counts.
+    pub fn share_with(&self, other: Weak<dyn Neighbour>) {
+        let _ = self.inner.neighbour.set(other);
+    }
+
+    /// What both may hold, in bytes.
+    pub fn limit(&self) -> i64 {
+        (self.inner.limit)()
+    }
+
+    /// The free room on the disk, or -1 if it can't be told.
+    pub fn disk_free(&self) -> i64 {
+        (lock(&self.inner.disk_free).clone())(&self.inner.dir)
+    }
+
+    /// Evicts the longest-unplayed, of the unpacked games and the neighbour's, until `need` more bytes fit.
+    pub fn make_room(&self, need: i64) {
+        self.inner.make_room(need, "");
+    }
+
+    /// Whether an unpack going on reads a file under `dir`.
+    pub fn working_on(&self, dir: &Path) -> bool {
+        lock(&self.inner.st).jobs.values().any(|j| j.path.starts_with(dir))
     }
 
     /// The folder the cache keeps its games in.
@@ -379,6 +419,9 @@ impl Cache {
     /// Removes every unpacked game that isn't being played, to give the disk space back. It's only a
     /// cache: they unpack again when next played.
     pub fn clear(&self) {
+        if let Some(n) = self.inner.neighbour() {
+            n.clear();
+        }
         let Ok(rd) = std::fs::read_dir(&self.inner.dir) else { return };
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -399,7 +442,7 @@ impl Cache {
         }
     }
 
-    /// How much the unpacked games hold, for the settings page.
+    /// How much the unpacked games and the neighbour's hold, for the settings page.
     pub fn used(&self) -> i64 {
         fn walk(p: &Path) -> i64 {
             let mut total = 0;
@@ -414,7 +457,7 @@ impl Cache {
             }
             total
         }
-        walk(&self.inner.dir)
+        walk(&self.inner.dir) + self.inner.neighbour().map_or(0, |n| n.used())
     }
 
     /// How many unpacks have really run. For tests.
@@ -488,6 +531,10 @@ fn filetime_now() -> SystemTime {
 }
 
 impl Inner {
+    fn neighbour(&self) -> Option<Arc<dyn Neighbour>> {
+        self.neighbour.get().and_then(Weak::upgrade)
+    }
+
     fn release(self: &Arc<Self>, key: &str) {
         {
             let mut st = lock(&self.st);
@@ -729,14 +776,25 @@ impl Inner {
             all.push(Folder { key: name, size: m.size, used: meta.modified().unwrap_or(UNIX_EPOCH) });
             total += m.size;
         }
-        if total + need <= limit {
-            return;
-        }
         all.sort_by_key(|f| f.used);
-        for f in all {
-            if total + need <= limit {
+        let mut mine = all.into_iter().peekable();
+        let other = self.neighbour();
+        loop {
+            let theirs = other.as_ref().map_or(0, |n| n.used());
+            if total + theirs + need <= limit {
                 return;
             }
+            let their_oldest = other.as_ref().and_then(|n| n.oldest());
+            let ours_first = match (mine.peek(), their_oldest) {
+                (Some(f), Some(t)) => f.used <= t,
+                (Some(_), None) => true,
+                (None, Some(_)) => false,
+                (None, None) => return,
+            };
+            if !ours_first && other.as_ref().is_some_and(|n| n.drop_oldest()) {
+                continue;
+            }
+            let Some(f) = mine.next() else { return };
             let busy = {
                 let st = lock(&self.st);
                 // Taken out of use under the lock, so ready can't hand it to anyone from here.

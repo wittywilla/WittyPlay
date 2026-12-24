@@ -3,6 +3,9 @@
 
 //! What the tests of the play routes share: a server's host API as much as starting and playing games asks of it: items with their files, the sessions it's told of, its accounts. Nothing here touches the
 //! network or makes a sound.
+//!
+//! As a server does, it names a game's files from the item's own folder, and gives their bytes only through
+//! `readItemFile`: the module is never told where the library is.
 
 use crate::app::App;
 use crate::web::Who;
@@ -10,9 +13,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use witty::Problem;
 use witty::host::{
-    Allowed, AllowedRequest, AuditEntry, GetItemParams, HostApi, HostClient, Item, ItemFile, PlayChange, PlaySession, PlayStart, User,
-    Users,
+    Allowed, AllowedRequest, AuditEntry, GetItemParams, HostApi, HostClient, Item, ItemFile, PlayChange, PlaySession, PlayStart,
+    ReadItemFileParams, User, Users,
 };
+use witty::web::{HeaderMap, IntoResponse, Response, StatusCode};
+
+/// Where the fake server keeps an item's files. Only the fake reads it: it is taken out of an item it hands over.
+const FOLDER: &str = "test.folder";
 
 /// What the fake server saw and says.
 #[derive(Default)]
@@ -33,6 +40,12 @@ pub struct Live {
     pub hidden_for: Mutex<Vec<(i64, String)>>,
     /// The server says no to the next game (time is up).
     pub refuse: std::sync::atomic::AtomicBool,
+    /// Every read of a file: (item, file, first byte).
+    pub reads: Mutex<Vec<(String, String, u64)>>,
+    /// This many reads are answered before the server stops answering (when set).
+    pub answers: Mutex<Option<usize>>,
+    /// While set, reads wait.
+    pub held: std::sync::atomic::AtomicBool,
 }
 
 /// The fake as a host API.
@@ -46,13 +59,45 @@ impl HostApi for LiveHost {
         if self.0.hidden.lock().unwrap_or_else(PoisonError::into_inner).contains(&id) {
             return Err(Problem::new(404, "WM404", "no such item", "no such item"));
         }
-        self.0
+        let mut it = self
+            .0
             .items
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get(&id)
             .cloned()
-            .ok_or_else(|| Problem::new(404, "WM404", "no such item", "no such item"))
+            .ok_or_else(|| Problem::new(404, "WM404", "no such item", "no such item"))?;
+        it.fields.remove(FOLDER);
+        Ok(it)
+    }
+
+    async fn read_item_file(&self, (): (), h: HeaderMap, id: String, index: i64, q: ReadItemFileParams) -> Result<Response, Problem> {
+        let gone = || Problem::new(404, "WM404", "no such file", "no such file");
+        while self.0.held.load(std::sync::atomic::Ordering::SeqCst) {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let it = self.0.items.lock().unwrap_or_else(PoisonError::into_inner).get(&id).cloned().ok_or_else(gone)?;
+        let f = it.files.iter().find(|f| q.path.as_ref().map_or(f.index == index, |p| &f.path == p)).ok_or_else(gone)?;
+        let range = h.get("range").and_then(|v| v.to_str().ok()).and_then(|r| r.strip_prefix("bytes="));
+        let range = range.and_then(|r| r.split_once('-')).and_then(|(a, b)| Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?)));
+        self.0.reads.lock().unwrap_or_else(PoisonError::into_inner).push((id.clone(), f.path.clone(), range.map_or(0, |r| r.0)));
+        {
+            let mut left = self.0.answers.lock().unwrap_or_else(PoisonError::into_inner);
+            match left.as_mut() {
+                Some(0) => return Err(Problem::new(500, "WM500", "the server is busy", "the server is busy")),
+                Some(n) => *n -= 1,
+                None => {}
+            }
+        }
+        let folder = it.fields.get(FOLDER).and_then(|v| v.as_str()).ok_or_else(gone)?;
+        let all = std::fs::read(std::path::Path::new(folder).join(&f.path)).map_err(|_| gone())?;
+        let Some((from, to)) = range else { return Ok(all.into_response()) };
+        let to = to.min(all.len() as u64 - 1);
+        if from > to {
+            return Err(Problem::new(416, "WM3002", "past the end", "past the end"));
+        }
+        let said = [("content-range", format!("bytes {from}-{to}/{}", all.len()))];
+        Ok((StatusCode::PARTIAL_CONTENT, said, all[from as usize..=to as usize].to_vec()).into_response())
     }
 
     async fn start_session(&self, (): (), body: PlayStart) -> Result<PlaySession, Problem> {
@@ -100,8 +145,30 @@ impl HostApi for LiveHost {
     }
 }
 
-/// A game on a console, with one file.
+/// A game on a console, with one file: the one at `path` here, which the server names by its name alone.
 pub fn game(id: i64, console: &str, path: &str) -> Item {
+    let at = std::path::Path::new(path);
+    let folder = at.parent().unwrap_or(at);
+    game_of(id, console, folder, &[&at.file_name().unwrap_or_default().to_string_lossy()])
+}
+
+/// A game on a console whose item holds these files of `folder`, named from it.
+pub fn game_of(id: i64, console: &str, folder: &std::path::Path, names: &[&str]) -> Item {
+    let files = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let meta = std::fs::metadata(folder.join(name)).ok();
+            ItemFile {
+                index: i as i64,
+                name: name.rsplit('/').next().unwrap_or("").into(),
+                path: (*name).into(),
+                size: meta.as_ref().map_or(1, |m| m.len() as i64),
+                mime: None,
+                modified: meta.and_then(|m| m.modified().ok()).and_then(|t| t.try_into().ok()),
+            }
+        })
+        .collect();
     Item {
         id: id.to_string(),
         library: "games".into(),
@@ -109,15 +176,9 @@ pub fn game(id: i64, console: &str, path: &str) -> Item {
         module: Some("wittyplay".into()),
         module_kind: Some("game".into()),
         title: format!("Game {id}"),
-        files: vec![ItemFile {
-            index: 0,
-            name: path.rsplit('/').next().unwrap_or("").into(),
-            path: path.into(),
-            size: 1,
-            mime: None,
-            ..Default::default()
-        }],
-        fields: [("wittyplay.console".to_string(), console.into())].into(),
+        files,
+        fields: [("wittyplay.console".to_string(), console.into()), (FOLDER.to_string(), folder.to_string_lossy().into_owned().into())]
+            .into(),
         ..Item::default()
     }
 }

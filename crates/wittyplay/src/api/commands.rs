@@ -238,7 +238,7 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             closed(shots::do_delete_shot(app, host, who, item(r)?, &text(r, "name")).await.map(|()| (200, Value::Null)), "Deleted")
         }
 
-        "game.play" => play_game(app, host, who, item(r)?, on(r, "resume"), on(r, "safe")).await,
+        "game.play" => play_game(app, host, module, who, item(r)?, on(r, "resume"), on(r, "safe")).await,
         "game.favourite" => {
             let game = visible_game(host, number(r)?).await?;
             let on = on(r, "on");
@@ -339,9 +339,17 @@ pub(super) fn number(r: &CommandRequest) -> Result<i64, Fail> {
 
 /// Plays a game: goes to it when it can start at once. One in an archive is unpacked first; the command waits for that,
 /// and if it takes long answers with how far it has got, which the page then shows.
-async fn play_game(app: &App, host: &HostClient, who: &Who, id: &str, resume: bool, safe: bool) -> Result<Answer, Fail> {
+async fn play_game(
+    app: &App,
+    host: &HostClient,
+    module: &HostClient,
+    who: &Who,
+    id: &str,
+    resume: bool,
+    safe: bool,
+) -> Result<Answer, Fail> {
     let game = personal_game(host, route_game(id)?).await?;
-    let (status, v) = games::get_ready(app, host, who, &game, PLAY_WAIT).await?;
+    let (status, v) = games::get_ready(app, host, module, who, &game, PLAY_WAIT).await?;
     if status != 200 {
         return Err(Fail::new(status, "PLAY409", v["error"].as_str().unwrap_or("This game can't be played here.")));
     }

@@ -65,9 +65,6 @@ pub async fn do_play_game_emulator(
     }
     let sys = system_dir(app);
     std::fs::create_dir_all(&sys).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
-    if !std::fs::metadata(game.path()).is_ok_and(|m| !m.is_dir()) {
-        return Err(Fail::not_found("the game file is missing"));
-    }
     if let Err(e) = app.play.planner().configure(app, host).await {
         return Err(Fail::new(503, "PLAY503", e));
     }
@@ -76,7 +73,15 @@ pub async fn do_play_game_emulator(
     let cancel = CancellationToken::new();
     let _gone = cancel.clone().drop_guard();
     let held = Held::default();
-    let rom = match crate::play::prepare::prepare_game(app, &cancel, &game, &console, &item_entry(app, &game), &held).await {
+    let local = match crate::play::prepare::bring(app, host, module, &game, &held).await {
+        Ok(l) => l,
+        Err(e) => {
+            held.finish();
+            return Err(e.into());
+        }
+    };
+    let entry = item_entry(app, &game);
+    let rom = match crate::play::prepare::prepare_game(app, &cancel, &game, &local, &console, &entry, &held).await {
         Ok(r) => r,
         Err(e) => {
             held.finish();

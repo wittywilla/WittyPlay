@@ -928,25 +928,17 @@ impl Session {
             Place::granted(read.len() - 1, None)
         });
         let rom = Path::new(&self.opt.rom);
-        let rom = match &self.opt.source {
-            Some(s) if s.path == self.opt.rom => {
-                read.push(Grant::Item { item: s.item.clone(), file: s.file, path: rom.to_path_buf() });
-                let at = read.len() - 1;
-                // What the sheet names: a room gives an item's files where they are, so they stay beside it.
-                for b in &self.opt.source_beside {
-                    read.push(Grant::Item { item: b.item.clone(), file: b.file, path: PathBuf::from(&b.path) });
-                }
-                Some(Place::granted(at, None))
-            }
-            // What a sheet names is beside it, so the room gets their folder.
-            _ if rom.is_file() && is_sheet(rom) => rom.parent().map(|dir| {
+        // What a sheet names is beside it, so the room gets their folder.
+        let rom = if rom.is_file() && is_sheet(rom) {
+            rom.parent().map(|dir| {
                 read.push(Grant::Data(dir.to_path_buf()));
                 Place::granted(read.len() - 1, rom.file_name().map(PathBuf::from))
-            }),
-            _ => rom.exists().then(|| {
+            })
+        } else {
+            rom.exists().then(|| {
                 read.push(Grant::Data(rom.to_path_buf()));
                 Place::granted(read.len() - 1, None)
-            }),
+            })
         };
         let mut folder = |dir: &str| {
             if dir.is_empty() {

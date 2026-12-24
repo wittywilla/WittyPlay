@@ -358,7 +358,7 @@ mod tests {
     fn game_in(dir: &Path, id: i64, console: &str, file: &str, bytes: &[u8]) -> Game {
         let p = dir.join(file);
         std::fs::write(&p, bytes).unwrap();
-        Game { id, library: 1, console: console.into(), title: "Made Up Quest".into(), files: vec![p.to_string_lossy().into_owned()] }
+        Game { id, library: 1, console: console.into(), title: "Made Up Quest".into(), files: vec![file.into()] }
     }
 
     async fn plan_game(app: &App, host: &HostClient, g: &Game) -> Result<Plan, Refusal> {
@@ -483,7 +483,7 @@ mod tests {
         let (_s, host) = serve(Games::of(vec![])).await;
         put_cores(&app, &["mednafen_supafaust"]);
         let game = game_in(d.path(), 7, "snes", "Broadcast.bs", &[1; 1024]);
-        let rom = Path::new(game.path()).to_path_buf();
+        let rom = d.path().join(game.path());
         let adjust = async |p: &mut Plan| ConsolePlanner.adjust(&app, &host, p, &rom).await;
 
         let mut p = plan_game(&app, &host, &game).await.unwrap();
