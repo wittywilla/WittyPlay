@@ -12,7 +12,7 @@ import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
 import { BatteryChips, useBatteries, useLowBatteryNotice } from './BatteryChips'
 import { isLow } from './battery'
-import { ConfirmPanel, MenuFrame, Tile, TileGrid } from './QuickMenu'
+import { ConfirmPanel, MenuFrame, Tile, TileGrid, TileGroup } from './QuickMenu'
 import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
@@ -66,9 +66,9 @@ export interface PlayHost extends SettingsHost {
 }
 
 type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'controller' | 'hotkeys'
-type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved'
+type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved' | 'restart'
 // What Back goes to from each screen. Anything not listed goes to the game menu.
-const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'settings', hotkeys: 'settings', core: 'settings', cheats: 'settings', patches: 'settings', json: 'settings', connection: 'more', discs: 'more' }
+const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'more', controller: 'more', hotkeys: 'more', core: 'more', cheats: 'more', patches: 'more', json: 'more', connection: 'more', discs: 'more' }
 const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT[p] || 'menu')
 // Where Esc, a controller's B and Back go from each: up a level, the touch editor as its Cancel.
 const upFrom = (p: NonNullable<Panel>): Panel => (p === 'touch' ? 'menu' : parentOf(p))
@@ -857,73 +857,79 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       {panel && panel !== 'touch' && panel !== 'controllers' && (
         <div className={'wp-menu-back' + (SIDE_PANELS.includes(panel) ? ' wp-side' : '') + (panel === 'menu' || panel === 'settings' || panel === 'more' ? ' wp-big' : '')} onClick={() => { if (mayLeavePanel()) setPanel(null) }}>
           <div ref={menuRef} className="wp-menu" role="dialog" aria-modal="true" aria-label={panelTitle(panel, host.title)} onClick={(e) => e.stopPropagation()} {...tile}>
-            <SheetBar onUp={panel === 'menu' ? undefined : () => { if (mayLeavePanel()) up() }} onClose={() => { if (mayLeavePanel()) setPanel(null) }} />
+            <SheetBar first={panel === 'menu'} onUp={panel === 'menu' ? undefined : () => { if (mayLeavePanel()) up() }} onClose={() => { if (mayLeavePanel()) setPanel(null) }} />
             {panel === 'menu' && (
-              <MenuFrame title={host.title} sub={[host.consoleName, info?.core].filter(Boolean).join(' · ')} cover={host.cover}
+              <MenuFrame title={host.title} sub={host.consoleName} cover={host.cover}
                 foot={<>
                   <BatteryChips readings={batteries} />
                   {!padName && padSupport() === 'insecure' && <p className="wp-muted wp-small">Using a gamepad? Most browsers only show them to secure pages. Open this server over https, or at localhost on this computer.</p>}
                 </>}>
-                <TileGrid label="Game menu">
-                  <Tile id="resume" icon="play" label="Resume" sub="Back to the game" primary wide glyph="back" onClick={() => setPanel(null)} />
+                <TileGrid label="Game menu" four>
+                  <Tile id="resume" icon="play" label="Resume" primary glyph="back" onClick={() => setPanel(null)} />
                   <Tile id="save" icon="save" label="Save" sub="Choose a slot" onClick={() => setPanel('save')} />
                   <Tile id="load" icon="load" label="Load" sub="Choose a save" onClick={() => setPanel('load')} />
-                  <Tile id="qsave" icon="quickSave" label="Quick save" sub={`Slot ${quickSlot()}`} onClick={() => { fire('quickSave', true); setPanel(null) }} />
-                  <Tile id="qload" icon="quickLoad" label="Quick load" sub={`Slot ${quickSlot()}`} onClick={() => { fire('quickLoad', true); setPanel(null) }} />
                   <Tile id="rewind" icon="rewind" label="Rewind" sub={rewindOn ? 'Until you press anything' : 'Off: press to turn on'} onClick={() => {
                     if (!rewindOn) { settings.set('person', 'emulation.rewind', true); say('Rewind is on. It can go back to about now, and no further.'); setPanel(null); return }
                     setPanel(null)
                     window.setTimeout(() => { setRewinding(true); setRewindHeld(true); act('rewind', undefined, true).catch((e) => { setRewinding(false); setRewindHeld(false); say(e?.message || 'Rewind isn’t available') }) }, 80)
                   }} />
-                  <Tile id="ff" icon="ff" label={fastForward ? 'Normal speed' : 'Fast forward'} pressed={fastForward} onClick={() => { setPanel(null); window.setTimeout(() => setFastForward((x) => !x), 50) }} />
-                  <Tile id="shot" icon="camera" label="Screenshot" onClick={() => { setPanel(null); window.setTimeout(() => void screenshot(), 120) }} />
-                  <Tile id="pads" icon="pad" label="Controllers" sub={padName ? 'Connected' : 'Mapping'} onClick={() => setPanel('controllers')} />
-                  {!tv && <Tile id="touch" icon="touch" label={touchShown ? 'Hide touch' : 'Show touch'} sub="Controls on screen" pressed={touchShown} onClick={() => { if (touchShown) { setTouchOverPad(false); if (touchOn) toggleTouch() } else { setTouchOverPad(true); if (!touchOn) toggleTouch() } }} />}
-                  <Tile id="settings" icon="settings" label="Settings" sub="Picture, sound, cheats" onClick={() => setPanel('settings')} />
-                  <Tile id="more" icon="more" label="More" onClick={() => setPanel('more')} />
-                  <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} danger onClick={leave} />
-                  {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Unsaved progress is lost" danger onClick={() => setPanel('quitUnsaved')} />}
+                  <Tile id="pads" icon="pad" label="Controllers" sub={padName ? 'Connected' : 'Buttons and players'} onClick={() => setPanel('controllers')} />
+                  <Tile id="settings" icon="picture" label="Picture and sound" onClick={() => setPanel('settings')} />
+                  <Tile id="reset" icon="reset" label="Restart" sub="From the title screen" onClick={() => setPanel('restart')} />
+                  <Tile id="more" icon="more" label="More" sub="Speed, cheats, pictures" onClick={() => setPanel('more')} />
+                  <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} wide={host.joined ? 'all' : true} sub={host.joined ? undefined : 'Continue from here next time'} onClick={leave} />
+                  {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Asks you first" danger wide onClick={() => setPanel('quitUnsaved')} />}
                 </TileGrid>
               </MenuFrame>
             )}
             {panel === 'settings' && (
-              <MenuFrame title="Settings" sub={host.title}>
-                <TileGrid label="Settings">
+              <MenuFrame title="Picture and sound" sub={host.title}>
+                <TileGrid label="Picture and sound" four>
                   <Tile id="display" icon="picture" label="Picture" sub="Shape, filters, frame" onClick={() => setPanel('display')} />
                   <Tile id="audio" icon="sound" label="Sound" sub="Volume, delay" onClick={() => setPanel('audio')} />
                   <Tile id="emulation" icon="speed" label="Speed and rewind" onClick={() => setPanel('emulation')} />
-                  <Tile id="states" icon="saves" label="Saves" sub="Slots, resuming" onClick={() => setPanel('states')} />
-                  <Tile id="cheats" icon="cheat" label="Cheats" onClick={() => setPanel('cheats')} />
-                  <Tile id="controller" icon="pad" label="Controller" sub="Vibration, lights, hints" onClick={() => setPanel('controller')} />
-                  <Tile id="hotkeys" icon="keys" label="Shortcuts" onClick={() => setPanel('hotkeys')} />
                   <Tile id="osd" icon="numbers" label="On-screen numbers" onClick={() => setPanel('osd')} />
-                  <Tile id="core" icon="core" label="Core options" sub="Advanced" onClick={() => setPanel('core')} />
-                  <Tile id="patches" icon="patch" label="Patches" sub="Advanced" onClick={() => setPanel('patches')} />
-                  <Tile id="json" icon="file" label="Settings file" sub="Advanced" onClick={() => setPanel('json')} />
-                  <Tile id="back" icon="back" label="Back" onClick={() => setPanel('menu')} />
                 </TileGrid>
               </MenuFrame>
             )}
             {panel === 'more' && (
               <MenuFrame title="More" sub={host.title}>
-                <TileGrid label="More">
-                  {(info?.discs || 0) > 1 && <Tile id="disc" icon="disc" label="Change disc" sub={`Disc ${(info?.disc || 0) + 1} of ${info?.discs}`} onClick={() => setPanel('discs')} />}
-                  {info?.screens && <Tile id="swap" icon="picture" label="Swap screens" pressed={info.screens.swapped} onClick={() => act('swap').then((r) => { const s = (r as { screens?: SessionInfo['screens'] } | null)?.screens; if (s) setInfo((i) => i && ({ ...i, screens: s })); setPanel(null) }, (e) => say(e?.message || 'That didn’t work'))} />}
-                  <Tile id="undo" icon="reset" label="Undo load" onClick={() => act('undo').then(() => { say('Undone'); setPanel(null) }, (e) => say(e?.message || 'There’s nothing to undo'))} />
-                  <Tile id="pause" icon="pause" label={frozen ? 'Unpause' : 'Pause'} pressed={frozen} onClick={() => { setFrozen((x) => !x); setPanel(null) }} />
+                <TileGroup title="Now">
+                  <Tile id="ff" icon="ff" label={fastForward ? 'Normal speed' : 'Fast forward'} pressed={fastForward} onClick={() => { setPanel(null); window.setTimeout(() => setFastForward((x) => !x), 50) }} />
                   <Tile id="slow" icon="slow" label={slow ? 'Normal speed' : 'Slow motion'} pressed={slow} onClick={() => { setPanel(null); window.setTimeout(() => setSlow((x) => !x), 50) }} />
-                  {canClip && <Tile id="clip" icon="record" label={recording ? 'Stop the clip' : 'Record a clip'} sub="Up to a minute" pressed={recording} onClick={() => { toggleClip(); setPanel(null) }} />}
+                  <Tile id="pause" icon="pause" label={frozen ? 'Unpause' : 'Pause'} pressed={frozen} onClick={() => { setFrozen((x) => !x); setPanel(null) }} />
+                  <Tile id="shot" icon="camera" label="Screenshot" onClick={() => { setPanel(null); window.setTimeout(() => void screenshot(), 120) }} />
+                  {canClip && <Tile id="clip" icon="record" label={recording ? 'Stop the clip' : 'Record a clip'} pressed={recording} onClick={() => { toggleClip(); setPanel(null) }} />}
+                  <Tile id="undo" icon="reset" label="Undo load" onClick={() => act('undo').then(() => { say('Undone'); setPanel(null) }, (e) => say(e?.message || 'There’s nothing to undo'))} />
+                  {(info?.discs || 0) > 1 && <Tile id="disc" icon="disc" label={`Change disc (${(info?.disc || 0) + 1} of ${info?.discs})`} onClick={() => setPanel('discs')} />}
+                  {info?.screens && <Tile id="swap" icon="picture" label="Swap screens" pressed={info.screens.swapped} onClick={() => act('swap').then((r) => { const s = (r as { screens?: SessionInfo['screens'] } | null)?.screens; if (s) setInfo((i) => i && ({ ...i, screens: s })); setPanel(null) }, (e) => say(e?.message || 'That didn’t work'))} />}
+                  <Tile id="full" icon="full" label="Full screen" onClick={fullscreen} />
+                </TileGroup>
+                <TileGroup title="Controls">
+                  {!tv && <Tile id="touch" icon="touch" label="Touch controls" pressed={touchShown} onClick={() => { if (touchShown) { setTouchOverPad(false); if (touchOn) toggleTouch() } else { setTouchOverPad(true); if (!touchOn) toggleTouch() } }} />}
+                  {!tv && <Tile id="edit" icon="touch" label="Arrange touch controls" onClick={() => setPanel('touch')} />}
+                  <Tile id="controller" icon="pad" label="Vibration and lights" onClick={() => setPanel('controller')} />
+                  <Tile id="hotkeys" icon="keys" label="Shortcuts" onClick={() => setPanel('hotkeys')} />
                   <Tile id="start" icon="play" label="Press Start" onClick={() => press(START)} />
                   <Tile id="select" icon="more" label="Press Select" onClick={() => press(SELECT)} />
-                  {!tv && <Tile id="edit" icon="touch" label="Arrange touch controls" onClick={() => setPanel('touch')} />}
+                </TileGroup>
+                <TileGroup title="This game">
+                  <Tile id="states" icon="saves" label="How saves work" onClick={() => setPanel('states')} />
+                  <Tile id="cheats" icon="cheat" label="Cheats" onClick={() => setPanel('cheats')} />
+                  <Tile id="patches" icon="patch" label="Patches" onClick={() => setPanel('patches')} />
+                </TileGroup>
+                <TileGroup title="Advanced">
                   <Tile id="connection" icon="connection" label="Connection" onClick={() => setPanel('connection')} />
-                  <Tile id="full" icon="full" label="Full screen" onClick={fullscreen} />
-                  <Tile id="reset" icon="reset" label="Reset the game" onClick={() => { const s = sessionRef.current; if (s) void host.action(s.id, 'reset').then(() => { say('Reset'); setPanel(null) }) }} />
+                  <Tile id="core" icon="core" label="Core options" onClick={() => setPanel('core')} />
+                  <Tile id="json" icon="file" label="Settings file" onClick={() => setPanel('json')} />
                   {!safe && <Tile id="defaults" icon="settings" label="Restart with default settings" onClick={() => leaveThen(() => host.relaunch({ resume: true, safeMode: true }))} />}
                   {safe && <Tile id="mine" icon="settings" label="Restart with my settings" onClick={() => leaveThen(() => host.relaunch({ resume: true, safeMode: false }))} />}
-                  <Tile id="back" icon="back" label="Back" onClick={() => setPanel('menu')} />
-                </TileGrid>
+                </TileGroup>
               </MenuFrame>
+            )}
+            {panel === 'restart' && (
+              <ConfirmPanel title="Restart the game?" text="It begins again at its title screen. What you did since your last save is lost, and your saves are kept." confirm="Restart"
+                onCancel={() => setPanel('menu')} onConfirm={() => { const s = sessionRef.current; if (s) void host.action(s.id, 'reset').then(() => { say('Restarted'); setPanel(null) }, (e) => say(e?.message || 'That didn’t work')) }} />
             )}
             {panel === 'quitUnsaved' && (
               <ConfirmPanel title="Quit without saving?" text="Everything since your last save is lost. The game’s own saves are kept." confirm="Quit without saving"
@@ -1067,17 +1073,18 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   )
 }
 
-const panelTitle = (p: Panel, title: string) => ({ menu: title, quitUnsaved: 'Quit without saving?', settings: 'Settings', more: 'More', save: 'Save states', load: 'Save states', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
+const panelTitle = (p: Panel, title: string) => ({ menu: title, quitUnsaved: 'Quit without saving?', settings: 'Picture and sound', restart: 'Restart the game?', more: 'More', save: 'Save states', load: 'Save states', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
 
 // Every sheet over the game keeps its ways out in view, however far it scrolls: Back a level, and
 // × straight back to the game. Esc, a controller's B, Back and a tap outside do the same.
-function SheetBar({ onUp, onClose }: { onUp?: () => void; onClose: () => void }) {
+function SheetBar({ first, onUp, onClose }: { first?: boolean; onUp?: () => void; onClose: () => void }) {
   return (
     <div className="wp-sheet-bar">
       {onUp && <button type="button" data-bar className="wp-btn wp-sheet-up" onClick={onUp}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" /></svg>Back</button>}
       <span className="wp-grow" />
       <button type="button" data-bar className="wp-btn wp-sheet-close" onClick={onClose} aria-label="Back to the game" title="Back to the game (Esc)">
-        <span className="wp-sheet-close-text" aria-hidden="true">Back to the game</span>
+        {/* The game menu's own first tile says it already. */}
+        {!first && <span className="wp-sheet-close-text" aria-hidden="true">Back to the game</span>}
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
       </button>
     </div>
