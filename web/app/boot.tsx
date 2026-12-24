@@ -17,8 +17,8 @@ import './host/base.css'
 export const startPath = (params: Record<string, unknown> | undefined, fallback: string) =>
   typeof params?.path === 'string' && params.path.startsWith('/') ? params.path : fallback
 
-/** Starts a view in the page's own root. `children` gets the host's answer to hello. */
-export async function boot(first: string, view: (hello: Awaited<ReturnType<typeof start>>['hello']) => ReactNode) {
+/** Starts a view in the page's own root. `view` gets the host's answer to hello; `before` is what it reads before it draws. */
+export async function boot(first: string, view: (hello: Awaited<ReturnType<typeof start>>['hello']) => ReactNode, before?: () => Promise<void>) {
   formsInAView()
   const root = createRoot(document.getElementById('root')!)
   try {
@@ -29,6 +29,7 @@ export async function boot(first: string, view: (hello: Awaited<ReturnType<typeo
     document.documentElement.dir = /^(ar|dv|fa|he|ps|ur|yi)\b/i.test(lang) ? 'rtl' : 'ltr'
     // What the person chose, before anything is drawn with it. A host that can't give it leaves the defaults.
     await openChoices(h.storage, h.hello.device, (e) => toast(`That choice is kept for this visit only: ${why(e)}`)).catch(() => {})
+    await before?.().catch(() => {})
     h.on('visibility', () => { void refreshChoices().catch(() => {}) })
     setTvMode(h.hello.device === 'tv')
     root.render(
