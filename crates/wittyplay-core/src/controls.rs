@@ -654,7 +654,8 @@ pub fn default_touch(console_id: &str, orientation: &str) -> TouchLayout {
         }
         out.insert(
             key(b),
-            Placement { x: 0.5 + offset * pick(0.065, 0.11), y: pick(0.91, 0.93), size: s * 0.72, opacity: DEFAULT_OPACITY, hidden: false },
+            // Held wide, they go to the bottom corners, off the picture and its own writing.
+            Placement { x: 0.5 + offset * pick(0.4, 0.11), y: 0.93, size: s * 0.72, opacity: DEFAULT_OPACITY, hidden: false },
         );
     }
     out
