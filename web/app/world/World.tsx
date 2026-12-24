@@ -27,7 +27,9 @@ import { useAppliedLook } from './look'
 
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
 
-type Part = { text: string; accent?: boolean }
+type Part = { text: string; accent?: boolean; color?: string }
+/** A part's own colour, when the owner gave it one. */
+const own = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? { color: c } : undefined)
 /** The server's name as its owner coloured it, or plain. */
 const serverOf = (h: Hello): { name: string; parts: Part[] } => {
   const s = h.server as { name?: string; parts?: Part[] } | undefined
@@ -180,7 +182,7 @@ export function World({ hello }: { hello: Hello }) {
           <span className="w-top-small"><Btn kind="quiet" icon="search" label="Search" onClick={() => section({ at: 'search' })} /></span>
           <span className="w-top-more">{!tv && document.fullscreenEnabled && <Btn kind="quiet" icon="full" label={full ? 'Leave full screen' : 'Full screen'} onClick={fullscreen} />}</span>
           {app ? <button type="button" className="w-leave" onClick={() => void host().navigate({ page: 'folders' }).catch(() => {})}><Icon name="folder" /><span>Games folders</span></button>
-            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em>{p.text}</em> : p.text}</Fragment>) : 'your server'}</span></button>}
+            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={own(p.color)}>{p.text}</em> : own(p.color) ? <bdi style={own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
         </div></header>
         <main className={`w-page at-${place.at}`} id="w-page" ref={page} tabIndex={-1} key={`${place.at}-${place.item ?? ''}${place.console ?? ''}${place.genre ?? ''}`} data-way={way.current} aria-label={NAMES[place.at]}>
           {crumb && <nav className="w-crumb" aria-label="Where you are"><button type="button" onClick={back}><Icon name="back" />{crumbName}</button></nav>}
