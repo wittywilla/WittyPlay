@@ -578,7 +578,7 @@ pub const LANDSCAPE: &str = "landscape";
 /// A touch layout for a phone held tall.
 pub const PORTRAIT: &str = "portrait";
 
-const DEFAULT_OPACITY: f64 = 0.55;
+const DEFAULT_OPACITY: f64 = 0.7;
 
 /// A console's on-screen controller as it starts out.
 pub fn default_touch(console_id: &str, orientation: &str) -> TouchLayout {
@@ -626,16 +626,25 @@ pub fn default_touch(console_id: &str, orientation: &str) -> TouchLayout {
         }
         out.insert(key(b), Placement { x, y, size: s, opacity: DEFAULT_OPACITY, hidden: false });
     }
-    let top = pick(0.14, 0.56);
+    // Held wide, below the menu button at the top.
+    let top = pick(0.2, 0.53);
     for (i, b) in pad.shoulder.iter().enumerate() {
         let (x, y);
-        if pad.shoulder.len() == 3 {
+        if pad.shoulder.len() == 3 && pad.shoulder.iter().any(|b| b.label == "L") {
+            // L and R at the two sides with Z between them: across the screen held tall
+            let of = match b.label.as_str() { "L" => 0, "R" => 2, _ => 1 };
+            // Z sits a little higher held tall, clear of the stick under it
+            (x, y) = (pick([0.1, 0.26, 0.9][of], [0.2, 0.5, 0.8][of]), if of == 1 { pick(top, 0.5) } else { top });
+        } else if pad.shoulder.len() == 3 {
             // three in a row above the right-hand buttons
-            (x, y) = (cx + (i as f64 - 1.0) * dx * 0.95, top + pick(0.1, 0.0));
+            (x, y) = (cx + (i as f64 - 1.0) * dx * 0.95, pick(0.24, top));
         } else {
+            // bars at the two sides; held tall a second pair goes under the first
             let row = (i / 2) as f64;
-            x = if i % 2 == 0 { 0.1 + row * pick(0.11, 0.18) } else { 0.9 - row * pick(0.11, 0.18) };
-            y = top;
+            let side = pick(0.1 + row * 0.15, 0.18);
+            x = if i % 2 == 0 { side } else { 1.0 - side };
+            // held tall with two pairs, they sit a little higher so the second clears the buttons below
+            y = if pad.shoulder.len() > 3 { pick(top, 0.48 + row * 0.078) } else { top };
         }
         out.insert(key(b), Placement { x, y, size: s * 0.8, opacity: DEFAULT_OPACITY, hidden: false });
     }
@@ -655,7 +664,7 @@ pub fn default_touch(console_id: &str, orientation: &str) -> TouchLayout {
         out.insert(
             key(b),
             // Held wide, they go to the bottom corners, off the picture and its own writing.
-            Placement { x: 0.5 + offset * pick(0.4, 0.11), y: 0.93, size: s * 0.72, opacity: DEFAULT_OPACITY, hidden: false },
+            Placement { x: 0.5 + offset * pick(0.4, 0.14), y: 0.93, size: s * 0.72, opacity: DEFAULT_OPACITY, hidden: false },
         );
     }
     out

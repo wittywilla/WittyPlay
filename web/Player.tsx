@@ -742,6 +742,14 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     else void (el?.requestFullscreen?.() || el?.webkitRequestFullscreen?.())
   }
   const tap = () => { transport?.unmute(); setNeedsTap(false) }
+  // The first press of any button is the tap the browser wants before it lets sound out.
+  useEffect(() => {
+    if (!needsTap) return
+    const on = () => { transport?.unmute(); setNeedsTap(false) }
+    window.addEventListener('pointerup', on)
+    window.addEventListener('keydown', on)
+    return () => { window.removeEventListener('pointerup', on); window.removeEventListener('keydown', on) }
+  }, [needsTap, transport])
   const onMask = useCallback((m: number) => input.setTouch(m), [input])
   const onStick = useCallback((x: number, y: number) => input.setTouchStick(x, y), [input])
 

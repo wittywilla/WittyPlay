@@ -57,7 +57,7 @@ export const isStick = (c: Control) => c.kind === 'stick' || !!c.stick
 
 const STICK_DEAD = 0.12
 // However small a button is drawn, a finger reaches it from this far off its centre (a 44 px target).
-const MIN_REACH = 22
+const MIN_REACH = 24
 
 function stickOf(controls: Control[], layout: Layout, r: Rect) {
   const unit = unitOf(r)
@@ -103,7 +103,9 @@ export function touchMask(points: { x: number; y: number }[], controls: Control[
       if (c.kind === 'dpad') {
         const dx = (pt.x - cx) / half, dy = (pt.y - cy) / half
         if (Math.hypot(dx, dy) <= 1.35) mask |= dpadMask(dx, dy)
-      } else if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(half * 1.18, MIN_REACH)) {
+      } else if (c.kind === 'meta' || c.kind === 'shoulder'
+        ? Math.abs(pt.x - cx) <= boxOf(c, p.size, unit).w / 2 + 4 && Math.abs(pt.y - cy) <= boxOf(c, p.size, unit).h / 2 + 4
+        : Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(half * 1.18, MIN_REACH)) {
         mask |= 1 << c.id
       }
     }
@@ -116,8 +118,11 @@ export type Hand = 'left' | 'right'
 /** The box a control is drawn in, in pixels. Start and Select are never too small to read or to hit. */
 export function boxOf(c: Control, size: number, unit: number): { w: number; h: number } {
   const px = size * unit
-  if (c.kind === 'meta') return { w: Math.max(px, 64), h: Math.max(px * 0.55, 32) }
-  return { w: px, h: c.kind === 'shoulder' ? px * 0.62 : px }
+  if (c.kind === 'meta') return { w: Math.max(px, 84), h: Math.max(px * 0.55, 48) }
+  // L and R are bars; a row of X, Y and Z above the main buttons is not.
+  if (c.kind === 'shoulder') return { w: /^Z?[LR][123BT]?$/.test(c.label) ? Math.max(px * 2.3, 96) : Math.max(px, 48), h: Math.max(px * 0.62, 48) }
+  const d = c.kind === 'face' ? Math.max(px, 48) : px
+  return { w: d, h: d }
 }
 
 // Everything for one thumb: stacked in a column by that side, from the bottom up: Start and

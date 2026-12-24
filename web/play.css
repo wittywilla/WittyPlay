@@ -674,3 +674,14 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wsc-remote ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem; }
 .wsc-remote li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem .9rem; border-radius: 12px; background: color-mix(in srgb, currentColor 8%, transparent); }
 @media (min-width: 1600px) { .wsc-remote { font-size: 1.35rem; } .wsc-remote h2 { font-size: 1.6rem; } .wsc-remote ul { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); } }
+
+/* The console's own colour on its main buttons, and solid, readable buttons when nothing lies over the picture. */
+.wp-touch .wp-ctl-face .wp-face:not(.on) { background: color-mix(in srgb, var(--c) 70%, #fff); color: #10122a; text-shadow: none; }
+.wp-touch.tall { --wp-glass: #d9dcee; --wp-edge: #fff; --wp-sheen: rgb(20 22 42 / .12); --wp-ink: #14162a; --wp-hit: #fff; --wp-hit-ink: #14162a; }
+.wp-touch.tall .wp-ctl-face .wp-face:not(.on) { background: color-mix(in srgb, var(--c) 45%, #fff); }
+.wp-touch.tall .wp-ctl svg, .wp-touch.tall .wp-face { filter: none; text-shadow: none; }
+.wp-touch.tall .wp-dpad-arrow { opacity: 1; }
+.wp-touch.tall .wp-dpad-arrow.on { fill: var(--c); }
+.wp-touch .wp-face.on { transform: scale(.94); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 70%, #fff); }
+.wp-editor-tick { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .wp-touch .wp-face.on { transform: none; } }
