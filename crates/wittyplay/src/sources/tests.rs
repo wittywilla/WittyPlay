@@ -50,6 +50,8 @@ fn game(id: i64, title: &str, console: &str, year: i64) -> Item {
         id: id.to_string(),
         library: "1".into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: title.into(),
         year: Some(year),
         pictures: Some(witty::host::ItemPictures { poster: Some("p".into()), ..Default::default() }),

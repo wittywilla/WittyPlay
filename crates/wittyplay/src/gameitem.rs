@@ -8,19 +8,20 @@
 use crate::web::Fail;
 use witty::host::{GetItemParams, HostClient, Item, ListItemsParams};
 
-/// The kind a scan gives the items it makes of games.
+/// The module's id, as witty.json gives it: what an item of this module's says in `module`.
+pub const MODULE_ID: &str = "wittyplay";
+/// The media kind a scan gives the items it makes of games, and the module's own word for them (`moduleKind`).
 pub const GAME_KIND: &str = "game";
 
-/// Whether an item is a game. This, with [`games`], is the only place that decides it: once an item says which
-/// module claimed it and as what (`module` and `moduleKind`), that is what is read here, and the item's own `kind`
-/// (`video` for what a module claimed) no longer is.
+/// Whether an item is a game of this module's. This, with [`games`], is the only place that decides it. The item's
+/// own `kind` says how apps show it; whose it is, and as what, only `module` and `moduleKind` say.
 pub fn is_game(it: &Item) -> bool {
-    it.kind == GAME_KIND
+    it.module.as_deref() == Some(MODULE_ID) && it.module_kind.as_deref() == Some(GAME_KIND)
 }
 
 /// What asks the server for games alone.
 pub fn games() -> ListItemsParams {
-    ListItemsParams { kind: Some(GAME_KIND.into()), ..Default::default() }
+    ListItemsParams { module: Some(MODULE_ID.into()), module_kind: Some(GAME_KIND.into()), ..Default::default() }
 }
 
 /// The field of an item that says which console a game is for.
@@ -176,13 +177,20 @@ mod tests {
     #[test]
     fn game_of_an_item() {
         let mut it = Item { id: "7".into(), library: "2".into(), kind: "game".into(), title: "T".into(), ..Default::default() };
+        (it.module, it.module_kind) = (Some(MODULE_ID.into()), Some(GAME_KIND.into()));
         it.fields.insert(FIELD_CONSOLE.into(), "snes".into());
         it.files.push(ItemFile { path: "a/b.sfc".into(), ..Default::default() });
         let g = Game::of(&it).unwrap();
         assert_eq!((g.id, g.library, g.console.as_str(), g.path()), (7, 2, "snes", "a/b.sfc"));
-        it.kind = "movie".into();
+        // Another module's item of the same word isn't ours, nor is one of no module, whatever its kind.
+        it.module = Some("another".into());
         assert!(Game::of(&it).is_none());
-        it.kind = "game".into();
+        it.module = None;
+        it.module_kind = None;
+        assert!(Game::of(&it).is_none());
+        it.module = Some(MODULE_ID.into());
+        assert!(Game::of(&it).is_none());
+        it.module_kind = Some(GAME_KIND.into());
         it.id = "x1".into();
         assert!(Game::of(&it).is_none());
     }

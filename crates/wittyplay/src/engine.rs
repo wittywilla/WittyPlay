@@ -357,6 +357,8 @@ pub mod coretest {
             id: id.to_string(),
             library: library.to_string(),
             kind: "game".into(),
+            module: Some("wittyplay".into()),
+            module_kind: Some("game".into()),
             fields: BTreeMap::from([("wittyplay.console".to_string(), console.into())]),
             ..Item::default()
         }

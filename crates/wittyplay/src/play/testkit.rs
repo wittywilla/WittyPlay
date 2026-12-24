@@ -106,6 +106,8 @@ pub fn game(id: i64, console: &str, path: &str) -> Item {
         id: id.to_string(),
         library: "games".into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: format!("Game {id}"),
         files: vec![ItemFile {
             index: 0,
