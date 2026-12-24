@@ -412,27 +412,22 @@ async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 
 // ---------------------------------------------------------------- setup
 
-/// The first-run step: Done or Do this later; once finished, a card saying so.
+/// The first-run step: Done or Do this later. Both are the server's own commands, which take the step
+/// off Home. Done waits for the choice whether games are looked up online.
 fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
-    if c.app.config::<bool>("setupDone").ok().flatten() == Some(true) {
-        return vec![
-            item("finished", "view", "WittyPlay is set up")
-                .icon("check")
-                .sub("It's no longer on Home. Everything here is also in WittyPlay's Settings.")
-                .action(json!({"type": "back"}))
-                .done(),
-        ];
-    }
+    let end = |op: &str| json!({"type": "command", "op": op, "params": {"module": "wittyplay", "step": "games"}});
+    let done = item("done", "view", "Done").icon("check");
+    let done = if c.app.db().is_ok_and(|db| crate::online::is_chosen(&db)) {
+        done.sub("Stop showing \"Finish setting up WittyPlay\" on Home.").action(end("setup.done"))
+    } else {
+        done.sub("First choose, further up, whether your games are looked up online.")
+    };
     vec![
-        item("done", "view", "Done")
-            .icon("check")
-            .sub("Stop showing \"Finish setting up WittyPlay\" on Home.")
-            .action(json!({"type": "command", "op": "wittyplay:setup.done"}))
-            .done(),
+        done.done(),
         item("later", "view", "Do this later")
             .icon("history")
             .sub("Everything here is also in WittyPlay's Settings.")
-            .action(json!({"type": "command", "op": "wittyplay:setup.later"}))
+            .action(end("setup.skip"))
             .done(),
     ]
 }
@@ -485,11 +480,20 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 
 // ---------------------------------------------------------------- console photos
 
-/// The opt-in to console photos from Wikimedia: one switch, and why it does nothing while Wikidata may
-/// not be asked.
+/// The one switch for looking games up online. The first-run step (`choose`) asks with two rows until somebody has
+/// chosen, so that how it comes isn't taken for a choice.
 fn online_rows(c: &Ctx<'_>) -> Vec<Row> {
     if !c.who.admin {
         return vec![];
+    }
+    if c.ask.bool("choose") && !c.app.db().is_ok_and(|db| crate::online::is_chosen(&db)) {
+        let row = |id: &str, name: &str, sub: &str, op: &str| {
+            item(id, "view", name).icon("photo").sub(sub).action(json!({"type": "command", "op": op})).done()
+        };
+        return vec![
+            row("online-yes", "Look up pictures and details online", "Sends what is said above.", "wittyplay:onlineLookups.on"),
+            row("online-no", "Don't look anything up", "Nothing is sent.", "wittyplay:onlineLookups.off"),
+        ];
     }
     let on = c.app.db().is_ok_and(|db| crate::online::online_on(&db));
     let (op, trailing) = if on { ("wittyplay:onlineLookups.off", "On") } else { ("wittyplay:onlineLookups.on", "Off") };
@@ -504,6 +508,8 @@ fn online_rows(c: &Ctx<'_>) -> Vec<Row> {
     ]
 }
 
+/// The opt-in to console photos from Wikimedia: one switch, and why it does nothing while Wikidata may
+/// not be asked.
 async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
     let on = photos_on(c.app);
     let (op, trailing) = if on { ("wittyplay:consolePhotos.off", "On") } else { ("wittyplay:consolePhotos.on", "Off") };

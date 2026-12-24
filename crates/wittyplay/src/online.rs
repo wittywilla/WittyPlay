@@ -25,6 +25,11 @@ fn chosen(db: &Db) -> rusqlite::Result<Option<bool>> {
     Ok(kept.map(|v| v != "false"))
 }
 
+/// Whether somebody has made that choice.
+pub fn is_chosen(db: &Db) -> bool {
+    matches!(chosen(db), Ok(Some(_)))
+}
+
 /// On unless somebody turned it off; off too when the choice can't be read.
 pub fn online_on(db: &Db) -> bool {
     chosen(db).is_ok_and(|c| c.unwrap_or(true))

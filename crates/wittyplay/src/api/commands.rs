@@ -11,7 +11,7 @@
 
 use super::invites::join_route;
 use super::manage;
-use super::{background, cores, docker, games, invites, library, online, performance, saves, seats, setup, shots};
+use super::{background, cores, docker, games, invites, library, online, performance, saves, seats, shots};
 use crate::app::App;
 use crate::gameitem::{personal_game, route_game, visible_game};
 use crate::personal::set_game_meta_column;
@@ -33,8 +33,6 @@ pub const NAMES: &[&str] = &[
     "emulator.install",
     "emulator.cancel",
     "emulator.remove",
-    "setup.done",
-    "setup.later",
     "library.refresh",
     "library.console",
     "game.refresh",
@@ -173,8 +171,6 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
         }
         "emulator.cancel" => refreshed(docker::do_cancel_install(app, who, item(r)?)),
         "emulator.remove" => refreshed(docker::do_uninstall(app, who, item(r)?)),
-        "setup.done" => refreshed(setup::do_setup(app, who, br#"{"skip":false}"#)),
-        "setup.later" => refreshed(setup::do_setup(app, who, br#"{"skip":true}"#)),
         "library.refresh" => {
             let lib = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such library"))?;
             let (_, v) = library::details::do_library_refresh(app, who, lib).await?;
