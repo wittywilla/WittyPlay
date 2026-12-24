@@ -8,7 +8,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 ### What's new
 
 - **WittyPlay is an app too,** for Windows, macOS and Linux: play your own games with no server. Add a games folder or open
-  one game's file, with a keyboard, a mouse, touch or controllers. Each game runs in a closed room there as well.
+  one game's file, with a keyboard, a mouse, touch or controllers. Each game runs in a closed room there as well, and nothing is looked up online until you turn it on.
 - **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
 - **Couch mode** is on a games library: your games alone, full screen and large, for a TV and a controller.
 - **“When a game is opened” is followed:** offer both, always resume, or start from the beginning.

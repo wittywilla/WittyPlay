@@ -67,7 +67,7 @@ profiles are exported one request each, and put together.
 | `wittyplay-patch`, `wittyplay-langtag` | IPS and BPS patches; language codes |
 | `wittyplay-cores` | Installs and checks libretro cores, custom ones too |
 | `wittyplay-libretro`, `wittyplay-runner`, `wittyplay-ipc` | Runs a core in a sandboxed process, and the protocol to it |
-| `wittyplay-app` | The desktop app, a workspace of its own: see below |
+| `wittyplay-app` | The desktop app, a workspace of its own: see above |
 | `wittyplay-hostsandbox`, `wittyplay-appcontrol` | The runner's sandbox; Windows Smart App Control |
 | `wittyplay-engine`, `wittyplay-stream` | Game sessions, encoders, WebRTC and WebSocket viewers |
 | `wittyplay-emulators`, `wittyplay-docker`, `wittyplay-local`, `wittyplay-inputagent` | Standalone emulators, in a container or beside the server |

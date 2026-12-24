@@ -7,7 +7,7 @@
   <summary>Play your own games on your own computer</summary>
   <developer id="com.wittywilla"><name>WittyWilla</name></developer>
   <description>
-    <p>A library of the games in your folders, with saves, controllers and full screen. It works with no network, and nothing leaves your computer. Each game runs in a closed room, away from your files.</p>
+    <p>A library of the games in your folders, with saves, controllers and full screen. It works with no network. Pictures and details of games are looked up online only when you turn that on. Each game runs in a closed room, away from your files.</p>
   </description>
   <launchable type="desktop-id">com.wittywilla.wittyplay.desktop</launchable>
   <url type="homepage">https://github.com/wittywilla/WittyPlay</url>
