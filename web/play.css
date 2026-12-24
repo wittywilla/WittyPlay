@@ -41,7 +41,7 @@
    above, all static, so that a cheap phone spends nothing on them. A press only changes
    one element's fill. Each console's shapes differ a little, as its real pad does. */
 .wp-touch { position: absolute; inset: 0; z-index: 5; touch-action: none; padding-bottom: env(safe-area-inset-bottom); }
-.wp-touch, .wp-editor { --wp-glass: var(--glass-soft); --wp-edge: var(--glass-line); --wp-sheen: color-mix(in srgb, var(--on-image) 10%, transparent); --wp-ink: var(--on-image); --wp-hit: var(--on-image); --wp-hit-ink: var(--picture-bg); --wp-face-radius: 50%; --wp-edge-w: 1.5px; }
+.wp-touch, .wp-editor { --wp-glass: color-mix(in srgb, #8b93bd 72%, transparent); --wp-edge: #fff; --wp-sheen: color-mix(in srgb, var(--on-image) 10%, transparent); --wp-ink: var(--on-image); --wp-hit: var(--on-image); --wp-hit-ink: var(--picture-bg); --wp-face-radius: 50%; --wp-edge-w: 1.5px; }
 /* A pad is a thing in the hand: it keeps its sides in a right-to-left language. */
 .wp-touch, .wp-editor-area { direction: ltr; }
 .wp-ctl { position: absolute; display: grid; place-items: center; color: var(--wp-ink); font-weight: 700; pointer-events: none; }
@@ -655,3 +655,9 @@ html.tv-mode .wp-slider input { height: 48px; }
 @media (max-width: 520px) and (orientation: portrait) { .wp-tiles.four .wp-tile.wide { grid-column: 1 / -1; } }
 /* The way out of a menu stands in one place, whatever the menu's height. */
 .wp-big .wp-menu > .wp-sheet-bar { position: absolute; inset-inline: max(var(--play-gutter), env(safe-area-inset-right)); top: max(var(--sp-4), 3.4vh, env(safe-area-inset-top)); margin: 0; padding: 0; } .wp-big .wp-menu { position: relative; padding-top: max(5.2rem, 12vh); }
+/* Seen on black and on a bright picture alike. */
+.wp-touch .wp-ctl svg { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); } .wp-touch .wp-face { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); text-shadow: 0 0 4px rgb(0 0 0 / .7); }
+.wp-editor-hands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); } .wp-editor-hands .wp-btn { min-height: 2.75rem; padding: var(--sp-1); font-size: var(--text-sm); line-height: 1.2; white-space: normal; }
+/* Held upright, the sound button stands at the foot of the picture, clear of the corner buttons. */
+.wp-portrait.wp-with-touch .wp-tap { top: calc(52% - 4rem); }
+.wp-editor-corner .wp-btn.primary { background: var(--accent); color: var(--accent-fg); }
