@@ -9377,11 +9377,6 @@
       "description": "Cores & emulators, administrators: uninstalls a standalone emulator (item: its ID). Saves stay."
     },
     {
-      "op": "wittyplay:setup.done",
-      "label": "Finish setting up",
-      "description": "Administrators: WittyPlay's first-run step is done, so the server stops showing \"Finish setting up WittyPlay\"."
-    },
-    {
       "op": "wittyplay:friend.invite",
       "label": "Invite to the game",
       "description": "WittyPlay Online: invites a friend (item: their profile's ID) to the game this profile is playing as its host. The invite lasts ten minutes, or until the game ends."
@@ -9400,11 +9395,6 @@
       "op": "wittyplay:invite.cancel",
       "label": "Cancel the invite",
       "description": "WittyPlay Online: takes back an invite this profile sent (item: its ID)."
-    },
-    {
-      "op": "wittyplay:setup.later",
-      "label": "Do this later",
-      "description": "Administrators: WittyPlay's first-run step is put off; everything in it is in WittyPlay's Settings."
     },
     {
       "op": "wittyplay:library.refresh",
