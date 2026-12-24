@@ -20,13 +20,17 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path as FsPath;
 use std::sync::Arc;
 use witty::host::HostClient;
-use witty::web::{Path, Query, Response, Router, State, get};
+use witty::web::{Path, Query, Response, Router, State, get, post};
 use witty::{Cx, Problem};
 use wittyplay_core::folder::SafeDir;
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
-    Router::new().route("/games/home", get(games_home)).route("/games/{id}/check", get(game_check))
+    Router::new()
+        .route("/games/home", get(games_home))
+        .route("/games/{id}/check", get(game_check))
+        .route("/games/setup", get(setup_who))
+        .route("/games/setup/ask", post(setup_ask))
 }
 
 /// Games on a shelf.
@@ -256,4 +260,46 @@ async fn games_home(State(app): AppState, cx: Cx, Query(q): Query<Vec<(String, S
 async fn game_check(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Result<Response, Problem> {
     Who::of(&app, &cx)?;
     Ok(done(do_check(&app, cx.host(), &id).await))
+}
+
+/// How long before the same person's ask reaches the administrators again.
+const ASK_AGAIN_SECS: i64 = 3600;
+
+/// `GET /games/setup`: who sets games up here, so a page can say whom to ask.
+async fn setup_who(State(_): AppState, cx: Cx) -> Result<Response, Problem> {
+    let users = cx.host_as_module().list_users().await?;
+    let admin = users.users.into_iter().find(|u| u.admin).map(|u| u.name).unwrap_or_default();
+    Ok(done(Ok((200, serde_json::json!({ "admin": admin })))))
+}
+
+/// `POST /games/setup/ask`: tells the administrators that someone is waiting to play, once an hour at most.
+async fn setup_ask(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
+    static ASKED: std::sync::Mutex<Vec<(i64, i64)>> = std::sync::Mutex::new(Vec::new());
+    let who = Who::of(&app, &cx)?;
+    let now = crate::api::online::now_s();
+    let due = {
+        let mut asked = ASKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        asked.retain(|(_, at)| now - at < ASK_AGAIN_SECS);
+        let due = !asked.iter().any(|(id, _)| *id == who.id);
+        if due {
+            asked.push((who.id, now));
+        }
+        due
+    };
+    if due {
+        let module = cx.host_as_module();
+        let name = module.list_users().await?.users.into_iter().find(|u| app.person(&u.id).ok() == Some(who.id)).map(|u| u.name);
+        let note = witty::host::Notification {
+            kind: "setup".into(),
+            title: format!("{} would like to play games", name.as_deref().unwrap_or("Someone")),
+            body: Some("No game can be played yet. Open Games to set up the consoles.".into()),
+            to: vec![],
+            link: Some("/page/wittyplay-store".into()),
+        };
+        if let Err(e) = module.notify(&note).await {
+            ASKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|(id, _)| *id != who.id);
+            return Err(e);
+        }
+    }
+    Ok(done(Ok((200, serde_json::json!({ "sent": true })))))
 }

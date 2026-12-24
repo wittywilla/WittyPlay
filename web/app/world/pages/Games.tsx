@@ -8,7 +8,7 @@ import { useUserPref } from '../../host/ui/userPrefs'
 import { Sheet } from '../../host/ui/Overlay'
 import { Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, NoGames, Pick, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
+import { stuckIn, Btn, count, Empty, Failed, GameTile, Head, M, NoGames, Pick, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
 import { useLook, type Look } from '../look'
 
 type Page = { items: Game[]; total: number }
@@ -139,6 +139,7 @@ export function Games() {
   return (
     <>
       <Head title={now || 'All games'} sub={now ? 'One kind of game' : total ? count(total, 'game') : undefined} />
+      {stuckIn(w.consoles) && <section className="w-fix"><Icon name="info" /><div><b>None of these can be played yet</b></div><Btn id="how-to-play" kind="soft" onClick={() => w.section({ at: 'home' })}>See what to do</Btn></section>}
       <Shelves genre={now} first>{kinds.length > 1 && !now && <div className="w-chips" role="group" aria-label="Kinds" data-scrolls>{kinds.map((k) => <button key={k.name} type="button" data-key={'k' + k.name} onClick={() => w.go({ at: 'games', genre: k.name, title: k.name })}>{k.name}<small>{k.count}</small></button>)}</div>}</Shelves>
     </>
   )

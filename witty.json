@@ -609,6 +609,7 @@
     ]
   },
   "declares": {
+    "notifyKinds": [{ "id": "setup", "label": "Someone is waiting for games to be set up" }],
     "libraryKinds": [
       {
         "id": "games",
