@@ -7,6 +7,13 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
+- **Couch mode** is on a games library: your games alone, full screen and large, for a TV and a controller.
+- **“When a game is opened” is followed:** offer both, always resume, or start from the beginning.
+- **Touch controls are kept for each shape of screen,** with the menu button, the shortcuts bar and **Face buttons together**.
+- **A game that reads movement gets your device’s,** where the app lets the player read it.
+- **The server’s name and the clock show once.** WittyPlay’s pages no longer draw a bar of their own over the app’s, which also stops the two lines overlapping on a phone.
+- **Cores you added start only in the server’s closed room,** and stay off until the server says it can make one. When they are locked off, the page says how to allow them.
 - **Games play when the server keeps the library to itself.** A game’s files are copied to WittyPlay when first played, with the page saying how far that has got, and kept for next time. The copies share **Room for games** with unpacked archives.
 - **Every game runs in a closed room the server makes,** with no network and only the files that game needs. A server that can't make one starts no game and says what it lacks. WittyRetroArch and the `gamingRunner` setting are no longer used.
 - **An app with no web view can play a game.** What it asks, in what order, and every message of the stream are in [docs/CLIENTS.md](docs/CLIENTS.md), and the routes say the shape of their answers.

@@ -69,6 +69,71 @@
       "scope": "wittyplay",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            },
+            {
+              "id": "quick-couch",
+              "component": "Button",
+              "props": {
+                "label": "Couch mode",
+                "icon": "game",
+                "to": "/page/wittyplay-couch"
+              }
+            }
+          ]
+        },
+        {
           "id": "tabs",
           "component": "Tabs",
           "props": {
@@ -339,52 +404,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -420,6 +439,62 @@
       "icon": "devices",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "players",
           "component": "List",
@@ -487,52 +562,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -570,6 +599,62 @@
       "description": "The part of Controllers that needs a browser or the device itself: choosing what each button does by pressing it, and moving the buttons on the touch screen. For the console of ?item=.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "view",
           "component": "NativeView",
@@ -617,53 +702,6 @@
           ]
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -700,6 +738,62 @@
       "scope": "wittyplay",
       "description": "The picture behind this profile's controller screen: the usual look, a picture it uploads or one of its own screenshots, with how it fits and how dark it is.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "now",
           "component": "List",
@@ -754,52 +848,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -836,6 +884,62 @@
       "scope": "wittyplay",
       "description": "One game's saves for this profile: open one to play from it, name, download or delete it; bring one in from a file; and the game's own battery save. Opened with ?item=<game>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "saves",
           "component": "List",
@@ -906,52 +1010,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -989,6 +1047,62 @@
       "description": "One save of a game: play from it, name it, download it or delete it. Opened with ?item=<game>&name=<slot>.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "save",
           "component": "List",
           "props": {
@@ -1011,52 +1125,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1094,6 +1162,62 @@
       "description": "What there is to earn in a game, when an administrator has given this server a key for it. Opened with ?item=<game>&name=<its name>.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "achievements",
           "component": "List",
           "props": {
@@ -1115,52 +1239,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1197,6 +1275,62 @@
       "scope": "wittyplay",
       "description": "One game's cheats and patches for this profile. Opened with ?item=<game>&name=<its name>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "cheats",
           "component": "List",
@@ -1302,52 +1436,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1385,6 +1473,62 @@
       "description": "What this profile wrote about a game. Opened with ?item=<game>&name=<its name>.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "note",
           "component": "List",
           "props": {
@@ -1406,52 +1550,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1488,6 +1586,62 @@
       "scope": "wittyplay",
       "description": "For administrators: a game's details, its pictures, its console and the core it plays on, for everyone. Opened with ?item=<game>&name=<its name>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -1564,52 +1718,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1646,6 +1754,62 @@
       "scope": "wittyplay",
       "description": "Picture, sound, speed, saves, shortcuts and the core's own options: for one game with ?item=<game>, for a console with ?of=<console>, and with neither for everything this profile plays.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "about",
           "component": "Notice",
@@ -1884,52 +2048,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -1966,6 +2084,62 @@
       "scope": "wittyplay",
       "description": "For administrators: how games play for everyone until they change it themselves; for one console with ?of=<console>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -2191,52 +2365,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -2273,6 +2401,62 @@
       "scope": "wittyplay",
       "description": "This profile's controller profiles: which are used, new ones, and files of them in and out.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "profiles",
           "component": "List",
@@ -2351,52 +2535,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -2434,6 +2572,62 @@
       "description": "One controller profile: whether it is used, how it behaves, and what presses each button. Opened with ?item=<profile>&name=<its name>.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "profile",
           "component": "List",
           "props": {
@@ -2467,52 +2661,231 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
           },
-          {
-            "id": "server",
-            "kind": "server"
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittyplay-couch",
+      "kind": "custom",
+      "title": "Couch mode",
+      "icon": "game",
+      "scope": "wittyplay",
+      "description": "Your games alone, full screen and large, for a TV and a controller: what you were playing, the consoles, search, and the way back.",
+      "sections": [
+        {
+          "id": "top",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "m",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "leave",
+              "component": "Button",
+              "props": {
+                "label": "Leave",
+                "icon": "back",
+                "back": true
+              }
+            },
+            {
+              "id": "couch-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
+          "id": "couch-views",
+          "component": "Tabs",
+          "props": {
+            "default": "couch-home",
+            "style": "tabs"
+          },
+          "children": [
+            {
+              "id": "couch-home",
+              "component": "Tab",
+              "props": {
+                "icon": "home",
+                "label": "Home"
+              },
+              "children": [
+                {
+                  "id": "couch-playing",
+                  "component": "Shelf",
+                  "props": {
+                    "cardStyle": "game",
+                    "cardSize": "l",
+                    "seeAll": "never",
+                    "title": "Continue playing"
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "show": "continue",
+                    "limit": 24
+                  }
+                },
+                {
+                  "id": "couch-favourites",
+                  "component": "Shelf",
+                  "props": {
+                    "cardStyle": "game",
+                    "cardSize": "l",
+                    "seeAll": "never",
+                    "title": "Favourites"
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "show": "favourites",
+                    "limit": 24
+                  }
+                },
+                {
+                  "id": "couch-added",
+                  "component": "Shelf",
+                  "props": {
+                    "cardStyle": "game",
+                    "cardSize": "l",
+                    "seeAll": "never",
+                    "title": "Recently added"
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "show": "added",
+                    "limit": 24
+                  }
+                }
+              ]
+            },
+            {
+              "id": "couch-consoles",
+              "component": "Tab",
+              "props": {
+                "icon": "game",
+                "label": "Consoles"
+              },
+              "children": [
+                {
+                  "id": "couch-consoles-grid",
+                  "component": "Grid",
+                  "props": {
+                    "cardStyle": "landscape",
+                    "empty": "message",
+                    "emptyText": "No games in your libraries yet."
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "limit": 60
+                  }
+                }
+              ]
+            },
+            {
+              "id": "all",
+              "component": "Tab",
+              "props": {
+                "icon": "search",
+                "label": "Search"
+              },
+              "children": [
+                {
+                  "id": "find",
+                  "component": "SearchBox",
+                  "props": {
+                    "placeholder": "Search these games",
+                    "target": "all-games"
+                  }
+                },
+                {
+                  "id": "filters",
+                  "component": "FilterBar",
+                  "props": {
+                    "fields": [
+                      "genre",
+                      "decade",
+                      "year",
+                      "minRating"
+                    ],
+                    "sorts": [
+                      "title",
+                      "added",
+                      "rating"
+                    ],
+                    "ownSorts": [
+                      {
+                        "value": "newest",
+                        "label": "Newest first"
+                      },
+                      {
+                        "value": "oldest",
+                        "label": "Oldest first"
+                      }
+                    ],
+                    "showCount": true,
+                    "target": "all-games"
+                  }
+                },
+                {
+                  "id": "all-games",
+                  "component": "Grid",
+                  "props": {
+                    "cardStyle": "game",
+                    "empty": "message",
+                    "emptyText": "No games match",
+                    "emptyHint": "Change the search or the filters. New games show here after a scan."
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "show": "all",
+                    "filterable": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dock",
+          "component": "Dock",
+          "props": {
+            "legend": true
           }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
+        }
+      ],
+      "frame": "fullscreen",
+      "tv": "full",
       "variants": [
         {
           "id": "off",
@@ -2552,6 +2925,71 @@
       },
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            },
+            {
+              "id": "quick-couch",
+              "component": "Button",
+              "props": {
+                "label": "Couch mode",
+                "icon": "game",
+                "to": "/page/wittyplay-couch"
+              }
+            }
+          ]
+        },
         {
           "id": "views",
           "component": "Tabs",
@@ -3279,52 +3717,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "tv": "full",
       "variants": [
         {
@@ -3362,6 +3754,62 @@
       "scope": "wittyplay",
       "description": "One console's games, with search, filters and orders. Opened with ?item=<console>&name=<its name>, and &of=<library> for one library's alone.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "console",
           "component": "List",
@@ -3462,52 +3910,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "tv": "full",
       "variants": [
         {
@@ -3545,6 +3947,62 @@
       "description": "WittyPlay's Settings on every app: the dock's Settings.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "you",
           "component": "List",
@@ -3746,52 +4204,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -3828,6 +4240,62 @@
       "description": "For administrators, on every app: each console's cores (install, update, remove, the one it plays on) and BIOS files, and the standalone emulators.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4040,54 +4508,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-store-console",
@@ -4097,6 +4518,62 @@
       "description": "For administrators: one console's core, its cores to install, update or remove, and its BIOS files. Opened with ?item=<console>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4199,54 +4676,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-store-emulator",
@@ -4256,6 +4686,62 @@
       "description": "For administrators: one standalone emulator: install, update or remove it, its licence and its firmware. Opened with ?item=<emulator>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4291,54 +4777,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-emulators",
@@ -4348,6 +4787,62 @@
       "description": "For administrators: whether standalone emulators run on this server, where and with what, and the games being played in one.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4454,54 +4949,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-emulator-programs",
@@ -4511,6 +4959,62 @@
       "description": "For administrators: emulators installed on this server by hand, which WittyPlay runs in its sandbox.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4554,54 +5058,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-emulator-program",
@@ -4611,6 +5068,62 @@
       "description": "For administrators: one emulator program of their own, or a new one. Opened with ?item=<program>&name=<its name>, or no item for a new one.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4656,54 +5169,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-emulator-defaults",
@@ -4713,6 +5179,62 @@
       "description": "For administrators: what an emulator starts with for everyone. Opened with ?item=<emulator>&name=<its name>; a group of its settings is <emulator>~<group>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4761,54 +5283,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-emulator-options",
@@ -4818,6 +5293,62 @@
       "description": "An emulator's settings for this profile, for every game or for one with ?of=<game>. Opened with ?item=<emulator>&name=<its name>; a group of its settings is <emulator>~<group>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "about",
           "component": "Notice",
@@ -4858,53 +5389,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -4941,6 +5425,62 @@
       "description": "For administrators: cores somebody added themselves, what waits to be approved, and consoles WittyPlay doesn't know.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -4998,54 +5538,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-custom-core",
@@ -5055,6 +5548,62 @@
       "description": "For administrators: one custom core: how it has done, its name and licence, its consoles, its older versions and removing it. Opened with ?item=<core>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -5106,54 +5655,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-custom-approve",
@@ -5163,6 +5665,62 @@
       "description": "For administrators: a custom core that loaded in its test, and whether to add it. Opened with ?item=<what the test answered>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -5225,54 +5783,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-custom-console",
@@ -5282,6 +5793,62 @@
       "description": "For administrators: one custom console, or a new one. Opened with ?item=<console>&name=<its name>, or no item for a new one.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -5327,54 +5894,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-custom-add",
@@ -5384,6 +5904,62 @@
       "description": "For administrators: what changes a custom core's program, which takes the password: turning them on, adding or replacing one (?of=file, address or placed~<file>), approving a changed file (reapprove), going back (rollback~<version>) and adding files (files), for the core of ?item=.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -5434,54 +6010,7 @@
             }
           ]
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-setup",
@@ -5491,6 +6020,62 @@
       "description": "WittyPlay's first-run step on every app, for administrators: the server's \"Finish setting up WittyPlay\" notice on Home opens it.",
       "scope": "wittyplay",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -5627,54 +6212,7 @@
             "legend": true
           }
         }
-      ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings",
-            "current": true
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "wittyplay-room",
@@ -6140,6 +6678,62 @@
       "description": "For administrators: what a library's scan wasn't sure about, to add, choose a console for, or leave out, and the games matched by name alone. Opened with ?item=<library>; with none, the libraries.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "admins",
           "component": "Notice",
           "props": {
@@ -6271,52 +6865,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -6354,6 +6902,62 @@
       "description": "For administrators: one file from the review list, and the console it is for. Opened with ?item=<library>&name=<line>.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "admins",
           "component": "Notice",
           "props": {
@@ -6390,52 +6994,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -6472,6 +7030,62 @@
       "scope": "wittyplay",
       "description": "For administrators: what a game is matched with, a search of the sources, and the ways back. Opened with ?item=<game>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -6520,52 +7134,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -6603,6 +7171,62 @@
       "description": "For administrators: box art, a filled tile or a cartridge or case, and what goes on its label. Opened with ?item=<game>, ?of=<console>, or neither for every game.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "admins",
           "component": "Notice",
           "props": {
@@ -6639,52 +7263,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -6721,6 +7299,62 @@
       "scope": "wittyplay",
       "description": "For administrators: everything a game's own .wittyplay file says, its pictures, and bringing one in or sharing it. Opened with ?item=<game>.",
       "sections": [
+        {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
         {
           "id": "admins",
           "component": "Notice",
@@ -6908,52 +7542,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
@@ -6991,6 +7579,62 @@
       "description": "For administrators: making .wittyplay files from the files beside games, and writing them out as standard files.",
       "sections": [
         {
+          "id": "quick",
+          "component": "Stack",
+          "props": {
+            "direction": "row",
+            "gap": "s",
+            "align": "center"
+          },
+          "children": [
+            {
+              "id": "quick-search",
+              "component": "Button",
+              "props": {
+                "label": "Search",
+                "icon": "search",
+                "to": "/search"
+              }
+            },
+            {
+              "id": "quick-together",
+              "component": "Button",
+              "props": {
+                "label": "Together",
+                "icon": "users",
+                "to": "/page/wittyplay-online?tab=together"
+              }
+            },
+            {
+              "id": "quick-controllers",
+              "component": "Button",
+              "props": {
+                "label": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "quick-memories",
+              "component": "Button",
+              "props": {
+                "label": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "quick-settings",
+              "component": "Button",
+              "props": {
+                "label": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            }
+          ]
+        },
+        {
           "id": "admins",
           "component": "Notice",
           "props": {
@@ -7023,52 +7667,6 @@
           }
         }
       ],
-      "regions": {
-        "statusBar": [
-          {
-            "id": "me",
-            "kind": "profile",
-            "text": "WittyPlay Online"
-          },
-          {
-            "id": "server",
-            "kind": "server"
-          }
-        ],
-        "systemDock": [
-          {
-            "id": "search",
-            "label": "Search",
-            "icon": "search",
-            "route": "/search"
-          },
-          {
-            "id": "together",
-            "label": "Together",
-            "icon": "users",
-            "route": "/page/wittyplay-online?tab=together"
-          },
-          {
-            "id": "controllers",
-            "label": "Controllers",
-            "icon": "devices",
-            "route": "/page/wittyplay-controllers",
-            "as": "layer"
-          },
-          {
-            "id": "memories",
-            "label": "Memories",
-            "icon": "photo",
-            "route": "/page/wittyplay-online?tab=memories"
-          },
-          {
-            "id": "settings",
-            "label": "Settings",
-            "icon": "settings",
-            "route": "/page/wittyplay-settings"
-          }
-        ]
-      },
       "variants": [
         {
           "id": "off",
