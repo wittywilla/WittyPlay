@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // The big card while no game can be played yet: it is the way there. The administrator gets the players for every
 // console in one go, each licence shown first; everyone else can ask them to.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { getConsoles } from '../../pages/games/consoles'
 import { Dialog } from '../../host/ui/Overlay'
@@ -16,12 +16,23 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
   const w = useWorld()
   const con = g && w.consoleOf(g.console)
   const [cover] = usePicture(g?.id, 'poster', 640)
-  const who = useAsk<{ admin: string }>('/games/setup')
+  const who = useAsk<{ admin: string; sizes?: Record<string, number> }>('/games/setup')
   const needs = consoles.filter((c) => stateOf(c).need === 'core' && offerOf(c))
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState('')
   const [failed, setFailed] = useState('')
   const [asked, setAsked] = useState(false)
+  const [reading, setReading] = useState<GameConsole | null>(null)
+  const [text, setText] = useState('')
+  const read = reading ? offerOf(reading) : undefined
+  useEffect(() => {
+    setText('')
+    if (read) void import('../licences').then((m) => setText(m.licenceText(read.license) || 'This player has terms of its own. Its makers publish them with its source code.'))
+  }, [read?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // What the downloads take on this server, told only when it is known for every one of them.
+  const sizes = needs.map((c) => who.data?.sizes?.[offerOf(c)!.id] ?? 0)
+  const total = sizes.every((n) => n > 0) ? [...new Map(needs.map((c, i) => [offerOf(c)!.id, sizes[i]])).values()].reduce((a, b) => a + b, 0) : 0
+  const about = total ? `about ${Math.max(1, Math.round(total / 1e6 / 5) * 5)} MB` : ''
   const run = async () => {
     setOpen(false); setFailed('')
     const not: string[] = []
@@ -44,7 +55,7 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
         <p className="w-eyebrow">{w.admin ? 'One step before the first game' : 'Nearly there'}</p>
         <h1>{w.admin ? (needs.length ? `Get the free players for your ${count(needs.length, 'console')}` : 'Finish setting up your consoles') : `Ask ${name} to set up games`}</h1>
         <p className="w-hero-text w-setup" aria-live="polite">{at ? `Setting up ${at}…` : failed || (w.admin
-          ? (needs.length ? 'A player is the small program that runs one console’s games. Each is downloaded once, and you see its licence first.' : 'Your consoles need something this page can’t download for you. See what each one is missing.')
+          ? (needs.length ? `A player is the small program that runs one console’s games. ${about ? `Together they take ${about}. ` : ''}You see each licence first.` : 'Your consoles need something this page can’t download for you. See what each one is missing.')
           : asked ? `Sent. ${who.data?.admin || 'They'} will see it in the server’s notifications.` : 'The games are here, but no console can play them yet.')}</p>
         <div className="w-acts">
           {w.admin
@@ -56,9 +67,12 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
         </div>
       </div>
       {con && <div className="w-hero-screen"><ConsoleArt c={con} /></div>}
-      {open && <Dialog title="Before you download" size="wide" onClose={() => setOpen(false)} actions={<><Btn kind="main" first icon="download" onClick={() => void run()}>Accept and set up</Btn><Btn onClick={() => setOpen(false)}>Not now</Btn></>}>
-        <p>These come from the libretro download server, once. Each is free software under the licence beside it.</p>
-        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><Icon name="chip" /><b>{c.name}</b><span>{o.name}</span><em>{o.license || 'Licence not stated'}</em></li> })}</ul>
+      {open && !reading && <Dialog title="Before you download" size="wide" onClose={() => setOpen(false)} actions={<><Btn kind="main" first icon="download" onClick={() => void run()}>Accept and set up</Btn><Btn onClick={() => setOpen(false)}>Not now</Btn></>}>
+        <p>{`These come from the libretro download server, once${about ? `, and take ${about}` : ''}. Each is free software: press one to read its licence.`}</p>
+        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><button type="button" data-key={'lic' + c.id} onClick={() => setReading(c)}><Icon name="chip" /><b>{c.name}</b><span>{o.name}</span><em>{o.license || 'Licence not stated'}</em></button></li> })}</ul>
+      </Dialog>}
+      {open && reading && read && <Dialog title={`${read.name}: ${read.license || 'licence not stated'}`} size="wide" onClose={() => setReading(null)} actions={<Btn kind="main" first onClick={() => setReading(null)}>Back to the list</Btn>}>
+        <pre className="w-licence-text" tabIndex={0}>{text}</pre>
       </Dialog>}
     </section>
   )
