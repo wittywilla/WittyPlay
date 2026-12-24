@@ -27,6 +27,11 @@ const MANIFEST: &str = include_str!("../../../witty.json");
 pub struct Flags {
     /// The only folder this process may write to.
     pub save: String,
+    /// The host started this in a closed room, which is the wall; this program's own limits are a
+    /// second one inside it, where the room lets them be put up.
+    pub in_room: bool,
+    /// The SHA-256 a core an administrator added was approved with. Only in a room.
+    pub custom_sha256: String,
     /// Address space limit in MiB; 0 for none.
     pub memory_mb: i64,
     /// This game draws with a graphics card, so allow what a driver needs.
@@ -56,6 +61,8 @@ pub struct Flags {
 const USAGE: &str = "Usage of wittyplay-game-runner:
   -save string            the only folder this process may write to
   -memory-mb int          address space limit in MiB; 0 for none
+  -in-room                the host started this in a closed room, and says the rest on stdin
+  -custom-sha256 string   only with -in-room: load the added core that has this SHA-256
   -gpu                    this game draws with a graphics card, so allow what a driver needs
   -normal-priority        this game can't play at low priority
   -shared-memory          this core maps its code through /dev/shm, so allow files there
@@ -111,7 +118,8 @@ pub fn parse_flags(args: &[String]) -> Result<Flags, FlagError> {
         };
         match name {
             "h" | "help" => return Err(FlagError::Help),
-            "save" | "memory-mb" => {
+            "in-room" => bool_flag(&mut f.in_room, value.as_deref(), name)?,
+            "save" | "memory-mb" | "custom-sha256" => {
                 if value.is_none() {
                     if i >= args.len() {
                         return Err(FlagError::Bad(format!("flag needs an argument: -{name}")));
@@ -122,6 +130,8 @@ pub fn parse_flags(args: &[String]) -> Result<Flags, FlagError> {
                 let v = value.unwrap_or_default();
                 if name == "save" {
                     f.save = v;
+                } else if name == "custom-sha256" {
+                    f.custom_sha256 = v;
                 } else {
                     f.memory_mb =
                         v.parse().map_err(|_| FlagError::Bad(format!("invalid value \"{v}\" for flag -memory-mb: parse error")))?;
@@ -248,30 +258,50 @@ impl Player for BoundedClose {
     }
 }
 
-/// Only a core the release lists, unchanged, is loaded ([`Pins::open`]).
-fn check_core(core: &str) -> Result<Option<Checked>, String> {
+/// Only a core the release lists, unchanged, is loaded ([`Pins::open`]), and in a room one an
+/// administrator approved, by the hash it was approved with.
+fn check_core(core: &str, custom_sha256: &str) -> Result<Option<Checked>, String> {
+    let path = std::path::Path::new(core);
+    if !custom_sha256.is_empty() {
+        return Pins::approved(path, custom_sha256).map(Some);
+    }
     // A debug build also runs the project's own test core; a release never does.
-    let name = std::path::Path::new(core).file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
     if cfg!(debug_assertions) && (name.starts_with("fake_libretro") || name.contains("wittyplay_fakecore")) {
         return Ok(None);
     }
-    Pins::embedded().open(std::path::Path::new(core)).map(Some)
+    Pins::embedded().open(path).map(Some)
 }
 
-fn open(l: ipc::Load, h: Handlers) -> Result<Box<dyn Player>, String> {
+fn open(l: ipc::Load, h: Handlers, custom_sha256: &str, in_room: bool) -> Result<Box<dyn Player>, String> {
     if l.core == ipc::TEST_CORE {
         let mut c = TestCore::new(h);
         c.apply_options(&l.options);
         return Ok(Box::new(c));
     }
-    let checked = check_core(&l.core)?;
-    let from = checked.as_ref().map_or(l.core.as_str(), Checked::from);
+    let checked = check_core(&l.core, custom_sha256)?;
+    // A room may have no way to reach a file by its open handle; its files can't be changed there,
+    // so the path is the file that was checked.
+    let from = match &checked {
+        Some(c) if !in_room || std::path::Path::new(c.from()).exists() => c.from(),
+        _ => l.core.as_str(),
+    };
     let paths = Paths { system: l.system, save: l.save, assets: l.assets };
     let core = Core::load_from(&l.core, from, paths, l.options, h).map_err(|e| e.to_string())?;
     if let Some(c) = checked {
         c.keep();
     }
     Ok(Box::new(BoundedClose(core)))
+}
+
+/// Reads what a runner in a room is told before anything else: the folder it may write.
+fn read_room(input: impl std::io::Read) -> Result<ipc::InRoom, String> {
+    let mut rd = ipc::Reader::new(input);
+    let (t, p) = rd.read_message().map_err(|e| e.to_string())?;
+    if t != ipc::CMD_ROOM {
+        return Err(format!("expected to be told about the room, got {t}"));
+    }
+    serde_json::from_slice(p).map_err(|e| e.to_string())
 }
 
 /// The program. Returns the exit code.
@@ -306,17 +336,34 @@ pub fn main(args: Vec<String>) -> i32 {
         wittyplay_libretro::allow_vulkan();
     }
     wittyplay_libretro::want_nv12(f.nv12);
+    if !f.custom_sha256.is_empty() && !f.in_room {
+        eprintln!("wittyplay-game-runner: an added core is only loaded in a room\n{USAGE}");
+        return 2;
+    }
+    let mut save = f.save.clone();
+    if f.in_room {
+        // The room's paths are only known once it is made, so they come first on the stream.
+        match read_room(std::io::stdin().lock()) {
+            Ok(r) => save = r.save,
+            Err(e) => {
+                eprintln!("wittyplay-game-runner: {e}");
+                return 1;
+            }
+        }
+    }
     let limits = sandbox::Limits {
-        save_dir: PathBuf::from(&f.save),
+        save_dir: PathBuf::from(&save),
         memory_mb: f.memory_mb,
         gpu: f.gpu || f.probe_gpu || f.processor_gl,
         normal: f.normal_priority,
         shared_memory: f.shared_memory,
         large_address_space: f.large_address_space,
     };
-    // This starts the program again, so it comes before anything that can't happen twice.
+    // This starts the program again, so it comes before anything that can't happen twice. A room
+    // is already closed, and has read its first message, so nothing is started again there.
     // A wall that can't be put up means no core is loaded; the person is told why.
-    let mut refused = sandbox::confine(&limits).err().map(|e| no_wall(&e));
+    let in_room = f.in_room;
+    let mut refused = if in_room { None } else { sandbox::confine(&limits).err().map(|e| no_wall(&e)) };
     // Cores print to stdout, so the protocol goes elsewhere before one is loaded.
     let out = match sandbox::claim_stdout() {
         Ok(o) => o,
@@ -331,7 +378,12 @@ pub fn main(args: Vec<String>) -> i32 {
     let probe = f.probe_gpu;
     let started = wittyplay_libretro::on_core_thread(|| {
         if let Err(e) = sandbox::apply(&limits) {
-            refused.get_or_insert_with(|| no_wall(&e));
+            if in_room {
+                // A room may forbid a wall inside it; the room itself holds.
+                eprintln!("sandbox: the room holds; a second layer couldn't be added: {e}");
+            } else {
+                refused.get_or_insert_with(|| no_wall(&e));
+            }
         }
         let mut out = out;
         if let Some(why) = refused {
@@ -347,7 +399,8 @@ pub fn main(args: Vec<String>) -> i32 {
         if probe {
             probe_gpu(&mut out);
         }
-        result = run(std::io::stdin(), out, &mut open).map_err(|e| e.to_string());
+        let mut open_one = |l: ipc::Load, h: Handlers| open(l, h, &f.custom_sha256, in_room);
+        result = run(std::io::stdin(), out, &mut open_one).map_err(|e| e.to_string());
     });
     let err = started.map_err(|e| e.to_string()).and(result);
     if let Err(e) = err {
@@ -405,6 +458,9 @@ mod tests {
         assert!(matches!(parse_flags(&args(&["-nope"])), Err(FlagError::Bad(_))));
         assert!(matches!(parse_flags(&args(&["-memory-mb", "lots"])), Err(FlagError::Bad(_))));
         assert!(matches!(parse_flags(&args(&["-save"])), Err(FlagError::Bad(_))));
+        let f = parse_flags(&args(&["-custom-sha256", "ab", "-in-room"])).unwrap();
+        assert!(f.in_room && f.custom_sha256 == "ab");
+        assert_eq!(main(args(&["-custom-sha256", "ab"])), 2, "an added core outside a room");
     }
 
     #[test]
