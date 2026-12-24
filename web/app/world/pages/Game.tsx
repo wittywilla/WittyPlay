@@ -16,7 +16,7 @@ import { familyOf } from '../../../words'
 import { saveTitle } from '../../../saves'
 import { ConsoleArt, Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, forget, Go, M, Pick, stateOf, useAsk, usePicture, useWorld, Wait, when, type Game, type SaveSlot } from '../kit'
+import { Btn, count, Empty, Failed, forget, Go, M, nameOf, Pick, stateOf, useAsk, usePicture, useWorld, Wait, when, type Game, type SaveSlot } from '../kit'
 import { Fix } from './Consoles'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
@@ -130,6 +130,8 @@ export function GameDetail({ id }: { id: number }) {
   const [open, setOpen] = useState<Open>(null)
   const [cover] = usePicture(id, 'poster', 640)
   const [wide] = usePicture(game.data?.backdrop ? id : undefined, 'backdrop', 1280)
+  const newest = [...(saves.data ?? [])].sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.hasThumb)
+  const thumb = useBinaryUrl(newest ? `${M}/games/${id}/saves/${newest.slot}/thumb` : null, newest?.updatedAt)
   const g = game.data
   useEffect(() => { w.ambient(id, g?.console) }, [id, g?.console]) // eslint-disable-line react-hooks/exhaustive-deps
   if (game.error) return <Failed what="This game" why={game.error} retry={game.retry} />
@@ -145,7 +147,7 @@ export function GameDetail({ id }: { id: number }) {
     mine.set({ ...(kept ?? { note: '', plays: 0, lastPlayed: 0 }), favourite: next })
     try { await api.put(`${M}/games/${id}/meta`, { favourite: next }); forget('/games/home'); forget('/games?') } catch { mine.retry(); w.say('That could not be kept. Try again.') }
   }
-  const facts = [c?.name, g.year, g.genres?.slice(0, 2).join(', '), meta.data?.players ? (meta.data.players > 1 ? `1 to ${meta.data.players} players` : '1 player') : ''].filter(Boolean)
+  const facts = [c && nameOf(c), g.year, g.genres?.slice(0, 2).join(', '), meta.data?.players ? (meta.data.players > 1 ? `1 to ${meta.data.players} players` : '1 player') : ''].filter(Boolean)
   const about: [string, ReactNode][] = ([['Made by', meta.data?.developer || g.studio], ['Published by', meta.data?.publisher !== meta.data?.developer ? meta.data?.publisher : ''], ['Series', meta.data?.franchise], ['Rated', g.contentRating], ['Plays with', check.data?.core?.name]] as [string, string | undefined][]).filter(([, v]) => v) as [string, ReactNode][]
   const more: { id: Exclude<Open, null>; icon: string; title: string; text: string; show?: boolean }[] = [
     { id: 'versions', icon: 'copy', title: 'Versions', text: count(versions.data?.versions.length ?? 0, 'version'), show: (versions.data?.versions.length ?? 0) > 1 },
@@ -167,13 +169,13 @@ export function GameDetail({ id }: { id: number }) {
           {stop && (c && st && st.tone !== 'ok' ? <Fix c={c} first onFixed={() => { check.retry(); w.go({ ...w.place }) }} /> : <section className="w-fix"><Icon name="warn" /><div><b>It can’t be played yet</b><p>{check.data?.message || 'The server did not say what is missing.'}</p></div></section>)}
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
           <div className="w-acts">
-            <Btn kind="main" big icon="play" id="play" first={!stop} disabled={!!stop} onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>
+            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>}
             {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id })}>From the start</Btn>}
             <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favourites' : 'Add to your favourites'} pressed={!!favourite} onClick={() => void heart()} />
           </div>
           {g.overview && <p className="w-game-about" dir="auto">{g.overview}</p>}
         </div>
-        {wide ? <img className="w-game-wide" src={wide} alt="" /> : c && <div className="w-game-machine"><ConsoleArt c={c} /></div>}
+        {thumb ? <div className="w-hero-screen"><span><img src={thumb} alt="The moment you stopped at" /></span></div> : wide ? <img className="w-game-wide" src={wide} alt="" /> : c && <div className="w-game-machine"><ConsoleArt c={c} /></div>}
       </section>
       <div className="w-two">
         <section className="w-panel" data-block><header><h2>Your saves</h2>{!!list.length && <Btn kind="quiet" id="saves-more" onClick={() => setOpen('saves')}>Manage</Btn>}</header>

@@ -173,11 +173,11 @@ export function World({ hello }: { hello: Hello }) {
         <Scene look={look} item={scene.item} console={scene.console} />
         <a className="w-skip" href="#w-page" onClick={(e) => { e.preventDefault(); firstFocus() }}>Skip to the games</a>
         <header className="w-top"><div className="w-top-in">
-          <button type="button" className="w-me" aria-label={`${w.name}. Your settings`} onClick={() => section({ at: 'settings' })}><span className="w-face" aria-hidden="true">{[...w.name][0]?.toUpperCase()}</span><span className="w-me-words"><b dir="auto">{w.name}</b><small>WittyPlay</small></span></button>
+          <button type="button" className="w-me" aria-label={`${w.name}. Your settings`} onClick={() => section({ at: 'settings' })}><span className="w-face" aria-hidden="true">{[...w.name][0]?.toUpperCase()}</span><span className="w-me-gear"><Icon name="settings" /></span><span className="w-me-words"><b dir="auto">{w.name}</b><small>WittyPlay</small></span></button>
           <span className="w-grow" />
           <BatteryChips readings={batteries} className="w-battery" />
           <Clock />
-          <span className="w-top-small"><Btn kind="quiet" icon="search" label="Search" onClick={() => section({ at: 'search' })} /><Btn kind="quiet" icon="settings" label="Settings" onClick={() => section({ at: 'settings' })} /></span>
+          <span className="w-top-small"><Btn kind="quiet" icon="search" label="Search" onClick={() => section({ at: 'search' })} /></span>
           <span className="w-top-more">{!tv && document.fullscreenEnabled && <Btn kind="quiet" icon="full" label={full ? 'Leave full screen' : 'Full screen'} onClick={fullscreen} />}</span>
           {app ? <button type="button" className="w-leave" onClick={() => void host().navigate({ page: 'folders' }).catch(() => {})}><Icon name="folder" /><span>Games folders</span></button>
             : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em>{p.text}</em> : p.text}</Fragment>) : 'your server'}</span></button>}

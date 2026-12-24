@@ -8,7 +8,7 @@ import { ask as askFirst, Dialog } from '../../host/ui/Overlay'
 import { host } from '../../bridge'
 import { binaryUrl } from '../../api'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, Row, useAsk, useWorld, Wait, when, type HomeData } from '../kit'
+import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, Row, useAsk, usePicture, useWorld, Wait, when, type HomeData } from '../kit'
 import { useInputKind } from '../../../prompts'
 
 type Friend = { id: number; name: string; state: 'playing' | 'online' | 'away' | 'offline'; game?: string; item?: number }
@@ -36,18 +36,21 @@ export function Together() {
     <>
       <Head title="Together" sub="On one sofa, or each at home" />
       {received.map((i) => <section key={i.id} className="w-fix good"><Icon name="together" /><div><b>{i.fromName || i.from || 'A friend'} asks you to play</b><p>{i.title || i.game}</p></div><Btn kind="main" onClick={() => w.play({ item: Number(i.itemId ?? i.item), invite: i.id })}>Join</Btn><Btn kind="quiet" onClick={() => void api.del(`${M}/games/online/invites/${encodeURIComponent(i.id)}`).then(invites.retry, invites.retry)}>Not now</Btn></section>)}
-      <div className="w-two">
-        <section className="w-panel" data-block><header><h2>Friends</h2></header>
-          {friends.error ? <p className="w-soft">Your friends didn’t arrive. <button type="button" className="w-link" onClick={friends.retry}>Try again</button></p> : !friends.data ? <Wait /> : !list.length ? <p className="w-soft">Friends of yours on {w.server || 'this server'} show here when there are any, with what they are playing.</p>
-            : <ul className="w-friends">{list.map((f) => <li key={f.id} className={f.state}><span className="w-face" aria-hidden="true">{[...f.name][0]?.toUpperCase()}</span><span><b dir="auto">{f.name}</b><small>{f.state === 'playing' && f.game ? `Playing ${f.game}` : SAYS[f.state]}</small></span>{!!f.item && <Btn kind="soft" onClick={() => w.go({ at: 'game', item: f.item, title: f.game })}>See the game</Btn>}</li>)}</ul>}
+      <div className="w-two level">
+        <section className="w-panel w-way" data-block><Icon name="consoles" /><h2>On this sofa</h2>
+          <p className="w-soft">Turn on a second controller and press any button on it. It becomes player 2, in every game made for more than one.</p>
+          <div className="w-acts"><Btn id="two" icon="games" onClick={() => w.section({ at: 'games' })}>Choose a game</Btn></div>
         </section>
-        <section className="w-panel" data-block><header><h2>Join with a code</h2></header>
-          <p className="w-soft">Someone who is playing can give you a code: in their game’s menu, under Controllers.</p>
+        <section className="w-panel w-way" data-block><Icon name="together" /><h2>From another home</h2>
+          <p className="w-soft">Someone who is playing finds a code in the game’s menu, under Controllers. Type it here to join them.</p>
           <form className="w-code" onSubmit={(e) => { e.preventDefault(); void join() }}><input data-first={input.kind !== 'remote' || undefined} aria-label="Code" placeholder="Code" autoComplete="off" autoCapitalize="characters" maxLength={16} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /><Btn kind="main" busy={joining} disabled={!code.trim()} onClick={() => void join()}>Join</Btn></form>
-          <h3>On one sofa</h3><p className="w-soft">Turn on another controller and press a button on it: it becomes player 2, in any game made for more than one.</p>
         </section>
       </div>
-      {party.length > 2 && <Row title="Good with more people">{party.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
+      {(friends.error || !!list.length) && <section className="w-panel" data-block><header><h2>Friends</h2></header>
+        {friends.error ? <p className="w-soft">Your friends didn’t arrive. <button type="button" className="w-link" onClick={friends.retry}>Try again</button></p>
+          : <ul className="w-friends">{list.map((f) => <li key={f.id} className={f.state}><span className="w-face" aria-hidden="true">{[...f.name][0]?.toUpperCase()}</span><span><b dir="auto">{f.name}</b><small>{f.state === 'playing' && f.game ? `Playing ${f.game}` : SAYS[f.state]}</small></span>{!!f.item && <Btn kind="soft" onClick={() => w.go({ at: 'game', item: f.item, title: f.game })}>See the game</Btn>}</li>)}</ul>}
+      </section>}
+      {party.length > 2 && <Row title="Great with friends">{party.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
     </>
   )
 }
@@ -56,8 +59,10 @@ type Memory = { kind: 'save' | 'shot'; item: number; title: string; console?: st
 const pathOf = (m: Memory) => (m.kind === 'shot' ? `${M}/games/${m.item}/shots/${encodeURIComponent(m.name)}` : m.hasThumb ? `${M}/games/${m.item}/saves/${m.slot}/thumb` : null)
 
 function Picture({ m, open, first }: { m: Memory; open: () => void; first?: boolean }) {
-  const src = useBinaryUrl(pathOf(m), m.at)
-  return <button type="button" className="w-save" data-first={first || undefined} data-key={`m${m.item}${m.kind}${m.name}${m.slot ?? ''}`} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}</span><b dir="auto">{m.title}</b><small>{m.kind === 'save' ? 'Save' : 'Screenshot'} · {when(m.at)}</small></button>
+  const shot = useBinaryUrl(pathOf(m), m.at)
+  const [cover] = usePicture(pathOf(m) ? undefined : m.item, 'poster', 480)
+  const src = shot || cover
+  return <button type="button" className="w-save" data-first={first || undefined} data-key={`m${m.item}${m.kind}${m.name}${m.slot ?? ''}`} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}{m.kind === 'save' && <em className="w-badge"><Icon name="save" />Save</em>}</span><b dir="auto">{m.title}</b><small>{when(m.at)}</small></button>
 }
 
 export function Memories() {
@@ -80,7 +85,7 @@ export function Memories() {
         <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /></div>
         <div className="w-saves wide">{list.map((m, i) => <Picture key={`${m.item}${m.kind}${m.name}${m.slot}`} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
       </>}
-      {open && <Dialog title={open.title} size="wide" className="w-memory" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Go on from here' : 'Play the game'}</Btn>{open.kind === 'shot' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}<Btn kind="danger" icon="trash" onClick={() => void remove(open)}>Delete</Btn></>}><Big m={open} /></Dialog>}
+      {open && <Dialog title={open.title} size="wide" className="w-memory" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Continue from here' : 'Play the game'}</Btn>{open.kind === 'shot' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}<Btn kind="quiet" className="w-away" icon="trash" onClick={() => void remove(open)}>Delete</Btn></>}><Big m={open} /></Dialog>}
     </>
   )
 }

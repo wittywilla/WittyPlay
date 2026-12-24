@@ -24,10 +24,10 @@ export function Look() {
   const some = [...(data?.recent ?? [])].sort((a, b) => Number(/Utility|Demo/.test(String(a.genres))) - Number(/Utility|Demo/.test(String(b.genres)))).filter((g) => { const k = g.console || ''; if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 5)
   const t = themeOf(look.theme)
   const changed = JSON.stringify(look) !== JSON.stringify(START)
-  const reset = async () => { if (await askFirst({ title: 'Back to how it started?', body: 'The theme, pictures, sizes and letters go back to the first ones. Your games and saves stay as they are.', confirm: 'Put it back' })) set(null) }
+  const reset = async () => { if (await askFirst({ title: 'Reset the look?', body: 'The theme, pictures, sizes and letters go back to the first ones. Your games and saves stay as they are.', confirm: 'Put it back' })) set(null) }
   return (
     <>
-      <Head title="How it looks" sub="Yours alone, on every device you sign in to"><Btn id="reset" icon="back" disabled={!changed} onClick={() => void reset()}>Back to how it started</Btn></Head>
+      <Head title="How it looks" sub="Yours alone, on every device you sign in to"><Btn id="reset" icon="undo" disabled={!changed} onClick={() => void reset()}>Reset the look</Btn></Head>
       <div className="w-lookpage">
         <div className="w-choices">
           <section className="w-panel" data-block><header><h2>Theme</h2></header><div className="w-themes" role="group" aria-label="Theme">{THEMES.map((x) => (
@@ -51,7 +51,7 @@ export function Look() {
           <div className="w-mini-top"><span className="w-face">{[...w.name][0]?.toUpperCase()}</span><b>{w.name}</b></div>
           <div className="w-mini-hero"><Small g={some[0]} /><div><b dir="auto">{some[0]?.title ?? 'A game'}</b><small>{w.consoleOf(some[0]?.console)?.name}</small><span className="w-btn main"><Icon name="play" /><span>Continue</span></span></div></div>
           <div className={`w-mini-row ${look.layout}`} data-size={look.size}>{some.slice(0, 4).map((g) => <span key={g.id}><Small g={g} /><small>{g.title}</small></span>)}</div>
-        </div><p className="w-soft">Every change is kept at once.</p></aside>
+        </div><p className="w-soft">Changes save by themselves.</p></aside>
       </div>
     </>
   )

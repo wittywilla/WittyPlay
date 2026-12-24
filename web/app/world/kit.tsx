@@ -4,6 +4,7 @@
 // while it waits, when there is nothing, and when something went wrong.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import { host } from '../bridge'
 import type { Item } from '../host/api'
 import type { GameConsole } from '../gameTypes'
 import { itemImage } from '../pictures'
@@ -106,13 +107,15 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
 
 /** What a console can do right now, in a word, and whether something is needed first. */
 export function stateOf(c: GameConsole): { word: string; tone: 'ok' | 'warn' | 'off'; need?: 'core' | 'bios' | 'emulator' | 'gpu' } {
-  if (c.biosMissing || (!c.ready && c.capabilities?.media.bios === 'required' && !!c.installed?.length)) return { word: 'Needs a BIOS file', tone: 'warn', need: 'bios' }
+  if (c.biosMissing || (!c.ready && c.capabilities?.media.bios === 'required' && !!c.installed?.length)) return { word: 'Needs a file', tone: 'warn', need: 'bios' }
   if (c.ready) return { word: 'Ready', tone: 'ok' }
   if (c.reason === 'gpu') return { word: 'Needs a graphics card', tone: 'off', need: 'gpu' }
-  if (c.reason === 'emulator') return { word: 'Needs an emulator', tone: 'warn', need: 'emulator' }
+  if (c.reason === 'emulator') return { word: 'Set up once', tone: 'warn', need: 'emulator' }
   if (c.reason === 'unavailable' || c.unavailable) return { word: 'Can’t play here', tone: 'off' }
-  return { word: 'Needs a core', tone: 'warn', need: 'core' }
+  return { word: 'Set up once', tone: 'warn', need: 'core' }
 }
+/** The name people say: the whole one where it is short, else the letters everybody knows it by. */
+export const nameOf = (c: GameConsole) => (c.name.length <= 18 ? c.name : c.short)
 export const years = (c: GameConsole) => (c.launched ? `${c.launched}${c.ended ? `–${c.ended}` : ''}` : '')
 
 export function ConsoleTile({ c, first, small }: { c: GameConsole; first?: boolean; small?: boolean }) {
@@ -123,7 +126,7 @@ export function ConsoleTile({ c, first, small }: { c: GameConsole; first?: boole
     <button type="button" className={'w-console' + (small ? ' small' : '')} style={colours(c.id)} data-first={first || undefined} data-key={`c${c.id}`} onFocus={() => w.ambient(null, c.id)}
       onClick={() => { if (w.look.sounds) blip('ok'); w.go({ at: 'console', console: c.id, title: c.name }) }}>
       <ConsoleArt c={c} />
-      <span className="w-console-words"><b>{c.short}</b><small>{[n ? count(n, 'game') : 'No games yet', small ? '' : years(c)].filter(Boolean).join(' · ')}</small></span>
+      <span className="w-console-words"><b>{nameOf(c)}</b><small>{[n ? count(n, 'game') : 'No games yet', small ? '' : years(c)].filter(Boolean).join(' · ')}</small></span>
       {!(small && s.tone === 'ok') && <span className={`w-state ${s.tone}`}>{s.tone === 'ok' ? <Icon name="check" /> : <Icon name={s.tone === 'off' ? 'close' : 'warn'} />}{s.word}</span>}
     </button>
   )
@@ -149,6 +152,15 @@ export const Wait = ({ what = 'Loading' }: { what?: string }) => <div className=
 export const WaitRow = ({ n = 7 }: { n?: number }) => <div className="w-row-box w-ghosts" role="status" aria-label="Loading">{Array.from({ length: n }, (_, i) => <span key={i} className="w-ghost" />)}</div>
 export function Empty({ art, title, text, children }: { art?: ReactNode; title: string; text: string; children?: ReactNode }) {
   return <div className="w-empty">{art ?? <ConsoleArt c={{ id: 'gb', media: 'pocket' }} />}<h2>{title}</h2><p>{text}</p>{children && <div className="w-acts">{children}</div>}</div>
+}
+/** A server without any game: what brings some, and the way there for who may. */
+export function NoGames() {
+  const w = useWorld()
+  return (
+    <Empty title="No games here yet" text={w.app ? 'Choose the folder your games are in. They appear here by themselves.' : w.admin ? `Put games of your own in a folder, and add it as a games library in the settings of ${w.server || 'your server'}, under Libraries. They appear here by themselves.` : `${w.server || 'This server'} has no games yet. When the person who runs it adds some, they appear here by themselves.`}>
+      {(w.admin || w.app) && <Btn kind="main" first icon={w.app ? 'folder' : 'settings'} onClick={() => void host().navigate({ page: w.app ? 'folders' : 'wittyplay-setup' }).catch(() => w.say('That page could not be opened here.'))}>{w.app ? 'Choose a folder' : 'What games need'}</Btn>}
+    </Empty>
+  )
 }
 /** What went wrong, in plain words, with a way on. */
 export function Failed({ what, why, retry }: { what: string; why?: string; retry: () => void }) {

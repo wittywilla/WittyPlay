@@ -642,3 +642,14 @@ html.tv-mode .wp-slider input { height: 48px; }
   .wp-tile:not(.wide) small { display: none; }
 }
 @media (max-width: 360px) { .wp-tile { padding-inline: .5rem; gap: .5rem; } .wp-tile b { font-size: .84rem; overflow-wrap: break-word; } .wp-tile .wp-tile-ic { inline-size: 1.9rem; block-size: 1.9rem; } }
+
+/* The game menu is three rows of four, two across on an upright phone; what is needed once in a while is small, under headings. */
+.wp-tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wp-tile.all { grid-column: 1 / -1; }
+.wp-tiles.four .wp-tile.wide { min-height: clamp(3.75rem, 9vh, 5.5rem); flex-direction: row; align-items: center; }
+.wp-group { display: grid; gap: var(--sp-2); flex: none; } .wp-group h3 { margin: 0; font-size: var(--text-base); font-weight: 800; color: var(--fg-2); }
+.wp-group .wp-tiles { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 46%), 1fr)); gap: var(--sp-2); }
+.wp-group .wp-tile { min-height: 3.75rem; flex-direction: row; align-items: center; padding: var(--sp-2) var(--sp-3); gap: var(--sp-3); } .wp-group .wp-tile b { font-size: 1.05rem; font-weight: 750; } .wp-group .wp-tile small { display: none; }
+.wp-group .wp-tile-ic { inline-size: 2.375rem; block-size: 2.375rem; }
+@media (max-width: 720px) and (orientation: portrait) { .wp-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) and (orientation: portrait) { .wp-tiles.four .wp-tile.wide { grid-column: 1 / -1; } }

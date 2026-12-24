@@ -121,7 +121,7 @@ export function Shell({ console: c, media, style, src, title, short, tilt }: { c
         {(kind === 'cart' || kind === 'pocket') && <span className="w-ridges" />}
         {(kind === 'disc' || kind === 'box') && <span className="w-spine"><span>{short}</span></span>}
         <span className="w-label">
-          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto">{title}</b><small>{short}</small></span>}
+          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto">{title}</b></span>}
         </span>
       </span>
     </span>
