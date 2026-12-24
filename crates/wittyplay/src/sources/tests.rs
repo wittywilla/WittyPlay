@@ -483,7 +483,7 @@ fn a_console_says_whether_it_plays_here() {
     let mut e = view("x", "X");
     e.reason = "emulator".into();
     assert_eq!(standing(&e).0, "Needs an emulator");
-    assert_eq!(standing(&view("y", "Y")), ("Needs a core".into(), "Install a core, the free program that plays its games.".into()));
+    assert_eq!(standing(&view("y", "Y")), ("Needs a download".into(), "One small free program plays its games. Set it up once.".into()));
     assert_eq!((percent(42, 100), percent(500, 100), percent(1, 0)), ("42%".into(), "99%".into(), "Downloading".into()));
     assert_eq!((size_words(0), size_words(5 << 20)), (String::new(), "A 5 MB download. ".into()));
     assert_eq!(thousands(2292), "2,292");
@@ -500,7 +500,7 @@ async fn the_consoles_rows_say_where_each_stands() {
         ("console-snes".into(), "console-nes".into()),
         "the consoles with the most games first"
     );
-    assert_eq!(s(&all[0], "trailing"), "Needs a core");
+    assert_eq!(s(&all[0], "trailing"), "Needs a download");
     assert!(s(&all[0], "subtitle").starts_with("2 games · "), "{}", all[0]);
     let nes = at("console-nes");
     assert_eq!(s(nes, "trailing"), "Plays here");

@@ -45,7 +45,7 @@ fn blocked_title(check: &Value) -> &'static str {
     let no_build = check["noBuild"] == json!(true);
     match check["reason"].as_str().unwrap_or("") {
         "encrypted" => "This copy is encrypted",
-        "core" if !no_build => "This game needs a core first",
+        "core" if !no_build => "This game needs one small download first",
         "core" | "gpu" => "Not on this server",
         "bios" => "This game needs a BIOS file",
         "emulator" => "This game needs a standalone emulator",
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn a_blocked_game_has_a_heading_for_every_reason() {
         for (reason, no_build, want) in [
-            ("core", false, "This game needs a core first"),
+            ("core", false, "This game needs one small download first"),
             ("core", true, "Not on this server"),
             ("gpu", false, "Not on this server"),
             ("bios", false, "This game needs a BIOS file"),
