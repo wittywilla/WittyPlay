@@ -13,6 +13,8 @@ use witty_scene::Rect;
 const REACH_DPAD: f32 = 1.35;
 const REACH_BUTTON: f32 = 1.18;
 const REACH_STICK: f32 = 1.1;
+/// The least between a control and the edge of the window.
+const EDGE: f32 = 8.0;
 
 /// Where the controls are: the console's own places, with the person's over them. `shape` is the shape of the
 /// screen, as the module names it.
@@ -25,6 +27,13 @@ pub fn spots(c: &Controls, portrait: bool, shape: &str) -> Spots {
     all
 }
 
+/// The middle of a control, which is never closer to an edge than a finger needs, whatever the shape of the window.
+fn middle(at: &Spot, area: Rect) -> (f32, f32) {
+    let room = at.size * area.w.min(area.h) / 2.0 + EDGE;
+    let within = |at: f32, long: f32| (at * long).min(long - room).max(room.min(long / 2.0));
+    (area.x + within(at.x, area.w), area.y + within(at.y, area.h))
+}
+
 /// A control's place on the screen.
 pub fn place(c: &Control, at: &Spot, area: Rect) -> Rect {
     let w = at.size * area.w.min(area.h);
@@ -33,7 +42,8 @@ pub fn place(c: &Control, at: &Spot, area: Rect) -> Rect {
         "shoulder" => 0.62,
         _ => 1.0,
     };
-    Rect::new(area.x + at.x * area.w - w / 2.0, area.y + at.y * area.h - h / 2.0, w, h)
+    let (x, y) = middle(at, area);
+    Rect::new(x - w / 2.0, y - h / 2.0, w, h)
 }
 
 /// The controls that are shown, and where.
@@ -54,7 +64,8 @@ pub enum Hold {
 
 fn from_middle(at: &Spot, area: Rect, (x, y): (f32, f32)) -> (f32, f32) {
     let half = (at.size * area.w.min(area.h) / 2.0).max(1.0);
-    ((x - area.x - at.x * area.w) / half, (y - area.y - at.y * area.h) / half)
+    let (mx, my) = middle(at, area);
+    ((x - mx) / half, (y - my) / half)
 }
 
 /// What a finger that comes down here takes hold of, if anything of the game's.
@@ -101,7 +112,9 @@ pub fn state(c: &Controls, spots: &Spots, area: Rect, fingers: impl Iterator<Ite
                 }
                 Hold::Buttons if control.steers() => {}
                 Hold::Buttons if control.kind == "dpad" && far <= REACH_DPAD => out.buttons |= ways(x, y),
-                Hold::Buttons if control.kind != "dpad" && far <= REACH_BUTTON && control.id < 16 => out.buttons |= 1 << control.id,
+                Hold::Buttons if control.kind != "dpad" && far <= REACH_BUTTON && (0..16).contains(&control.id) => {
+                    out.buttons |= 1 << control.id
+                }
                 _ => {}
             }
         }

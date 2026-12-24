@@ -19,10 +19,10 @@ use std::{
     time::{Duration, Instant},
 };
 use witty_app::{App as Core, Event as Happened, Look, Note, Place};
-use witty_page::{Chrome, Deed, Outcome, Page, Space, app_theme};
+use witty_page::{Chrome, Deed, Outcome, Page, Space, app_theme, framed};
 use witty_paint::{Pictures, Text, Video};
-use witty_scene::{Action, Direction, NodeId, Rgba, Scene, Theme};
-use witty_screens::{Action as Does, Menu, PropsExt, ServerName, scene as screens};
+use witty_scene::{Action, Direction, Fill, NodeId, Paint, Rect, Rgba, Scene, Theme};
+use witty_screens::{Action as Does, PropsExt, ServerName, scene as screens};
 use witty_shell::{App, Ask, Event, Geometry, Input, Key, NamedKey, Viewport, Waker};
 
 /// How long something said stays.
@@ -113,18 +113,33 @@ fn is_bad(tone: &str) -> bool {
     matches!(tone, "danger" | "error" | "warning")
 }
 
-/// The place of a folder's library. The app's pages know a library by the number in its ID.
+/// The place of a folder's library.
 fn library(path: &Path) -> String {
-    let id = witty_host::folder_library_id(path);
-    let number = id.strip_prefix("folder-").and_then(|hex| i64::from_str_radix(hex, 16).ok());
-    format!("/library/{}", number.map_or(id, |n| n.to_string()))
+    format!("/library/{}", witty_host::folder_library_id(path))
 }
 
-/// The app's menu without what only a server has: other people.
-fn menu_here(mut menu: Menu) -> Menu {
-    menu.items.retain(|i| i.page != "wittyplay-online");
-    menu
+/// Whether part of a page is about other people, who are on a server: its rooms, invites and friends.
+fn needs_people(node: &screens::Node) -> bool {
+    let to = node.action.as_deref().map_or("", |a| a.to.as_str());
+    let page = to.strip_prefix("/page/").unwrap_or_default();
+    page.starts_with("wittyplay-online?tab=together")
+        || page.starts_with("wittyplay-room")
+        || page.starts_with("wittyplay-privacy")
+        || (node.component == "Tab" && node.id == "together")
 }
+
+/// A page without what only a server has.
+fn alone(mut document: screens::Document) -> screens::Document {
+    fn within(node: &mut screens::Node) {
+        node.children.retain(|n| !needs_people(n));
+        node.children.iter_mut().for_each(within);
+    }
+    within(&mut document.root);
+    document
+}
+
+/// The part of the button that goes back, on a page with no menu around it.
+const BACK: &str = "back";
 
 impl Window {
     /// The app. The module starts on another thread while the window opens.
@@ -311,6 +326,7 @@ impl Window {
     /// Something changed in the app: what shows is asked for again now, and the rest when someone comes back to it.
     fn changed(&mut self) {
         self.trail.iter_mut().for_each(|e| e.old = true);
+        self.art.renew();
         self.renew_home();
         self.freshen();
     }
@@ -640,12 +656,22 @@ impl Window {
         let all = space(v);
         let look = self.look();
         let colours = self.colours.clone();
+        let letters = parts::letters(v);
+        let bar = letters * 3.75;
+        // Where a page has no menu, the way back is a button over it.
+        let around = |chrome: Option<&Chrome>, document: &screens::Document| {
+            let mut room = chrome.map_or_else(|| all.clone(), |c| c.page_space(document));
+            if !framed(document) {
+                room.insets.top += bar;
+            }
+            room
+        };
         let Some(e) = self.trail.last_mut() else {
             return parts::message(v, text, &colours, crate::NAME, "Starting…");
         };
         // The menu is the page's own, and is made again when it is another.
         if let Some(place) = &e.place {
-            let menu = menu_here(place.menu());
+            let menu = place.menu();
             let made_for = (format!("{}{}", menu.etag, menu.form_factor), v.size);
             if self.framed.as_ref() != Some(&made_for) {
                 let name = ServerName::plain(crate::NAME);
@@ -672,7 +698,7 @@ impl Window {
             match &mut e.page {
                 Some(page) => page.replace(document, text),
                 none => {
-                    let room = self.chrome.as_ref().map_or_else(|| all.clone(), |c| c.page_space(&document));
+                    let room = around(self.chrome.as_ref(), &document);
                     *none = Some(Box::new(Page::new(document, room, &self.theme, text)));
                 }
             }
@@ -683,7 +709,7 @@ impl Window {
             return parts::message(v, text, &colours, title, words);
         };
         page.set_theme(&self.theme, text);
-        let room = self.chrome.as_ref().map_or_else(|| all.clone(), |c| c.page_space(page.document()));
+        let room = around(self.chrome.as_ref(), page.document());
         let mut scene = page.scene(&room, before, text);
         // Lists that are nearly seen to their end go on.
         let wanted: Vec<String> = page.wanted().map(str::to_owned).chain(std::mem::take(&mut e.more)).collect();
@@ -704,6 +730,14 @@ impl Window {
             }
             chrome.paint(&mut scene, before, text);
         }
+        if !framed(page.document()) {
+            let ground = Paint::Box { fill: Fill::Solid(colours.background), radius: 0.0, border: None };
+            let mut d = parts::Draw::new(&mut scene, text, &colours, letters, v.tv);
+            d.push("back/bar", Rect::new(0.0, 0.0, v.size.0, all.insets.top + bar), ground);
+            let button = parts::Press::new(BACK, "Back");
+            let at = Rect::new(all.insets.left + letters, all.insets.top + letters * 0.5, letters * 5.5, letters * 2.75);
+            d.button(&button, at);
+        }
         page.overlay(&mut scene, before, &all, text);
         scene
     }
@@ -716,6 +750,7 @@ impl Window {
     /// One of the start page's parts was pressed.
     fn pressed(&mut self, part: &str, ask: &mut Ask) {
         match part {
+            BACK => _ = self.back(ask),
             "open" => self.choose_file(ask),
             "add" => self.choose_folder(ask),
             "settings" => self.go("/settings", false, ask),
@@ -783,8 +818,16 @@ impl App for Window {
 
     fn next(&self, scene: &Scene, from: NodeId, direction: Direction) -> Option<NodeId> {
         let page = self.page().filter(|p| !p.is_asking())?;
-        let Some(chrome) = self.frame() else { return page.next(scene, from, direction) };
         let place = |id: NodeId| scene.node(id).map(|node| scene.on_screen(node).0).unwrap_or_default();
+        let Some(chrome) = self.frame() else {
+            // A page with no menu has the button that goes back above it.
+            let back = parts::id(BACK);
+            if from == back {
+                return (direction == Direction::Down).then(|| page.towards(scene, place(from), direction)).flatten();
+            }
+            let up = || (direction == Direction::Up && scene.node(back).is_some()).then_some(back);
+            return page.next(scene, from, direction).or_else(up);
+        };
         // Staying says there is nowhere to go, which the window's own order would otherwise find.
         let stay = || (!matches!(direction, Direction::Next | Direction::Previous)).then_some(from);
         let found = match chrome.stop_of(from) {

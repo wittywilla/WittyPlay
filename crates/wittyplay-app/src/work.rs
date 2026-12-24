@@ -141,16 +141,18 @@ mod testcore {
         for entry in std::fs::read_dir(from)? {
             let entry = entry?;
             let (path, to) = (entry.path(), to.join(entry.file_name()));
-            if path.is_dir() { copy(&path, &to)? } else { drop(std::fs::copy(&path, &to)?) }
+            if path.is_dir() {
+                copy(&path, &to)?;
+            } else {
+                std::fs::copy(&path, &to)?;
+            }
         }
         Ok(())
     }
 
     /// Its program is started with the test core on.
     pub fn on(mut setup: Setup) -> Setup {
-        for command in setup.commands.values_mut() {
-            command.splice(..0, ["/usr/bin/env".to_owned(), "WMS_GAMING_TESTCORE=1".to_owned()]);
-        }
+        setup.env.insert("WMS_GAMING_TESTCORE".into(), "1".into());
         setup
     }
 }

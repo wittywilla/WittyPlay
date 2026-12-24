@@ -4,6 +4,7 @@
 //! The line to a running game: pictures, sound and words one way, hands and words the other.
 
 use super::sound::Sound;
+use crate::work::said;
 use axum::body::Bytes;
 use serde_json::Value;
 use std::{
@@ -11,7 +12,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 use tokio::sync::{mpsc, watch};
-use witty_app::App;
+use witty_app::{App, Message};
 use zune_core::{colorspace::ColorSpace, options::DecoderOptions};
 
 /// A picture of the game, opaque RGBA.
@@ -86,12 +87,12 @@ pub async fn join(
     quarters: watch::Receiver<i32>,
     tell: impl Fn(Heard) + Clone + Send + Sync + 'static,
 ) {
-    let mut socket = match socket::open(&app, "openPlayStreamSocket", BTreeMap::from([("sid".to_owned(), sid)])).await {
+    let mut socket = match app.socket("openPlayStreamSocket", BTreeMap::from([("sid".to_owned(), sid)]), BTreeMap::new()).await {
         Ok(s) => s,
-        Err(e) => return tell(Heard::Lost(e)),
+        Err(p) => return tell(Heard::Lost(said(&p))),
     };
-    if let Err(e) = socket.send(socket::Message::Text(hello)).await {
-        return tell(Heard::Lost(e));
+    if let Err(p) = socket.send(Message::Text(hello)).await {
+        return tell(Heard::Lost(said(&p)));
     }
     // Only the newest picture is decoded, on a thread that may take its time.
     let (jpeg, mut jpegs) = watch::channel(Bytes::new());
@@ -109,24 +110,24 @@ pub async fn join(
     });
     let why = loop {
         tokio::select! {
-            said = say.recv() => {
-                let message = match said {
-                    Some(Say::Words(w)) => socket::Message::Text(w),
-                    Some(Say::Hands(b)) => socket::Message::Binary(b.into()),
+            words = say.recv() => {
+                let message = match words {
+                    Some(Say::Words(w)) => Message::Text(w),
+                    Some(Say::Hands(b)) => Message::Binary(b.into()),
                     // The window let go of the game.
                     None => break None,
                 };
-                if let Err(e) = socket.send(message).await {
-                    break Some(e);
+                if let Err(p) = socket.send(message).await {
+                    break Some(said(&p));
                 }
             }
             heard = socket.next() => match heard {
-                Some(socket::Message::Binary(b)) => match b.first() {
+                Some(Message::Binary(b)) => match b.first() {
                     Some(0x02) => _ = jpeg.send(b),
                     Some(0x03) if b.len() > 5 => sound.add(u32::from_le_bytes([b[1], b[2], b[3], b[4]]), &b[5..]),
                     _ => {}
                 },
-                Some(socket::Message::Text(t)) => {
+                Some(Message::Text(t)) => {
                     if let Ok(v) = serde_json::from_str(&t) {
                         tell(Heard::Words(v));
                     }
@@ -138,74 +139,5 @@ pub async fn join(
     decoding.abort();
     if let Some(why) = why {
         tell(Heard::Lost(why));
-    }
-}
-
-/// A module's socket. The SDK gets one of its own, `App::socket`, in this very shape; until it is there the app
-/// reaches the module's through an address of this computer that only the ticket opens.
-mod socket {
-    use axum::{
-        Router,
-        body::Bytes,
-        extract::{Path, Query, ws::WebSocketUpgrade},
-        routing::get,
-    };
-    use futures_util::{SinkExt, StreamExt};
-    use std::collections::BTreeMap;
-    use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, tungstenite};
-    use witty_app::App;
-    use witty_hostkit::socket::Wanted;
-
-    pub enum Message {
-        Text(String),
-        Binary(Bytes),
-    }
-
-    pub struct Socket {
-        line: WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>,
-        serving: tokio::task::JoinHandle<()>,
-    }
-
-    impl Drop for Socket {
-        fn drop(&mut self) {
-            self.serving.abort();
-        }
-    }
-
-    pub async fn open(app: &App, operation: &str, path: BTreeMap<String, String>) -> Result<Socket, String> {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
-        let base = format!("http://{}", listener.local_addr().map_err(|e| e.to_string())?);
-        let host = app.host().clone();
-        let route = get(move |Path(operation): Path<String>, Query(q): Query<BTreeMap<String, String>>, ws: WebSocketUpgrade| {
-            let host = host.clone();
-            async move { host.accept_socket(ws, &operation, q.get("ticket").map_or("", String::as_str), None).await }
-        });
-        let routes = Router::new().route("/api/socket/{operation}", route);
-        let serving = tokio::spawn(async move { drop(axum::serve(listener, routes).await) });
-        let wanted = Wanted { view: "player".into(), operation: operation.into(), path, query: BTreeMap::new() };
-        let url = app.host().socket_url(&base, app.person(), &wanted).map_err(|p| crate::work::said(&p))?;
-        let (line, _) = tokio_tungstenite::connect_async(url).await.map_err(|e| e.to_string())?;
-        Ok(Socket { line, serving })
-    }
-
-    impl Socket {
-        pub async fn send(&mut self, m: Message) -> Result<(), String> {
-            let m = match m {
-                Message::Text(t) => tungstenite::Message::text(t),
-                Message::Binary(b) => tungstenite::Message::binary(b),
-            };
-            self.line.send(m).await.map_err(|e| e.to_string())
-        }
-
-        pub async fn next(&mut self) -> Option<Message> {
-            loop {
-                match self.line.next().await? {
-                    Ok(tungstenite::Message::Text(t)) => return Some(Message::Text(t.to_string())),
-                    Ok(tungstenite::Message::Binary(b)) => return Some(Message::Binary(b)),
-                    Ok(tungstenite::Message::Close(_)) | Err(_) => return None,
-                    Ok(_) => {}
-                }
-            }
-        }
     }
 }

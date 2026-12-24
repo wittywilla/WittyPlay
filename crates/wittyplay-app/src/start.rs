@@ -15,7 +15,7 @@ pub const ROUTE: &str = "/start";
 const RECENT: usize = 6;
 
 /// The widest a column gets, and the narrowest for two to stand side by side, in sizes of text.
-const WIDEST: f32 = 40.0;
+const WIDEST: f32 = 28.0;
 const NARROWEST: f32 = 22.0;
 
 /// The triangle that says play, on the icons' grid of 24.

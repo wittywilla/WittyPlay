@@ -9,7 +9,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use witty_shell::Held;
 
 pub const SELECT: u8 = 2;
-pub const START: u8 = 3;
 const LEFT_TRIGGER: u8 = 12;
 const RIGHT_TRIGGER: u8 = 13;
 /// From here on a target is one way of a stick: left X less and more, left Y, right X, right Y.

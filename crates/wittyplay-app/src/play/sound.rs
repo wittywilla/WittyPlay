@@ -176,7 +176,7 @@ impl Sound {
                 s.rate = rate;
             }
             let side = |b: &[u8]| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0;
-            s.samples.extend(bytes.chunks_exact(4).map(|b| [side(b), side(&b[2..])]));
+            s.samples.extend(bytes.as_chunks::<4>().0.iter().map(|b| [side(b), side(&b[2..])]));
             // Later than this the sound would trail the picture: the oldest goes.
             let most = ((s.hold + 0.12) * rate as f32) as usize;
             if s.samples.len() > most {

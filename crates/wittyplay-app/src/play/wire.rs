@@ -55,7 +55,8 @@ impl Save {
 #[serde(default)]
 pub struct Control {
     pub key: String,
-    pub id: u8,
+    /// The core's button, or below 0 for one that is a stick or a pad of four ways.
+    pub id: i16,
     pub label: String,
     /// dpad, stick, face, shoulder or meta.
     pub kind: String,

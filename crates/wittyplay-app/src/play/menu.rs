@@ -130,8 +130,8 @@ impl Play {
         let x = area.x + (area.w - w) / 2.0;
         let inner = w - edge * 2.0;
         d.scrolls("panel/list", Rect::new(x, 0.0, w, 0.0), before);
-        let from = d.scene.nodes.len();
-        let at = (x + edge, edge, inner);
+        // What scrolls is placed from the corner of the panel.
+        let at = (edge, edge, inner);
         let mut first = "go".to_owned();
         let end = match &page {
             Menu::Main => {
@@ -209,7 +209,6 @@ impl Play {
         if let Some(list) = d.scene.scrollers.last_mut() {
             list.viewport = Rect::new(x, y, w, h);
         }
-        parts::lower(d.scene, from, y);
         d.ends(end);
         d.scene.default_focus = Some(parts::id(&first));
     }

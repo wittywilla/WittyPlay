@@ -14,7 +14,7 @@
 use super::*;
 use std::thread::sleep;
 use witty_scene::{Action, Paint};
-use witty_shell::{MOUSE, Phase, Waker};
+use witty_shell::{Phase, Waker};
 
 const SIZES: [(&str, f32, f32, bool); 5] = [
     ("small", 360.0, 480.0, false),
@@ -50,7 +50,9 @@ impl Seen {
             self.pump(1);
         }
         let said = self.app.toast.as_ref().map(|(words, ..)| words.clone());
-        panic!("never: {what}. It said {said:?} {:?}", self.app.problem);
+        let trail: Vec<_> = self.app.trail.iter().map(|e| (&e.route, e.place.is_some(), &e.problem)).collect();
+        let play = self.app.play.as_ref().map(Play::state);
+        panic!("never: {what}. It said {said:?}, {:?}, {trail:?}, {play:?}", self.app.problem);
     }
 
     /// The screen as it is at one size, with its pictures read.
@@ -125,6 +127,7 @@ fn screens() {
     let alone = work.join("Alone.wittytest");
     std::fs::write(&alone, "alone").unwrap();
 
+    crate::logs::keep(&PathBuf::from(out));
     let app = Window::new(PathBuf::from(module), data.clone(), Waker::new(|| {}));
     let mut s = Seen { app, text: Text::default(), out: out.into() };
     s.picture("starting", &["computer"]);
@@ -162,8 +165,8 @@ fn screens() {
     assert!(s.input(Input::Key { code: "ArrowRight".into(), down: true }), "the arrows are the game's");
     s.pump(10);
     s.input(Input::Key { code: "ArrowRight".into(), down: false });
-    s.input(Input::Finger { id: MOUSE + 1, x: 200.0, y: 300.0, phase: Phase::Down });
-    s.input(Input::Finger { id: MOUSE + 1, x: 200.0, y: 300.0, phase: Phase::Up });
+    s.input(Input::Finger { id: 7, x: 200.0, y: 300.0, phase: Phase::Down });
+    s.input(Input::Finger { id: 7, x: 200.0, y: 300.0, phase: Phase::Up });
     s.picture("fingers", &["phone", "tablet", "computer"]);
     assert!(s.app.back(&mut Ask::default()), "back opens the menu");
     s.picture("menu", &[]);

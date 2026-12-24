@@ -310,6 +310,12 @@ impl Play {
         &self.session.title
     }
 
+    /// How far it is, for a test that waits.
+    #[cfg(test)]
+    pub fn state(&self) -> String {
+        format!("{:?}, menu {:?}, session {:?}", self.stage, self.menu, self.session.id)
+    }
+
     /// Whether keys, fingers and controllers are the game's.
     pub fn takes_hands(&self) -> bool {
         self.stage == Stage::Playing && self.menu.is_none()
@@ -1034,7 +1040,7 @@ impl Play {
                 }
                 continue;
             }
-            let down = !control.steers() && control.id < 16 && pressed.buttons >> control.id & 1 == 1;
+            let down = !control.steers() && (0..16).contains(&control.id) && pressed.buttons >> control.id & 1 == 1;
             let paint = Paint::Box { fill: Fill::Solid(ink(if down { 0.8 } else { 0.25 })), radius: round, border: line };
             d.push(&part, r, paint);
             if control.steers() {

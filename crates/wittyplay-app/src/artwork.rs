@@ -74,11 +74,9 @@ impl Artwork {
         self.pictures.retain(|url| all.contains_key(url));
     }
 
-    /// Forgets the pictures whose address starts with this: they are others now.
-    pub fn forget(&mut self, start: &str) {
-        self.all.retain(|url, _| !url.starts_with(start));
-        let all = &self.all;
-        self.pictures.retain(|url| all.contains_key(url));
+    /// Something changed in the app: pictures that weren't there may be now.
+    pub fn renew(&mut self) {
+        self.all.retain(|_, one| one.coming || one.bytes > 0);
     }
 }
 
