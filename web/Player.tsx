@@ -22,6 +22,8 @@ import { saveData } from './app/host/download'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation, useShape } from './TouchControls'
+import { JoinCode } from './JoinCode'
+import { useInputKind } from './prompts'
 import { placed } from './touch'
 import { Motion } from './motion'
 import { make, plan, TRANSPORT_LABELS, whenShown, type AudioBuffer_, type Hello, type LatencyMode, type Mode, type PlayEvent, type Signal, type StreamInfo, type Transport, type TransportKind } from './transport'
@@ -166,6 +168,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const [touchOn, setTouchOn] = useState<boolean>(() => getUserPref<boolean | null>(forDevice(TOUCH_KEY), null) ?? (window.matchMedia?.('(pointer: coarse)').matches ?? false))
   const [padName, setPadName] = useState('')
   const orientation = useOrientation()
+  const remoteOnly = useInputKind().kind === 'remote'
   const input = useMemo(() => new InputManager(initial, known, host.itemId), [initial, known, host.itemId])
   const tv = useMemo(onTV, [])
   const shape = useShape(tv)
@@ -846,7 +849,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         onSave={(l) => saveControl({ kind: 'layout', key: shape, data: l })} />}
 
       {panel === 'controllers' && <ControllerStudio host={host.profiles} data={controls} known={known} input={input} consoleName={host.consoleName} gameId={host.itemId} gameTitle={host.title}
-        devices={info?.devices} refresh={refreshControls} onTouch={tv ? undefined : () => setPanel('touch')} onClose={() => setPanel('menu')}
+        devices={info?.devices} consolePicker={host.joined || !sessionRef.current ? undefined : <JoinCode get={() => host.request<{ code: string }>('POST', `/modules/wittyplay/play/${sessionRef.current!.id}/invite`)} />} refresh={refreshControls} onTouch={tv ? undefined : () => setPanel('touch')} onClose={() => setPanel('menu')}
         setDevice={async (port, device) => {
           const s = sessionRef.current
           if (!s) return
@@ -868,12 +871,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="resume" icon="play" label="Resume" primary glyph="back" onClick={() => setPanel(null)} />
                   <Tile id="save" icon="save" label="Save" sub="Choose a slot" onClick={() => setPanel('save')} />
                   <Tile id="load" icon="load" label="Load" sub="Choose a save" onClick={() => setPanel('load')} />
-                  <Tile id="rewind" icon="rewind" label="Rewind" sub={rewindOn ? 'Until you press anything' : 'Off: press to turn on'} onClick={() => {
+                  {remoteOnly ? <Tile id="start" icon="play" label="Press Start" sub="Your remote has no button for it" onClick={() => press(START)} /> : <Tile id="rewind" icon="rewind" label="Rewind" sub={rewindOn ? 'Until you press anything' : 'Off: press to turn on'} onClick={() => {
                     if (!rewindOn) { settings.set('person', 'emulation.rewind', true); say('Rewind is on. It can go back to about now, and no further.'); setPanel(null); return }
                     setPanel(null)
                     window.setTimeout(() => { setRewinding(true); setRewindHeld(true); act('rewind', undefined, true).catch((e) => { setRewinding(false); setRewindHeld(false); say(e?.message || 'Rewind isn’t available') }) }, 80)
-                  }} />
-                  <Tile id="pads" icon="pad" label="Controllers" sub={padName ? 'Connected' : 'Buttons and players'} onClick={() => setPanel('controllers')} />
+                  }} />}                  <Tile id="pads" icon="pad" label="Controllers" sub={padName ? 'Connected' : remoteOnly ? 'Or use your phone' : 'Buttons and players'} onClick={() => setPanel('controllers')} />
                   <Tile id="settings" icon="picture" label="Picture and sound" onClick={() => setPanel('settings')} />
                   <Tile id="reset" icon="reset" label="Restart" sub="From the title screen" onClick={() => setPanel('restart')} />
                   <Tile id="more" icon="more" label="More" sub="Speed, cheats, pictures" onClick={() => setPanel('more')} />

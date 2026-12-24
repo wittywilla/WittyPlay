@@ -49,16 +49,29 @@ function Players({ most }: { most: number }) {
     return () => { window.removeEventListener('gamepadconnected', see); window.removeEventListener('gamepaddisconnected', see) }
   }, [])
   const touch = navigator.maxTouchPoints > 0
+  const remote = useInputKind().kind === 'remote'
   const alone = pads.length === 0
   return (
     <ul className="w-players">
       {Array.from({ length: Math.max(1, Math.min(4, most)) }, (_, n) => {
         const p = pads[n]
-        const name = p ? p.id.replace(/\s*\((?:STANDARD GAMEPAD|Vendor|.*Product).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '') || 'Controller' : n === 0 && alone ? (touch ? 'Touch buttons on the screen' : 'Keyboard') : 'Press a button on a controller to join'
-        return <li key={n} className={p || (n === 0 && alone) ? 'on' : ''}><b>P{n + 1}</b><Icon name={p ? 'consoles' : n === 0 && alone && !touch ? 'keyboard' : n === 0 && alone ? 'consoles' : 'plus'} /><span>{name}</span></li>
+        const name = p ? p.id.replace(/\s*\((?:STANDARD GAMEPAD|Vendor|.*Product).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '') || 'Controller' : n === 0 && alone ? (remote ? 'TV remote' : touch ? 'Touch buttons on the screen' : 'Keyboard') : 'Press a button on a controller to join'
+        return <li key={n} className={p || (n === 0 && alone) ? 'on' : ''}><b>P{n + 1}</b><Icon name={p || (n === 0 && alone && remote) ? 'consoles' : n === 0 && alone && !touch ? 'keyboard' : n === 0 && alone ? 'consoles' : 'plus'} /><span>{name}</span></li>
       })}
     </ul>
   )
+}
+
+// Consoles with two buttons, and the kinds of game that wait for you: what a TV remote is enough for.
+const FEW = ['nes', 'gb', 'gbc', 'sms', 'gg', 'ngp', 'ngpc', 'ws', 'wsc', 'pokemini', 'sg1000', 'atari2600']
+/** On a television with no controller in the room: whether the remote will do, and what to do if not. */
+function WithRemote({ console: c, genres }: { console: string; genres?: string[] }) {
+  const input = useInputKind()
+  if (input.kind !== 'remote') return null
+  const calm = FEW.includes(c) && /puzzle|board|card|quiz|trivia|strategy|casino|education/i.test(String(genres))
+  return <p className="w-note"><Icon name={calm ? 'check' : 'info'} />{calm
+    ? 'Your remote can play this: the arrows move, OK is the main button, and Back opens the menu, with Start in it.'
+    : 'This one is better with a controller. Your phone can be one: press Play, then Back, open Controllers for a code, and type it on your phone under Together.'}</p>
 }
 
 const PRESSES: Record<number, PromptButton> = { 0: 'confirm', 8: 'back', 1: 'west', 9: 'north', 10: 'lb', 11: 'rb', 12: 'lt', 13: 'rt', 2: 'select', 3: 'start' }
@@ -167,6 +180,7 @@ export function GameDetail({ id }: { id: number }) {
           <p className="w-hero-line">{facts.join(' · ')}</p>
           {(!!kept?.lastPlayed || !!g.rating) && <p className="w-game-stats">{!!kept?.lastPlayed && <span><Icon name="clock" />{[`Played ${when(kept.lastPlayed)}`, spent(kept.seconds ?? 0), kept.plays > 1 ? count(kept.plays, 'time') : ''].filter(Boolean).join(' · ')}</span>}{!!g.rating && <span><b>{g.rating.toFixed(1)}</b> of 10</span>}</p>}
           {stop && (c && st && st.tone !== 'ok' ? <Fix c={c} first onFixed={() => { check.retry(); w.go({ ...w.place }) }} /> : <section className="w-fix"><Icon name="warn" /><div><b>It can’t be played yet</b><p>{check.data?.message || 'The server did not say what is missing.'}</p></div></section>)}
+          {!stop && <WithRemote console={g.console || ''} genres={g.genres} />}
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
           <div className="w-acts">
             {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>}
