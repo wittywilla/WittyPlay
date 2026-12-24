@@ -2,16 +2,17 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // Many games at once: a cover flow, a shelf, a grid or a list, in three sizes, asked for a page at a time so a very large
 // collection opens as fast as a small one. And looking for one by name.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../api'
 import { useUserPref } from '../../host/ui/userPrefs'
+import { Sheet } from '../../host/ui/Overlay'
 import { Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
+import { Btn, count, Empty, Failed, GameTile, Head, M, NoGames, Pick, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
 import { useLook, type Look } from '../look'
 
 type Page = { items: Game[]; total: number }
-const SORTS = [{ value: 'title', label: 'A to Z' }, { value: 'added', label: 'Newest here' }, { value: 'played', label: 'Last played' }, { value: 'released', label: 'Year' }]
+const SORTS = [{ value: 'title', label: 'A to Z' }, { value: 'added', label: 'Recently added' }, { value: 'played', label: 'Last played' }, { value: 'released', label: 'Year' }]
 const STEP = 60
 
 /** The games of a question, a page after another as they are asked for. */
@@ -103,21 +104,25 @@ export function Covers({ items, total, next, first, layout, size }: { items: Gam
 }
 
 /** The games of a console, or of a kind, or all of them, the way this person likes to see them. */
-export function Shelves({ console: c, genre, first }: { console?: string; genre?: string; first?: boolean }) {
+export function Shelves({ console: c, genre, first, children }: { console?: string; genre?: string; first?: boolean; children?: ReactNode }) {
   const [look, setLook] = useLook()
   const [sort, setSort] = useUserPref('worldSort', 'title')
   const [fav, setFav] = useState(false)
+  const [open, setOpen] = useState(false)
   const q = new URLSearchParams({ sort, ...(sort === 'title' ? {} : { desc: '1' }), ...(c && { console: c }), ...(genre && { genre }), ...(fav && { favourite: '1' }) }).toString()
   const { items, total, next, waiting, error, retry } = useGames(q)
   return (
     <>
-      <div className="w-tools" data-block>
-        <Pick label="Order" value={sort} options={SORTS} onChange={(v) => void setSort(v)} hidden />
+      <div className="w-tools one" data-block>
         <Btn kind="soft" icon={fav ? 'heart-on' : 'heart'} id="only-fav" pressed={fav} onClick={() => setFav(!fav)}>Favourites</Btn>
-        <span className="w-grow" />
-        <Pick label="Shown as" value={look.layout} hidden options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
-        {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size" value={look.size} hidden options={[{ value: 's', label: 'S' }, { value: 'm', label: 'M' }, { value: 'l', label: 'L' }]} onChange={(size) => setLook({ size })} />}
+        <div className="w-tools-mid">{children}</div>
+        <Btn kind="soft" icon="sort" id="sort" label={`Sort and view. Now ${SORTS.find((o) => o.value === sort)?.label}`} onClick={() => setOpen(true)}>{SORTS.find((o) => o.value === sort)?.label}</Btn>
       </div>
+      {open && <Sheet title="Sort and view" onClose={() => setOpen(false)} className="w-sheet">
+        <Pick label="Order" value={sort} options={SORTS} onChange={(v) => void setSort(v)} />
+        <Pick label="Shown as" value={look.layout} options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
+        {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size of the covers" value={look.size} options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} onChange={(size) => setLook({ size })} />}
+      </Sheet>}
       {error ? <Failed what="These games" why={error} retry={retry} /> : waiting ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favourites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>
         : <Covers items={items} total={total} next={next} first={first} layout={look.layout} size={look.size} />}
     </>
@@ -130,11 +135,11 @@ export function Games() {
   const total = w.consoles.reduce((n, c) => n + (c.totalGames ?? 0), 0)
   const kinds = (data?.shelves ?? []).filter((s) => s.kind === 'genre')
   const now = w.place.genre
+  if (data && !data.recent.length && w.consoles.length && !total) return <><Head title="All games" /><NoGames /></>
   return (
     <>
       <Head title={now || 'All games'} sub={now ? 'One kind of game' : total ? count(total, 'game') : undefined} />
-      {kinds.length > 1 && !now && <div className="w-chips" role="group" aria-label="Kinds" data-scrolls>{kinds.map((k) => <button key={k.name} type="button" data-key={'k' + k.name} onClick={() => w.go({ at: 'games', genre: k.name, title: k.name })}>{k.name}<small>{k.count}</small></button>)}</div>}
-      <Shelves genre={now} first />
+      <Shelves genre={now} first>{kinds.length > 1 && !now && <div className="w-chips" role="group" aria-label="Kinds" data-scrolls>{kinds.map((k) => <button key={k.name} type="button" data-key={'k' + k.name} onClick={() => w.go({ at: 'games', genre: k.name, title: k.name })}>{k.name}<small>{k.count}</small></button>)}</div>}</Shelves>
     </>
   )
 }
@@ -154,7 +159,7 @@ export function Search() {
       {!!consoles.length && <div className="w-chips" role="group" aria-label="Consoles">{consoles.map((c) => <button key={c.id} type="button" onClick={() => w.go({ at: 'console', console: c.id, title: c.name })}>{c.name}</button>)}</div>}
       {asked ? (error ? <Failed what="The search" why={error} retry={retry} /> : !data ? <Wait what="Looking" /> : !data.items.length ? (!consoles.length && <Empty title={`Nothing called “${asked}”`} text="Try fewer letters, or another word of its name." />)
         : <><h2 className="w-sub" role="status">{count(data.total, 'game')}</h2><div className="w-grid">{data.items.map((g) => <GameTile key={g.id} g={g} />)}</div></>)
-        : <><h2 className="w-sub">Perhaps one of these</h2><div className="w-grid">{(home.data?.recent ?? []).slice(0, 12).map((g) => <GameTile key={g.id} g={g} />)}</div></>}
+        : <><h2 className="w-sub">Suggestions</h2><div className="w-grid">{readyFirst(home.data?.recent ?? [], w.consoleOf).slice(0, 12).map((g) => <GameTile key={g.id} g={g} />)}</div></>}
     </>
   )
 }

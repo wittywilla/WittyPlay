@@ -45,7 +45,7 @@ const P: Record<string, string> = {
 
 export const MenuIcon = ({ name }: { name: keyof typeof P | string }) => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d={P[name] || P.more} /></svg>
 
-export type TileProps = { icon: string; label: string; sub?: string; onClick?: () => void; primary?: boolean; danger?: boolean; pressed?: boolean; disabled?: boolean; id: string; wide?: boolean; glyph?: PromptButton }
+export type TileProps = { icon: string; label: string; sub?: string; onClick?: () => void; primary?: boolean; danger?: boolean; pressed?: boolean; disabled?: boolean; id: string; wide?: boolean | 'all'; glyph?: PromptButton }
 
 // The button that does the same as a tile, as what's in someone's hands prints it. Nothing for a mouse or a finger.
 const KEY: Partial<Record<PromptButton, string>> = { back: 'Esc', confirm: 'Enter' }
@@ -60,7 +60,7 @@ function TileGlyph({ button }: { button: PromptButton }) {
 
 export function Tile({ icon, label, sub, onClick, primary, danger, pressed, disabled, id, wide, glyph }: TileProps) {
   return (
-    <button type="button" className={'wp-tile' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (wide ? ' wide' : '')} data-tile={id} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+    <button type="button" className={'wp-tile' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (wide ? ' wide' : '') + (wide === 'all' ? ' all' : '')} data-tile={id} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <span className="wp-tile-ic"><MenuIcon name={icon} /></span>
       {/* The second line is always there, empty when a tile has none, so every tile in a row has its icon and
           title at the same height (wittywilla/WittyPlay: the menu's rows looked ragged). */}
@@ -101,4 +101,6 @@ export function ConfirmPanel({ title, text, confirm, onConfirm, onCancel, busy }
   )
 }
 
-export const TileGrid = ({ label, children }: { label: string; children: ReactNode }) => <nav className="wp-tiles" aria-label={label}>{children}</nav>
+export const TileGrid = ({ label, four, children }: { label: string; four?: boolean; children: ReactNode }) => <nav className={'wp-tiles' + (four ? ' four' : '')} aria-label={label}>{children}</nav>
+/** A few small tiles under a heading, for what is needed once in a while. */
+export const TileGroup = ({ title, children }: { title: string; children: ReactNode }) => <section className="wp-group"><h3>{title}</h3><TileGrid label={title}>{children}</TileGrid></section>

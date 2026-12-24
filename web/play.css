@@ -41,7 +41,7 @@
    above, all static, so that a cheap phone spends nothing on them. A press only changes
    one element's fill. Each console's shapes differ a little, as its real pad does. */
 .wp-touch { position: absolute; inset: 0; z-index: 5; touch-action: none; padding-bottom: env(safe-area-inset-bottom); }
-.wp-touch, .wp-editor { --wp-glass: var(--glass-soft); --wp-edge: var(--glass-line); --wp-sheen: color-mix(in srgb, var(--on-image) 10%, transparent); --wp-ink: var(--on-image); --wp-hit: var(--on-image); --wp-hit-ink: var(--picture-bg); --wp-face-radius: 50%; --wp-edge-w: 1.5px; }
+.wp-touch, .wp-editor { --wp-glass: color-mix(in srgb, #8b93bd 72%, transparent); --wp-edge: #fff; --wp-sheen: color-mix(in srgb, var(--on-image) 10%, transparent); --wp-ink: var(--on-image); --wp-hit: var(--on-image); --wp-hit-ink: var(--picture-bg); --wp-face-radius: 50%; --wp-edge-w: 1.5px; }
 /* A pad is a thing in the hand: it keeps its sides in a right-to-left language. */
 .wp-touch, .wp-editor-area { direction: ltr; }
 .wp-ctl { position: absolute; display: grid; place-items: center; color: var(--wp-ink); font-weight: 700; pointer-events: none; }
@@ -642,3 +642,29 @@ html.tv-mode .wp-slider input { height: 48px; }
   .wp-tile:not(.wide) small { display: none; }
 }
 @media (max-width: 360px) { .wp-tile { padding-inline: .5rem; gap: .5rem; } .wp-tile b { font-size: .84rem; overflow-wrap: break-word; } .wp-tile .wp-tile-ic { inline-size: 1.9rem; block-size: 1.9rem; } }
+
+/* The game menu is three rows of four, two across on an upright phone; what is needed once in a while is small, under headings. */
+.wp-tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wp-tile.all { grid-column: 1 / -1; }
+.wp-tiles.four .wp-tile.wide { min-height: clamp(3.75rem, 9vh, 5.5rem); flex-direction: row; align-items: center; }
+.wp-group { display: grid; gap: var(--sp-2); flex: none; } .wp-group h3 { margin: 0; font-size: var(--text-base); font-weight: 800; color: var(--fg-2); }
+.wp-group .wp-tiles { grid-template-columns: repeat(auto-fill, minmax(min(15rem, 46%), 1fr)); gap: var(--sp-2); }
+.wp-group .wp-tile { min-height: 3.75rem; flex-direction: row; align-items: center; padding: var(--sp-2) var(--sp-3); gap: var(--sp-3); } .wp-group .wp-tile b { font-size: 1.05rem; font-weight: 750; } .wp-group .wp-tile small { display: none; }
+.wp-group .wp-tile-ic { inline-size: 2.375rem; block-size: 2.375rem; }
+@media (max-width: 720px) and (orientation: portrait) { .wp-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) and (orientation: portrait) { .wp-tiles.four .wp-tile.wide { grid-column: 1 / -1; } }
+/* The way out of a menu stands in one place, whatever the menu's height. */
+.wp-big .wp-menu > .wp-sheet-bar { position: absolute; inset-inline: max(var(--play-gutter), env(safe-area-inset-right)); top: max(var(--sp-4), 3.4vh, env(safe-area-inset-top)); margin: 0; padding: 0; } .wp-big .wp-menu { position: relative; padding-top: max(5.2rem, 12vh); }
+/* Seen on black and on a bright picture alike. */
+.wp-touch .wp-ctl svg { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); } .wp-touch .wp-face { filter: drop-shadow(0 0 3px rgb(0 0 0 / .6)); text-shadow: 0 0 4px rgb(0 0 0 / .7); }
+.wp-editor-hands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); } .wp-editor-hands .wp-btn { min-height: 2.75rem; padding: var(--sp-1); font-size: var(--text-sm); line-height: 1.2; white-space: normal; }
+/* Held upright, the sound button stands at the foot of the picture, clear of the corner buttons. */
+.wp-portrait.wp-with-touch .wp-tap { top: calc(52% - 4rem); }
+.wp-editor-corner .wp-btn.primary { background: var(--accent); color: var(--accent-fg); }
+/* The code for a phone or another home, on the controllers' sheet. */
+.wps-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); padding: var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--control-line); } .wps-join > div { flex: 1 1 16rem; min-width: 0; } .wps-join p { margin: var(--sp-1) 0 0; font-size: var(--text-sm); line-height: 1.45; } .wps-join output { display: grid; justify-items: center; font-size: 2.4rem; font-weight: 850; letter-spacing: .18em; font-variant-numeric: tabular-nums; user-select: all; } .wps-join output small { font-size: var(--text-xs); font-weight: 600; letter-spacing: normal; }
+.wp-editor-panel > label:has(input[type=checkbox]) { display: flex; align-items: center; gap: var(--sp-2); min-height: 2.75rem; } .wp-face-meta { font-weight: 800; }
+/* Read from the sofa: the code and its words large. */
+.wps-join.far output { font-size: 4.5rem; } .wps-join.far h2 { font-size: 1.6rem; } .wps-join.far p { font-size: 1.15rem; }
+/* With the options away, their buttons stand in the middle, clear of the game's controls and the two chips. */
+.wp-editor.tucked .wp-editor-corner { top: 34%; inset-inline: 0; justify-content: center; pointer-events: none; } .wp-editor.tucked .wp-editor-corner .wp-btn { pointer-events: auto; }

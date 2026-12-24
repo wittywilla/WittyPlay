@@ -628,13 +628,13 @@ async fn a_favourite_is_made_on_its_page_and_shows_in_the_library() {
 async fn a_game_that_cannot_play_says_what_it_needs() {
     let w = world().await;
     let page = w.open(&owner(), "/item/7");
-    let need = row(&page, "This game needs a core first");
+    let need = row(&page, "This game needs one small download first");
     assert_eq!(need["action"]["op"], "wittyplay:core.install", "{need:?}");
     assert!(titles(&page, "play").iter().all(|t| t != "Play" && t != "Resume"));
     let install = need["action"].clone();
     assert_eq!(w.press(&alex(), &install).await.unwrap_err().status, 403);
     let page = w.open(&alex(), "/item/7");
-    let need = row(&page, "This game needs a core first");
+    let need = row(&page, "This game needs one small download first");
     let says = need["props"]["subtitle"].as_str().unwrap();
     assert!(need.get("action").is_none() && says.starts_with("An administrator can set it up. No core"), "{need:?}");
     labelled(&page, "a game that can't play");

@@ -8,8 +8,8 @@ import { getConsoles } from '../../pages/games/consoles'
 import type { GameConsole } from '../../gameTypes'
 import { ConsoleArt, colours } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Go, Head, M, Pick, stateOf, useAsk, useWorld, Wait } from '../kit'
-import { Fix } from './Consoles'
+import { Btn, count, Empty, forget, Go, Head, M, Pick, signOf, stateOf, useAsk, useWorld, Wait } from '../kit'
+import { Fix, offerOf } from './Consoles'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
 type Tab = 'consoles' | 'bios' | 'streaming'
@@ -23,7 +23,7 @@ export function Admin({ retry }: { retry: () => void }) {
   return (
     <>
       <Head title="Games on this server" sub="For everyone who plays here" />
-      <div className="w-tools w-tabs"><Pick label="Part" hidden value={tab} options={[{ value: 'consoles', label: 'Consoles' }, { value: 'bios', label: 'BIOS files' }, { value: 'streaming', label: 'Streaming, limits' }]} onChange={setTab} /></div>
+      <div className="w-tools w-tabs"><Pick label="Part" hidden value={tab} options={[{ value: 'consoles', label: 'Consoles' }, { value: 'bios', label: 'BIOS files' }, { value: 'streaming', label: 'Limits' }]} onChange={setTab} /></div>
       {tab === 'consoles' ? <Cores retry={retry} /> : tab === 'bios' ? <Bios /> : <Streaming />}
     </>
   )
@@ -37,14 +37,27 @@ function Cores({ retry }: { retry: () => void }) {
   const list = data ?? w.consoles
   const rank = (c: GameConsole) => (c.totalGames ? 0 : 2) + (stateOf(c).tone === 'ok' ? 1 : 0)
   const shown = [...list].filter((c) => all || c.totalGames).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+  const needs = list.filter((c) => c.totalGames && stateOf(c).need === 'core' && offerOf(c))
+  const [setting, setSetting] = useState('')
+  const setUpAll = async () => {
+    const not: string[] = []
+    for (const c of needs) { setSetting(c.name); try { await api.post(`${M}/gaming/cores/${offerOf(c)!.id}/install`) } catch { not.push(c.short) } }
+    setSetting('')
+    await getConsoles(true).catch(() => {})
+    forget('/games/consoles')
+    w.say(not.length ? `Not set up: ${not.join(', ')}. Try them one by one to see why.` : 'Every console is ready')
+    again()
+  }
   const again = () => { retry(); w.section({ at: 'settings' }); w.go({ at: 'admin' }) }
   return (
     <>
+      {needs.length > 1 && <section className="w-fix" aria-live="polite"><Icon name="info" /><div><b>{`${needs.length} consoles need one small download each`}</b><p>{setting ? `Setting up ${setting}…` : 'The one recommended for each is taken from the libretro download server, once. Then its games play for everyone here.'}</p></div><Btn kind="main" id="set-all" icon="download" busy={!!setting} onClick={() => void setUpAll()}>{`Set up all ${needs.length}`}</Btn></section>}
       <div className="w-cores">{shown.map((c, i) => { const s = stateOf(c); return (
         <section key={c.id} className="w-panel w-core" style={colours(c.id)} data-block><ConsoleArt c={c} />
-          <div><h2>{c.name}</h2><p className="w-soft">{[count(c.totalGames ?? 0, 'game'), s.tone === 'ok' && c.playsOn ? `plays with ${c.installed.find((k) => k.id === c.playsOn)?.name ?? c.playsOn}` : ''].filter(Boolean).join(' · ')}</p>{s.tone === 'ok' && <span className="w-state ok"><Icon name="check" />Ready</span>}</div>
-          {!!c.cores.length && <Btn kind="soft" first={i === 0} id={'core' + c.id} onClick={() => setPicking(c)}>Choose the core</Btn>}
-          {s.tone !== 'ok' && <Fix c={c} onFixed={again} />}
+          <div><h2>{c.name}</h2><p className="w-soft">{[count(c.totalGames ?? 0, 'game'), s.tone === 'ok' && c.playsOn ? `plays with ${c.installed.find((k) => k.id === c.playsOn)?.name ?? c.playsOn}` : ''].filter(Boolean).join(' · ')}</p><span className={`w-state ${s.tone}`}><Icon name={signOf(s)} />{s.word}</span></div>
+          {s.need === 'core' && <Fix c={c} onFixed={again} brief />}
+          {!!c.cores.length && <Btn kind="soft" first={i === 0} id={'core' + c.id} onClick={() => setPicking(c)}>{s.tone === 'ok' ? 'Change' : 'Choose another'}</Btn>}
+          {s.tone !== 'ok' && s.need !== 'core' && <Fix c={c} onFixed={again} />}
         </section>) })}</div>
       {!all && list.some((c) => !c.totalGames) && <div className="w-acts w-mid"><Btn icon="plus" id="all-consoles" onClick={() => setAll(true)}>{`Show ${list.filter((c) => !c.totalGames).length} consoles without games`}</Btn></div>}
       {!w.app && <div className="w-panel w-narrow w-gos"><Go icon="chip" title="Cores of your own" text="Add one that isn’t in the list" onClick={page('wittyplay-custom')} /><Go icon="consoles" title="Separate emulators" text="For consoles no core plays" onClick={page('wittyplay-emulators')} /></div>}

@@ -48,6 +48,9 @@ export function dpadMask(dx: number, dy: number): number {
 
 export type Rect = { w: number; h: number }
 
+/** What a control's size is a share of: the screen's shorter side, but no further than a large phone's, for a thumb is no larger on a tablet. */
+export const unitOf = (r: Rect) => Math.min(r.w, r.h, 520)
+
 // A control that's an analog stick: one of its own, or a D-pad on a console that steers
 // with its stick.
 export const isStick = (c: Control) => c.kind === 'stick' || !!c.stick
@@ -57,7 +60,7 @@ const STICK_DEAD = 0.12
 const MIN_REACH = 22
 
 function stickOf(controls: Control[], layout: Layout, r: Rect) {
-  const unit = Math.min(r.w, r.h)
+  const unit = unitOf(r)
   for (const c of controls) {
     if (!isStick(c)) continue
     const p = layout[c.key]
@@ -89,7 +92,7 @@ export function touchStick(pt: { x: number; y: number } | null, controls: Contro
 // counts for a button slightly larger than it looks, and a finger between two close
 // buttons presses both, which is how people press them together on real pads.
 export function touchMask(points: { x: number; y: number }[], controls: Control[], layout: Layout, r: Rect): number {
-  const unit = Math.min(r.w, r.h)
+  const unit = unitOf(r)
   let mask = 0
   for (const pt of points) {
     for (const c of controls) {
@@ -106,4 +109,62 @@ export function touchMask(points: { x: number; y: number }[], controls: Control[
     }
   }
   return mask
+}
+
+export type Hand = 'left' | 'right'
+
+/** The box a control is drawn in, in pixels. Start and Select are never too small to read or to hit. */
+export function boxOf(c: Control, size: number, unit: number): { w: number; h: number } {
+  const px = size * unit
+  if (c.kind === 'meta') return { w: Math.max(px, 64), h: Math.max(px * 0.55, 32) }
+  return { w: px, h: c.kind === 'shoulder' ? px * 0.62 : px }
+}
+
+// Everything for one thumb: stacked in a column by that side, from the bottom up: Start and
+// Select, the directions, the buttons, then the shoulders. Buttons of one group keep their places
+// among themselves, so a diamond stays a diamond on either hand. What doesn't fit is made smaller.
+export function oneHanded(usual: Layout, controls: Control[], r: Rect, hand: Hand): Layout {
+  const unit = unitOf(r), tall = r.h >= r.w
+  if (!unit) return usual
+  const seen = controls.filter((c) => usual[c.key] && !usual[c.key].hidden)
+  const cluster = (of: Control[]) => {
+    if (!of.length) return null
+    const boxes = of.map((c) => ({ c, x: usual[c.key].x * r.w, y: usual[c.key].y * r.h, ...boxOf(c, usual[c.key].size, unit) }))
+    const left = Math.min(...boxes.map((b) => b.x - b.w / 2)), top = Math.min(...boxes.map((b) => b.y - b.h / 2))
+    return { w: Math.max(...boxes.map((b) => b.x + b.w / 2)) - left, h: Math.max(...boxes.map((b) => b.y + b.h / 2)) - top, boxes: boxes.map((b) => ({ ...b, x: b.x - left, y: b.y - top })) }
+  }
+  // A row of things that stand apart on a pad, side by side.
+  const row = (of: Control[], gap: number) => {
+    if (!of.length) return null
+    let x = 0
+    const boxes = of.map((c) => { const b = boxOf(c, usual[c.key].size, unit); const at = { c, ...b, x: x + b.w / 2, y: b.h / 2 }; x += b.w + gap; return at })
+    const h = Math.max(...boxes.map((b) => b.h))
+    return { w: x - gap, h, boxes: boxes.map((b) => ({ ...b, y: h / 2 })) }
+  }
+  const isC = (c: Control) => /^C /.test(c.label)
+  const shoulders = seen.filter((c) => c.kind === 'shoulder')
+  const stack = [
+    row(seen.filter((c) => c.kind === 'meta'), 14),
+    row(seen.filter((c) => c.kind === 'dpad' || isStick(c)), 10),
+    cluster(seen.filter((c) => c.kind === 'face' && !isC(c))),
+    cluster(seen.filter(isC)),
+    row(shoulders.slice(0, 3), 10),
+    row(shoulders.slice(3), 10),
+  ].filter((g) => g !== null)
+  const edge = 14, gap = 14
+  const room = tall ? r.h * 0.48 - edge : r.h - edge * 2
+  const total = stack.reduce((n, g) => n + g.h + gap, -gap)
+  const widest = Math.max(...stack.map((g) => g.w))
+  const k = Math.min(1, room / total, (r.w - edge * 2) / widest)
+  const column = hand === 'right' ? r.w - edge - (widest * k) / 2 : edge + (widest * k) / 2
+  const out: Layout = { ...usual }
+  let bottom = r.h - edge
+  for (const g of stack) {
+    // Start and Select keep their size, so their row is as wide as it is.
+    const wide = g.boxes.every((b) => b.c.kind === 'meta') ? g.w : g.w * k
+    const top = bottom - g.h * k, start = clamp(column, edge + wide / 2, r.w - edge - wide / 2) - wide / 2
+    for (const b of g.boxes) out[b.c.key] = { ...usual[b.c.key], x: clamp((start + b.x * (b.c.kind === 'meta' ? 1 : k)) / r.w, 0, 1), y: clamp((top + b.y * k) / r.h, 0, 1), size: clamp(usual[b.c.key].size * k, 0.05, 0.6) }
+    bottom = top - gap * k
+  }
+  return out
 }

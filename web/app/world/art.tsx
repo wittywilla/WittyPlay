@@ -113,6 +113,8 @@ export function ConsoleArt({ c, className }: { c: Pick<GameConsole, 'id' | 'medi
 export function Shell({ console: c, media, style, src, title, short, tilt }: { console: string; media?: string; style: Look['pictures']; src: string; title: string; short: string; tilt?: boolean }) {
   // The server gives a picture it can't serve as an error: the drawn label is shown then.
   const [bad, setBad] = useState('')
+  // Many covers lie on their side, and a screenshot always does: shown whole, with the name under it, never cut at both ends.
+  const [land, setLand] = useState('')
   const kind = style === 'plain' ? 'plain' : style === 'box' ? 'box' : media === 'disc' ? 'disc' : media === 'pocket' ? 'pocket' : 'cart'
   return (
     <span className={`w-shell ${kind}${tilt ? ' tilt' : ''}`} style={colours(c)}>
@@ -120,8 +122,9 @@ export function Shell({ console: c, media, style, src, title, short, tilt }: { c
       <span className="w-shell-body">
         {(kind === 'cart' || kind === 'pocket') && <span className="w-ridges" />}
         {(kind === 'disc' || kind === 'box') && <span className="w-spine"><span>{short}</span></span>}
-        <span className="w-label">
-          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto">{title}</b><small>{short}</small></span>}
+        <span className={`w-label${src && land === src ? ' land' : ''}`}>
+          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 0.95) setLand(src) }} onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto">{title}</b></span>}
+          {src && bad !== src && land === src && <b className="w-label-name" dir="auto">{title}</b>}
         </span>
       </span>
     </span>

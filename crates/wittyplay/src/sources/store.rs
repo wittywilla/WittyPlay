@@ -71,7 +71,7 @@ pub fn standing(v: &ConsoleView) -> (String, String) {
     if v.reason == "emulator" {
         return ("Needs an emulator".into(), non_empty(&[&v.message, "Install its standalone emulator."]).into());
     }
-    ("Needs a core".into(), non_empty(&[&v.message, "Install a core, the free program that plays its games."]).into())
+    ("Needs a download".into(), non_empty(&[&v.message, "One small free program plays its games. Set it up once."]).into())
 }
 
 /// The core a console's games play on now: its default, else the first installed.

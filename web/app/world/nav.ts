@@ -52,7 +52,7 @@ export function focusOn(e: HTMLElement | null | undefined, smooth = !quick && !s
   const page = e.closest<HTMLElement>('.w-page')
   if (page) {
     const a = page.getBoundingClientRect(), b = (e.closest<HTMLElement>('[data-block]') ?? e).getBoundingClientRect()
-    const top = a.top + a.height * 0.14, foot = a.bottom - a.height * 0.2
+    const top = a.top + a.height * 0.05, foot = a.bottom - a.height * 0.03
     // What fits with the page at its beginning is shown with its heading.
     if (page.scrollTop > 0 && b.bottom + page.scrollTop <= foot) page.scrollTo({ top: 0, behavior })
     else if (b.height > foot - top) { const c = e.getBoundingClientRect(); if (c.top < top) page.scrollBy({ top: c.top - top, behavior }); else if (c.bottom > foot) page.scrollBy({ top: c.bottom - foot, behavior }) }

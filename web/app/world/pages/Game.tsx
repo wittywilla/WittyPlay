@@ -16,7 +16,7 @@ import { familyOf } from '../../../words'
 import { saveTitle } from '../../../saves'
 import { ConsoleArt, Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, forget, Go, M, Pick, stateOf, useAsk, usePicture, useWorld, Wait, when, type Game, type SaveSlot } from '../kit'
+import { Btn, count, Empty, Failed, forget, Go, M, nameOf, Pick, stateOf, useAsk, usePicture, useWorld, Wait, when, type Game, type SaveSlot } from '../kit'
 import { Fix } from './Consoles'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
@@ -49,16 +49,29 @@ function Players({ most }: { most: number }) {
     return () => { window.removeEventListener('gamepadconnected', see); window.removeEventListener('gamepaddisconnected', see) }
   }, [])
   const touch = navigator.maxTouchPoints > 0
+  const remote = useInputKind().kind === 'remote'
   const alone = pads.length === 0
   return (
     <ul className="w-players">
       {Array.from({ length: Math.max(1, Math.min(4, most)) }, (_, n) => {
         const p = pads[n]
-        const name = p ? p.id.replace(/\s*\((?:STANDARD GAMEPAD|Vendor|.*Product).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '') || 'Controller' : n === 0 && alone ? (touch ? 'Touch buttons on the screen' : 'Keyboard') : 'Press a button on a controller to join'
-        return <li key={n} className={p || (n === 0 && alone) ? 'on' : ''}><b>P{n + 1}</b><Icon name={p ? 'consoles' : n === 0 && alone && !touch ? 'keyboard' : n === 0 && alone ? 'consoles' : 'plus'} /><span>{name}</span></li>
+        const name = p ? p.id.replace(/\s*\((?:STANDARD GAMEPAD|Vendor|.*Product).*$/i, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '') || 'Controller' : n === 0 && alone ? (remote ? 'TV remote' : touch ? 'Touch buttons on the screen' : 'Keyboard') : 'Press a button on a controller to join'
+        return <li key={n} className={p || (n === 0 && alone) ? 'on' : ''}><b>P{n + 1}</b><Icon name={p || (n === 0 && alone && remote) ? 'consoles' : n === 0 && alone && !touch ? 'keyboard' : n === 0 && alone ? 'consoles' : 'plus'} /><span>{name}</span></li>
       })}
     </ul>
   )
+}
+
+// Consoles with two buttons, and the kinds of game that wait for you: what a TV remote is enough for.
+const FEW = ['nes', 'gb', 'gbc', 'sms', 'gg', 'ngp', 'ngpc', 'ws', 'wsc', 'pokemini', 'sg1000', 'atari2600']
+/** On a television with no controller in the room: whether the remote will do, and what to do if not. */
+function WithRemote({ console: c, genres }: { console: string; genres?: string[] }) {
+  const input = useInputKind()
+  if (input.kind !== 'remote') return null
+  const calm = FEW.includes(c) && /puzzle|board|card|quiz|trivia|strategy|casino|education/i.test(String(genres))
+  return <p className="w-note"><Icon name={calm ? 'check' : 'info'} />{calm
+    ? 'Your remote can play this: the arrows move, OK is the main button, and Back opens the menu, with Start in it.'
+    : 'This one is better with a controller. Your phone can be one: press Play, then Back, open Controllers for a code, and type it on your phone under Together.'}</p>
 }
 
 const PRESSES: Record<number, PromptButton> = { 0: 'confirm', 8: 'back', 1: 'west', 9: 'north', 10: 'lb', 11: 'rb', 12: 'lt', 13: 'rt', 2: 'select', 3: 'start' }
@@ -130,6 +143,8 @@ export function GameDetail({ id }: { id: number }) {
   const [open, setOpen] = useState<Open>(null)
   const [cover] = usePicture(id, 'poster', 640)
   const [wide] = usePicture(game.data?.backdrop ? id : undefined, 'backdrop', 1280)
+  const newest = [...(saves.data ?? [])].sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.hasThumb)
+  const thumb = useBinaryUrl(newest ? `${M}/games/${id}/saves/${newest.slot}/thumb` : null, newest?.updatedAt)
   const g = game.data
   useEffect(() => { w.ambient(id, g?.console) }, [id, g?.console]) // eslint-disable-line react-hooks/exhaustive-deps
   if (game.error) return <Failed what="This game" why={game.error} retry={game.retry} />
@@ -145,7 +160,7 @@ export function GameDetail({ id }: { id: number }) {
     mine.set({ ...(kept ?? { note: '', plays: 0, lastPlayed: 0 }), favourite: next })
     try { await api.put(`${M}/games/${id}/meta`, { favourite: next }); forget('/games/home'); forget('/games?') } catch { mine.retry(); w.say('That could not be kept. Try again.') }
   }
-  const facts = [c?.name, g.year, g.genres?.slice(0, 2).join(', '), meta.data?.players ? (meta.data.players > 1 ? `1 to ${meta.data.players} players` : '1 player') : ''].filter(Boolean)
+  const facts = [c && nameOf(c), g.year, g.genres?.slice(0, 2).join(', '), meta.data?.players ? (meta.data.players > 1 ? `1 to ${meta.data.players} players` : '1 player') : ''].filter(Boolean)
   const about: [string, ReactNode][] = ([['Made by', meta.data?.developer || g.studio], ['Published by', meta.data?.publisher !== meta.data?.developer ? meta.data?.publisher : ''], ['Series', meta.data?.franchise], ['Rated', g.contentRating], ['Plays with', check.data?.core?.name]] as [string, string | undefined][]).filter(([, v]) => v) as [string, ReactNode][]
   const more: { id: Exclude<Open, null>; icon: string; title: string; text: string; show?: boolean }[] = [
     { id: 'versions', icon: 'copy', title: 'Versions', text: count(versions.data?.versions.length ?? 0, 'version'), show: (versions.data?.versions.length ?? 0) > 1 },
@@ -165,15 +180,16 @@ export function GameDetail({ id }: { id: number }) {
           <p className="w-hero-line">{facts.join(' · ')}</p>
           {(!!kept?.lastPlayed || !!g.rating) && <p className="w-game-stats">{!!kept?.lastPlayed && <span><Icon name="clock" />{[`Played ${when(kept.lastPlayed)}`, spent(kept.seconds ?? 0), kept.plays > 1 ? count(kept.plays, 'time') : ''].filter(Boolean).join(' · ')}</span>}{!!g.rating && <span><b>{g.rating.toFixed(1)}</b> of 10</span>}</p>}
           {stop && (c && st && st.tone !== 'ok' ? <Fix c={c} first onFixed={() => { check.retry(); w.go({ ...w.place }) }} /> : <section className="w-fix"><Icon name="warn" /><div><b>It can’t be played yet</b><p>{check.data?.message || 'The server did not say what is missing.'}</p></div></section>)}
+          {!stop && <WithRemote console={g.console || ''} genres={g.genres} />}
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
           <div className="w-acts">
-            <Btn kind="main" big icon="play" id="play" first={!stop} disabled={!!stop} onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>
+            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>}
             {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id })}>From the start</Btn>}
             <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favourites' : 'Add to your favourites'} pressed={!!favourite} onClick={() => void heart()} />
           </div>
           {g.overview && <p className="w-game-about" dir="auto">{g.overview}</p>}
         </div>
-        {wide ? <img className="w-game-wide" src={wide} alt="" /> : c && <div className="w-game-machine"><ConsoleArt c={c} /></div>}
+        {thumb ? <div className="w-hero-screen"><span><img src={thumb} alt="The moment you stopped at" /></span></div> : wide ? <img className="w-game-wide" src={wide} alt="" /> : c && <div className="w-game-machine"><ConsoleArt c={c} /></div>}
       </section>
       <div className="w-two">
         <section className="w-panel" data-block><header><h2>Your saves</h2>{!!list.length && <Btn kind="quiet" id="saves-more" onClick={() => setOpen('saves')}>Manage</Btn>}</header>
