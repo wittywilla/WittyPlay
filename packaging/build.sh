@@ -4,11 +4,14 @@
 #   <output>/modules/wittyplay/    the module this repository is, built for this system: its pages, the program that
 #                                  runs a game in a closed room, and its credits
 #   <output>/credits/              what the app itself is made with, and the licences
+# WITTYPLAY_SUPPORT_DIR=<folder> has the support files some cores need; only one that isn't there is asked of the net. Either
+# way they must be the ones builds.json pins, or the build stops.
 # It needs Rust, Node.js 26 and unzip, and nothing on the computer the app is for. WITTY=<program> uses that `witty`
 # instead of building the SDK's. The programs that know the consoles don't come with the app: the person picks them.
 set -euo pipefail
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
+[ -z "${WITTYPLAY_SUPPORT_DIR:-}" ] || { WITTYPLAY_SUPPORT_DIR=$(cd "$WITTYPLAY_SUPPORT_DIR" && pwd); export WITTYPLAY_SUPPORT_DIR; }
 cd "$(dirname "$0")/.."
 root=$PWD
 app=$root/crates/wittyplay-app
@@ -17,6 +20,10 @@ trap 'rm -rf "$work"' EXIT
 sdk=$(sed -n 's/^witty-app = .*rev = "\([0-9a-f]*\)".*/\1/p' "$app/Cargo.toml")
 from=$(sed -n 's/^witty-app = .*git = "\([^"]*\)".*/\1/p' "$app/Cargo.toml")
 exe=; [ "${OS:-}" != Windows_NT ] || exe=.exe
+
+# The module's pages and the support files first: what may be missing shows before the long builds.
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
 
 # The app is a workspace of its own: the module's lock file knows nothing of windows and sound.
 cd "$app"
@@ -33,8 +40,6 @@ if [ -z "${WITTY:-}" ]; then
 	cargo install --locked --git "$from" --rev "$sdk" --root "$work/tools" witty-cli
 	WITTY="$work/tools/bin/witty$exe"
 fi
-npm ci --ignore-scripts --no-audit --no-fund
-npm run build
 "$WITTY" -C "$root" pack --out "$work/packages"
 unzip -q "$work/packages"/wittyplay-*.wmod -d "$out/modules/wittyplay"
 chmod +x "$out/modules/wittyplay"/bin/*/*

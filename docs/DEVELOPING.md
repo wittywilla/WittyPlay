@@ -17,6 +17,8 @@ npm run browser                 every page used in headless Chrome, without soun
 witty check --strict            the manifests, contract and screens
 ```
 
+- `npm run build` also puts three cores' support files in `bundled/`. Their publisher rebuilds them under the same name, so
+  the ones `builds.json` pins may be gone from the net: `WITTYPLAY_SUPPORT_DIR=<folder>` takes them from a folder.
 - `tests/snapshots` in `wittyplay-core` holds the tables whose exact answers matter (buttons, core options, settings).
   After a change that is meant, run `WITTYPLAY_BLESS=1 cargo test -p wittyplay-core --test snapshots` and read the diff.
 - Tests that need a real graphics card, core or games folder are ignored unless their variables are set
