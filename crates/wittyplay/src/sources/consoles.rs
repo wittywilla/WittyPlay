@@ -50,7 +50,7 @@ pub fn about(mut it: Item, console: &Console, mut line: Vec<String>) -> Item {
 /// The page where an administrator installs cores.
 const STORE_PAGE: &str = "/page/wittyplay-store";
 /// What [`crate::consoles::console_standing`] says of a console with no core installed.
-const NEEDS_CORE: &str = "Needs a core";
+const NEEDS_CORE: &str = "Needs a download";
 
 /// The row on the Games page (`only=ready`) goes when an administrator turns `showConsoles` off; a profile can ask
 /// for only the consoles that play here, and `onlyPlayable` (its own choice) says so for all of its

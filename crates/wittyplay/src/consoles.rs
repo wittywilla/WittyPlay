@@ -415,7 +415,7 @@ pub fn console_standing(app: &App, c: &Console, offers: &[Offer]) -> (bool, Stri
     } else if c.cores.is_empty() {
         "Needs a standalone emulator"
     } else {
-        "Needs a core"
+        "Needs a download"
     };
     (false, how.into())
 }
