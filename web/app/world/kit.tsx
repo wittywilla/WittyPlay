@@ -163,6 +163,7 @@ export function NoGames() {
   return (
     <div className="w-alone"><Empty title="No games here yet" text={w.app ? 'Choose the folder your games are in. They appear here by themselves.' : w.admin ? `Put games of your own in a folder. Then, in ${w.server || 'your server'}, open Settings, Libraries, and add that folder as a games library.` : `Ask the person who runs ${w.server || 'this server'} to add some. They appear here by themselves.`}>
       {w.app ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'folders' }).catch(() => w.say('That page could not be opened here.'))}>Choose a folder</Btn>
+        : w.admin ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'app:libraries' }).catch(() => w.say(`Open Settings, then Libraries, in ${w.server || 'your server'}.`))}>Add a games folder</Btn>
         : <Btn kind="main" first icon="exit" onClick={w.leave}>{`Back to ${w.server || 'your server'}`}</Btn>}
     </Empty></div>
   )
