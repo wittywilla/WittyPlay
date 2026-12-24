@@ -1,3 +1,2 @@
 The title lists (wiitdb-*.txt) among the Dolphin support files come from GameTDB,
-a collaborative database: https://www.gametdb.com . GameTDB lets game-related projects use it
-and asks them to link back.
+a collaborative database: https://www.gametdb.com

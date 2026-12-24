@@ -284,7 +284,8 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     let rom = keep.path().join("Test game 1.wux");
     std::fs::write(&rom, b"a game").unwrap();
     let rom = rom.to_string_lossy().into_owned();
-    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())])).unwrap();
+    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())]).identified_as("41", "game"))
+        .unwrap();
     let console = ItemPatch { fields: [("wittyplay.console".to_string(), json!("wiiu"))].into(), ..Default::default() };
     h.client(None).update_item("41", &console).await.unwrap();
     let served = h.clone();
@@ -308,7 +309,6 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
 /// PLAY-342, PLAY-500: the player's page has the desktop's picture, keys and pointer, and its controllers, until the
 /// game ends, and nobody else has any of it.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "the SDK's test host can't yet say an item's moduleKind, so it has no game of this module's"]
 async fn a_desktop_is_played_through_the_module() {
     let sockets = tempfile::tempdir().unwrap();
     let (desktop_port, mut desktops) = desktop().await;
@@ -423,7 +423,6 @@ async fn asked_other_than(was: u8, pads: &mut mpsc::UnboundedReceiver<Vec<u8>>) 
 /// A desktop's sound reaches its page as the packets the container encoded. The container is asked for it only while a
 /// page listens, again after the page or the input agent's connection went, and never by someone without the ticket.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "the SDK's test host can't yet say an item's moduleKind, so it has no game of this module's"]
 async fn a_desktops_sound_is_encoded_only_while_someone_listens() {
     let sockets = tempfile::tempdir().unwrap();
     let (desktop_port, _desktops) = desktop().await;

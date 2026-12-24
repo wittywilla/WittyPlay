@@ -188,11 +188,10 @@
     },
     {
       "capability": "programs",
-      "why": "Starts FFmpeg, the input agent, and itself again to open archives, each in its own sandboxed process. The game runner is listed so that it is in the package; the server starts it, in a room.",
+      "why": "Starts FFmpeg, the input agent, and itself again to open archives, each in its own sandboxed process.",
       "programs": [
         "main",
         "tool:ffmpeg",
-        "wittyplay-game-runner",
         "wittyplay-input-agent"
       ],
       "programLimits": {

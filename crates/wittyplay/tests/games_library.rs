@@ -95,7 +95,6 @@ async fn a_library_is_scanned_and_written_beside() {
 
 /// A game of a library is described, and its details are written beside it as a task of the server's.
 #[tokio::test]
-#[ignore = "the SDK's test host can't yet say an item's moduleKind, so it has no game of this module's"]
 async fn a_game_is_described_and_written_beside() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
     // The web views are built separately, so what the check says of them doesn't matter here.
@@ -108,8 +107,16 @@ async fn a_game_is_described_and_written_beside() {
     // The host makes the library with the kind of the first item given to it.
     let o = Options::new(&repo, project.manifest.unwrap(), project.routes, commands)
         .item_files("900", LIBRARY, "games", "Nothing", vec![])
-        .item_files("901", LIBRARY, "game", "Made Up Quest", files);
+        .item_files("901", LIBRARY, "game", "Made Up Quest", files)
+        .identified_as("901", "game");
     let h = WittyHost::start(o).unwrap();
+
+    // The scan knows it first.
+    h.scan_started(LIBRARY).unwrap();
+    let boxed = png();
+    let sent: [(&str, &[u8]); 3] =
+        [("SNES/Made Up Quest (USA).sfc", &rom), ("SNES/Made Up Quest (USA).nfo", nfo), ("SNES/Made Up Quest (USA)-boxart.png", &boxed)];
+    assert!(h.scan_identify(LIBRARY, "games", &sent).await.unwrap()[0].claim);
 
     // What the game is.
     let process = h.process("").unwrap().acquire().await.unwrap();
