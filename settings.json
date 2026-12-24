@@ -5,14 +5,14 @@
     "showConsoles": {
       "type": "boolean",
       "title": "Show which consoles play here",
-      "description": "A row on the Games page, for everyone, of the consoles this server plays.",
+      "description": "A row on the Games page, for everyone, of the consoles that play here.",
       "default": true,
       "x-witty-page": "gaming"
     },
     "onlyPlayable": {
       "type": "boolean",
       "title": "Only consoles that play here",
-      "description": "On the page of every console, leave out those this server can't play yet. Each profile chooses its own.",
+      "description": "On the page of every console, leave out those that can't play here yet. Each profile chooses its own.",
       "default": false,
       "x-witty-scope": "person",
       "x-witty-page": "games"
@@ -51,7 +51,7 @@
     "gamingMaxSessions": {
       "type": "integer",
       "title": "Games at once",
-      "description": "How many games may run at the same time on this server.",
+      "description": "How many games may run at the same time.",
       "minimum": 1,
       "maximum": 16,
       "default": 2,
@@ -122,7 +122,7 @@
     "gamingBiosFolder": {
       "type": "string",
       "title": "BIOS folder",
-      "description": "A folder on the server with your own BIOS and firmware files, looked through up to three folders down. BIOS folders inside a games library are found without this.",
+      "description": "A folder with your own BIOS and firmware files, looked through up to three folders down. BIOS folders inside a games library are found without this.",
       "format": "folder",
       "x-witty-access": "read",
       "default": "",
@@ -131,7 +131,7 @@
     "gamingUploadLibrary": {
       "type": "string",
       "title": "Library for uploaded games",
-      "description": "The games library that a game an administrator uploads goes into, in a folder of its console's name. Empty: games can't be uploaded.",
+      "description": "The games library an uploaded game goes into, in a folder of its console's name. Empty: games can't be uploaded.",
       "format": "library",
       "x-witty-access": "write",
       "default": "",
@@ -196,7 +196,7 @@
     "igdbClientId": {
       "type": "string",
       "title": "IGDB client ID",
-      "description": "The Twitch client ID for IGDB. Only administrators set it; it is never shown again.",
+      "description": "The Twitch client ID for IGDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -204,7 +204,7 @@
     "igdbClientSecret": {
       "type": "string",
       "title": "IGDB client secret",
-      "description": "The Twitch client secret for IGDB. Only administrators set it; it is never shown again.",
+      "description": "The Twitch client secret for IGDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -212,7 +212,7 @@
     "rawgKey": {
       "type": "string",
       "title": "RAWG key",
-      "description": "An API key for RAWG. Only administrators set it; it is never shown again.",
+      "description": "An API key for RAWG. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -220,7 +220,7 @@
     "tgdbKey": {
       "type": "string",
       "title": "TheGamesDB key",
-      "description": "An API key for TheGamesDB. Only administrators set it; it is never shown again.",
+      "description": "An API key for TheGamesDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -228,7 +228,7 @@
     "ssUser": {
       "type": "string",
       "title": "ScreenScraper user",
-      "description": "A ScreenScraper account name. Only administrators set it; it is never shown again.",
+      "description": "A ScreenScraper account name. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -236,7 +236,7 @@
     "ssPassword": {
       "type": "string",
       "title": "ScreenScraper password",
-      "description": "The ScreenScraper account's password. Only administrators set it; it is never shown again.",
+      "description": "The ScreenScraper account's password. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -244,7 +244,7 @@
     "ssDevId": {
       "type": "string",
       "title": "ScreenScraper developer ID",
-      "description": "A ScreenScraper developer ID, when you have one. Only administrators set it; it is never shown again.",
+      "description": "A ScreenScraper developer ID, when you have one. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -252,7 +252,7 @@
     "ssDevPassword": {
       "type": "string",
       "title": "ScreenScraper developer password",
-      "description": "A ScreenScraper developer password, when you have one. Only administrators set it; it is never shown again.",
+      "description": "A ScreenScraper developer password, when you have one. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
@@ -260,7 +260,7 @@
     "retroAchievementsKey": {
       "type": "string",
       "title": "RetroAchievements key",
-      "description": "An API key for RetroAchievements. Only administrators set it; it is never shown again.",
+      "description": "An API key for RetroAchievements. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
       "x-witty-page": "game-metadata"
