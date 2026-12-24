@@ -30,19 +30,19 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
-witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-app = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-page = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
-witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
+witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-app = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-page = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
 zune-core = "0.5"
 zune-jpeg = "0.5"
 
 [dev-dependencies]
-witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "bf1f52a65333238098c9746e67871893c24f2022" }
+witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
 
 [lints.rust]
 unsafe_code = "forbid"

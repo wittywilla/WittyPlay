@@ -5,7 +5,7 @@
 //! module's folder, and plays the module's built-in test core, so it runs only when asked:
 //!
 //! ```bash
-//! WITTYPLAY_LOOK="<module>:<pictures>" cargo test --features testcore -- --ignored screens
+//! WITTYPLAY_LOOK="<module>|<pictures>" cargo test --features testcore -- --ignored screens
 //! ```
 //!
 //! It opens no window, makes no sound and reaches no server. It also looks whether a deleted or unsaved game does
@@ -113,8 +113,8 @@ impl Seen {
 #[test]
 #[ignore = "needs the module's folder"]
 fn screens() {
-    let given = std::env::var("WITTYPLAY_LOOK").expect("WITTYPLAY_LOOK=<module>:<pictures>");
-    let [module, out]: [&str; 2] = given.split(':').collect::<Vec<_>>().try_into().expect("two folders");
+    let given = std::env::var("WITTYPLAY_LOOK").expect("WITTYPLAY_LOOK=<module>|<pictures>");
+    let [module, out]: [&str; 2] = given.split('|').collect::<Vec<_>>().try_into().expect("two folders");
     let work = std::env::temp_dir().join(format!("wittyplay-look-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
     let (data, shelf) = (work.join("data"), work.join("Games"));

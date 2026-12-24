@@ -693,7 +693,7 @@ impl Window {
             work.ask(async move { Done::Again(id, place.fit(&look).await.map_err(|p| said(&p))) });
         }
         if std::mem::take(&mut e.stale)
-            && let Some(document) = e.place.as_ref().and_then(Place::document)
+            && let Some(document) = e.place.as_ref().and_then(Place::document).map(alone)
         {
             match &mut e.page {
                 Some(page) => page.replace(document, text),
