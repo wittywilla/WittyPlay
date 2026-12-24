@@ -4963,7 +4963,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/GamesSetup"
                 }
               }
             }
@@ -4987,7 +4987,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/GamesSetupAsked"
                 }
               }
             }
@@ -9528,6 +9528,37 @@
           "offer"
         ],
         "additionalProperties": true
+      },
+      "GamesSetup": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string",
+            "description": "The administrator's name."
+          },
+          "sizes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The bytes each player takes on this server's system, by its id."
+          }
+        },
+        "required": [
+          "admin",
+          "sizes"
+        ]
+      },
+      "GamesSetupAsked": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ]
       }
     },
     "responses": {
