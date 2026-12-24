@@ -27,7 +27,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
             let console = c.ask.str("console");
             if console.is_empty() { store_consoles(c).await } else { store_console_rows(c, &console).await }
         }
-        "wittyplay.setup" => setup_rows(c),
+        "wittyplay.setup" => setup_rows(),
         "wittyplay.refresh" => refresh_rows(c).await?,
         "wittyplay.consolePhotos" => console_photo_rows(c).await,
         "wittyplay.performance" => performance_rows(c).await,
@@ -411,27 +411,20 @@ async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 
 // ---------------------------------------------------------------- setup
 
-/// The first-run step: Done or Do this later; once finished, a card saying so.
-fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
-    if c.app.config::<bool>("setupDone").ok().flatten() == Some(true) {
-        return vec![
-            item("finished", "view", "WittyPlay is set up")
-                .icon("check")
-                .sub("It's no longer on Home. Everything here is also in WittyPlay's Settings.")
-                .action(json!({"type": "back"}))
-                .done(),
-        ];
-    }
+/// The first-run step: Done or Do this later. Both are the server's own commands, which take the step
+/// off Home.
+fn setup_rows() -> Vec<Row> {
+    let end = |op: &str| json!({"type": "command", "op": op, "params": {"module": "wittyplay", "step": "games"}});
     vec![
         item("done", "view", "Done")
             .icon("check")
             .sub("Stop showing \"Finish setting up WittyPlay\" on Home.")
-            .action(json!({"type": "command", "op": "wittyplay:setup.done"}))
+            .action(end("setup.done"))
             .done(),
         item("later", "view", "Do this later")
             .icon("history")
             .sub("Everything here is also in WittyPlay's Settings.")
-            .action(json!({"type": "command", "op": "wittyplay:setup.later"}))
+            .action(end("setup.skip"))
             .done(),
     ]
 }

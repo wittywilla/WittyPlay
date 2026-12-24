@@ -771,10 +771,6 @@ async fn commands_answer_an_answer() {
     }
     let refresh = json!({"refresh": true});
 
-    let a = run(&w, owner(), "setup.later", command(None, json!({}))).await.unwrap();
-    assert_eq!(json!(a), refresh);
-    assert_eq!(run(&w, alex(), "setup.done", command(None, json!({}))).await.unwrap_err().status, 403, "an administrator's");
-
     // The choices a person makes for friends, one at a time or both.
     let a = run(&w, alex(), "online.set", command(None, json!({"sharePlaying": false}))).await.unwrap();
     assert_eq!(json!(a), refresh);

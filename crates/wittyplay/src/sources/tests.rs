@@ -644,10 +644,9 @@ async fn setup_refresh_photos_and_performance_rows() {
     w.app.set_config("wikidata", Some(&false)).unwrap();
     let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
     assert_eq!((s(&setup[0], "id"), s(&setup[1], "id")), ("done".into(), "later".into()));
-    assert_eq!(setup[0]["action"], json!({"type": "command", "op": "wittyplay:setup.done"}));
-    w.app.set_config("setupDone", Some(&true)).unwrap();
-    let setup = w.rows(&owner(), "wittyplay.setup", json!({})).await;
-    assert_eq!((setup.len(), s(&setup[0], "id"), setup[0]["action"].clone()), (1, "finished".into(), json!({"type": "back"})));
+    for (row, op) in setup.iter().zip(["setup.done", "setup.skip"]) {
+        assert_eq!(row["action"], json!({"type": "command", "op": op, "params": {"module": "wittyplay", "step": "games"}}));
+    }
 
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
     assert_eq!((lib.len(), s(&lib[0], "id"), s(&lib[1], "id")), (2, "review".into(), "refresh".into()));
