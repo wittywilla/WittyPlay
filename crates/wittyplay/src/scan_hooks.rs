@@ -303,6 +303,10 @@ pub async fn describe(app: &App, host: &HostClient, d: &Describe) -> Result<Desc
     let path = store::match_item(&db, game.library, game.id, &files).ok().flatten().unwrap_or_else(|| game.path().to_string());
     let console = store::console_at(&db, game.library, &path);
     out.fields.insert(FACET_CONSOLE.into(), json!(console));
+    // Under its whole name too: a host that files a field as it is given hands out only names of a module.
+    if !console.is_empty() {
+        out.fields.insert(FIELD_CONSOLE.into(), json!(console));
+    }
     // What the owner's own files give the item, which the sources then leave alone.
     let mut local = vec![];
     if let Some(shelf) = Shelf::of(app, &it) {
