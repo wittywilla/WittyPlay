@@ -281,7 +281,7 @@ pub fn links(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
             "Your room, invites and friends’ rooms of this game",
             "users",
             String::new(),
-            format!("/page/wittyplay-online?tab=together&of={id}"),
+            format!("/page/wittyplay-together?of={id}"),
         ),
         to(
             "memories",
@@ -289,7 +289,7 @@ pub fn links(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
             "Its saves and screenshots",
             "photo",
             String::new(),
-            format!("/page/wittyplay-online?tab=memories&of={id}"),
+            format!("/page/wittyplay-memories?of={id}"),
         ),
     ];
     if c.who.admin {

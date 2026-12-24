@@ -8,7 +8,10 @@
 
 use crate::app::App;
 use crate::decide::{Pick, cpu_options, draws_wrong_here, pick_core, preferred_cores, right_on_the_card};
-use crate::platforms::{CoreSupport, SOFTWARE_NOTICE, card_fault_notice, core_support_for, cpu_drawing_on, gpu_message, keeps_on_cpu};
+use crate::platforms::{
+    CoreSupport, SOFTWARE_NOTICE, card_fault_notice, core_support_for, cpu_drawing_on, gpu_message, host_goos, keeps_on_cpu, no_core_words,
+    only_cores_for,
+};
 use crate::standalone::{Offer, ready_emulator, standalone_words};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -410,7 +413,10 @@ pub fn console_standing(app: &App, c: &Console, offers: &[Offer]) -> (bool, Stri
     if let Some(o) = offers.iter().find(|o| o.ready) {
         return (true, format!("In {}", o.name));
     }
-    let how = if c.cores.is_empty() && c.emulators.is_empty() {
+    let os = app.engine().map(|e| e.host_os.clone()).unwrap_or_else(|_| host_goos().into());
+    let how = if only_cores_for(&mut c.clone(), &os, |_| false) && c.emulators.is_empty() {
+        "No core for this system"
+    } else if c.cores.is_empty() && c.emulators.is_empty() {
         "Needs an emulator of your own"
     } else if c.cores.is_empty() {
         "Needs a standalone emulator"
@@ -801,10 +807,13 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
     let mut gpu_why: Option<String> = None; // asked once, and only if a console needs to know
     let offers = e.offers.console_offers(&e.system).await;
     let mut out = Vec::new();
-    for c in all().iter() {
-        if c.hidden && !testing {
+    for listed in all().iter() {
+        if listed.hidden && !testing {
             continue;
         }
+        let mut c = listed.clone();
+        let none_made = only_cores_for(&mut c, &os, |id| by_id_core.contains_key(id));
+        let c = &c;
         let mut v = ConsoleView {
             console: shown_console(app, c.clone()),
             installed: Vec::new(),
@@ -909,13 +918,16 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
             }
         }
         let own = offers.get(&c.id).map(Vec::as_slice).unwrap_or(&[]);
-        if v.ready || c.cores.is_empty() || !own.is_empty() {
+        if v.ready || (c.cores.is_empty() && !none_made) || !own.is_empty() {
             v.apply_standalone(own);
         }
         if !v.ready && v.reason.is_empty() {
             if !v.console.unavailable.is_empty() {
                 v.reason = "unavailable".into();
                 v.message = v.console.unavailable.clone();
+            } else if none_made {
+                v.reason = "unavailable".into();
+                v.message = no_core_words(&c.name, &os);
             } else {
                 v.reason = "core".into();
                 v.message = format!("No core is installed for {}.", c.name);

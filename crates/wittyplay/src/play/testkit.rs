@@ -166,6 +166,7 @@ pub fn game_of(id: i64, console: &str, folder: &std::path::Path, names: &[&str])
                 size: meta.as_ref().map_or(1, |m| m.len() as i64),
                 mime: None,
                 modified: meta.and_then(|m| m.modified().ok()).and_then(|t| t.try_into().ok()),
+                ..Default::default()
             }
         })
         .collect();

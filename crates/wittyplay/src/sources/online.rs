@@ -128,6 +128,12 @@ pub fn game_item(c: &Ctx<'_>, g: &Value) -> super::Item {
     if !console.is_empty() {
         it = it.set("console", json!(console_short(c, &console)));
     }
+    if let Some(form) = super::shape::form(&console) {
+        it = it.set("form", json!(form));
+    }
+    if let Some(colour) = super::shape::colour(&console) {
+        it = it.set("formColour", json!(colour));
+    }
     if g["titles"].as_object().is_some_and(|m| !m.is_empty()) {
         it = it.set("titles", g["titles"].clone());
     }
@@ -216,7 +222,9 @@ pub fn card_route(id: i64, saved: Option<Opening>) -> String {
 /// save and the setting has it), X starts it over where both are offered, Y opens its page.
 pub fn game_actions(id: i64, saved: Option<Opening>) -> Vec<Value> {
     let resume = matches!(saved, Some(Opening::Ask | Opening::Resume));
-    let mut out = vec![button("play", if resume { "Resume" } else { "Play" }, "a", nav(play_route(id, resume)))];
+    let mut play = button("play", if resume { "Resume" } else { "Play" }, "a", nav(play_route(id, resume)));
+    play["icon"] = json!("play");
+    let mut out = vec![play];
     if saved == Some(Opening::Ask) {
         out.push(button("restart", "Start over", "x", nav(play_route(id, false))));
     }

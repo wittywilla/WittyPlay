@@ -13,7 +13,7 @@ use crate::custom::{audit_core, check_custom_core, custom_for};
 use crate::decide::{core_draws_on_gpu, cpu_options, draws_wrong_here, note_core_play, pick_core};
 use crate::encoders;
 use crate::gameitem::Game;
-use crate::platforms::{cpu_drawing_on, gpu_message, host_goos, plain_gpu_reason, software_args};
+use crate::platforms::{cpu_drawing_on, gpu_message, host_goos, no_core_words, only_cores_for, plain_gpu_reason, software_args};
 use crate::play::plan::{Boxed, Plan, Planner, Refusal, no_core_body};
 use crate::standalone::standalone_words;
 use crate::web::Who;
@@ -206,6 +206,8 @@ impl Planner for ConsolePlanner {
                 let mut body = no_core_body(&c);
                 if c.cores.is_empty() {
                     body["error"] = json!(standalone_words(&c, &[]));
+                } else if only_cores_for(&mut c.clone(), &host_os(app), |_| false) {
+                    body = json!({"error": no_core_words(&c.name, &host_os(app)), "noBuild": true, "console": c.id});
                 }
                 return Err(Refusal { status: 409, body });
             };

@@ -123,7 +123,7 @@ fn library(path: &Path) -> String {
 fn needs_people(node: &Node) -> bool {
     let to = node.action.as_deref().map_or("", |a| a.to.as_str());
     let page = to.strip_prefix("/page/").unwrap_or_default();
-    page.starts_with("wittyplay-online?tab=together")
+    page.starts_with("wittyplay-together")
         || page.starts_with("wittyplay-room")
         || page.starts_with("wittyplay-privacy")
         || (node.component == "Tab" && node.id == "together")
