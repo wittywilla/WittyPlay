@@ -19,7 +19,6 @@ export function Together() {
   const w = useWorld()
   const friends = useAsk<Friend[]>('/games/online/friends')
   const invites = useAsk<{ received: Invite[]; sent: Invite[] }>('/games/online/invites')
-  const home = useAsk<HomeData>('/games/home')
   const input = useInputKind()
   const [code, setCode] = useState('')
   const [joining, setJoining] = useState(false)
@@ -31,26 +30,33 @@ export function Together() {
   }
   const list = [...(friends.data ?? [])].sort((a, b) => ['playing', 'online', 'away', 'offline'].indexOf(a.state) - ['playing', 'online', 'away', 'offline'].indexOf(b.state))
   const received = invites.data?.received ?? []
-  const party = readyFirst((home.data?.recent ?? []).filter((g) => /party|fighting|sports|racing|puzzle/i.test(String(g.genres))), w.consoleOf)
+  const playing = list.filter((f) => f.state === 'playing')
+  // Only games known to be for two or more.
+  const two = useAsk<{ items: HomeData['recent'] }>('/games?players=2&limit=24&offset=0')
+  const party = readyFirst(two.data?.items ?? [], w.consoleOf)
   return (
     <>
       <Head title="Together" sub="On one sofa, or each at home" />
       {received.map((i) => <section key={i.id} className="w-fix good"><Icon name="together" /><div><b>{i.fromName || i.from || 'A friend'} asks you to play</b><p>{i.title || i.game}</p></div><Btn kind="main" onClick={() => w.play({ item: Number(i.itemId ?? i.item), invite: i.id })}>Join</Btn><Btn kind="quiet" onClick={() => void api.del(`${M}/games/online/invites/${encodeURIComponent(i.id)}`).then(invites.retry, invites.retry)}>Not now</Btn></section>)}
       <div className="w-two level">
-        <section className="w-panel w-way" data-block><Icon name="consoles" /><h2>On this sofa</h2>
-          <p className="w-soft">Turn on a second controller and press any button on it. It becomes player 2, in every game made for more than one.</p>
-          <div className="w-acts"><Btn id="two" icon="games" onClick={() => w.section({ at: 'games' })}>Choose a game</Btn></div>
-        </section>
         <section className="w-panel w-way" data-block><Icon name="together" /><h2>From another home</h2>
           <p className="w-soft">Someone who is playing finds a code in the game’s menu, under Controllers. Type it here to join them.</p>
           <form className="w-code" onSubmit={(e) => { e.preventDefault(); void join() }}><input data-first={input.kind !== 'remote' || undefined} aria-label="Code" placeholder="Code" autoComplete="off" autoCapitalize="characters" maxLength={16} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /><Btn kind="main" busy={joining} disabled={!code.trim()} onClick={() => void join()}>Join</Btn></form>
         </section>
+        <section className="w-panel" data-block><header><h2>Playing right now</h2></header>
+          {friends.error ? <p className="w-soft">Your friends didn’t arrive. <button type="button" className="w-link" onClick={friends.retry}>Try again</button></p>
+            : playing.length ? <ul className="w-friends">{playing.map((f) => <li key={f.id} className={f.state}><span className="w-face" aria-hidden="true">{[...f.name][0]?.toUpperCase()}</span><span><b dir="auto">{f.name}</b><small>{f.game ? `Playing ${f.game}` : 'Playing'}</small></span>{!!f.item && <Btn kind="soft" onClick={() => w.go({ at: 'game', item: f.item, title: f.game })}>See the game</Btn>}</li>)}</ul>
+              : <p className="w-soft">Nobody is playing just now. Friends show here when they play, if they let others see it.</p>}
+        </section>
       </div>
-      {(friends.error || !!list.length) && <section className="w-panel" data-block><header><h2>Friends</h2></header>
-        {friends.error ? <p className="w-soft">Your friends didn’t arrive. <button type="button" className="w-link" onClick={friends.retry}>Try again</button></p>
-          : <ul className="w-friends">{list.map((f) => <li key={f.id} className={f.state}><span className="w-face" aria-hidden="true">{[...f.name][0]?.toUpperCase()}</span><span><b dir="auto">{f.name}</b><small>{f.state === 'playing' && f.game ? `Playing ${f.game}` : SAYS[f.state]}</small></span>{!!f.item && <Btn kind="soft" onClick={() => w.go({ at: 'game', item: f.item, title: f.game })}>See the game</Btn>}</li>)}</ul>}
+      <section className="w-panel w-way" data-block><Icon name="consoles" /><h2>On this sofa</h2>
+          <p className="w-soft">Turn on a second controller and press any button on it. It becomes player 2, in every game made for more than one.</p>
+          <div className="w-acts"><Btn id="two" icon="games" onClick={() => w.section({ at: 'games' })}>Choose a game</Btn></div>
+      </section>
+      {list.length > playing.length && <section className="w-panel" data-block><header><h2>Friends</h2></header>
+        <ul className="w-friends">{list.filter((f) => f.state !== 'playing').map((f) => <li key={f.id} className={f.state}><span className="w-face" aria-hidden="true">{[...f.name][0]?.toUpperCase()}</span><span><b dir="auto">{f.name}</b><small>{SAYS[f.state]}</small></span></li>)}</ul>
       </section>}
-      {party.length > 2 && <Row title="Great with friends">{party.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
+      {!!party.length && <Row title="Made for two or more">{party.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
     </>
   )
 }

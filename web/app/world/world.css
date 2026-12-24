@@ -265,3 +265,6 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 /* Memories are pictures to look at: shown whole, and two across a phone rather than one small one. */
 .w-saves.memories .w-save-screen img { position: absolute; inset: 0; object-fit: contain; } .w-saves.memories .w-save-screen { background: #000; }
 @media (max-width: 599px) { .w-saves.wide.memories { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } }
+.w-licences { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: .6rem; } .w-licences li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: .7rem; } .w-licences li svg { grid-row: span 2; width: 1.3rem; height: 1.3rem; } .w-licences span { grid-column: 2; color: var(--text-muted); } .w-licences em { grid-column: 3; grid-row: 1 / span 2; font-style: normal; font-weight: 700; }
+.world .w-hero .w-hero-text.w-setup { display: block; }
+.w-licences { max-height: min(24rem, calc(100dvh - 24rem)); min-height: 7rem; overflow: auto; }

@@ -7,7 +7,8 @@ import { useBinaryUrl } from '../../pictures'
 import { useInputKind } from '../../../prompts'
 import { ConsoleArt, Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, ConsoleTile, count, Empty, Failed, GameTile, M, nameOf, NoGames, readyFirst, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
+import { SetUp } from './SetUp'
+import { Btn, inviting, stuckIn, ConsoleTile, count, Empty, Failed, GameTile, M, nameOf, NoGames, readyFirst, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
 
 function Continue({ c }: { c: HomeData['continue'][number] }) {
   const w = useWorld()
@@ -76,7 +77,9 @@ export function Home() {
   const consoles = w.consoles.filter((c) => c.totalGames).sort((a, b) => Number(!!b.ready) - Number(!!a.ready) || (b.totalGames ?? 0) - (a.totalGames ?? 0))
   const playable = (g: Game) => { const c = w.consoleOf(g.console); return !!c && stateOf(c).tone === 'ok' }
   // Something made to be played comes before a tool to test a television with.
-  const start = [...data.recent, ...data.hero].filter(playable).sort((a, b) => Number(/Utility|Demo/.test(String(a.genres))) - Number(/Utility|Demo/.test(String(b.genres))))[0] ?? data.recent[0]
+  const all_ = [...data.recent, ...data.hero]
+  const start = inviting(all_.filter(playable))[0] ?? inviting(all_)[0]
+  const stuck = stuckIn(w.consoles)
   const last = data.continue[0]
   const played = data.continue.slice(1)
   const tiles = played.map((p) => <GameTile key={p.item.id} g={p.item} sub={p.lastPlayed ? when(p.lastPlayed) : undefined} />)
@@ -84,12 +87,12 @@ export function Home() {
   // One or two games are no row of their own: they lead the one with what is new.
   const few = played.length > 0 && played.length < 3
   const had = new Set(few ? [last?.item.id, ...played.map((p) => p.item.id)] : [])
-  const fresh = <Row title={few ? 'Recent and new' : 'Recently added'} all={all}>{few && tiles}{readyFirst(data.recent.filter((g) => !had.has(g.id)), w.consoleOf).slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
+  const fresh = <Row title={few ? 'Recent and new' : 'Recently added'} all={all}>{few && tiles}{readyFirst(inviting(data.recent.filter((g) => !had.has(g.id))), w.consoleOf).slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
   const classics = data.recent.filter((g) => g.year && g.year < 2000)
   return (
     <>
-      {last ? <Continue c={last} /> : <Begin g={start} total={total} />}
-      {!seen && <Welcome done={() => void setSeen(1)} />}
+      {stuck ? <SetUp g={start} consoles={consoles} /> : last ? <Continue c={last} /> : <Begin g={start} total={total} />}
+      {!seen && !stuck && <Welcome done={() => void setSeen(1)} />}
       <div className="w-rows">
       {played.length > 2 ? <Row title="Recently played">{tiles}</Row> : fresh}
       {!!consoles.length && <Row title="Your consoles" kind="consoles" all={{ label: 'All consoles', go: () => w.section({ at: 'consoles' }) }}>{consoles.map((c) => <ConsoleTile key={c.id} c={c} small />)}</Row>}

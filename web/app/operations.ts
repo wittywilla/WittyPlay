@@ -136,6 +136,8 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["PUT","/gaming/custom/consoles/{id}","putCustomConsole"],
   ["DELETE","/gaming/custom/consoles/{id}","deleteCustomConsole"],
   ["GET","/games/home","getGamesHome"],
+  ["GET","/games/setup","getGamesSetup"],
+  ["POST","/games/setup/ask","askForGamesSetup"],
   ["GET","/games/{id}/check","checkGame"],
   ["POST","/setup/games","setupGames"],
   ["GET","/libraries/{id}/games/review","reviewGamesLibrary"],

@@ -100,10 +100,19 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
       <Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={src} title={g.title} short={short} />
       <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
-      {!list && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
+      {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favourite"><Icon name="heart-on" /></span>}
     </button>
   )
+}
+
+/** Whether nothing here can be played yet: then it is said once at the top, not stamped on every game. */
+export const stuckIn = (consoles: GameConsole[]) => consoles.some((c) => c.totalGames) && !consoles.some((c) => c.totalGames && stateOf(c).tone === 'ok')
+
+/** A game of a well-known kind is suggested before the rest, and a tool to test a television with last. */
+export const inviting = <T extends { genres?: string[] }>(games: T[]) => {
+  const rank = (g: T) => { const k = String(g.genres); return /utility|demo|test/i.test(k) ? 2 : /platform|puzzle|action|adventure|racing|sports|shoot|arcade|fighting|role|strategy|board|card/i.test(k) ? 0 : 1 }
+  return [...games].sort((a, b) => rank(a) - rank(b))
 }
 
 /** What a console can do right now, in a word, and whether something is needed first. */

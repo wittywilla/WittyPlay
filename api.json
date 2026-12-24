@@ -4950,6 +4950,54 @@
         }
       }
     },
+    "/games/setup": {
+      "get": {
+        "operationId": "getGamesSetup",
+        "summary": "Who sets games up on this server.",
+        "description": "Who sets games up on this server.",
+        "x-witty-auth": "user",
+        "x-witty-time-limit": "30s",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/games/setup/ask": {
+      "post": {
+        "operationId": "askForGamesSetup",
+        "summary": "Tells the administrators that someone is waiting to play, once an hour at most.",
+        "description": "Tells the administrators that someone is waiting to play, once an hour at most.",
+        "x-witty-auth": "user",
+        "x-witty-time-limit": "30s",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/check": {
       "get": {
         "operationId": "checkGame",
