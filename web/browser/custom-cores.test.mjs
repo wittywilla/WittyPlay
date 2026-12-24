@@ -4,12 +4,13 @@
 // refusal shows it wasn't given.
 import assert from 'node:assert/strict'
 import { problem, scenario } from './driver.mjs'
+import { LIBRARIES } from './fixtures/common.mjs'
 import { everyView } from './fixtures/views.mjs'
 
 const SHA = 'a'.repeat(64)
 const CORE = { id: 'custom_test', name: 'Test core', versions: [{ sha256: SHA, version: '1.0', addedAt: 1, current: false }] }
 const status = (more = {}) => ({ ...everyView('custom-cores').routes.getCustomCores, enabled: true, cores: [CORE], ...more })
-const world = (params, more = {}, said = status()) => ({ view: 'custom-cores', params, routes: { getCustomCores: said, ...more } })
+const world = (params, more = {}, said = status()) => ({ view: 'custom-cores', params, routes: { getCustomCores: said, listGameLibraries: LIBRARIES, ...more } })
 const REFUSED = problem(403, 'confirm-password', 'This takes your password.')
 
 scenario('turning them on sends no password, and goes to the list', () => world({ of: 'on' }, { putCustomEnabled: { enabled: true } }, status({ enabled: false })), async (page) => {

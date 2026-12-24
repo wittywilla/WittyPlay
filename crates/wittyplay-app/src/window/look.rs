@@ -16,11 +16,12 @@ use std::thread::sleep;
 use witty_scene::{Action, Paint};
 use witty_shell::{Phase, Waker};
 
-const SIZES: [(&str, f32, f32, bool); 5] = [
+const SIZES: [(&str, f32, f32, bool); 6] = [
     ("small", 360.0, 480.0, false),
     ("phone", 390.0, 844.0, false),
     ("tablet", 834.0, 1194.0, false),
     ("computer", 1280.0, 800.0, false),
+    ("wide", 1440.0, 900.0, false),
     ("tv", 1920.0, 1080.0, true),
 ];
 
@@ -88,6 +89,14 @@ impl Seen {
             let picture = image::RgbaImage::from_raw(drawn.width().into(), drawn.height().into(), bytes).expect("its own size");
             picture.save(self.out.join(format!("{name}-{size}.png"))).expect("the picture is kept");
         }
+    }
+
+    /// Puts one of the shared looks on.
+    fn dress(&mut self, theme: &str) {
+        self.app.look = theme.into();
+        self.scene((390.0, 844.0), false);
+        let theme = screens::Theme::named(theme).expect("a shared look");
+        (self.app.colours, self.app.theme) = (app_theme(&theme), Arc::new(theme));
     }
 
     fn go(&mut self, to: &str) {
@@ -164,6 +173,19 @@ fn screens() {
     s.go("/");
     s.pump(20);
     s.picture("start", &[]);
+
+    // The same pages in the shared looks, one of them with corners and fonts of its own.
+    let kept = s.app.look.clone();
+    for look in ["default", "light", "paper"] {
+        s.dress(look);
+        for (name, route) in [("games", "/page/wittyplay-online"), ("library", &*library), ("module-settings", "/page/wittyplay-settings")]
+        {
+            s.go(route);
+            s.pump(20);
+            s.picture(&format!("{look}-{name}"), &["phone", "wide"]);
+        }
+    }
+    s.app.look = kept;
 
     let game = s.app.home.recent.first().expect("the game that was played").id.clone();
     s.go(&format!("/item/{game}"));
