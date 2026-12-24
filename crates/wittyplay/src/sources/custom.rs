@@ -80,7 +80,7 @@ fn cores(c: &Ctx<'_>, v: &Value) -> Vec<Row> {
         state.sub("A core is a program, and it runs on this server whenever someone plays with it, boxed in, in its own process. Only add cores you trust. Choose this to turn them off.")
             .action(cmd_confirm("wittyplay:customCores.off", "", "Turn off custom cores? Games stop using them. They stay here until you remove them."))
     } else if v["locked"] == json!(true) {
-        state.sub("Whoever runs this machine has kept custom cores off.")
+        state.sub(crate::custom::HOW_TO_ALLOW)
     } else if v["needsSwitch"] == json!(true) {
         state.sub("The server's owner has to let WittyPlay run native code first, in its permissions.")
     } else if v["canEnable"] != json!(true) {

@@ -69,6 +69,12 @@ impl HostRooms {
         lock(&self.support).clone()
     }
 
+    /// Says what the server answered about closing rooms, without one to ask.
+    #[cfg(test)]
+    pub(crate) fn answered(&self, support: Result<(), String>) {
+        *lock(&self.support) = Some(support);
+    }
+
     /// The event `room.ended`.
     pub fn on_ended(&self, data: &serde_json::Value) {
         let Ok(e) = serde_json::from_value::<RoomEnded>(data.clone()) else { return };

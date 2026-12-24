@@ -141,6 +141,7 @@ export default function CustomCores({ what, id }: { what: string; id: string }) 
       <Ask title="Turn on custom cores" action="Turn them on" ready={status.canEnable && !status.locked} run={async () => { await api.put(`${M}/enabled`, { enabled: true }); await back('Custom cores are on') }}>
         <p className="custom-warning" role="note">{RUNS_AS_CODE}</p>
         <p>Nobody here has checked a core you add. It says for itself what it is and what it is licensed for.</p>
+        {status.locked && <p role="alert">Custom cores are off on this server. To allow them, start the server with <code>--gaming-custom-cores</code>, or put <code>gaming-custom-cores = true</code> in its config file.</p>}
       </Ask>
     )
   }

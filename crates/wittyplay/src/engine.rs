@@ -146,7 +146,7 @@ fn packaged_support(package: &Path) -> PathBuf {
 
 impl Engine {
     /// Builds the engine for a data folder.
-    pub(crate) fn build(dir: &Path, db: Arc<wittyplay_store::Db>, o: &Options) -> Engine {
+    pub(crate) fn build(dir: &Path, db: Arc<wittyplay_store::Db>, o: &Options, rooms: crate::custom::HostRoomsCell) -> Engine {
         let data = dir.join("cores");
         let system = dir.join("system");
         let native_dir = o
@@ -172,7 +172,7 @@ impl Engine {
         let machine: crate::custom::Machine = Arc::default();
         let placed = if cores.dir.as_os_str().is_empty() { Vec::new() } else { vec![cores.dir.clone()] };
         let custom = crate::custom::CustomService::new(dir.join("custom-cores"), system.clone(), placed, o.fetch.clone());
-        cores.custom = Some(crate::custom::list_for_manager(db, custom.store.clone(), o.clone(), machine.clone()));
+        cores.custom = Some(crate::custom::list_for_manager(db, custom.store.clone(), o.clone(), machine.clone(), rooms));
         Engine {
             dir: dir.to_path_buf(),
             system,
@@ -227,7 +227,7 @@ impl App {
         }
         let db = self.db()?;
         let Some(dir) = &self.dir else { return Err(Fail::unavailable()) };
-        let e = Arc::new(Engine::build(dir, db.clone(), &self.options));
+        let e = Arc::new(Engine::build(dir, db.clone(), &self.options, self.host_rooms.clone()));
         // The standalone emulators set up to play a console are `play`'s to know.
         if let Ok(d) = self.play.docker(self) {
             e.offers.set_source(d);
