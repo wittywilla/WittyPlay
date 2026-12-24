@@ -69,7 +69,7 @@ async fn server() -> Server {
     let mut app = test_app(data.path());
     let net = Arc::new(Mutex::new(Vec::new()));
     (app.options.native_allowed, app.options.custom_locked) = (Some(true), Some(false));
-    app.options.runner = Some(runner);
+    app.options.rooms = Some(wittyplay_stream::direct::DirectRooms::new(runner));
     app.options.fetch = Some(Arc::new(Net(net.clone())));
     let (s, _) = do_enable(&app, &host, &admin(), br#"{"enabled":true}"#).await.unwrap();
     assert_eq!(s, 200);

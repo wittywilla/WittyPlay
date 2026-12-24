@@ -391,7 +391,7 @@ async fn play(g: &mut GameFlags, r: &mut SweepResult, o: &Opts) -> Result<(), St
     crate::log::init(tracing::Level::INFO, Some(&said));
     let mgr = Manager::new(Config {
         frames_on_card: o.frames_on_card,
-        runner: g.runner.clone(),
+        rooms: Some(wittyplay_stream::direct::DirectRooms::new(g.runner.clone())),
         ffmpeg: o.ffmpeg.clone(),
         hw_encoders: hw.clone(),
         gpu_encoders: hw,

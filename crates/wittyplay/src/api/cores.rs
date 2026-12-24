@@ -100,13 +100,7 @@ pub async fn gaming_consoles(app: &App, host: &HostClient) -> Vec<crate::console
 pub async fn do_gaming(app: &App, host: &HostClient, who: &Who) -> Done {
     who.admin_only()?;
     let e = app.engine()?;
-    let (runner, _) = app.runner(host).await;
-    let runner_name = if runner.is_empty() {
-        String::new()
-    } else {
-        let base = runner.rsplit(['/', '\\']).next().unwrap_or_default();
-        base.strip_suffix(".exe").unwrap_or(base).to_string()
-    };
+    let runner_name = if app.rooms().is_some() { "wittyplay-game-runner" } else { "" };
     let views = gaming_consoles(app, host).await;
     // The card as the page shows it: a check that found none says why in words that can be acted on.
     let mut gpu = app.gpu_status(host).await;

@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::Path;
-use std::process::{ChildStdin, ExitStatus};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -16,7 +15,8 @@ use std::time::{Duration, Instant};
 use wittyplay_core::traits::{runner_args, traits};
 use wittyplay_engine as engine;
 use wittyplay_ipc as ipc;
-use wittyplay_stream::runner::{Runner, kill_runner, start_runner};
+use wittyplay_stream::direct::start_runner;
+use wittyplay_stream::room::{Room, RoomControl};
 
 use crate::config::Config;
 use crate::result::{CheckResult, OUTCOME_OK};
@@ -184,7 +184,8 @@ struct Inner {
     done: bool,
     /// The runner has gone, and how.
     exited: bool,
-    exit: Option<ExitStatus>,
+    failed: bool,
+    exit_code: Option<i64>,
     cpu_percent: f64,
 }
 
@@ -230,7 +231,8 @@ impl Inner {
             trace: None,
             done: false,
             exited: false,
-            exit: None,
+            failed: false,
+            exit_code: None,
             cpu_percent: 0.0,
         }
     }
@@ -261,8 +263,9 @@ impl Inner {
 pub(crate) struct Shared {
     m: Mutex<Inner>,
     cv: Condvar,
-    stdin: Mutex<ChildStdin>,
+    stdin: Mutex<Box<dyn Write + Send>>,
     pid: u32,
+    room: Arc<dyn RoomControl>,
     hang: Duration,
     started: Instant,
 }
@@ -298,36 +301,33 @@ pub(crate) fn start(c: &Config, save_dir: &Path, core_id: &str) -> io::Result<Pr
         let _ = std::fs::set_permissions(save_dir, std::fs::Permissions::from_mode(0o700));
     }
     // As a session does: a graphics driver needs more than a software-rendered game.
-    let args: Vec<String> = runner_args(core_id).into_iter().map(String::from).collect();
+    let mut args: Vec<String> = runner_args(core_id).into_iter().map(String::from).collect();
     let mut memory = c.memory_mb;
     if traits(core_id).gpu {
         memory = memory.max(8192);
     }
-    let Runner { mut child, stdin, stdout, stderr, job } = start_runner(&c.runner, &args, save_dir, memory)?;
+    args.extend(["-memory-mb".into(), memory.to_string()]);
+    let Room { input, output, ctl, .. } = start_runner(&c.runner, &args, save_dir).map_err(io::Error::other)?;
     let shared = Arc::new(Shared {
         m: Mutex::new(Inner::new()),
         cv: Condvar::new(),
-        stdin: Mutex::new(stdin),
-        pid: child.id(),
+        stdin: Mutex::new(input),
+        pid: ctl.pid(),
+        room: ctl,
         hang: c.hang,
         started: Instant::now(),
     });
-    let err_reader = {
-        let s = shared.clone();
-        thread::spawn(move || s.read_stderr(stderr))
-    };
     let s = shared.clone();
     thread::spawn(move || {
-        s.read_messages(stdout);
-        let status = child.wait().ok();
-        // What the runner said last is its crash report: give the error reader a moment to finish.
-        let until = Instant::now() + Duration::from_secs(1);
-        while !err_reader.is_finished() && Instant::now() < until {
-            thread::sleep(Duration::from_millis(5));
-        }
-        job.close();
+        s.read_messages(output);
+        let ended = s.room.wait(Duration::from_secs(60));
         let mut g = s.lock();
-        g.exit = status;
+        // Keep the end: cores can be chatty, and a crash report comes last.
+        const KEEP: usize = 1 << 15;
+        let log = ended.log.into_bytes();
+        g.stderr = log[log.len().saturating_sub(KEEP)..].to_vec();
+        g.failed = ended.failed;
+        g.exit_code = ended.code;
         g.exited = true;
         drop(g);
         s.cv.notify_all();
@@ -356,23 +356,6 @@ impl Shared {
         }
     }
 
-    fn read_stderr(&self, mut pipe: impl Read) {
-        const KEEP: usize = 1 << 15;
-        let mut buf = [0u8; 4096];
-        while let Ok(n) = pipe.read(&mut buf) {
-            if n == 0 {
-                break;
-            }
-            let mut g = self.lock();
-            // Keep the end: cores can be chatty, and a crash report comes last.
-            g.stderr.extend_from_slice(&buf[..n]);
-            if g.stderr.len() > KEEP {
-                let over = g.stderr.len() - KEEP;
-                g.stderr.drain(..over);
-            }
-        }
-    }
-
     fn set_ready(&self, state: Result<(), String>) {
         let mut g = self.lock();
         if g.ready_state.is_none() {
@@ -390,7 +373,7 @@ impl Shared {
                 Err(e) => {
                     if !matches!(e, ipc::Error::Io(_)) {
                         self.lock().err_text = format!("the runner sent something invalid: {e}");
-                        kill_runner(self.pid);
+                        self.room.stop();
                     }
                     self.set_ready(Err("exited".into()));
                     let mut g = self.lock();
@@ -762,13 +745,13 @@ impl Shared {
 
     /// Whether the runner ended with a failure (it must have gone already).
     pub(crate) fn exit_failed(&self) -> bool {
-        self.lock().exit.is_some_and(|s| !s.success())
+        self.lock().failed
     }
 
     /// Ends the runner and waits for it to be gone.
     pub(crate) fn kill(&self) {
         if !self.lock().exited {
-            kill_runner(self.pid);
+            self.room.stop();
         }
         self.wait_exit(Duration::from_secs(60));
     }
@@ -816,8 +799,9 @@ impl Shared {
         if let Some(i) = text.find("panic:") {
             return format!("the runner panicked: {}", first_line(&text[i..]));
         }
-        match g.exit {
-            Some(st) if !st.success() => format!("the runner ended: {st}"),
+        match g.exit_code {
+            Some(code) if g.failed => format!("the runner ended with status {code}"),
+            _ if g.failed => "the runner was ended".into(),
             _ => "the runner ended without saying why".into(),
         }
     }
@@ -872,8 +856,8 @@ impl Shared {
         if r.outcome != OUTCOME_OK {
             r.stderr = crash_text(&String::from_utf8_lossy(&g.stderr));
         }
-        if let Some(st) = g.exit {
-            r.exit_code = st.code().unwrap_or(-1);
+        if g.exited {
+            r.exit_code = g.exit_code.and_then(|c| i32::try_from(c).ok()).unwrap_or(-1);
         }
         r.cpu_percent = g.cpu_percent;
     }

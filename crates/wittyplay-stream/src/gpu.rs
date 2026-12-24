@@ -5,13 +5,12 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::process::Stdio;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::sandbox;
+use crate::room::{Ask, Rooms};
 use crate::truncate;
 
 /// Is in the error a runner gives when a game needs a graphics card and this server has none it
@@ -51,57 +50,52 @@ fn is_zero(v: &i32) -> bool {
     *v == 0
 }
 
-/// Asks the runner which graphics card games would draw with, in the same sandbox a game gets, so
-/// the answer is the one a game will see. A hidden window is the most it opens. The folder is made
-/// writable to a sandboxed process, so it must be one with nothing else in it.
-pub fn probe_gpu(runner: &str, dir: &Path) -> GpuProbe {
+/// Asks the runner which graphics card games would draw with, in a room like a game's, so the
+/// answer is the one a game will see. The folder is the room's to write, so it must be one with
+/// nothing else in it. It blocks: call it from a thread of its own, inside the runtime's context.
+pub fn probe_gpu(rooms: &dyn Rooms, dir: &Path) -> GpuProbe {
+    let again = |why: String| GpuProbe { error: why, again: true, ..GpuProbe::default() };
     if let Err(e) = std::fs::create_dir_all(dir) {
-        return GpuProbe { error: e.to_string(), ..GpuProbe::default() };
+        return again(format!("the runner could not check: {e}"));
     }
-    let args = vec!["-probe-gpu".to_string(), "-save".to_string(), dir.to_string_lossy().into_owned()];
-    let mut cmd = sandbox::command(runner, &args, dir, false).cmd;
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = match wittyplay_hostsandbox::spawn(cmd) {
-        Ok(c) => c,
-        Err(e) => return GpuProbe { error: format!("the runner could not check: {e}"), again: true, ..GpuProbe::default() },
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    }
+    let ask = Ask { args: vec!["-probe-gpu".into()], write: dir.to_path_buf(), memory_mb: 8192, gpu: true, ..Ask::default() };
+    let room = match tokio::runtime::Handle::current().block_on(crate::room::enter(rooms, ask)) {
+        Ok(r) => r,
+        Err(e) => return again(format!("the runner could not check: {e}")),
     };
-    let (Some(mut so), Some(mut se)) = (child.stdout.take(), child.stderr.take()) else {
-        return GpuProbe { error: "the runner could not check".into(), again: true, ..GpuProbe::default() };
-    };
-    let err_thread = std::thread::spawn(move || {
-        let mut s = String::new();
-        let _ = se.read_to_string(&mut s);
-        s
-    });
     // Long enough for a security scanner to hold the program's first start.
-    let pid = child.id();
+    let ctl = room.ctl.clone();
     let (tx, rx) = std::sync::mpsc::channel::<()>();
     let killer = std::thread::spawn(move || {
         if rx.recv_timeout(Duration::from_secs(120)).is_err() {
-            crate::runner::kill_runner(pid);
+            ctl.stop();
         }
     });
     let mut out = String::new();
+    let _input = room.input;
+    let mut so = room.output;
     let _ = so.read_to_string(&mut out);
-    let status = child.wait();
+    let ended = room.ctl.wait(Duration::from_secs(10));
     let _ = tx.send(());
     let _ = killer.join();
-    let err_out = err_thread.join().unwrap_or_default();
-    match status {
-        Ok(st) if st.success() => parse_gpu_probe(&out),
-        other => {
-            let why = other.map_or_else(|e| e.to_string(), |s| s.to_string());
-            // An answer given in full stands, however the runner ended after it: a graphics driver
-            // that crashed on the way out said nothing about the card, and throwing the answer away
-            // cost the server its card.
-            if let Some(p) = answered_anyway(&out) {
-                tracing::warn!("checking for a graphics card: the runner answered, then ended badly: {why}: {}", truncate(&err_out, 500));
-                return p;
-            }
-            tracing::warn!("checking for a graphics card: {why}: {}", truncate(&err_out, 500));
-            GpuProbe { error: format!("the runner could not check: {why}"), again: true, ..GpuProbe::default() }
-        }
+    if !ended.failed {
+        return parse_gpu_probe(&out);
     }
+    let why = ended.why.unwrap_or_else(|| "it ended badly".into());
+    // An answer given in full stands, however the runner ended after it: a graphics driver that
+    // crashed on the way out said nothing about the card, and throwing the answer away cost the
+    // server its card.
+    if let Some(p) = answered_anyway(&out) {
+        tracing::warn!("checking for a graphics card: the runner answered, then ended badly: {why}: {}", truncate(&ended.log, 500));
+        return p;
+    }
+    tracing::warn!("checking for a graphics card: {why}: {}", truncate(&ended.log, 500));
+    again(format!("the runner could not check: {why}"))
 }
 
 /// What a runner that ended badly had already said, if it said all of it: a card, or "none: " and why.

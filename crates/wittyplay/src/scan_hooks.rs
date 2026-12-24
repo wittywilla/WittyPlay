@@ -248,6 +248,7 @@ fn identify_folder(
         results[i] = Identified {
             claim: true,
             kind: Some(GAME_KIND.into()),
+            module_kind: Some(GAME_KIND.into()),
             title: (!c.title.is_empty()).then_some(c.title),
             group: c.group,
             files: all,
@@ -487,8 +488,15 @@ mod tests {
         /// Makes the item a claim is, as the server does, and asks what it is.
         async fn describe(&self, id: i64, path: &str, r: &Identified) -> Described {
             let folder = path.rsplit_once('/').map_or("", |(d, _)| d);
-            let mut it =
-                Item { id: id.to_string(), kind: GAME_KIND.into(), library: "1".into(), title: folder.into(), ..Default::default() };
+            let mut it = Item {
+                id: id.to_string(),
+                kind: GAME_KIND.into(),
+                module: Some("wittyplay".into()),
+                module_kind: Some(GAME_KIND.into()),
+                library: "1".into(),
+                title: folder.into(),
+                ..Default::default()
+            };
             for (i, p) in std::iter::once(path).chain(r.files.iter().map(String::as_str)).enumerate() {
                 let size = std::fs::metadata(self.server.root.join(p)).unwrap().len() as i64;
                 let name = path_base(p).to_string();
@@ -538,7 +546,7 @@ mod tests {
             identify_file(f.app.clone(), &host, ask).await.unwrap()
         };
         let game = one("games/Made Up Quest (USA).sfc", &fixture::snes("MADE UP QUEST")).await;
-        assert_eq!((game.claim, game.kind.as_deref()), (true, Some(GAME_KIND)));
+        assert_eq!((game.claim, game.kind.as_deref(), game.module_kind.as_deref()), (true, Some(GAME_KIND), Some(GAME_KIND)));
         assert!(!one("games/notes.txt", b"nothing").await.claim);
         f.finish().await;
         assert_eq!(store::console_at(&f.app.db().unwrap(), 1, "games/Made Up Quest (USA).sfc"), "snes");

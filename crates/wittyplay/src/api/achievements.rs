@@ -414,6 +414,8 @@ mod tests {
             id: id.to_string(),
             library: "1".into(),
             kind: "game".into(),
+            module: Some("wittyplay".into()),
+            module_kind: Some("game".into()),
             title: "Test Cart".into(),
             fields: [("wittyplay.console".to_string(), json!(console))].into(),
             files: vec![ItemFile { index: 0, name: file.into(), path: file.into(), size: size as i64, mime: None, ..Default::default() }],

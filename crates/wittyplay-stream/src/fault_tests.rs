@@ -132,7 +132,11 @@ async fn a_refused_core_steps_aside_for_a_fallback_and_says_why_alone() {
     assert_eq!(cleaned.load(Ordering::SeqCst), 1, "unpacked game not cleaned up on stop");
 
     // Alone, it refuses cleanly without starting the runner process.
-    let alone = Manager::new(Config { runner: "a-runner-that-must-never-start".into(), ffmpeg: "unused".into(), ..Config::default() });
+    let alone = Manager::new(Config {
+        rooms: Some(crate::direct::DirectRooms::new("a-runner-that-must-never-start")),
+        ffmpeg: "unused".into(),
+        ..Config::default()
+    });
     let (cleaned, cleanup) = counter();
     let err = alone
         .start(Options {
@@ -277,7 +281,9 @@ async fn two_starts_at_once_end_cleanly() {
 #[tokio::test]
 async fn stopping_with_no_runner() {
     let m = Manager::new(Config {
-        runner: std::env::temp_dir().join("no-such-program-for-a-runner").to_string_lossy().into_owned(),
+        rooms: Some(crate::direct::DirectRooms::new(
+            std::env::temp_dir().join("no-such-program-for-a-runner").to_string_lossy().into_owned(),
+        )),
         ffmpeg: "nope".into(),
         ..Config::default()
     });
@@ -345,7 +351,7 @@ async fn holding_rewind_isnt_being_stuck() {
 
 #[tokio::test]
 async fn an_encoder_that_dies_is_replaced_and_then_avoided() {
-    let m = Manager::new(Config { runner: "nope".into(), ffmpeg: "nope".into(), ..Config::default() });
+    let m = Manager::new(Config { rooms: Some(crate::direct::DirectRooms::new("nope")), ffmpeg: "nope".into(), ..Config::default() });
     let s = Session::new(m.inner.clone(), "x".into(), fake_options("fake"), m.config());
     for i in 1..=crate::encoder::ENCODER_LIVES {
         let e = crate::encoder::VideoEncoder::bare("libx264", "h264");

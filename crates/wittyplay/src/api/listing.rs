@@ -525,6 +525,8 @@ mod tests {
             id: id.to_string(),
             library: library.into(),
             kind: "game".into(),
+            module: Some("wittyplay".into()),
+            module_kind: Some("game".into()),
             title: title.into(),
             year,
             added: witty::Timestamp::from_second(added).ok(),
@@ -590,7 +592,11 @@ mod tests {
             let all: Vec<Item> = self
                 .items()
                 .into_iter()
-                .filter(|i| q.library.as_ref().is_none_or(|l| &i.library == l) && q.kind.as_ref().is_none_or(|k| &i.kind == k))
+                .filter(|i| {
+                    q.library.as_ref().is_none_or(|l| &i.library == l)
+                        && q.module.as_ref().is_none_or(|m| i.module.as_ref() == Some(m))
+                        && q.module_kind.as_ref().is_none_or(|k| i.module_kind.as_ref() == Some(k))
+                })
                 .filter(|i| ids.as_ref().is_none_or(|v| v.contains(&i.id)))
                 .collect();
             let from: usize = q.cursor.as_deref().and_then(|c| c.parse().ok()).unwrap_or(0);
@@ -923,7 +929,7 @@ mod tests {
         assert_eq!(w.ids(&alex(), "q=newer").await, [15]);
         assert!(w.ids(&alex(), "q=brand").await.is_empty());
         // changed into something that is not a game
-        w.fake.store.lock().unwrap().iter_mut().find(|i| i.id == "15").unwrap().kind = "movie".into();
+        w.fake.store.lock().unwrap().iter_mut().find(|i| i.id == "15").unwrap().module_kind = None;
         gameindex::on_item_changed(&w.app, &w.module, &change(r#"{"item":"15","library":"1"}"#)).await;
         assert!(!w.ids(&alex(), "").await.contains(&15));
         // an item of a library that was never read is left for when it is

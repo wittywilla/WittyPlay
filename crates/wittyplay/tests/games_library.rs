@@ -45,8 +45,8 @@ async fn until(what: &str, mut ok: impl AsyncFnMut() -> bool) {
     panic!("never happened: {what}");
 }
 
-/// A library is scanned with its progress shown, its game is known by its header and gets what is beside it, its
-/// details are written beside it as a task of the server's, and the doctor answers.
+/// A library is scanned with its progress shown, its game is known by its header and gets what is beside it, and the doctor
+/// answers.
 #[tokio::test]
 async fn a_library_is_scanned_and_written_beside() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
@@ -70,6 +70,7 @@ async fn a_library_is_scanned_and_written_beside() {
         [("SNES/Made Up Quest (USA).sfc", &rom), ("SNES/Made Up Quest (USA).nfo", nfo), ("SNES/Made Up Quest (USA)-boxart.png", &boxed)];
     let got = h.scan_identify(LIBRARY, "games", &sent).await.unwrap();
     assert_eq!(got.iter().map(|r| r.claim).collect::<Vec<_>>(), [true, false, false], "{got:?}");
+    assert_eq!(got[0].module_kind.as_deref(), Some("game"));
     assert_eq!(got[0].artwork.as_ref().and_then(|a| a.poster.as_deref()), Some(art));
     assert_eq!(h.artwork().len(), 1, "the server took no box art in");
     h.scan_progress(LIBRARY, 3, 1).unwrap();
@@ -78,6 +79,44 @@ async fn a_library_is_scanned_and_written_beside() {
         v.to_string().contains("\"snes\":1")
     })
     .await;
+
+    h.scan_finished(LIBRARY).unwrap();
+    until("the scan ends", async || !call(&h, "GET", "/games/scanning", "").await.1.to_string().contains("snes")).await;
+
+    // Whether standalone emulators can run here: an answer, whatever this machine has.
+    let doctor = h.doctor().await.unwrap();
+    assert!(!doctor.checks.is_empty());
+    assert!(
+        doctor.checks.iter().all(|c| c.status == DoctorCheckStatus::Pass || c.fix.as_ref().is_some_and(|f| !f.is_empty())),
+        "{doctor:?}"
+    );
+    h.stop().await;
+}
+
+/// A game of a library is described, and its details are written beside it as a task of the server's.
+#[tokio::test]
+async fn a_game_is_described_and_written_beside() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+    // The web views are built separately, so what the check says of them doesn't matter here.
+    let project = witty_manifest::check(&repo, None);
+    let commands = BTreeMap::from([("main".to_string(), vec![env!("CARGO_BIN_EXE_wittyplay").to_string()])]);
+    let rom = fixture::snes("MADE UP QUEST");
+    let nfo: &[u8] = b"<game><title>By the NFO</title><plot>A plot.</plot></game>";
+    let art = "Made Up Quest (USA)-boxart.png";
+    let files = vec![(GAME.into(), rom.clone()), ("Made Up Quest (USA).nfo".into(), nfo.to_vec()), (art.into(), png())];
+    // The host makes the library with the kind of the first item given to it.
+    let o = Options::new(&repo, project.manifest.unwrap(), project.routes, commands)
+        .item_files("900", LIBRARY, "games", "Nothing", vec![])
+        .item_files("901", LIBRARY, "game", "Made Up Quest", files)
+        .identified_as("901", "game");
+    let h = WittyHost::start(o).unwrap();
+
+    // The scan knows it first.
+    h.scan_started(LIBRARY).unwrap();
+    let boxed = png();
+    let sent: [(&str, &[u8]); 3] =
+        [("SNES/Made Up Quest (USA).sfc", &rom), ("SNES/Made Up Quest (USA).nfo", nfo), ("SNES/Made Up Quest (USA)-boxart.png", &boxed)];
+    assert!(h.scan_identify(LIBRARY, "games", &sent).await.unwrap()[0].claim);
 
     // What the game is.
     let process = h.process("").unwrap().acquire().await.unwrap();
@@ -93,9 +132,6 @@ async fn a_library_is_scanned_and_written_beside() {
         .await
         .unwrap();
     assert_eq!(d.fields["console"], "snes");
-    h.scan_finished(LIBRARY).unwrap();
-    until("the scan ends", async || !call(&h, "GET", "/games/scanning", "").await.1.to_string().contains("snes")).await;
-
     // Its .wittyplay, gathered from what is beside it, written beside it by the server.
     let (status, v) = call(&h, "POST", "/convert", r#"{"direction":"gather"}"#).await;
     assert_eq!(status, 202, "{v}");
@@ -107,13 +143,6 @@ async fn a_library_is_scanned_and_written_beside() {
     assert_eq!(game.identity.unwrap().crc32, format!("{:08x}", crc32fast::hash(&rom)));
     until("the task ends", async || h.tasks().iter().any(|t| t.state == TaskState::Done)).await;
 
-    // Whether standalone emulators can run here: an answer, whatever this machine has.
-    let doctor = h.doctor().await.unwrap();
-    assert!(!doctor.checks.is_empty());
-    assert!(
-        doctor.checks.iter().all(|c| c.status == DoctorCheckStatus::Pass || c.fix.as_ref().is_some_and(|f| !f.is_empty())),
-        "{doctor:?}"
-    );
     drop((module, process));
     h.stop().await;
 }

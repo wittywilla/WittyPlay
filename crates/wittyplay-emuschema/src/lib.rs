@@ -182,7 +182,7 @@ pub static SOURCES: [Source; 10] = [
     Source {
         id: "ppsspp",
         repo: "hrydgard/ppsspp",
-        tag: "v1.20.4",
+        tag: "v2.0.2",
         version: "",
         files: ppsspp::FILES,
         extract: ppsspp::extract,
@@ -217,7 +217,7 @@ pub static SOURCES: [Source; 10] = [
     Source {
         id: "xemu",
         repo: "xemu-project/xemu",
-        tag: "v0.8.139",
+        tag: "v0.8.141",
         version: "",
         files: xemu::FILES,
         extract: xemu::extract,

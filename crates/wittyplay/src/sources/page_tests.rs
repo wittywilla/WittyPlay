@@ -48,6 +48,8 @@ fn game(id: i64, title: &str, console: &str, year: i64, score: f64, genre: &str)
         id: id.to_string(),
         library: "1".into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: title.into(),
         year: Some(year),
         added: format!("2026-01-{id:02}T00:00:00Z").parse().ok(),

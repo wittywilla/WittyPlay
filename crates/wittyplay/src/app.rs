@@ -37,6 +37,8 @@ pub struct App {
     logos: std::sync::OnceLock<Arc<wittyplay_meta::logos::Logos>>,
     photos: Mutex<Option<Arc<dyn crate::api::library::photos::PhotoSource>>>,
     worker: std::sync::OnceLock<Arc<crate::worker::Worker>>,
+    /// The server's rooms, once the module has a host.
+    pub(crate) host_rooms: std::sync::OnceLock<Arc<crate::rooms::HostRooms>>,
 }
 
 fn person_number(c: &rusqlite::Connection, id: &str) -> rusqlite::Result<Option<i64>> {
@@ -62,7 +64,16 @@ impl App {
             logos: Default::default(),
             photos: Mutex::new(None),
             worker: Default::default(),
+            host_rooms: Default::default(),
         }
+    }
+
+    /// Where game runners start: the server's closed rooms. There is no other way to start one.
+    pub fn rooms(&self) -> Option<Arc<dyn wittyplay_stream::room::Rooms>> {
+        if let Some(r) = &self.options.rooms {
+            return Some(r.clone());
+        }
+        self.host_rooms.get().map(|r| r.clone() as Arc<dyn wittyplay_stream::room::Rooms>)
     }
 
     /// The data folder, or 503 when the host gave none.

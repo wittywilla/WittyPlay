@@ -11,6 +11,8 @@
 pub mod config;
 pub mod connect;
 pub mod control;
+#[cfg(any(test, feature = "direct"))]
+pub mod direct;
 pub mod discnames;
 pub mod encoder;
 pub mod error;
@@ -20,6 +22,7 @@ pub mod frames;
 pub mod gpu;
 pub mod haptics;
 pub mod hello;
+pub mod machine;
 pub mod modes;
 pub mod net;
 pub mod ownsystem;
@@ -27,9 +30,8 @@ pub mod probe;
 pub mod ratelad;
 pub mod relay;
 mod relayws;
+pub mod room;
 pub mod rtc;
-pub mod runner;
-pub mod sandbox;
 pub mod session;
 pub mod sound;
 pub mod stun;
@@ -37,7 +39,7 @@ pub mod timing;
 pub mod viewer;
 pub mod wsv2;
 
-pub use config::{Config, CoreChoice, Options};
+pub use config::{Config, CoreChoice, ItemFile, Options};
 pub use error::Error;
 pub use hello::{Connected, Hello, Seat, StreamError, StreamInfo};
 pub use modes::{ClientKind, Mode};

@@ -30,7 +30,15 @@ fn png() -> Vec<u8> {
 }
 
 fn game() -> Item {
-    let mut it = Item { id: "5".into(), library: "1".into(), kind: "game".into(), title: "Alpha Quest".into(), ..Default::default() };
+    let mut it = Item {
+        id: "5".into(),
+        library: "1".into(),
+        kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
+        title: "Alpha Quest".into(),
+        ..Default::default()
+    };
     it.files.push(ItemFile { path: "snes/Alpha Quest.sfc".into(), ..Default::default() });
     it.fields.insert(crate::gameitem::FIELD_CONSOLE.into(), "snes".into());
     it.pictures = Some(ItemPictures { poster: Some("p1".into()), ..Default::default() });

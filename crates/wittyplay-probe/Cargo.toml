@@ -37,7 +37,8 @@ wittyplay-core = { path = "../wittyplay-core" }
 wittyplay-cores = { path = "../wittyplay-cores" }
 wittyplay-engine = { path = "../wittyplay-engine" }
 wittyplay-ipc = { path = "../wittyplay-ipc" }
-wittyplay-stream = { path = "../wittyplay-stream" }
+wittyplay-stream = { path = "../wittyplay-stream", features = ["direct"] }
+wittyplay-hostsandbox = { path = "../wittyplay-hostsandbox" }
 
 [dev-dependencies]
 wittyplay-gameid = { path = "../wittyplay-gameid" }

@@ -68,6 +68,8 @@ pub struct Plan {
     pub system_dir: std::path::PathBuf,
     /// A custom core's assets.
     pub core_assets: String,
+    /// The hash a custom core was approved with; empty for any other.
+    pub core_sha256: String,
     /// Longer to load: a virus scanner may look again at a file that has only just moved here.
     pub load_limit: Option<Duration>,
     /// The core is one an administrator put there.
@@ -86,6 +88,7 @@ impl Plan {
         o.fallbacks = self.fallbacks.clone();
         o.system_dir = self.system_dir.to_string_lossy().into_owned();
         o.core_assets = self.core_assets.clone();
+        o.core_sha256 = self.core_sha256.clone();
         o.load_limit = self.load_limit;
         o.notices.extend(self.notices.iter().cloned());
     }

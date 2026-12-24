@@ -106,6 +106,8 @@ pub fn game(id: i64, console: &str, path: &str) -> Item {
         id: id.to_string(),
         library: "games".into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: format!("Game {id}"),
         files: vec![ItemFile {
             index: 0,
@@ -143,7 +145,7 @@ pub(crate) fn runner() -> String {
 pub fn run_games(app: &App) {
     let runner = runner();
     app.play.manager.configure(|c| {
-        c.runner = runner;
+        c.rooms = Some(wittyplay_stream::direct::DirectRooms::new(runner));
         c.runner_args = vec!["-normal-priority".into()];
         c.ffmpeg = "no-ffmpeg-needed".into();
         c.have_encoder = Arc::new(|_| false);

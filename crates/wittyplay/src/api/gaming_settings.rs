@@ -54,7 +54,6 @@ fn check(key: &str, v: &str) -> Option<(Kind, bool)> {
         "gamingRewindMB" => (Kind::Int, int_in(0, 512)),
         "gamingRunAhead" | "gamingGpuFrames" | "gamingCoreFixes" => (Kind::Bool, one_of(&["0", "1"])),
         crate::encoders::SETTING => (Kind::Text, crate::encoders::setting_ok(v)),
-        "gamingRunner" => (Kind::Text, one_of(&["auto", "builtin", "retroarch"])),
         "gamingUnpackGB" => (Kind::Int, int_in(1, 100000)),
         "gamingUdpPort" => (Kind::Int, int_in(0, 65535)),
         "gamingPublicIp" => (Kind::List, list_of(v, |s| s.parse::<IpAddr>().is_ok())),
@@ -64,7 +63,7 @@ fn check(key: &str, v: &str) -> Option<(Kind, bool)> {
 }
 
 /// Every setting this route holds.
-const KEYS: [&str; 16] = [
+const KEYS: [&str; 15] = [
     "gamingRegionOrder",
     "gamingQuality",
     "gamingMaxSessions",
@@ -75,7 +74,6 @@ const KEYS: [&str; 16] = [
     "gamingRunAhead",
     "gamingGpuFrames",
     "gamingCoreFixes",
-    "gamingRunner",
     "gamingUnpackGB",
     "gamingUdpPort",
     "gamingPublicIp",
@@ -247,7 +245,6 @@ mod tests {
             ("too many at once", json!({"gamingQuality": "low", "gamingMaxSessions": "99"})),
             ("not an address", json!({"gamingPublicIp": "example.org"})),
             ("an encoder no stream has settings for", json!({"hwEncoders": "libx264"})),
-            ("not a runner", json!({"gamingRunner": "/bin/sh"})),
         ] {
             assert_eq!(do_put(&app, &host, &admin(), bad.to_string().as_bytes()).await.unwrap_err().status, 400, "{name}");
         }

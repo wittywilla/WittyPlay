@@ -41,6 +41,8 @@ fn game(id: i64, title: &str, console: &str, added: i64, library: &str) -> Item 
         id: id.to_string(),
         library: library.into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: title.into(),
         pictures: Some(witty::host::ItemPictures { poster: Some(id.to_string()), ..Default::default() }),
         added: witty::Timestamp::from_second(added).ok(),
@@ -92,7 +94,11 @@ impl HostApi for Fake {
         let items = self
             .games
             .iter()
-            .filter(|i| self.sees(i) && q.kind.as_deref().is_none_or(|k| k == i.kind))
+            .filter(|i| {
+                self.sees(i)
+                    && q.module.as_ref().is_none_or(|m| i.module.as_ref() == Some(m))
+                    && q.module_kind.as_ref().is_none_or(|k| i.module_kind.as_ref() == Some(k))
+            })
             .filter(|i| q.library.as_deref().is_none_or(|l| l == i.library))
             .filter(|i| ids.as_ref().is_none_or(|v| v.contains(&i.id)))
             .cloned()

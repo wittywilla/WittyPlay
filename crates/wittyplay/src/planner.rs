@@ -59,6 +59,7 @@ async fn plan_on(app: &App, host: &HostClient, p: &mut Plan, core: &Core, softwa
     p.core_id = core.id.clone();
     p.software = software;
     p.custom_core = core.source == SOURCE_CUSTOM;
+    p.core_sha256 = if p.custom_core { core.sha256.clone() } else { String::new() };
     p.gpu = !software && core_draws_on_gpu(core);
     let fixes = core_fixes_on(app, host).await;
     p.runner_args = wittyplay_core::traits::runner_args_with(&core.id, fixes).into_iter().map(String::from).collect();
@@ -91,13 +92,20 @@ async fn plan_only(app: &App, host: &HostClient, p: &mut Plan, core: &Core) {
     p.fallbacks.clear();
 }
 
+/// Refuses, in words, a game that runs in the game runner when this server can't close a room for
+/// it. A desktop or an emulator of its own doesn't go through here.
+pub(crate) async fn rooms_ready(app: &App) -> Result<(), String> {
+    match app.rooms() {
+        Some(r) => r.support().await,
+        // Rooms the manager was given already, by a test.
+        None if app.play.manager.config().rooms.is_some() => Ok(()),
+        None => Err(crate::rooms::missing_words(&["The server hasn't offered WittyPlay any rooms.".to_string()])),
+    }
+}
+
 /// Reads the settings that say how games run into the manager, before a game starts.
 pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String> {
-    let (runner, args) = app.runner(host).await;
-    // A runner the manager was given already (by a test, or an earlier start) stands when none is found now.
-    if runner.is_empty() && app.play.manager.config().runner.is_empty() {
-        return Err("WittyPlay's game runner is missing from this install".into());
-    }
+    let rooms = app.rooms();
     let ffmpeg = match host.list_tools().await {
         Ok(t) => t.tools.into_iter().find(|t| t.name == "ffmpeg").map(|t| t.path).unwrap_or_default(),
         Err(e) => {
@@ -141,8 +149,8 @@ pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String
         }
     };
     app.play.manager.configure(|c| {
-        if !runner.is_empty() {
-            (c.runner, c.runner_args) = (runner, args);
+        if rooms.is_some() {
+            c.rooms = rooms;
         }
         if !ffmpeg.is_empty() {
             c.ffmpeg = ffmpeg;

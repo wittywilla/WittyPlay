@@ -401,7 +401,15 @@ mod tests {
     struct Games;
 
     fn item(id: &str, title: &str, file: &str, console: &str) -> Item {
-        let mut it = Item { id: id.into(), library: "1".into(), kind: "game".into(), title: title.into(), ..Default::default() };
+        let mut it = Item {
+            id: id.into(),
+            library: "1".into(),
+            kind: "game".into(),
+            module: Some("wittyplay".into()),
+            module_kind: Some("game".into()),
+            title: title.into(),
+            ..Default::default()
+        };
         it.files.push(ItemFile { path: file.into(), ..Default::default() });
         it.fields.insert(crate::gameitem::FIELD_CONSOLE.into(), console.into());
         it

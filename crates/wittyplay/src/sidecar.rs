@@ -429,7 +429,15 @@ pub mod kit {
         /// The server's item.
         pub fn item(&self, id: &str) -> Item {
             let name = self.items.lock().unwrap().get(id).cloned();
-            let mut it = Item { id: id.into(), kind: "game".into(), title: "A game".into(), library: "1".into(), ..Default::default() };
+            let mut it = Item {
+                id: id.into(),
+                kind: "game".into(),
+                module: Some("wittyplay".into()),
+                module_kind: Some("game".into()),
+                title: "A game".into(),
+                library: "1".into(),
+                ..Default::default()
+            };
             if let Some(name) = name {
                 let base = crate::worker::game_base_name(&name);
                 it.title = base.clone();

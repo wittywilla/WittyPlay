@@ -16,13 +16,14 @@ use std::time::{Duration, Instant};
 use witty::host::HostClient;
 use wittyplay_cores::{Fetch, Manager, NativeVerify};
 use wittyplay_stream::gpu::GpuProbe;
+use wittyplay_stream::room::Rooms;
 
 /// How long a graphics card check that got no answer is left before something about to start a
 /// game asks again. Settings asks whenever it's opened.
 pub const GPU_ASK_AGAIN: Duration = Duration::from_secs(300);
 
-/// Asks the runner about the card (`wittyplay_stream::gpu::probe_gpu`); tests stand in for it.
-pub type ProbeFn = Arc<dyn Fn(&str, &Path) -> GpuProbe + Send + Sync>;
+/// Asks a runner about the card (`wittyplay_stream::gpu::probe_gpu`); tests stand in for it.
+pub type ProbeFn = Arc<dyn Fn(&dyn Rooms, &Path) -> GpuProbe + Send + Sync>;
 
 /// What a test (or a host that knows better) may set before the first route runs.
 #[derive(Default, Clone)]
@@ -31,8 +32,8 @@ pub struct Options {
     pub native: Option<PathBuf>,
     /// Fetches addresses (cores to install, custom cores from an address). None: nothing is fetched.
     pub fetch: Option<Arc<dyn Fetch>>,
-    /// The game runner's path, in place of looking for it.
-    pub runner: Option<String>,
+    /// Where game runners start, in place of the server's rooms.
+    pub rooms: Option<Arc<dyn Rooms>>,
     /// The system the server runs on, as the build list names it (`darwin`, `linux`, `windows`).
     pub host_os: Option<String>,
     /// The graphics card check.
@@ -116,8 +117,6 @@ pub struct Engine {
     pub offers: Offers,
     /// The system the server runs on (`hostOS`); tests change it.
     pub host_os: String,
-    /// A runner's path that was given.
-    pub runner: Option<String>,
     /// Asks the runner about the card.
     pub probe_gpu: ProbeFn,
     /// Where render nodes are.
@@ -132,6 +131,17 @@ pub struct Engine {
     pub custom: crate::custom::CustomService,
     /// What the options said.
     pub opts: Options,
+}
+
+/// The folder of a package's copies of the cores' support files for this system, where witty.json's
+/// `bundled` lists them: `bundled/<os>-<arch>/support`, the names a package gives its systems.
+fn packaged_support(package: &Path) -> PathBuf {
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        "arm" => "armv7",
+        _ => "x64",
+    };
+    package.join("bundled").join(format!("{}-{arch}", std::env::consts::OS)).join("support")
 }
 
 impl Engine {
@@ -149,6 +159,8 @@ impl Engine {
         cores.data = Some(data);
         cores.system = Some(system.clone());
         cores.fetch = o.fetch.clone();
+        // The host starts the module in its package's folder.
+        cores.packaged = std::env::current_dir().ok().map(|d| packaged_support(&d));
         if let Some(b) = &o.builds {
             cores.builds = b.clone();
         }
@@ -170,11 +182,10 @@ impl Engine {
             bios: BiosFinder::default(),
             offers: Offers::default(),
             host_os: o.host_os.clone().unwrap_or_else(|| crate::platforms::host_goos().to_string()),
-            runner: o.runner.clone(),
             probe_gpu: o
                 .probe_gpu
                 .clone()
-                .unwrap_or_else(|| Arc::new(|runner: &str, dir: &Path| wittyplay_stream::gpu::probe_gpu(runner, dir))),
+                .unwrap_or_else(|| Arc::new(|rooms: &dyn Rooms, dir: &Path| wittyplay_stream::gpu::probe_gpu(rooms, dir))),
             dev_dri: o.dev_dri.clone().unwrap_or_else(|| PathBuf::from("/dev/dri")),
             container: o.container,
             names: Mutex::default(),
@@ -250,7 +261,7 @@ impl App {
     /// if a security scanner holds the runner's first start, so it happens in the background and
     /// nothing waits for it. An answer about the card is final; a failure to ask gets asked again
     /// next time.
-    pub async fn gpu_status(&self, host: &HostClient) -> GpuProbe {
+    pub async fn gpu_status(&self, _: &HostClient) -> GpuProbe {
         let Ok(e) = self.engine() else { return GpuProbe::default() };
         {
             let g = e.gpu.lock().unwrap_or_else(PoisonError::into_inner);
@@ -260,10 +271,9 @@ impl App {
                 return out;
             }
         }
-        let runner = self.runner(host).await.0;
-        if runner.is_empty() {
+        let Some(rooms) = self.rooms() else {
             return e.gpu.lock().unwrap_or_else(PoisonError::into_inner).gpu.clone();
-        }
+        };
         {
             let mut g = e.gpu.lock().unwrap_or_else(PoisonError::into_inner);
             if g.checking {
@@ -275,10 +285,12 @@ impl App {
         }
         let eng = e.clone();
         let dir = e.dir.join("probe");
+        let runtime = tokio::runtime::Handle::current();
         std::thread::spawn(move || {
+            let _in_runtime = runtime.enter();
             // What a fault leaves: nothing learnt about the card, so it's asked again next time.
             let fault = GpuProbe { error: "the check stopped on a fault".into(), again: true, ..GpuProbe::default() };
-            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (eng.probe_gpu)(&runner, &dir)));
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (eng.probe_gpu)(rooms.as_ref(), &dir)));
             let mut got = match ran {
                 Ok(p) => {
                     tracing::info!(
@@ -309,63 +321,6 @@ impl App {
         });
         GpuProbe { checking: true, ..GpuProbe::default() }
     }
-
-    /// The game runner's path and arguments, or an empty path when there is none: the program
-    /// beside this one, or the one an environment variable names. WittyRetroArch plays when
-    /// it is installed and the `gamingRunner` setting is `auto` or `retroarch`.
-    pub async fn runner(&self, host: &HostClient) -> (String, Vec<String>) {
-        if let Ok(e) = self.engine()
-            && let Some(p) = &e.runner
-        {
-            return (p.clone(), Vec::new());
-        }
-        if let Some(p) = std::env::var_os("WMS_WITTYPLAY_RUNNER").filter(|v| !v.is_empty()) {
-            return (p.to_string_lossy().into_owned(), Vec::new());
-        }
-        let choice = self.settings.text(host, "gamingRunner", "auto").await;
-        if (choice == "auto" || choice == "retroarch")
-            && let Some(p) = program_beside("wittyretroarch", true)
-        {
-            return (p, vec!["--wittyplay".into()]);
-        }
-        (self.own_runner(), Vec::new())
-    }
-
-    /// WittyPlay's own game runner, whichever one plays games: a core's test-load is a question
-    /// only it knows how to answer, and it needs no graphics card.
-    pub fn own_runner(&self) -> String {
-        if let Ok(e) = self.engine()
-            && let Some(p) = &e.runner
-        {
-            return p.clone();
-        }
-        if let Some(p) = std::env::var_os("WMS_WITTYPLAY_RUNNER").filter(|v| !v.is_empty()) {
-            return p.to_string_lossy().into_owned();
-        }
-        program_beside("wittyplay-game-runner", false).unwrap_or_default()
-    }
-}
-
-/// Finds one of WittyPlay's programs beside this one, or on the PATH when `on_path`.
-pub fn program_beside(name: &str, on_path: bool) -> Option<String> {
-    let name = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-    {
-        let p = dir.join(&name);
-        if p.is_file() {
-            return Some(p.to_string_lossy().into_owned());
-        }
-    }
-    if on_path && let Some(paths) = std::env::var_os("PATH") {
-        for d in std::env::split_paths(&paths) {
-            let p = d.join(&name);
-            if p.is_file() {
-                return Some(p.to_string_lossy().into_owned());
-            }
-        }
-    }
-    None
 }
 
 /// Helpers for the tests of the cores and consoles routes: an app whose cores are only those a
@@ -382,7 +337,7 @@ pub mod coretest {
         let mut app = App::new(Some(dir.to_path_buf()));
         app.options = Options {
             native: Some(dir.join("cores")),
-            runner: Some(dir.join("no-such-runner").to_string_lossy().into_owned()),
+            rooms: Some(wittyplay_stream::direct::DirectRooms::new(dir.join("no-such-runner").to_string_lossy().into_owned())),
             host_os: Some("linux".into()),
             probe_gpu: Some(Arc::new(|_, _| GpuProbe { name: "A test card".into(), ..GpuProbe::default() })),
             dev_dri: Some(dir.join("dri")),
@@ -415,6 +370,8 @@ pub mod coretest {
             id: id.to_string(),
             library: library.to_string(),
             kind: "game".into(),
+            module: Some("wittyplay".into()),
+            module_kind: Some("game".into()),
             fields: BTreeMap::from([("wittyplay.console".to_string(), console.into())]),
             ..Item::default()
         }

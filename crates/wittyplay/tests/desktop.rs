@@ -275,9 +275,7 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     let found: Vec<String> = checked.found.iter().map(ToString::to_string).collect();
     let manifest = checked.manifest.unwrap_or_else(|| panic!("{found:?}"));
     assert!(checked.routes.is_some(), "{found:?}");
-    // The game runner only has to be installed: a game in a container never starts it.
-    let runner = "WMS_WITTYPLAY_RUNNER=/usr/bin/false".to_string();
-    let run = ["/usr/bin/env".to_string(), format!("DOCKER_HOST={daemon}"), runner, env!("CARGO_BIN_EXE_wittyplay").to_string()];
+    let run = ["/usr/bin/env".to_string(), format!("DOCKER_HOST={daemon}"), env!("CARGO_BIN_EXE_wittyplay").to_string()];
     let commands = manifest.processes.keys().map(|n| (n.clone(), run.to_vec())).collect();
     let mut o = Options::new(dir.path(), manifest, checked.routes, commands);
     o.keep = Some(keep.path().to_path_buf());
@@ -286,7 +284,8 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     let rom = keep.path().join("Test game 1.wux");
     std::fs::write(&rom, b"a game").unwrap();
     let rom = rom.to_string_lossy().into_owned();
-    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())])).unwrap();
+    let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())]).identified_as("41", "game"))
+        .unwrap();
     let console = ItemPatch { fields: [("wittyplay.console".to_string(), json!("wiiu"))].into(), ..Default::default() };
     h.client(None).update_item("41", &console).await.unwrap();
     let served = h.clone();

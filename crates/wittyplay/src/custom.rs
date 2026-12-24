@@ -70,7 +70,14 @@ pub fn sandbox_state(app: &App) -> (String, bool) {
     if app.engine().is_ok_and(|e| test_wall(&e.opts)) {
         return ("a test sandbox".into(), true);
     }
-    ("a wall that isn't whole yet: a core somebody added needs a room of its own".into(), false)
+    if app.options.rooms.is_none() {
+        match app.host_rooms.get().and_then(|r| r.known_support()) {
+            Some(Ok(())) => return ("a closed room the server makes for each game".into(), true),
+            Some(Err(why)) => return (why, false),
+            None => {}
+        }
+    }
+    ("the server hasn't said it can make a closed room, which a core somebody added needs".into(), false)
 }
 
 /// Only a test says custom cores are walled off; no build a server runs does.
@@ -746,6 +753,21 @@ pub fn apply_info_to_report(system: &Path, c: &mut CustomCore, info: &Info) {
     }
 }
 
+fn sha256_of(path: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut hash = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        match f.read(&mut buf).ok()? {
+            0 => break,
+            n => hash.update(&buf[..n]),
+        }
+    }
+    Some(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 /// Test-loads a core file in the sandbox. `work` is a folder for it to write in, and the only one it
 /// can.
 pub async fn test_load(
@@ -756,10 +778,13 @@ pub async fn test_load(
     let e =
         app.engine().map_err(|f| wittyplay_stream::probe::ProbeError { kind: wittyplay_stream::probe::PROBE_RUNNER, reason: f.message })?;
     let _ = std::fs::create_dir_all(work);
-    let runner = app.own_runner();
+    // A core somebody added is loaded only as the very file it is now.
+    let file = core.to_path_buf();
+    let sha256 = tokio::task::spawn_blocking(move || sha256_of(&file)).await.ok().flatten().unwrap_or_default();
     let timeout = *e.custom.probe_time.lock().unwrap_or_else(PoisonError::into_inner);
     let mut res = wittyplay_stream::probe::probe(wittyplay_stream::probe::ProbeOptions {
-        runner,
+        rooms: app.rooms(),
+        core_sha256: sha256,
         core: core.to_string_lossy().into_owned(),
         system_dir: e.system.to_string_lossy().into_owned(),
         work_dir: work.to_path_buf(),

@@ -290,9 +290,9 @@ const SILENT_CORE_FOR: Duration = Duration::from_secs(3600);
 
 /// The core a console's games, or this game, use here, chosen the way a game is: its id and path, or `None` when
 /// there is none or it may not be loaded (a custom core that is unapproved or has changed).
-async fn game_core(app: &App, host: &HostClient, console: &str, item: i64) -> Option<(String, String)> {
+async fn game_core(app: &App, host: &HostClient, console: &str, item: i64) -> Option<(String, String, String)> {
     if console == TEST_CONSOLE {
-        return Some(("test".into(), wittyplay_ipc::TEST_CORE.into()));
+        return Some(("test".into(), wittyplay_ipc::TEST_CORE.into(), String::new()));
     }
     let c = wittyplay_core::consoles::by_id(console)?;
     let core = app.engine().ok()?.cores.for_console(&c, &crate::decide::preferred_core(app, &c, item))?;
@@ -300,19 +300,17 @@ async fn game_core(app: &App, host: &HostClient, console: &str, item: i64) -> Op
     if core.source == wittyplay_cores::SOURCE_CUSTOM && crate::custom::check_custom_core(app, host, &core).await.is_err() {
         return None;
     }
-    Some((core.id, core.path.to_string_lossy().into_owned()))
+    let sha256 = if core.source == wittyplay_cores::SOURCE_CUSTOM { core.sha256 } else { String::new() };
+    Some((core.id, core.path.to_string_lossy().into_owned(), sha256))
 }
 
 /// What the core for a console offers: from the running game, then what was kept, then by asking
 /// the core. Says which core that was, too ("" for none).
 pub async fn core_options_for(app: &App, host: &HostClient, user: i64, console: &str, item: i64) -> (Vec<OptionInfo>, String) {
-    let (core_id, core_path) = if console == TEST_CONSOLE {
-        ("test".to_string(), wittyplay_ipc::TEST_CORE.to_string())
+    let (core_id, core_path, core_sha256) = if console == TEST_CONSOLE {
+        ("test".to_string(), wittyplay_ipc::TEST_CORE.to_string(), String::new())
     } else {
-        match game_core(app, host, console, item).await {
-            Some((id, path)) => (id, path),
-            None => (String::new(), String::new()),
-        }
+        game_core(app, host, console, item).await.unwrap_or_default()
     };
     if core_id.is_empty() {
         return (vec![], String::new());
@@ -345,7 +343,7 @@ pub async fn core_options_for(app: &App, host: &HostClient, user: i64, console: 
         Ok(tmp) => app
             .play
             .manager
-            .probe_options(&core_path, &system, &tmp)
+            .probe_options(&core_path, &core_sha256, &system, &tmp)
             .await
             .map(|l| l.iter().map(option_info).collect::<Vec<_>>())
             .map_err(|e| e.to_string()),

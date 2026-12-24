@@ -175,7 +175,7 @@ pub fn alive(pid: u32) -> bool {
 
 /// Ends a process, and the group it leads on Unix.
 pub fn kill(pid: u32) {
-    wittyplay_stream::runner::kill_runner(pid);
+    wittyplay_hostsandbox::kill_tree(pid);
 }
 
 #[cfg(test)]

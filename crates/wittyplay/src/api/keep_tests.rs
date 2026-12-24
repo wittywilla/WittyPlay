@@ -26,6 +26,8 @@ fn game(id: i64) -> Item {
         id: id.to_string(),
         library: "1".into(),
         kind: "game".into(),
+        module: Some("wittyplay".into()),
+        module_kind: Some("game".into()),
         title: format!("Game {id}"),
         fields: [("wittyplay.console".to_string(), json!("snes"))].into(),
         ..Default::default()

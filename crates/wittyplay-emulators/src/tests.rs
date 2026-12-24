@@ -250,7 +250,7 @@ fn builtin_emulator_rows() {
             "2.0.2",
             "GPL-2.0-or-later",
             &["darwin/universal", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"],
-            Some(335),
+            Some(321),
         ),
         (
             "xemu",

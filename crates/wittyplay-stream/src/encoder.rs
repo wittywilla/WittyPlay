@@ -246,7 +246,7 @@ fn encoder_command(program: &str, args: &[String]) -> tokio::process::Command {
     cmd.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     #[cfg(windows)]
     {
-        cmd.creation_flags(crate::sandbox::encoder_flags());
+        cmd.creation_flags(crate::machine::encoder_flags());
     }
     cmd
 }

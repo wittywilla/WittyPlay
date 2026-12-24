@@ -20,6 +20,9 @@ Third-party components:
   pako 2 it carries (MIT and Zlib), bundled into the player's page, which draws a
   standalone emulator's own desktop with it. Their licences come with the
   @novnc/novnc package on npm.
+- The support files of the PPSSPP, Dolphin and LRPS2 cores, unmodified, in the
+  packages (not in this repository). Their licences are in licenses/; each
+  package's CREDITS.md lists them.
 - The libretro API (MIT): constants and struct layouts are written from the
   public API definition. No libretro code is included.
 

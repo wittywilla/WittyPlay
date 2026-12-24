@@ -15,6 +15,68 @@
   "categories": [
     "games"
   ],
+  "bundled": [
+    {
+      "name": "PPSSPP support files",
+      "version": "2026-12-21",
+      "license": "GPL-2.0-or-later AND Apache-2.0 AND OFL-1.1",
+      "source": "https://github.com/hrydgard/ppsspp",
+      "text": "licenses/PPSSPP.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/support/PPSSPP.zip"],
+        "linux-arm64": ["bundled/linux-arm64/support/PPSSPP.zip"],
+        "linux-armv7": ["bundled/linux-armv7/support/PPSSPP.zip"],
+        "windows-x64": ["bundled/windows-x64/support/PPSSPP.zip"],
+        "macos-x64": ["bundled/macos-x64/support/PPSSPP.zip"],
+        "macos-arm64": ["bundled/macos-arm64/support/PPSSPP.zip"]
+      }
+    },
+    {
+      "name": "Dolphin support files",
+      "version": "2026-12-21",
+      "license": "GPL-2.0-or-later AND Apache-2.0",
+      "source": "https://github.com/dolphin-emu/dolphin",
+      "text": "licenses/Dolphin.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/support/Dolphin.zip"],
+        "linux-arm64": ["bundled/linux-arm64/support/Dolphin.zip"],
+        "linux-armv7": ["bundled/linux-armv7/support/Dolphin.zip"],
+        "windows-x64": ["bundled/windows-x64/support/Dolphin.zip"],
+        "macos-x64": ["bundled/macos-x64/support/Dolphin.zip"],
+        "macos-arm64": ["bundled/macos-arm64/support/Dolphin.zip"]
+      }
+    },
+    {
+      "name": "GameTDB title lists",
+      "version": "2026-12-21",
+      "license": "LicenseRef-GameTDB",
+      "source": "https://www.gametdb.com",
+      "text": "licenses/GameTDB.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/support/Dolphin.zip"],
+        "linux-arm64": ["bundled/linux-arm64/support/Dolphin.zip"],
+        "linux-armv7": ["bundled/linux-armv7/support/Dolphin.zip"],
+        "windows-x64": ["bundled/windows-x64/support/Dolphin.zip"],
+        "macos-x64": ["bundled/macos-x64/support/Dolphin.zip"],
+        "macos-arm64": ["bundled/macos-arm64/support/Dolphin.zip"]
+      }
+    },
+    {
+      "name": "LRPS2 support files (PCSX2 game database)",
+      "version": "2026-12-21",
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/libretro/ps2",
+      "text": "licenses/LRPS2.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/support/LRPS2.zip"],
+        "linux-arm64": ["bundled/linux-arm64/support/LRPS2.zip"],
+        "linux-armv7": ["bundled/linux-armv7/support/LRPS2.zip"],
+        "windows-x64": ["bundled/windows-x64/support/LRPS2.zip"],
+        "macos-x64": ["bundled/macos-x64/support/LRPS2.zip"],
+        "macos-arm64": ["bundled/macos-arm64/support/LRPS2.zip"]
+      }
+    }
+  ],
   "native": "native.json",
   "permissions": [
     {
@@ -126,11 +188,10 @@
     },
     {
       "capability": "programs",
-      "why": "Starts FFmpeg, the game runner, the input agent, and itself again to open archives, each in its own sandboxed process.",
+      "why": "Starts FFmpeg, the input agent, and itself again to open archives, each in its own sandboxed process.",
       "programs": [
         "main",
         "tool:ffmpeg",
-        "wittyplay-game-runner",
         "wittyplay-input-agent"
       ],
       "programLimits": {
@@ -143,11 +204,6 @@
           "memory": "1GB",
           "cpu": 8,
           "reason": "Encodes a game's picture as it is played, at up to four times its size."
-        },
-        "wittyplay-game-runner": {
-          "memory": "4GB",
-          "cpu": 8,
-          "reason": "Runs the game itself: a disc console's emulation and its picture at up to four times its size."
         },
         "wittyplay-input-agent": {
           "memory": "64MB",
@@ -167,10 +223,28 @@
       ]
     },
     {
+      "capability": "rooms.run",
+      "why": "Has the server run each game in a closed room of its own, with no network and only the files that game needs."
+    },
+    {
       "capability": "native.run",
-      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only inside the sandboxed game runner."
+      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only in the game runner's closed room."
     }
   ],
+  "rooms": {
+    "runner": {
+      "program": {
+        "package": "wittyplay-game-runner"
+      },
+      "atOnce": 16,
+      "memoryMb": 8192,
+      "seconds": 604800,
+      "gpu": true,
+      "jit": true,
+      "sharedMemory": true,
+      "why": "Runs one game: the emulator core, which works on game files and translates their code as it runs."
+    }
+  },
   "libraryFiles": {
     "maxBytes": 68719476736
   },
@@ -565,6 +639,9 @@
       {
         "type": "user.deleted",
         "wake": true
+      },
+      {
+        "type": "room.ended"
       },
       {
         "type": "session.stopped",

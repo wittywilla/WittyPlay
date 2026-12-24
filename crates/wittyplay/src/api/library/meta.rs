@@ -107,7 +107,15 @@ mod tests {
         type Ctx = ();
         async fn get_item(&self, (): (), id: String, _: witty::host::GetItemParams) -> Result<Item, Problem> {
             match id.as_str() {
-                "5" | "6" => Ok(Item { id, kind: "game".into(), title: "A game".into(), library: "1".into(), ..Default::default() }),
+                "5" | "6" => Ok(Item {
+                    id,
+                    kind: "game".into(),
+                    module: Some("wittyplay".into()),
+                    module_kind: Some("game".into()),
+                    title: "A game".into(),
+                    library: "1".into(),
+                    ..Default::default()
+                }),
                 _ => Err(Problem::new(404, "WM404", "no", "")),
             }
         }

@@ -263,7 +263,7 @@ fn dolphin_key(goos: &str, k: &HostKey) -> String {
 
 // ---------------------------------------------------------------- PPSSPP
 
-// PPSSPP (v1.20.4) reads PSP/SYSTEM/controls.ini [ControlMapping], "<button> = <device>-<code>"
+// PPSSPP (v2.0.2) reads PSP/SYSTEM/controls.ini [ControlMapping], "<button> = <device>-<code>"
 // (Core/KeyMap.cpp psp_button_names, Common/Input/InputState.cpp InputMapping::ToConfigString),
 // device 1 being the keyboard (DEVICE_ID_KEYBOARD, Common/Input/InputState.h) and the code an
 // Android-style NKCODE (Common/Input/KeyCodes.h). The Linux AppImage and the macOS build are its
@@ -424,7 +424,7 @@ fn flycast() -> Emulator {
 
 // ---------------------------------------------------------------- xemu
 
-// xemu (v0.8.139) has one keyboard controller, read with SDL_GetKeyboardState through
+// xemu (v0.8.141) has one keyboard controller, read with SDL_GetKeyboardState through
 // [input.keyboard_controller_scancode_map] of xemu.toml, each button an SDL scancode
 // (config_spec.yml, ui/xemu-input.c). So one player on every OS.
 const XEMU_NAMES: Names = &[
@@ -551,7 +551,7 @@ fn cemu_key(goos: &str, k: &HostKey) -> i32 {
 
 // ---------------------------------------------------------------- RPCS3
 
-// RPCS3 (v0.0.43) reads input_configs/global/Default.yml: "Player N Input" with Handler and
+// RPCS3 (v0.0.44) reads input_configs/global/Default.yml: "Player N Input" with Handler and
 // Device "Keyboard" and a Config of button names (rpcs3/Emu/Io/pad_config.h). A key is named as
 // keyboard_pad_handler::GetKeyName does (rpcs3/Input/keyboard_pad_handler.cpp):
 // QKeySequence(key).toString(NativeText), "Num+<key>" for the keypad, and on Windows the

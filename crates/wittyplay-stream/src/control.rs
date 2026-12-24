@@ -742,34 +742,38 @@ pub fn name_slot(dir: &Path, slot: i32, name: &str) -> Result<(), Error> {
 impl crate::session::Manager {
     /// Lists a core's settings without a game. Most cores say as soon as they load; a core that only
     /// says with a game loaded gives an empty list, and the list comes at the next play. The runner
-    /// is boxed in as it always is, in a throwaway folder made under `tmp`.
-    pub async fn probe_options(&self, core: &str, system_dir: &str, tmp: &Path) -> Result<Vec<ipc::CoreOption>, Error> {
+    /// runs in a room as it always does, with a throwaway folder made under `tmp`. `sha256` is
+    /// the hash a core an administrator added was approved with, and empty for any other.
+    pub async fn probe_options(&self, core: &str, sha256: &str, system_dir: &str, tmp: &Path) -> Result<Vec<ipc::CoreOption>, Error> {
         let cfg = self.config();
-        if cfg.runner.is_empty() {
+        let Some(rooms) = cfg.rooms.clone() else {
             return Err(Error::msg("the game runner is missing from this install"));
-        }
+        };
         std::fs::create_dir_all(tmp)?;
         let dir = tempfile::Builder::new().prefix("probe-").tempdir_in(tmp)?;
         let memory = if cfg.memory_mb <= 0 { 2048 } else { cfg.memory_mb };
         let mut args = cfg.runner_args.clone();
-        args.push("-own-home".into());
-        let r = crate::runner::start_runner(&cfg.runner, &args, dir.path(), memory)
-            .map_err(|e| Error::msg(format!("starting the game runner: {e}")))?;
-        let pid = r.child.id();
-        let mut child = r.child;
-        let _job = r.job; // closing it ends the runner, so it is kept until the runner has gone
-        let mut stdin = r.stdin;
-        drop(r.stderr);
+        args.extend(["-memory-mb".into(), memory.to_string()]);
+        let mut read = vec![crate::room::core_grant(core, sha256, &mut args)];
+        let system = Path::new(system_dir);
+        if system.is_dir() {
+            read.push(crate::room::Grant::Data(system.to_path_buf()));
+        }
+        let ask =
+            crate::room::Ask { args, read, write: dir.path().to_path_buf(), home: true, memory_mb: memory, ..crate::room::Ask::default() };
+        let room = crate::room::enter(rooms.as_ref(), ask).await.map_err(Error::Msg)?;
         let load = serde_json::to_vec(&ipc::Load {
-            core: core.into(),
-            system: system_dir.into(),
-            save: dir.path().to_string_lossy().into_owned(),
+            core: room.read.first().cloned().unwrap_or_default(),
+            system: room.read.get(1).cloned().unwrap_or_default(),
+            save: room.write.clone(),
             probe: true,
             ..ipc::Load::default()
         })
         .unwrap_or_default();
+        let ctl = room.ctl;
+        let mut stdin = room.input;
         let (tx, rx) = tokio::sync::oneshot::channel();
-        let stdout = r.stdout;
+        let stdout = room.output;
         std::thread::spawn(move || {
             let mut rd = ipc::Reader::new(stdout);
             let out = loop {
@@ -798,8 +802,8 @@ impl crate::session::Manager {
             },
         };
         drop(stdin);
-        crate::runner::kill_runner(pid);
-        let _ = tokio::task::spawn_blocking(move || child.wait()).await;
+        ctl.stop();
+        let _ = tokio::task::spawn_blocking(move || ctl.wait(Duration::from_secs(10))).await;
         result
     }
 }

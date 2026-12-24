@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! Test-loading a core file in a runner boxed in exactly as a game's is.
+//! Test-loading a core file in a runner in a room like a game's.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::ExitStatus;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use wittyplay_ipc as ipc;
 
+use crate::machine;
+use crate::room::{Ask, Grant, RoomControl, Rooms};
 use crate::session::Session;
-use crate::{runner, sandbox, truncate};
+use crate::truncate;
 
 /// How long a core gets to load. A big core on a slow disk takes seconds, and a virus scanner
 /// looking at a new library on a busy machine was seen taking most of a minute. A hang costs only
@@ -31,12 +32,14 @@ pub const PROBE_INVALID: &str = "invalid";
 pub const PROBE_RUNNER: &str = "runner";
 
 /// Test-loads one core file.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct ProbeOptions {
-    /// `wittyplay-game-runner`: this is a question for our own runner.
-    pub runner: String,
+    /// Who starts the runner, in a room; `None` when nobody can.
+    pub rooms: Option<Arc<dyn Rooms>>,
     /// The core's file.
     pub core: String,
+    /// For a core an administrator adds, its SHA-256; empty for a core of `native.json`.
+    pub core_sha256: String,
     /// The system folder.
     pub system_dir: String,
     /// An empty folder, the only one the runner may write to.
@@ -70,12 +73,6 @@ fn perr(kind: &'static str, reason: impl Into<String>) -> ProbeError {
     ProbeError { kind, reason: reason.into() }
 }
 
-/// Keeps the start of what a process writes and drops the rest.
-struct Capped {
-    b: Vec<u8>,
-    left: usize,
-}
-
 enum Answer {
     Probe(ipc::Probe),
     Err(ProbeError),
@@ -83,31 +80,26 @@ enum Answer {
     Nothing,
 }
 
-/// Kills the runner when the test is dropped before it ends, as a cancelled one is.
-struct Killer {
-    pid: u32,
-    armed: bool,
-}
+/// Ends the room when the test is dropped before it ends, as a cancelled one is.
+struct Killer(Arc<dyn RoomControl>);
 
 impl Drop for Killer {
     fn drop(&mut self) {
-        if self.armed {
-            runner::kill_runner(self.pid);
-        }
+        self.0.stop();
     }
 }
 
-/// Test-loads a core in a runner process boxed in exactly as a game's is, and reports what it says
-/// about itself. Nothing the core does can reach this process: a crash is an exit code, a hang is a
+/// Test-loads a core in a runner in a room like a game's, and reports what it says about itself.
+/// Nothing the core does can reach this process: a crash is how the room ends, a hang is a
 /// timeout, and anything it writes is read as hostile through the same size limits a game's frames
-/// get. Dropping the returned future cancels the test and ends the runner.
+/// get. Dropping the returned future cancels the test and ends the room.
 pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
     let timeout = if opt.timeout.is_zero() { PROBE_TIMEOUT } else { opt.timeout };
     let memory = if opt.memory_mb <= 0 { 2048 } else { opt.memory_mb };
-    if opt.runner.is_empty() {
+    let Some(rooms) = opt.rooms.clone() else {
         return Err(perr(PROBE_RUNNER, "the game runner (wittyplay-game-runner) is missing from this install, so nothing can be tested"));
-    }
-    let why = sandbox::path_too_long(&opt.work_dir.to_string_lossy(), &opt.core);
+    };
+    let why = machine::path_too_long(&opt.work_dir.to_string_lossy(), &opt.core);
     if !why.is_empty() {
         return Err(perr(PROBE_RUNNER, why));
     }
@@ -119,52 +111,43 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&opt.work_dir, std::fs::Permissions::from_mode(0o700));
     }
-    let r = runner::start_runner(&opt.runner, &[], &opt.work_dir, memory)
-        .map_err(|e| perr(PROBE_RUNNER, format!("the game runner couldn't start: {e}")))?;
-    let pid = r.child.id();
-    let mut guard = Killer { pid, armed: true };
-    let stderr = Arc::new(Mutex::new(Capped { b: Vec::new(), left: 1 << 16 }));
-    let se = stderr.clone();
-    let mut err_pipe = r.stderr;
-    std::thread::spawn(move || {
-        let mut buf = [0u8; 4096];
-        while let Ok(n) = err_pipe.read(&mut buf) {
-            if n == 0 {
-                break;
-            }
-            let mut c = se.lock().unwrap_or_else(|e| e.into_inner());
-            let take = n.min(c.left);
-            c.b.extend_from_slice(&buf[..take]);
-            c.left -= take;
-        }
-    });
+    let mut args = vec!["-memory-mb".to_string(), memory.to_string()];
+    let mut read = vec![crate::room::core_grant(&opt.core, &opt.core_sha256, &mut args)];
+    let system = std::path::Path::new(&opt.system_dir);
+    if system.is_dir() {
+        read.push(Grant::Data(system.to_path_buf()));
+    }
+    let ask = Ask { args, read, write: opt.work_dir.clone(), memory_mb: memory, ..Ask::default() };
+    let room =
+        crate::room::enter(rooms.as_ref(), ask).await.map_err(|e| perr(PROBE_RUNNER, format!("the game runner couldn't start: {e}")))?;
+    let ctl = room.ctl;
+    let _guard = Killer(ctl.clone());
     let load = serde_json::to_vec(&ipc::Load {
-        core: opt.core.clone(),
-        system: opt.system_dir.clone(),
-        save: opt.work_dir.to_string_lossy().into_owned(),
+        core: room.read.first().cloned().unwrap_or_default(),
+        system: room.read.get(1).cloned().unwrap_or_default(),
+        save: room.write.clone(),
         ..ipc::Load::default()
     })
     .unwrap_or_default();
     let (atx, arx) = tokio::sync::oneshot::channel::<Answer>();
-    let stdout = r.stdout;
+    let stdout = room.output;
     std::thread::spawn(move || {
         let _ = atx.send(read_probe(stdout));
     });
-    let mut stdin = r.stdin;
+    let mut stdin = room.input;
     let _ = ipc::write(&mut stdin, ipc::CMD_PROBE, &[&load]);
     let _ = stdin.flush();
-    let mut child = r.child;
-    let _job = r.job; // closing it ends the runner, so it is kept until the runner has gone
-    let log_err = || stderr.lock().map(|c| String::from_utf8_lossy(&c.b).into_owned()).unwrap_or_default();
+    let wait = |limit: Duration| {
+        let ctl = ctl.clone();
+        async move { tokio::task::spawn_blocking(move || ctl.wait(limit)).await.unwrap_or_default() }
+    };
 
     let got = match tokio::time::timeout(timeout, arx).await {
         Ok(Ok(a)) => a,
         Ok(Err(_)) => Answer::Nothing,
         Err(_) => {
-            let _ = child.kill();
-            let _ = child.wait();
-            guard.armed = false;
-            let out = log_err();
+            ctl.stop();
+            let out = wait(Duration::from_secs(10)).await.log;
             if !out.is_empty() {
                 tracing::info!(runner = %truncate(&out, 2000), "a core hung in its test-load");
             }
@@ -174,35 +157,26 @@ pub async fn probe(opt: ProbeOptions) -> Result<ProbeResult, ProbeError> {
     drop(stdin);
     if let Answer::Probe(p) = got {
         // It has said what it had to say, and may take a moment to close.
-        let waited = tokio::task::spawn_blocking(move || {
-            let (tx, rx) = std::sync::mpsc::channel();
-            let pid = child.id();
-            std::thread::spawn(move || {
-                let _ = child.wait();
-                let _ = tx.send(());
-            });
-            if rx.recv_timeout(Duration::from_secs(3)).is_err() {
-                runner::kill_runner(pid);
-                let _ = rx.recv();
-            }
-        })
-        .await;
-        let _ = waited;
-        guard.armed = false;
-        return Ok(ProbeResult { probe: p, sandbox_note: sandbox_note(&log_err()) });
+        let mut ended = wait(Duration::from_secs(3)).await;
+        if !ctl.ended() {
+            ctl.stop();
+            ended = wait(Duration::from_secs(10)).await;
+        }
+        return Ok(ProbeResult { probe: p, sandbox_note: sandbox_note(&ended.log) });
     }
-    let _ = child.kill();
-    let status = child.wait();
-    guard.armed = false;
-    let out = log_err();
-    if !out.is_empty() {
-        tracing::info!(runner = %truncate(&out, 2000), "a core failed its test-load");
+    ctl.stop();
+    let ended = wait(Duration::from_secs(10)).await;
+    if !ended.log.is_empty() {
+        tracing::info!(runner = %truncate(&ended.log, 2000), "a core failed its test-load");
     }
     match got {
         Answer::Err(e) => Err(e),
         _ => Err(perr(
             PROBE_CRASHED,
-            format!("It crashed while loading{}. The server is fine; only the test process stopped.", exit_detail(status.ok())),
+            format!(
+                "It crashed while loading{}. The server is fine; only the test process stopped.",
+                ended.why.map_or_else(String::new, |w| format!(" ({})", w.trim_end_matches('.')))
+            ),
         )),
     }
 }
@@ -267,16 +241,6 @@ pub fn explain_load_error(msg: &str) -> String {
     }
 }
 
-/// Names the way a process ended, tidily. Windows reports a crash as a status code that only makes
-/// sense in hex.
-fn exit_detail(st: Option<ExitStatus>) -> String {
-    let Some(st) = st else { return String::new() };
-    match st.code() {
-        Some(code) if code > 0xffff => format!(" (status 0x{:x})", code as u32),
-        _ => format!(" ({st})"),
-    }
-}
-
 /// Finds the line the runner writes when a layer couldn't apply.
 pub fn sandbox_note(stderr: &str) -> String {
     for line in stderr.split('\n') {
@@ -309,12 +273,12 @@ mod tests {
     use std::time::Instant;
 
     async fn probe_core(core: &std::path::Path, timeout: Duration) -> Option<Result<ProbeResult, ProbeError>> {
-        let runner = testkit::runner();
+        let rooms = Some(crate::direct::DirectRooms::new(testkit::runner()));
         let work = tempfile::tempdir().unwrap();
         let sys = tempfile::tempdir().unwrap();
         Some(
             probe(ProbeOptions {
-                runner,
+                rooms,
                 core: core.to_string_lossy().into_owned(),
                 work_dir: work.path().join("box"),
                 system_dir: sys.path().to_string_lossy().into_owned(),
@@ -417,12 +381,6 @@ mod tests {
         );
     }
 
-    /// Only an exit status has a detail.
-    #[test]
-    fn exit_detail_needs_a_status() {
-        assert_eq!(exit_detail(None), "");
-    }
-
     /// The graphics card check, through the real runner and the real sandbox, on whatever this
     /// machine has: it must answer cleanly, a card or "none" and why, never a runner that couldn't
     /// check. Several times, as the crash it guards against came on half the checks under WSL.
@@ -432,10 +390,12 @@ mod tests {
             testkit::skip("a Mac's check makes a window server connection CI's runners may not have");
             return;
         }
-        let runner = testkit::runner();
+        let rooms = crate::direct::DirectRooms::new(testkit::runner());
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _in_it = rt.enter();
         for i in 0..5 {
             let dir = tempfile::tempdir().unwrap();
-            let p = crate::gpu::probe_gpu(&runner, &dir.path().join("probe"));
+            let p = crate::gpu::probe_gpu(rooms.as_ref(), &dir.path().join("probe"));
             assert!(!p.error.contains("could not check") && !p.again, "check {}: {p:?}", i + 1);
             assert!(!(p.name.is_empty() && p.error.is_empty()), "check {} said nothing: {p:?}", i + 1);
         }

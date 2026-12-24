@@ -9,7 +9,8 @@ use std::path::Path;
 use std::time::Instant;
 
 use wittyplay_ipc as ipc;
-use wittyplay_stream::runner::{Runner, kill_runner, start_runner};
+use wittyplay_stream::direct::start_runner;
+use wittyplay_stream::room::Room;
 
 use crate::flags::{Spec, parse};
 use crate::game::{GAME_FLAGS, GameFlags, button_id, input_message};
@@ -54,23 +55,17 @@ pub fn react(args: &[String]) -> Result<(), String> {
     let id = button_id(&button).ok_or_else(|| format!("no such button: {button}"))?;
     crate::log::init(tracing::Level::WARN, None);
     g.check()?;
-    let (load, runner_args) = g.load();
+    let (load, mut runner_args) = g.load();
     std::fs::create_dir_all(&g.save).map_err(|e| format!("{}: {e}", g.save))?;
-    let Runner { mut child, mut stdin, stdout, stderr, job } =
-        start_runner(&g.runner, &runner_args, Path::new(&g.save), g.memory_mb()).map_err(|e| e.to_string())?;
-    // Nothing reads what it says on its error stream here, and a runner that fills the pipe stops.
-    std::thread::spawn(move || {
-        let mut stderr = stderr;
-        let _ = std::io::copy(&mut stderr, &mut std::io::sink());
-    });
+    runner_args.extend(["-memory-mb".into(), g.memory_mb().to_string()]);
+    let Room { input: mut stdin, output: stdout, ctl, .. } = start_runner(&g.runner, &runner_args, Path::new(&g.save))?;
     let body = serde_json::to_vec(&load).map_err(|e| e.to_string())?;
     let mut rd = ipc::Reader::new(stdout);
     let result = ipc::write(&mut stdin, ipc::CMD_LOAD, &[body.as_slice()])
         .map_err(|e| e.to_string())
         .and_then(|()| watch(&mut stdin, &mut rd, p.float("at"), id, p.int("run-ahead")));
-    kill_runner(child.id());
-    let _ = child.wait();
-    job.close();
+    ctl.stop();
+    let _ = ctl.wait(std::time::Duration::from_secs(30));
     result
 }
 

@@ -116,7 +116,7 @@ async fn the_rewind_memory_is_the_administrators_or_the_machines_default() {
 #[tokio::test]
 async fn frames_drawn_on_the_card_are_converted_there_unless_turned_off() {
     let s = server().await;
-    s.app.play.manager.configure(|c| c.runner = "a-runner".into());
+    s.app.play.manager.configure(|c| c.rooms = Some(wittyplay_stream::direct::DirectRooms::new("a-runner")));
     for (value, on) in [("", true), ("0", false), ("1", true)] {
         assert_eq!(s.save("gamingGpuFrames", value).await, 200);
         crate::planner::configure(&s.app, &s.host).await.unwrap();
