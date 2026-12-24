@@ -105,8 +105,26 @@ pub fn core_build_for(id: &str, goos: &str, goarch: &str) -> (bool, bool) {
 
 /// The core is known not to be published for this server's platform.
 pub fn missing_here(id: &str) -> bool {
-    let (has, known) = core_build_for(id, host_goos(), host_goarch());
+    missing_on(id, host_goos())
+}
+
+/// [`missing_here`] for a server on `host_os`.
+pub fn missing_on(id: &str, host_os: &str) -> bool {
+    let (has, known) = core_build_for(id, host_os, host_goarch());
     known && !has
+}
+
+/// Leaves out of a console the cores that aren't published for this server and aren't here, so none is offered that
+/// can't be had. Returns whether that was all of them.
+pub fn only_cores_for(console: &mut Console, host_os: &str, here: impl Fn(&str) -> bool) -> bool {
+    let had = !console.cores.is_empty();
+    console.cores.retain(|k| here(&k.id) || !missing_on(&k.id, host_os));
+    had && console.cores.is_empty()
+}
+
+/// What is said of a console none of whose cores is published for this server.
+pub fn no_core_words(console: &str, host_os: &str) -> String {
+    format!("No core for {console} is published for {}, so its games can't play on this server.", platform_words(host_os, host_goarch()))
 }
 
 /// The core is drawn on the server's graphics card.
@@ -676,6 +694,30 @@ mod tests {
             "{m:?}"
         );
         assert_eq!(m["noBuild"], true);
+    }
+
+    /// Of a console's cores only those made for a system are offered there, and one that is here stays.
+    #[test]
+    fn a_core_that_is_not_made_for_a_system_is_not_offered_there() {
+        let snes = || wittyplay_core::consoles::by_id("snes").unwrap();
+        let ids = |c: &Console| c.cores.iter().map(|k| k.id.clone()).collect::<Vec<_>>();
+        let mut c = snes();
+        assert!(!only_cores_for(&mut c, "darwin", |_| false), "others are left");
+        assert_eq!(ids(&c)[0], "bsnes2014_performance", "the next one comes first");
+        assert!(!ids(&c).iter().any(|id| id == "mednafen_supafaust"));
+        let mut c = snes();
+        only_cores_for(&mut c, "darwin", |id| id == "mednafen_supafaust");
+        assert_eq!(ids(&c), ids(&snes()), "one that is here stays");
+        let mut c = snes();
+        assert!(only_cores_for(&mut c, "freebsd", |_| false) && c.cores.is_empty(), "none is published there");
+        assert!(no_core_words(&c.name, "freebsd").contains("FreeBSD"));
+        // On no system is a core offered that its list doesn't have.
+        for p in BUILD_PLATFORMS.iter().filter(|p| p.goarch == host_goarch()) {
+            for mut c in all().iter().cloned() {
+                only_cores_for(&mut c, p.goos, |_| false);
+                assert!(c.cores.iter().all(|k| core_build_for(&k.id, p.goos, p.goarch) != (false, true)), "{} on {}", c.id, p.goos);
+            }
+        }
     }
 
     /// Every core the module offers is in the table, so none is offered blind.

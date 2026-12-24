@@ -10,7 +10,7 @@ use crate::consoles::console_known;
 use crate::custom::custom_for;
 use crate::decide::{core_draws_on_gpu, pick_core};
 use crate::gameitem::Game;
-use crate::platforms::{console_runs_on, gpu_message, host_goarch, host_goos, installable_core, platform_words};
+use crate::platforms::{console_runs_on, gpu_message, installable_core, no_core_words};
 use crate::play::prepare::encrypted_message;
 use crate::standalone::{ready_emulator, standalone_words};
 use serde::Serialize;
@@ -172,15 +172,7 @@ pub async fn check_game(app: &App, host: &HostClient, game: &Game) -> Value {
         } else {
             // Not one of its cores is published for this platform: installing can't help here.
             out.insert("noBuild".into(), true.into());
-            out.insert(
-                "message".into(),
-                format!(
-                    "No core for {} is published for {}, so its games can't play on this server.",
-                    console.name,
-                    platform_words(host_goos(), host_goarch())
-                )
-                .into(),
-            );
+            out.insert("message".into(), no_core_words(&console.name, &eng.host_os).into());
         }
     }
     Value::Object(out)

@@ -12,7 +12,7 @@ use crate::decide::{SETTING_CORES, console_lists_core, game_core_choice, pick_co
 use crate::gameitem::{personal_game, route_game};
 use crate::platforms::{
     CoreAlternative, CoreSupport, DRAWS_NONE, PlatformSupport, alternative_core, core_build_for, core_support_for, host_goarch, host_goos,
-    no_build_refusal, offered_core_name, platform_words,
+    no_build_refusal, offered_core_name, only_cores_for, platform_words,
 };
 use crate::web::{Done, Fail, Who, body, done};
 use bytes::Bytes;
@@ -372,7 +372,10 @@ pub async fn core_choices(app: &App, host: &HostClient, console: &Console, item:
     let have: HashMap<&str, &Core> = all.iter().filter(|c| !c.unapproved).map(|c| (c.id.as_str(), c)).collect();
     let mut no_gpu: Option<String> = None;
     let mut recommended = false;
-    for want in &console.cores {
+    // One that isn't made for this system and isn't here is left out: it can't be had.
+    let mut offers = console.clone();
+    only_cores_for(&mut offers, &e.host_os, |id| have.contains_key(id));
+    for want in &offers.cores {
         let gpu_core = traits(&want.id).gpu;
         if gpu_core && no_gpu.is_none() {
             no_gpu = Some(app.gpu_missing(host).await);

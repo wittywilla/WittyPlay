@@ -16,6 +16,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **Games of the same name are told apart:** where several consoles’ games stand together, each says which console it is for.
 - **A games library can be said to hold one console’s games** (WittyPlay’s Settings, Games libraries), so file types that several consoles share are taken as that one’s.
 - **Settings read as plain words:** every choice has a name, groups have short titles and explanations are full sentences.
+- **Only cores made for your system are offered.** A console with none says so, instead of asking for a core that can't be had.
 - **A core whose file was replaced at its source** says so, nothing is installed, and a core you already have for that console is named.
 - **Done and Do this later end the first-run step.** Home stops asking to finish setting up WittyPlay.
 - **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
