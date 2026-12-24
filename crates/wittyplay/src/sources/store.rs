@@ -486,7 +486,7 @@ fn online_rows(c: &Ctx<'_>) -> Vec<Row> {
     if !c.who.admin {
         return vec![];
     }
-    if c.ask.bool("choose") && !c.app.db().is_ok_and(|db| crate::online::is_chosen(&db)) {
+    if c.ask.str("choose") == "true" && !c.app.db().is_ok_and(|db| crate::online::is_chosen(&db)) {
         let row = |id: &str, name: &str, sub: &str, op: &str| {
             item(id, "view", name).icon("photo").sub(sub).action(json!({"type": "command", "op": op})).done()
         };
