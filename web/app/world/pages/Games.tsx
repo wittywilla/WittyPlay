@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 WittyWilla and contributors
+// Many games at once: a cover flow, a shelf, a grid or a list, in three sizes, asked for a page at a time so a very large
+// collection opens as fast as a small one. And looking for one by name.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../../api'
+import { useUserPref } from '../../host/ui/userPrefs'
+import { Shell } from '../art'
+import { Icon } from '../icons'
+import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
+import { useLook, type Look } from '../look'
+
+type Page = { items: Game[]; total: number }
+const SORTS = [{ value: 'title', label: 'A to Z' }, { value: 'added', label: 'Newest here' }, { value: 'played', label: 'Last played' }, { value: 'released', label: 'Year' }]
+const STEP = 60
+
+/** The games of a question, a page after another as they are asked for. */
+function useGames(query: string) {
+  const first = useAsk<Page>(`/games?${query}&limit=${STEP}&offset=0`)
+  const [more, setMore] = useState<Game[]>([])
+  const busy = useRef(false)
+  useEffect(() => { setMore([]); busy.current = false }, [query])
+  const items = useMemo(() => [...(first.data?.items ?? []), ...more], [first.data, more])
+  const total = first.data?.total ?? 0
+  const next = () => {
+    if (busy.current || items.length >= total) return
+    busy.current = true
+    api.get<Page>(`${M}/games?${query}&limit=${STEP}&offset=${items.length}`).then((p) => setMore((m) => [...m, ...p.items]), () => {}).finally(() => { busy.current = false })
+  }
+  return { items, total, next, waiting: !first.data && !first.error, error: first.error, retry: first.retry }
+}
+
+function Foot({ on, next }: { on: boolean; next: () => void }) {
+  const at = useRef<HTMLDivElement>(null)
+  const latest = useRef(next)
+  latest.current = next
+  useEffect(() => {
+    if (!at.current || !on) return
+    const o = new IntersectionObserver((l) => { if (l.some((e) => e.isIntersecting)) latest.current() }, { rootMargin: '900px' })
+    o.observe(at.current)
+    return () => o.disconnect()
+  }, [on])
+  return on ? <div ref={at} className="w-wait"><span className="w-spin" /></div> : null
+}
+
+/** Covers in a half circle, the one in the middle in front. Only the few beside it are drawn. */
+function Flow({ items, total, next }: { items: Game[]; total: number; next: () => void }) {
+  const w = useWorld()
+  const [at, setAt] = useState(0)
+  const n = Math.min(at, items.length - 1)
+  const g = items[n]
+  const from = useRef<number | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (n > items.length - 12) next(); if (g) w.ambient(g.id, g.console) }, [n, items.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const move = (d: number) => setAt(Math.max(0, Math.min(items.length - 1, n + d)))
+  const rtl = document.documentElement.dir === 'rtl' ? -1 : 1
+  // The wheel turns it; the page doesn't move meanwhile.
+  useEffect(() => {
+    const e = box.current
+    let sum = 0
+    const wheel = (v: WheelEvent) => { if (Math.abs(v.deltaX) <= Math.abs(v.deltaY)) return; v.preventDefault(); sum += v.deltaX; if (Math.abs(sum) > 60) { setAt((x) => Math.max(0, Math.min(items.length - 1, x + Math.sign(sum)))); sum = 0 } }
+    e?.addEventListener('wheel', wheel, { passive: false })
+    return () => e?.removeEventListener('wheel', wheel)
+  }, [items.length])
+  if (!g) return null
+  return (
+    <div className="w-flow" ref={box} data-block onPointerDown={(e) => { from.current = e.clientX }} onPointerMove={(e) => { if (from.current === null || !e.buttons) return; const d = e.clientX - from.current; if (Math.abs(d) > 90) { move(-Math.sign(d) * rtl); from.current = e.clientX } }} onPointerUp={() => { from.current = null }}>
+      <div className="w-flow-stage" role="listbox" aria-label="Games" tabIndex={0} data-first data-key="flow" aria-activedescendant={`flow-${g.id}`}
+        onKeyDown={(e) => {
+          const d = e.key === 'ArrowRight' ? rtl : e.key === 'ArrowLeft' ? -rtl : 0
+          if (d) { e.preventDefault(); move(d) } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); w.go({ at: 'game', item: g.id, title: g.title }) } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setAt(e.key === 'Home' ? 0 : items.length - 1) }
+        }}
+        onClick={(e) => { const i = (e.target as Element).closest<HTMLElement>('[data-i]')?.dataset.i; if (i !== undefined && Number(i) !== n) setAt(Number(i)); else w.go({ at: 'game', item: g.id, title: g.title }) }}>
+        {items.slice(Math.max(0, n - 7), n + 8).map((x) => <FlowCover key={x.id} g={x} i={items.indexOf(x)} off={(items.indexOf(x) - n) * rtl} />)}
+      </div>
+      <div className="w-flow-words" aria-live="polite"><Btn kind="quiet" icon="prev" label="The one before" disabled={n === 0} onClick={() => move(-1)} /><div><h2 dir="auto">{g.title}</h2><p>{[w.consoleOf(g.console)?.name, g.year, g.genres?.[0]].filter(Boolean).join(' · ')}</p></div><Btn kind="quiet" icon="next" label="The next one" disabled={n >= items.length - 1} onClick={() => move(1)} /></div>
+      <div className="w-acts w-mid"><Btn kind="main" big icon="play" id="flow-play" onClick={() => w.play({ item: g.id, resume: true })}>Play</Btn><Btn big id="flow-more" onClick={() => w.go({ at: 'game', item: g.id, title: g.title })}>Details</Btn></div>
+      <p className="w-flow-count">{(n + 1).toLocaleString()} of {total.toLocaleString()}</p>
+    </div>
+  )
+}
+function FlowCover({ g, i, off }: { g: Game; i: number; off: number }) {
+  const w = useWorld()
+  const [src] = usePicture(g.id, 'poster', 640)
+  const c = w.consoleOf(g.console)
+  const a = Math.abs(off), s = Math.sign(off)
+  return (
+    <span className="w-flow-one" id={`flow-${g.id}`} role="option" aria-selected={off === 0} aria-label={g.title} data-i={i}
+      style={{ transform: `translate(-50%, -50%) translateX(${off === 0 ? 0 : s * (62 + (a - 1) * 34)}%) translateZ(${off === 0 ? 0 : -140 - a * 26}px) rotateY(${off === 0 ? 0 : -s * 48}deg)`, zIndex: 20 - a, opacity: a > 6 ? 0 : 1 }}>
+      <Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={src} title={g.title} short={c?.short ?? ''} />
+    </span>
+  )
+}
+
+export function Covers({ items, total, next, first, layout, size }: { items: Game[]; total: number; next: () => void; first?: boolean; layout: Look['layout']; size: Look['size'] }) {
+  if (layout === 'flow') return <Flow items={items} total={total} next={next} />
+  return (
+    <>
+      <div className={layout === 'list' ? 'w-list' : `w-grid${layout === 'shelf' ? ' shelves' : ''}`} data-size={size}>{items.map((g, i) => <GameTile key={g.id} g={g} list={layout === 'list'} first={first && i === 0} />)}</div>
+      <Foot on={items.length < total} next={next} />
+    </>
+  )
+}
+
+/** The games of a console, or of a kind, or all of them, the way this person likes to see them. */
+export function Shelves({ console: c, genre, first }: { console?: string; genre?: string; first?: boolean }) {
+  const [look, setLook] = useLook()
+  const [sort, setSort] = useUserPref('worldSort', 'title')
+  const [fav, setFav] = useState(false)
+  const q = new URLSearchParams({ sort, ...(sort === 'title' ? {} : { desc: '1' }), ...(c && { console: c }), ...(genre && { genre }), ...(fav && { favourite: '1' }) }).toString()
+  const { items, total, next, waiting, error, retry } = useGames(q)
+  return (
+    <>
+      <div className="w-tools" data-block>
+        <Pick label="Order" value={sort} options={SORTS} onChange={(v) => void setSort(v)} hidden />
+        <Btn kind="soft" icon={fav ? 'heart-on' : 'heart'} id="only-fav" pressed={fav} onClick={() => setFav(!fav)}>Favourites</Btn>
+        <span className="w-grow" />
+        <Pick label="Shown as" value={look.layout} hidden options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
+        {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size" value={look.size} hidden options={[{ value: 's', label: 'S' }, { value: 'm', label: 'M' }, { value: 'l', label: 'L' }]} onChange={(size) => setLook({ size })} />}
+      </div>
+      {error ? <Failed what="These games" why={error} retry={retry} /> : waiting ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favourites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>
+        : <Covers items={items} total={total} next={next} first={first} layout={look.layout} size={look.size} />}
+    </>
+  )
+}
+
+export function Games() {
+  const w = useWorld()
+  const { data } = useAsk<HomeData>('/games/home')
+  const total = w.consoles.reduce((n, c) => n + (c.totalGames ?? 0), 0)
+  const kinds = (data?.shelves ?? []).filter((s) => s.kind === 'genre')
+  const now = w.place.genre
+  return (
+    <>
+      <Head title={now || 'All games'} sub={now ? 'One kind of game' : total ? count(total, 'game') : undefined} />
+      {kinds.length > 1 && !now && <div className="w-chips" role="group" aria-label="Kinds" data-scrolls>{kinds.map((k) => <button key={k.name} type="button" data-key={'k' + k.name} onClick={() => w.go({ at: 'games', genre: k.name, title: k.name })}>{k.name}<small>{k.count}</small></button>)}</div>}
+      <Shelves genre={now} first />
+    </>
+  )
+}
+
+export function Search() {
+  const w = useWorld()
+  const [q, setQ] = useState(w.place.q ?? '')
+  const [asked, setAsked] = useState(q)
+  useEffect(() => { const t = window.setTimeout(() => { setAsked(q.trim()); w.place.q = q }, 220); return () => window.clearTimeout(t) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { data, error, retry } = useAsk<Page>(asked ? `/games?q=${encodeURIComponent(asked)}&limit=60` : null)
+  const home = useAsk<HomeData>('/games/home')
+  const consoles = asked ? w.consoles.filter((c) => [c.name, c.short, ...(c.also ?? [])].some((n) => n.toLowerCase().includes(asked.toLowerCase()))).slice(0, 6) : []
+  return (
+    <>
+      <div className="w-search" role="search"><Icon name="search" /><input data-first data-key="search" type="search" enterKeyHint="search" autoComplete="off" spellCheck={false} placeholder="A game or a console" aria-label="Search your games" value={q} onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ('') } }} />{q && <Btn kind="quiet" icon="close" label="Empty the search" onClick={() => setQ('')} />}</div>
+      {!!consoles.length && <div className="w-chips" role="group" aria-label="Consoles">{consoles.map((c) => <button key={c.id} type="button" onClick={() => w.go({ at: 'console', console: c.id, title: c.name })}>{c.name}</button>)}</div>}
+      {asked ? (error ? <Failed what="The search" why={error} retry={retry} /> : !data ? <Wait what="Looking" /> : !data.items.length ? (!consoles.length && <Empty title={`Nothing called “${asked}”`} text="Try fewer letters, or another word of its name." />)
+        : <><h2 className="w-sub" role="status">{count(data.total, 'game')}</h2><div className="w-grid">{data.items.map((g) => <GameTile key={g.id} g={g} />)}</div></>)
+        : <><h2 className="w-sub">Perhaps one of these</h2><div className="w-grid">{(home.data?.recent ?? []).slice(0, 12).map((g) => <GameTile key={g.id} g={g} />)}</div></>}
+    </>
+  )
+}

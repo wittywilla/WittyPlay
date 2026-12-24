@@ -21,6 +21,8 @@ pub struct LiveGame {
     pub host: String,
     /// Ours: the stream session's, or the emulator session's.
     pub sid: String,
+    /// Who started it.
+    pub user: i64,
     /// What they play.
     pub item: i64,
     /// Ends the game, without waiting for it.
@@ -161,6 +163,10 @@ pub fn follow_session(
         ended.await;
         app.play.live.remove(&g.host, &g.sid);
         abandon_session(&module, &g.host).await;
+        let seconds = i64::try_from(started.elapsed().as_secs()).unwrap_or(0);
+        if let Err(e) = crate::personal::note_game_time(&app, g.user, g.item, seconds) {
+            tracing::warn!(cat = "games", item = g.item, error = %e.message, "the time played was not kept");
+        }
         tracing::info!(cat = "games", session = %g.sid, item = g.item, played = ?started.elapsed(), "a game ended");
     });
 }

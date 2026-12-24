@@ -18,6 +18,79 @@
       "x-witty-page": "games",
       "x-witty-group": "Consoles"
     },
+    "world.theme": {
+      "title": "Theme",
+      "type": "string",
+      "default": "glow",
+      "description": "The look of the games pages. Yours alone, on every device you sign in to.",
+      "x-witty-scope": "person",
+      "x-witty-page": "games",
+      "x-witty-group": "How the games look",
+      "oneOf": [
+        {
+          "const": "glow",
+          "title": "Glow",
+          "description": "Deep blue and violet, with mint"
+        },
+        {
+          "const": "midnight",
+          "title": "Midnight",
+          "description": "Dark and quiet, for an evening"
+        },
+        {
+          "const": "daylight",
+          "title": "Daylight",
+          "description": "Bright and clean, for a sunny room"
+        },
+        {
+          "const": "arcade",
+          "title": "Arcade",
+          "description": "Neon lines in a dark hall"
+        },
+        {
+          "const": "pocket",
+          "title": "Pocket",
+          "description": "Four greens, like a small screen"
+        },
+        {
+          "const": "paper",
+          "title": "Paper",
+          "description": "Warm paper and ink"
+        }
+      ]
+    },
+    "world.accent": {
+      "title": "Colour for buttons",
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6})?$",
+      "default": "",
+      "description": "Such as #4be3c1. Empty: the theme’s own colour.",
+      "x-witty-scope": "person",
+      "x-witty-page": "games",
+      "x-witty-group": "How the games look"
+    },
+    "world.background": {
+      "title": "Background",
+      "type": "string",
+      "default": "moving",
+      "x-witty-scope": "person",
+      "x-witty-page": "games",
+      "x-witty-group": "How the games look",
+      "oneOf": [
+        {
+          "const": "still",
+          "title": "Still"
+        },
+        {
+          "const": "moving",
+          "title": "Moving"
+        },
+        {
+          "const": "game",
+          "title": "The game’s colours"
+        }
+      ]
+    },
     "gamingRegionOrder": {
       "type": "array",
       "title": "Region order",

@@ -5,7 +5,10 @@
 //! a step that has been released is never edited.
 
 /// The steps that make the database, in order: the scan's tables, then the module's own.
-pub const STEPS: &[&str] = &[wittyplay_scan::store::SCHEMA, TABLES];
+pub const STEPS: &[&str] = &[wittyplay_scan::store::SCHEMA, TABLES, PLAY_TIME];
+
+/// How long a person has played each game, in seconds.
+const PLAY_TIME: &str = "ALTER TABLE wittyplay_game_meta ADD COLUMN seconds INTEGER NOT NULL DEFAULT 0;";
 
 const TABLES: &str = "
 -- What the module keeps for itself.
