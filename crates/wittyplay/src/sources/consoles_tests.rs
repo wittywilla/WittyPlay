@@ -129,7 +129,7 @@ fn screens() -> Value {
     serde_json::from_str(include_str!("../../../../screens.json")).expect("screens.json")
 }
 
-/// The Games entry of the app's navigation opens the online page, in the primary places on a phone and a
+/// The Games entry of the app's navigation opens the first page of the games, in the primary places on a phone and a
 /// tablet and under "more" everywhere else.
 #[test]
 fn the_games_entry_is_in_the_navigation_by_device() {
@@ -139,14 +139,14 @@ fn the_games_entry_is_in_the_navigation_by_device() {
     let games = &nav[0];
     assert_eq!(
         (games["id"].as_str(), games["label"].as_str(), games["type"].as_str(), games["page"].as_str()),
-        (Some("wittyplay-online"), Some("Games"), Some("page"), Some("wittyplay-online"))
+        (Some("wittyplay-games"), Some("Games"), Some("page"), Some("wittyplay-couch"))
     );
     assert_eq!(
         games["placement"],
         json!({"desktop": "more", "headset": "more", "phone": "primary", "tablet": "primary", "web": "more"}),
         "where it sits on each device"
     );
-    assert!(d["pages"].as_array().unwrap().iter().any(|p| p["id"] == "wittyplay-online"), "the page it opens is declared");
+    assert!(d["pages"].as_array().unwrap().iter().any(|p| p["id"] == "wittyplay-couch"), "the page it opens is declared");
 }
 
 /// The preset of the consoles row asks for at most 40 consoles, the ones that play, from the consoles

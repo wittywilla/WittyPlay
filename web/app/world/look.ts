@@ -2,8 +2,9 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // How the world looks for this person: a theme and a handful of choices, kept by the host (so they follow the person to
 // every device) and put on the page as the design tokens base.css already reads. The player's menus take the same look.
-import { useEffect } from 'react'
-import { host } from '../bridge'
+import { useEffect, useSyncExternalStore } from 'react'
+import { host, why } from '../bridge'
+import { toast } from '../host/state'
 import { getUserPref, setUserPref, useUserPref } from '../host/ui/userPrefs'
 import list from './themes.json'
 
@@ -17,13 +18,45 @@ export const ACCENTS: string[] = list.accents
 export const START = list.start as Look
 export const LOOK_KEY = 'world'
 
-const clean = (v: unknown): Look => ({ ...START, ...(v && typeof v === 'object' ? (v as Partial<Look>) : {}) })
+// The theme, its accent and its background are settings of the module that each person sets for themselves, because
+// apps that draw the world without this view read them there. What only this view draws is a choice of its own.
+type Shared = Pick<Look, 'theme' | 'accent' | 'background'>
+const SHARED = ['theme', 'accent', 'background'] as const
+let shared: Shared = { theme: START.theme, accent: START.accent, background: START.background }
+let saving = 0
+const heard = new Set<() => void>()
+const share = (next: Shared) => { if (SHARED.some((k) => next[k] !== shared[k])) { shared = next; heard.forEach((l) => l()) } }
+const sharedOf = (values: Record<string, unknown>): Shared => {
+  const of = (k: string, or: string) => (typeof values['world.' + k] === 'string' ? (values['world.' + k] as string) : or)
+  return { theme: of('theme', START.theme), accent: of('accent', START.accent), background: of('background', START.background) as Look['background'] }
+}
+
+/** Reads the person's look before anything is drawn, and hears when they change it somewhere else. */
+export async function openLook() {
+  host().on('settings', (m: { values: Record<string, unknown> }) => { if (!saving) share(sharedOf(m.values)) })
+  share(sharedOf((await host().settings.get()).values))
+}
+
+async function keepShared(next: Shared) {
+  share(next)
+  saving++
+  try { await host().settings.save(Object.fromEntries(SHARED.map((k) => ['world.' + k, next[k]]))) }
+  catch (e) { toast(`That choice is kept for this visit only: ${why(e)}`) }
+  finally { saving-- }
+}
+
+const clean = (v: unknown): Look => ({ ...START, ...(v && typeof v === 'object' ? (v as Partial<Look>) : {}), ...shared })
 export const lookNow = (): Look => clean(getUserPref<unknown>(LOOK_KEY, null))
 export const themeOf = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES[0]
 
 export function useLook(): [Look, (change: Partial<Look> | null) => void] {
   const [kept] = useUserPref<unknown>(LOOK_KEY, null)
-  return [clean(kept), (change) => { void setUserPref(LOOK_KEY, change === null ? null : { ...lookNow(), ...change }) }]
+  useSyncExternalStore((l) => { heard.add(l); return () => { heard.delete(l) } }, () => shared)
+  return [clean(kept), (change) => {
+    const { theme, accent, background, ...own } = { ...(change === null ? START : lookNow()), ...change }
+    if (theme !== shared.theme || accent !== shared.accent || background !== shared.background) void keepShared({ theme, accent, background })
+    void setUserPref(LOOK_KEY, change === null ? null : own)
+  }]
 }
 
 const channel = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
