@@ -6,7 +6,8 @@
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/fetch-support.mjs && node scripts/build.mjs",
+    "support": "node scripts/fetch-support.mjs",
     "ops": "node scripts/gen-ops.mjs",
     "pretest": "npm run build",
     "test": "node --experimental-strip-types --test web/logic.test.mjs web/watchdog.test.mjs web/hostcss.test.mjs web/playStart.test.mjs web/saves.test.mjs && node --experimental-strip-types --test scripts/test-web.mjs && node scripts/test-units.mjs",

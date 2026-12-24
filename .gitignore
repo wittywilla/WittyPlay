@@ -8,3 +8,5 @@ release/
 .DS_Store
 /target
 /.witty
+# The support files the package bundles, put there by scripts/fetch-support.mjs.
+/bundled/

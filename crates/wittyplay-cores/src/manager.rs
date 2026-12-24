@@ -89,6 +89,9 @@ pub struct Manager {
     pub system: Option<PathBuf>,
     /// Lists the approved custom cores, when they are switched on.
     pub custom: Option<CustomList>,
+    /// The package's own copies of the cores' support files, `<name>.zip`. Where there is none, a
+    /// support file is downloaded.
+    pub packaged: Option<PathBuf>,
     /// Reaches the download server. Without it nothing can be installed.
     pub fetch: Option<Arc<dyn Fetch>>,
     /// Hands a downloaded core to the host. Without it nothing can be installed.
@@ -108,6 +111,7 @@ impl Manager {
             data: None,
             system: None,
             custom: None,
+            packaged: None,
             fetch: None,
             native: None,
             builds: Builds::embedded(),
@@ -401,14 +405,31 @@ impl Manager {
         Ok(self.find(id))
     }
 
-    /// Unpacks a core's support files from the same host into the system folder. The name comes
+    /// The package's copy of a support file, when it has one.
+    fn packaged_bytes(&self, name: &str) -> Result<Option<Vec<u8>>> {
+        let Some(folder) = &self.packaged else { return Ok(None) };
+        let file = match fs::File::open(folder.join(format!("{name}.zip"))) {
+            Ok(f) => f,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let mut b = Vec::new();
+        file.take(MAX_DOWNLOAD + 1).read_to_end(&mut b)?;
+        Ok(Some(b))
+    }
+
+    /// Unpacks a core's support files into the system folder: the package's copy, or else from the
+    /// same host as the cores. The name comes
     /// from our own table. Nothing may land outside that folder.
     pub(crate) fn install_assets(&self, name: &str, d: Option<&Arc<Download>>, cancel: &AtomicBool) -> Result<()> {
         let Some(system) = &self.system else { return err("there is no system folder to put them in") };
         let Some(pin) = self.builds.support(name) else {
             return err(format!("this version of the module doesn't pin the {name} files, so they can't be installed"));
         };
-        let body = self.fetch_bytes(&format!("https://{DOWNLOAD_HOST}/assets/system/{name}.zip"), d, cancel)?;
+        let body = match self.packaged_bytes(name)? {
+            Some(b) => b,
+            None => self.fetch_bytes(&format!("https://{DOWNLOAD_HOST}/assets/system/{name}.zip"), d, cancel)?,
+        };
         if !pin.sha256.eq_ignore_ascii_case(&hex(&Sha256::digest(&body))) || (pin.size != 0 && pin.size != body.len() as u64) {
             return err(format!("the {name} files that came aren't the ones this release was made with, so they were thrown away"));
         }

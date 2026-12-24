@@ -133,6 +133,17 @@ pub struct Engine {
     pub opts: Options,
 }
 
+/// The folder of a package's copies of the cores' support files for this system, where witty.json's
+/// `bundled` lists them: `bundled/<os>-<arch>/support`, the names a package gives its systems.
+fn packaged_support(package: &Path) -> PathBuf {
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        "arm" => "armv7",
+        _ => "x64",
+    };
+    package.join("bundled").join(format!("{}-{arch}", std::env::consts::OS)).join("support")
+}
+
 impl Engine {
     /// Builds the engine for a data folder.
     pub(crate) fn build(dir: &Path, db: Arc<wittyplay_store::Db>, o: &Options) -> Engine {
@@ -148,6 +159,8 @@ impl Engine {
         cores.data = Some(data);
         cores.system = Some(system.clone());
         cores.fetch = o.fetch.clone();
+        // The host starts the module in its package's folder.
+        cores.packaged = std::env::current_dir().ok().map(|d| packaged_support(&d));
         if let Some(b) = &o.builds {
             cores.builds = b.clone();
         }

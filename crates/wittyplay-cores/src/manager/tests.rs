@@ -130,6 +130,30 @@ fn assets_install() {
     assert_eq!(fs::read(dir.path().join("system/PPSSPP/font.ttf")).unwrap(), b"glyphs");
 }
 
+/// The package's copy is used without a download, and only when it is the pinned one.
+#[test]
+fn assets_come_from_the_package_first() {
+    let body = make_zip(vec![entry("PPSSPP/font.ttf", b"glyphs")]);
+    let dir = tempfile::tempdir().unwrap();
+    let packaged = dir.path().join("support");
+    fs::create_dir(&packaged).unwrap();
+    let mut m = Manager::new(dir.path().join("cores"));
+    m.system = Some(dir.path().join("system"));
+    m.builds = support("PPSSPP", &body);
+    m.packaged = Some(packaged.clone());
+    // No way to download at all.
+    fs::write(packaged.join("PPSSPP.zip"), b"something else").unwrap();
+    assert!(m.install_assets("PPSSPP", None, &no_cancel()).is_err());
+    assert!(!dir.path().join("system").exists());
+    fs::write(packaged.join("PPSSPP.zip"), &body).unwrap();
+    m.install_assets("PPSSPP", None, &no_cancel()).unwrap();
+    assert_eq!(fs::read(dir.path().join("system/PPSSPP/font.ttf")).unwrap(), b"glyphs");
+    // A package without this one downloads it.
+    fs::remove_file(packaged.join("PPSSPP.zip")).unwrap();
+    m.fetch = Some(Arc::new(FakeFetch(Box::new(move |req| Ok(answer(200, req.url, body.clone()))))));
+    m.install_assets("PPSSPP", None, &no_cancel()).unwrap();
+}
+
 fn pins(json_entries: &str) -> Builds {
     Builds::parse(&format!(r#"{{"builds": [{json_entries}]}}"#)).unwrap()
 }
