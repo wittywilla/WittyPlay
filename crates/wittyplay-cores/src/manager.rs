@@ -124,6 +124,10 @@ impl Manager {
     }
 }
 
+/// What an install ends with when the source sent another file than the one this release lists. The build server puts a
+/// new build of every core under the same address, so this comes to every pin in time.
+pub const CHANGED_AT_SOURCE: &str = "The file at the source is no longer the one that was checked; nothing was installed.";
+
 const DOWNLOAD_HOST: &str = "buildbot.libretro.com";
 const MAX_DOWNLOAD: u64 = 256 << 20;
 /// How long a core download may take.
@@ -374,9 +378,7 @@ impl Manager {
             || !listed.sha256.eq_ignore_ascii_case(&sum)
             || listed.size != lib.len() as u64
         {
-            return err(format!(
-                "the {id} that came from the download server is not the build this release was made with, so it was thrown away"
-            ));
+            return err(CHANGED_AT_SOURCE);
         }
         let staged = data.join(file_name(id));
         write_file(&staged, &lib, 0o755)?;
@@ -393,6 +395,9 @@ impl Manager {
             && let Err(e) = self.install_assets(assets, Some(&d), cancel)
         {
             let _ = fs::remove_file(&placed);
+            if e.0 == CHANGED_AT_SOURCE {
+                return Err(e);
+            }
             return err(format!("installing {id}'s support files: {e}"));
         }
         let rec = serde_json::to_vec(&Record {
@@ -431,7 +436,7 @@ impl Manager {
             None => self.fetch_bytes(&format!("https://{DOWNLOAD_HOST}/assets/system/{name}.zip"), d, cancel)?,
         };
         if !pin.sha256.eq_ignore_ascii_case(&hex(&Sha256::digest(&body))) || (pin.size != 0 && pin.size != body.len() as u64) {
-            return err(format!("the {name} files that came aren't the ones this release was made with, so they were thrown away"));
+            return err(CHANGED_AT_SOURCE);
         }
         let mut zr = zip::ZipArchive::new(Cursor::new(body)).map_err(|e| Error(e.to_string()))?;
         let mut total: u64 = 0;

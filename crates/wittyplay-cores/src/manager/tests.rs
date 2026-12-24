@@ -289,6 +289,7 @@ fn a_download_that_does_not_match_its_pin_is_thrown_away() {
             assert!(tmp.path().join("native").join(file_name("fceumm")).exists(), "{what}");
             assert!(!tmp.path().join("data").join(file_name("fceumm")).exists(), "{what}: the download is moved, not copied");
         } else {
+            assert_eq!(got.unwrap_err().0, CHANGED_AT_SOURCE, "{what}");
             assert!(!tmp.path().join("native").exists(), "{what}: nothing reached the host");
             assert!(!tmp.path().join("data").join(file_name("fceumm")).exists(), "{what}: the download is not kept");
         }

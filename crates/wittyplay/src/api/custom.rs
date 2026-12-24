@@ -23,7 +23,7 @@ use crate::custom::{
     custom_state, now, prune_versions, publish_custom_consoles, sandbox_state, save_custom_core, stored_consoles, test_load,
 };
 use crate::decide::{SETTING_CORES, preferred_cores};
-use crate::platforms::{host_goarch, host_goos};
+use crate::platforms::{host_goarch, host_goos, only_cores_for};
 use crate::web::{Done, Fail, Who, body, done, first};
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
@@ -175,6 +175,8 @@ pub async fn do_get(app: &App, host: &HostClient, who: &Who) -> Done {
     let (mut pad, mut other): (Vec<PickOption>, Vec<PickOption>) = (Vec::new(), Vec::new());
     for c in CONSOLES.iter().filter(|c| !c.hidden) {
         pad.push(PickOption { id: c.id.clone(), name: c.name.clone() });
+        let mut c = c.clone();
+        only_cores_for(&mut c, &e.host_os, |id| e.cores.find(id).is_some());
         for core in &c.cores {
             if !other.iter().any(|o| o.id == core.id) {
                 other.push(PickOption { id: core.id.clone(), name: core.name.clone() });
