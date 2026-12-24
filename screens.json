@@ -31,8 +31,9 @@
           "component": "Grid",
           "props": {
             "title": "Can play now",
-            "empty": "hide",
-            "cardStyle": "landscape"
+            "empty": "message",
+            "cardStyle": "landscape",
+            "emptyText": "No console can play here yet."
           },
           "source": {
             "type": "wittyplay.consoles",
@@ -106,7 +107,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -115,7 +117,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -124,7 +127,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -133,7 +140,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -142,7 +153,11 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -151,7 +166,26 @@
               "props": {
                 "label": "Couch mode",
                 "icon": "game",
-                "to": "/page/wittyplay-couch"
+                "to": "/page/wittyplay-couch",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -216,8 +250,8 @@
                         "admin": true
                       }
                     },
-                    "emptyHint": "An administrator adds a games library in Settings; its games appear after a scan.",
-                    "emptyText": "No games in your libraries yet.",
+                    "emptyHint": "Consoles show here once a games library has games for them. An administrator adds a games library in Settings.",
+                    "emptyText": "No consoles to show yet.",
                     "title": "Consoles with games"
                   },
                   "source": {
@@ -477,7 +511,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -486,7 +521,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -495,7 +531,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -504,7 +544,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -513,7 +557,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -637,7 +700,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -646,7 +710,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -655,7 +720,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -664,7 +733,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -673,7 +746,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -776,7 +868,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -785,7 +878,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -794,7 +888,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -803,7 +901,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -812,7 +914,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -922,7 +1043,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -931,7 +1053,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -940,7 +1063,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -949,7 +1076,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -958,7 +1089,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1084,7 +1234,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1093,7 +1244,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1102,7 +1254,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1111,7 +1267,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1120,7 +1280,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1199,7 +1378,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1208,7 +1388,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1217,7 +1398,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1226,7 +1411,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1235,7 +1424,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1313,7 +1521,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1322,7 +1531,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1331,7 +1541,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1340,7 +1554,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1349,7 +1567,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1510,7 +1747,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1519,7 +1757,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1528,7 +1767,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1537,7 +1780,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1546,7 +1793,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1624,7 +1890,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1633,7 +1900,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1642,7 +1910,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1651,7 +1923,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1660,7 +1936,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -1792,7 +2087,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -1801,7 +2097,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -1810,7 +2107,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1819,7 +2120,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -1828,7 +2133,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -2122,7 +2446,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -2131,7 +2456,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -2140,7 +2466,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2149,7 +2479,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2158,7 +2492,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -2439,7 +2792,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -2448,7 +2802,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -2457,7 +2812,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2466,7 +2825,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2475,7 +2838,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -2609,7 +2991,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -2618,7 +3001,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -2627,7 +3011,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2636,7 +3024,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2645,7 +3037,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -2962,7 +3373,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -2971,7 +3383,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -2980,7 +3393,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2989,7 +3406,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -2998,7 +3419,11 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -3007,7 +3432,26 @@
               "props": {
                 "label": "Couch mode",
                 "icon": "game",
-                "to": "/page/wittyplay-couch"
+                "to": "/page/wittyplay-couch",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -3051,18 +3495,7 @@
                   "props": {
                     "cardStyle": "landscape",
                     "title": "Consoles",
-                    "seeAll": "never",
-                    "empty": "message",
-                    "emptyText": "No games here yet",
-                    "emptyHint": "Put games in this library’s folders. They show here after a scan.",
-                    "emptyAction": {
-                      "label": "Look for new games",
-                      "op": "library.scan",
-                      "item": "$library",
-                      "when": {
-                        "admin": true
-                      }
-                    }
+                    "seeAll": "never"
                   },
                   "source": {
                     "type": "wittyplay.library",
@@ -3077,7 +3510,18 @@
                     "cardStyle": "game",
                     "maxItems": 12,
                     "seeAll": "never",
-                    "title": "Recently added"
+                    "title": "Recently added",
+                    "empty": "message",
+                    "emptyText": "No games here yet",
+                    "emptyHint": "Put games in this library’s folders. They show here after a scan.",
+                    "emptyAction": {
+                      "label": "Look for new games",
+                      "op": "library.scan",
+                      "item": "$library",
+                      "when": {
+                        "admin": true
+                      }
+                    }
                   },
                   "source": {
                     "type": "wittyplay.library",
@@ -3791,7 +4235,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -3800,7 +4245,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -3809,7 +4255,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -3818,7 +4268,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -3827,7 +4281,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -3984,7 +4457,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -3993,7 +4467,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -4002,7 +4477,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4011,7 +4490,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4020,7 +4503,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -4167,6 +4669,31 @@
           ]
         },
         {
+          "id": "online-lookups-notice",
+          "component": "Notice",
+          "props": {
+            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, to find their pictures and details. When off, nothing is sent.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "online-lookups",
+          "component": "List",
+          "props": {
+            "focusable": true,
+            "title": ""
+          },
+          "source": {
+            "type": "wittyplay.onlineLookups"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
           "id": "libraries",
           "component": "List",
           "props": {
@@ -4269,6 +4796,88 @@
       ]
     },
     {
+      "id": "wittyplay-more",
+      "kind": "custom",
+      "title": "More",
+      "icon": "more",
+      "description": "What a phone keeps off the top of the games pages.",
+      "scope": "wittyplay",
+      "sections": [
+        {
+          "id": "more",
+          "component": "List",
+          "props": {
+            "title": ""
+          },
+          "children": [
+            {
+              "id": "more-controllers",
+              "component": "ListItem",
+              "props": {
+                "title": "Controllers",
+                "icon": "devices",
+                "to": "/page/wittyplay-controllers"
+              }
+            },
+            {
+              "id": "more-memories",
+              "component": "ListItem",
+              "props": {
+                "title": "Memories",
+                "icon": "photo",
+                "to": "/page/wittyplay-online?tab=memories"
+              }
+            },
+            {
+              "id": "more-settings",
+              "component": "ListItem",
+              "props": {
+                "title": "Settings",
+                "icon": "settings",
+                "to": "/page/wittyplay-settings"
+              }
+            },
+            {
+              "id": "more-couch",
+              "component": "ListItem",
+              "props": {
+                "title": "Couch mode",
+                "icon": "game",
+                "to": "/page/wittyplay-couch"
+              }
+            }
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "off",
+          "when": {
+            "not": {
+              "can": "games"
+            }
+          },
+          "sections": [
+            {
+              "id": "games-off",
+              "component": "Notice",
+              "props": {
+                "icon": "game",
+                "title": "Games are turned off for this profile",
+                "text": "An administrator can turn them on in this profile’s limits.",
+                "tone": "info"
+              },
+              "when": {
+                "not": {
+                  "can": "games"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "wittyplay-store",
       "kind": "custom",
       "title": "Cores & emulators",
@@ -4291,7 +4900,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -4300,7 +4910,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -4309,7 +4920,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4318,7 +4933,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4327,7 +4946,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -4423,8 +5061,9 @@
                   "component": "Grid",
                   "props": {
                     "title": "Can play now",
-                    "empty": "hide",
-                    "cardStyle": "landscape"
+                    "empty": "message",
+                    "cardStyle": "landscape",
+                    "emptyText": "No console can play here yet."
                   },
                   "source": {
                     "type": "wittyplay.consoles",
@@ -4595,7 +5234,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -4604,7 +5244,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -4613,7 +5254,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4622,7 +5267,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4631,7 +5280,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -4763,7 +5431,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -4772,7 +5441,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -4781,7 +5451,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4790,7 +5464,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4799,7 +5477,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -4864,7 +5561,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -4873,7 +5571,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -4882,7 +5581,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4891,7 +5594,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -4900,7 +5607,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5036,7 +5762,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5045,7 +5772,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5054,7 +5782,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5063,7 +5795,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5072,7 +5808,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5145,7 +5900,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5154,7 +5910,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5163,7 +5920,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5172,7 +5933,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5181,7 +5946,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5256,7 +6040,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5265,7 +6050,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5274,7 +6060,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5283,7 +6073,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5292,7 +6086,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5370,7 +6183,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5379,7 +6193,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5388,7 +6203,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5397,7 +6216,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5406,7 +6229,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5502,7 +6344,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5511,7 +6354,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5520,7 +6364,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5529,7 +6377,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5538,7 +6390,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5625,7 +6496,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5634,7 +6506,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5643,7 +6516,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5652,7 +6529,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5661,7 +6542,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5742,7 +6642,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5751,7 +6652,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5760,7 +6662,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5769,7 +6675,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5778,7 +6688,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5870,7 +6799,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5879,7 +6809,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5888,7 +6819,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5897,7 +6832,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -5906,7 +6845,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -5981,7 +6939,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -5990,7 +6949,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -5999,7 +6959,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6008,7 +6972,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6017,7 +6985,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -6097,7 +7084,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -6106,7 +7094,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -6115,7 +7104,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6124,7 +7117,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6133,7 +7130,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -6154,6 +7170,31 @@
           "component": "Text",
           "props": {
             "text": "WittyPlay plays the games in your games libraries, on this server and on every app. To play a console's games, install a core for it: start with the consoles you have games for."
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "online-notice",
+          "component": "Notice",
+          "props": {
+            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, to find their pictures and details. When off, nothing is sent.",
+            "tone": "info"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
+          "id": "online",
+          "component": "List",
+          "props": {
+            "focusable": true,
+            "title": ""
+          },
+          "source": {
+            "type": "wittyplay.onlineLookups"
           },
           "when": {
             "admin": true
@@ -6754,7 +7795,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -6763,7 +7805,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -6772,7 +7815,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6781,7 +7828,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -6790,7 +7841,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -6978,7 +8048,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -6987,7 +8058,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -6996,7 +8068,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7005,7 +8081,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7014,7 +8094,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -7107,7 +8206,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -7116,7 +8216,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -7125,7 +8226,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7134,7 +8239,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7143,7 +8252,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -7247,7 +8375,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -7256,7 +8385,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -7265,7 +8395,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7274,7 +8408,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7283,7 +8421,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -7376,7 +8533,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -7385,7 +8543,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -7394,7 +8553,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7403,7 +8566,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7412,7 +8579,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -7655,7 +8841,8 @@
               "props": {
                 "label": "Search",
                 "icon": "search",
-                "to": "/search"
+                "to": "/search",
+                "variant": "secondary"
               }
             },
             {
@@ -7664,7 +8851,8 @@
               "props": {
                 "label": "Together",
                 "icon": "users",
-                "to": "/page/wittyplay-online?tab=together"
+                "to": "/page/wittyplay-online?tab=together",
+                "variant": "secondary"
               }
             },
             {
@@ -7673,7 +8861,11 @@
               "props": {
                 "label": "Controllers",
                 "icon": "devices",
-                "to": "/page/wittyplay-controllers"
+                "to": "/page/wittyplay-controllers",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7682,7 +8874,11 @@
               "props": {
                 "label": "Memories",
                 "icon": "photo",
-                "to": "/page/wittyplay-online?tab=memories"
+                "to": "/page/wittyplay-online?tab=memories",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
               }
             },
             {
@@ -7691,7 +8887,26 @@
               "props": {
                 "label": "Settings",
                 "icon": "settings",
-                "to": "/page/wittyplay-settings"
+                "to": "/page/wittyplay-settings",
+                "variant": "secondary"
+              },
+              "when": {
+                "minWidth": 600
+              }
+            },
+            {
+              "id": "quick-more",
+              "component": "Button",
+              "props": {
+                "label": "More",
+                "icon": "more",
+                "variant": "secondary",
+                "to": "/page/wittyplay-more"
+              },
+              "when": {
+                "not": {
+                  "minWidth": 600
+                }
               }
             }
           ]
@@ -8935,6 +10150,19 @@
       "type": "wittyplay.consolePhotos",
       "label": "Console photos from Wikimedia",
       "description": "For an administrator: the switch that opts in to (or out of) photos of each console's hardware from Wikimedia Commons, which are off until then, with what it means now. Show ConsolePhotoNotice's words beside it. Nothing for anyone else.",
+      "icon": "photo",
+      "category": "",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "Console photos"
+    },
+    {
+      "type": "wittyplay.onlineLookups",
+      "label": "Console photos from Wikimedia",
+      "description": "The switch for looking games up online.",
       "icon": "photo",
       "category": "",
       "yields": [
@@ -10647,6 +11875,16 @@
       "op": "wittyplay:library.console",
       "label": "Choose a library's console",
       "description": "Administrators: says which console's games a games library (item: its ID) holds (value: a console, or auto), and scans it again."
+    },
+    {
+      "op": "wittyplay:onlineLookups.on",
+      "label": "Turn online lookups on",
+      "description": "Turn online lookups on"
+    },
+    {
+      "op": "wittyplay:onlineLookups.off",
+      "label": "Turn online lookups off",
+      "description": "Turn online lookups off"
     }
   ]
 }

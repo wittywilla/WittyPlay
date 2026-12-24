@@ -7,8 +7,10 @@
 
 use crate::api::AppState;
 use crate::app::App;
+use crate::web::Who;
 use crate::play::game::ROUTE_BASE;
 use std::sync::Arc;
+use witty::Cx;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get};
 use wittyplay_core::consoles::by_id;
 
@@ -369,7 +371,11 @@ pub fn routes() -> Router<Arc<App>> {
 }
 
 /// GET /console-art/{id}
-async fn art(witty::web::State(_): AppState, Path(id): Path<String>) -> Response {
+async fn art(witty::web::State(app): AppState, cx: Cx, Path(id): Path<String>) -> Response {
+    // Drawn for those who may see games, like every other route of a player.
+    if let Err(e) = Who::of(&app, &cx) {
+        return e.into_response();
+    }
     if by_id(&id).is_none() {
         return (StatusCode::NOT_FOUND, "no such console").into_response();
     }

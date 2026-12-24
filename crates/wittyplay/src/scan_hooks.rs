@@ -696,6 +696,6 @@ mod tests {
         crate::api::library::console_choice::do_put(&f.app, &f.host, &admin, 1, br#"{"console":"a2600"}"#).await.unwrap();
         f.send("Stuff").await;
         f.finish().await;
-        assert_eq!(store::listed_game(&db, 1, "Stuff/Made Up.bin").unwrap().console, "a2600");
+        assert_eq!(store::console_at(&db, 1, "Stuff/Made Up.bin"), "a2600");
     }
 }

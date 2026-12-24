@@ -69,7 +69,7 @@ fn for_players(method: &str, path: &str) -> bool {
         ["docker", "sessions", ..] | ["docker", "emulators", _, "settings"] => true,
         ["games" | "play" | "consoles" | "game-controllers" | "game-profiles" | "game-background" | "game-bezels" | "game-logos", ..]
         | ["items", _, "achievements", ..] => true,
-        ["console-photos", _] | ["console-photos", _, "image"] => true,
+        ["console-art" | "console-photos", _] | ["console-photos", _, "image"] => true,
         _ => false,
     }
 }

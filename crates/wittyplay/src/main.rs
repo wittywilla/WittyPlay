@@ -30,6 +30,7 @@ mod log;
 mod manifest_tests;
 mod meta_sources;
 mod net;
+mod online;
 mod personal;
 mod planner;
 mod platforms;
@@ -124,6 +125,7 @@ async fn main() -> std::process::ExitCode {
                 }
                 let _ = custom::custom_allowed(&app, &host).await;
                 api::library::regions::use_orders(&app, &host).await;
+                meta_sources::use_wikidata(&app, &host).await;
                 bios::look_in_folder(&app, &host).await;
                 Ok(())
             }
@@ -147,6 +149,7 @@ async fn main() -> std::process::ExitCode {
             let (app, host) = (on_settings.clone(), cx.host_as_module().clone());
             async move {
                 api::library::regions::use_orders(&app, &host).await;
+                meta_sources::use_wikidata(&app, &host).await;
                 bios::look_in_folder(&app, &host).await;
                 Ok(())
             }

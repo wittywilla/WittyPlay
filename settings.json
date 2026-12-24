@@ -238,7 +238,7 @@
     "wikidata": {
       "type": "boolean",
       "title": "Ask Wikidata",
-      "description": "Wikidata may be asked for games' details and console photos.",
+      "description": "Wikidata may be asked for games' details and console photos, while looking things up online is on.",
       "default": true,
       "x-witty-page": "game-metadata"
     },

@@ -30,6 +30,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         "wittyplay.setup" => setup_rows(c),
         "wittyplay.refresh" => refresh_rows(c).await?,
         "wittyplay.consolePhotos" => console_photo_rows(c).await,
+        "wittyplay.onlineLookups" => online_rows(c),
         "wittyplay.performance" => performance_rows(c).await,
         "wittyplay.serverFacts" => server_facts(c).await?,
         _ => vec![],
@@ -486,6 +487,23 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
 
 /// The opt-in to console photos from Wikimedia: one switch, and why it does nothing while Wikidata may
 /// not be asked.
+fn online_rows(c: &Ctx<'_>) -> Vec<Row> {
+    if !c.who.admin {
+        return vec![];
+    }
+    let on = c.app.db().is_ok_and(|db| crate::online::online_on(&db));
+    let (op, trailing) = if on { ("wittyplay:onlineLookups.off", "On") } else { ("wittyplay:onlineLookups.on", "Off") };
+    vec![
+        item("online-lookups", "view", "Look up pictures and details online")
+            .icon("photo")
+            .trailing(trailing)
+            .sub("Off, nothing is sent.")
+            .control(switch("", on))
+            .action(json!({"type": "command", "op": op}))
+            .done(),
+    ]
+}
+
 async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
     let on = photos_on(c.app);
     let (op, trailing) = if on { ("wittyplay:consolePhotos.off", "On") } else { ("wittyplay:consolePhotos.on", "Off") };

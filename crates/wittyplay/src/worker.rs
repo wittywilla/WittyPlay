@@ -315,6 +315,10 @@ impl Worker {
     /// A worker for `app`, asking the server as the module (`host`) through `rt`. `builder`
     /// replaces the sources, for tests.
     pub fn new(app: Arc<App>, host: HostClient, rt: tokio::runtime::Handle, http: Arc<dyn Http>, builder: Option<Builder>) -> Arc<Worker> {
+        let http = match app.db() {
+            Ok(db) => crate::online::asking(db, http),
+            Err(_) => crate::online::nobody(),
+        };
         Arc::new(Worker { app, host, rt, http, builder, state: Mutex::new(State::default()), cv: Condvar::new(), reading: Mutex::new(()) })
     }
 
@@ -561,6 +565,13 @@ impl Worker {
 
     fn go(&self) {
         self.read_keys();
+        // Off: the games stay waiting, and are looked up once it is on.
+        if !self.app.db().is_ok_and(|db| crate::online::online_on(&db)) {
+            if let Err(e) = crate::api::library::details::refreshes_done(&self.app) {
+                tracing::warn!(cat = "games", err = %e.message, "a library's refresh could not be marked as done");
+            }
+            return;
+        }
         self.begin(Phase::Identify);
         while !self.halted() {
             match self.local_batch() {

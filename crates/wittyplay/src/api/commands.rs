@@ -38,6 +38,8 @@ pub const NAMES: &[&str] = &[
     "library.refresh",
     "library.console",
     "game.refresh",
+    "onlineLookups.on",
+    "onlineLookups.off",
     "consolePhotos.on",
     "consolePhotos.off",
     "performance.set",
@@ -204,6 +206,10 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
                 Err(f) => Err(f),
             }
         }
+        "onlineLookups.on" | "onlineLookups.off" => refreshed(match who.admin_only() {
+            Ok(()) => crate::online::set_online(app, name == "onlineLookups.on").map(|()| (200, Value::Null)),
+            Err(e) => Err(e),
+        }),
         "consolePhotos.on" => refreshed(library::photos::do_photos_put(app, who, br#"{"enabled":true}"#)),
         "consolePhotos.off" => refreshed(library::photos::do_photos_put(app, who, br#"{"enabled":false}"#)),
         "performance.set" => refreshed(performance::do_profile_put(app, host, who, item(r)?).await),

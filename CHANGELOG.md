@@ -7,6 +7,8 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- A games library with games of no known console no longer says it is empty, and the buttons above the games are quiet, with the lesser ones behind "More" on a phone.
+- The set-up step and Settings have one switch, "Look up pictures and details online". Off, nothing about your games is sent anywhere. "Ask Wikidata" now takes effect.
 - **What this server plays is easier to read:** consoles that play come first, the others below, and what a core is and where to add one is said once at the top.
 - **Each console has its own drawing,** on that page and in your games library, instead of one grey picture. A console photo you turned on still comes first.
 - **Games of the same name are told apart:** where several consoles’ games stand together, each says which console it is for.
