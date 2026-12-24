@@ -4,6 +4,8 @@
 //! The built module program under the SDK's host, as a server runs it: it starts and says hello,
 //! answers a route, takes a socket, hears an event and stops when told to.
 
+mod patient;
+
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::ws::WebSocketUpgrade;
@@ -12,6 +14,7 @@ use axum::http::Request;
 use axum::response::Response;
 use axum::routing::get;
 use futures_util::StreamExt;
+use patient::patient;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path as File, PathBuf};
@@ -24,7 +27,7 @@ use witty_host::{Kind, Options, SocketWanted, WittyHost, people};
 fn module_folder() -> tempfile::TempDir {
     let root = File::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let dir = tempfile::tempdir().unwrap();
-    for name in ["witty.json", "api.json", "settings.json", "screens.json", "native.json", "docs/description.md"] {
+    for name in ["witty.json", "icon.svg", "api.json", "settings.json", "screens.json", "native.json", "docs/description.md"] {
         let to = dir.path().join(name);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(root.join(name), to).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -45,7 +48,7 @@ fn start(dir: &File) -> WittyHost {
     eprintln!("manifest check: {found:#?}");
     let manifest = checked.manifest.unwrap_or_else(|| panic!("{found:?}"));
     let commands = manifest.processes.keys().map(|n| (n.clone(), vec![env!("CARGO_BIN_EXE_wittyplay").to_string()])).collect();
-    WittyHost::start(Options::new(dir, manifest, checked.routes, commands)).unwrap()
+    WittyHost::start(patient(Options::new(dir, manifest, checked.routes, commands))).unwrap()
 }
 
 async fn call(h: &WittyHost, person: usize, method: &str, path: &str, body: &str) -> (u16, Value) {
