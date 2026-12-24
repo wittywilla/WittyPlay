@@ -2711,7 +2711,6 @@
               "component": "Button",
               "props": {
                 "label": "Leave",
-                "icon": "back",
                 "back": true
               }
             },

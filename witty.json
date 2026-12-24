@@ -589,6 +589,15 @@
         "run": {
           "page": "wittyplay-settings"
         }
+      },
+      {
+        "menu": "account",
+        "id": "controllers",
+        "label": "Controllers",
+        "icon": "game",
+        "run": {
+          "page": "wittyplay-controllers"
+        }
       }
     ]
   },
