@@ -194,7 +194,7 @@ html[data-mode="light"] .world { --lift: 0 10px 26px rgb(20 33 58 / .18); --card
 /* Tools take one line where there is little room, and never more of the screen than the games. */
 .w-tools .w-pick button { flex: none; } .w-page > .w-search + * { margin-top: 1.5rem; }
 @media (max-width: 1180px) { .w-tools > .w-pick ~ .w-pick ~ .w-pick { display: none; } }
-@media (max-width: 560px) { .w-tools > .w-pick:first-child { flex: 1 1 calc(100% - 5rem); width: calc(100% - 5rem); max-width: calc(100% - 5rem); } .w-tools > .w-pick:first-child button { padding-inline: .75rem; } .w-code input { width: 0; } }
+@media (max-width: 560px) { .w-tools > .w-pick:first-child:not(:last-child) { flex: 1 1 calc(100% - 5rem); width: calc(100% - 5rem); max-width: calc(100% - 5rem); } .w-tools > .w-pick:first-child:not(:last-child) button { padding-inline: .75rem; } .w-code input { width: 0; } }
 @media (max-height: 480px) {
   .w-head p { display: none; } .w-page > * + * { margin-top: .8rem; } .w-lookpage > .w-preview { display: none; } .w-lookpage { grid-template-columns: 1fr; }
   .w-tools { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; padding: 6px; margin-inline: calc(50% - var(--max) / 2 - 6px); } .w-tools > * { flex: none !important; } .w-consoles { grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); }
@@ -212,3 +212,7 @@ html[data-mode="light"] .world { --lift: 0 10px 26px rgb(20 33 58 / .18); --card
   .w-foot { padding-block: .2rem; } :is(.world, .w-sheet) .w-dock button { display: flex; align-items: center; gap: .45rem; min-width: 44px; min-height: 44px; flex: none; padding: .2rem .75rem; } .w-dock { width: auto; max-width: 100%; } .w-dock button:not([aria-current]) span { display: none; }
   .w-hero, .w-hero:has(.w-hero-screen), .w-game { padding: .8rem 1rem; } .w-hero-words, .w-game-words { gap: .3rem; }
 }
+/* A picture's name takes a second line before it is cut, and a save without a picture is a quiet tile, not a hole. */
+:is(.world, .w-sheet) .w-save > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.w-saves { align-items: start; } .w-save-screen:not(:has(img)) { background: linear-gradient(150deg, var(--field), var(--surface-raised)); color: var(--text-muted); } .w-save-screen:not(:has(img)) svg { width: 2.2rem; height: 2.2rem; }
+@media (max-width: 360px) { :is(.world, .w-sheet) .w-tools .w-pick button { padding-inline: .6rem; } }
