@@ -95,12 +95,12 @@ fn abilities() -> Vec<Ability> {
         ),
         (
             "PLAY-259",
-            "a game's page is drawn without the app's bars",
+            "a game's page is drawn in the world of games, without the server's bars",
             |d| {
                 let p = page(d, "wittyplay-game");
-                json!([p["kind"], p["match"], p["frame"], one(&p["sections"], "play")["source"]["type"]])
+                json!([p["kind"], p["match"], p["world"], one(&p["sections"], "play")["source"]["type"]])
             },
-            json!(["detail", {"mediaKind": "game"}, "fullscreen", "wittyplay.game"]),
+            json!(["detail", {"mediaKind": "game"}, "games", "wittyplay.game"]),
         ),
         (
             "PLAY-261",

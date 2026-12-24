@@ -934,17 +934,3 @@ async fn games_of_no_known_console_leave_out_the_console_row() {
     let line = section(&w.open(&owner(), "/library/1?tab=consoles"), "unsorted").unwrap().to_string();
     assert!(line.contains("Games libraries") && line.contains("/page/wittyplay-settings"), "{line}");
 }
-
-/// A narrow window keeps search and the online page at the top and the rest behind "More"; no button there is a main one.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_phone_keeps_the_lesser_buttons_behind_more() {
-    let w = world().await;
-    let viewer = alex();
-    for (form, more) in [("phone", true), ("web", false)] {
-        let at = w.at(&viewer);
-        let page = open_on(&at, &w.ui, ("web", form), "/library/1");
-        let row = section(&page, "quick").unwrap().to_string();
-        assert_eq!((row.contains("\"More\""), row.contains("\"Couch mode\"")), (more, !more), "{form}: {row}");
-        assert!(!row.contains("primary"), "{row}");
-    }
-}

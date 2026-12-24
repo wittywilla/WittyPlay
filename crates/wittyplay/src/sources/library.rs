@@ -8,7 +8,9 @@
 //! Every answer is one page read from the module's own index ([`crate::gameindex`]), so a library of 20,000 games
 //! costs what one of twenty does. What a person may see is the host's to say (`crate::api::listing::page_of`).
 
-use super::online::{auto_save, card_route, era_label, era_line, game_actions, game_item, opening_of, query_escape, saved_words, saves_of};
+use super::online::{
+    auto_save, card_route, era_label, era_line, game_actions, game_item, opening_of, query_escape, save_thumb, saved_words, saves_of,
+};
 use super::{Ctx, Row, item, plural, thousands};
 use crate::api::listing::{self, Ask, Sort};
 use crate::gameindex::shapes;
@@ -107,6 +109,10 @@ fn going_on(c: &Ctx<'_>, g: &Value) -> Row {
     let mut it = game_item(c, g).route(card_route(id, saved)).actions(game_actions(id, saved));
     if let Some(s) = left {
         it = it.sub(format!("Left off {}", at_the_end(&saved_words(s.updated_at))));
+        // The picture of where they stopped, for the card to go on from.
+        if s.has_thumb {
+            it = it.image("screen", save_thumb(id, s.slot));
+        }
     }
     it.done()
 }

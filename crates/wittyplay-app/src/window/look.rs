@@ -178,7 +178,7 @@ fn screens() {
     let kept = s.app.look.clone();
     for look in ["default", "light", "paper"] {
         s.dress(look);
-        for (name, route) in [("games", "/page/wittyplay-online"), ("library", &*library), ("module-settings", "/page/wittyplay-settings")]
+        for (name, route) in [("games", "/page/wittyplay-couch"), ("library", &*library), ("module-settings", "/page/wittyplay-settings")]
         {
             s.go(route);
             s.pump(20);
