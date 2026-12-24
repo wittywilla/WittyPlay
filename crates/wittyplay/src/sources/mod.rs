@@ -385,7 +385,7 @@ pub fn register(m: witty::Module, app: &Arc<App>) -> witty::Module {
     let mut m = m;
     for name in NAMES {
         let app = app.clone();
-        m = m.source(name, move |cx, req| answer(app.clone(), cx, name, req));
+        m = m.source(name.strip_prefix("wittyplay.").unwrap_or(name), move |cx, req| answer(app.clone(), cx, name, req));
     }
     m
 }
