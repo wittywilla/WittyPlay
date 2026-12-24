@@ -2,7 +2,7 @@
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation, type SavedLayout, type Shape, type Spot } from './consoles'
-import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick } from './touch'
+import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick, unitOf, boxOf, oneHanded, type Hand } from './touch'
 
 // The on-screen controller, and the editor that rearranges it. Fingers are tracked
 // on the whole area rather than on each button, so sliding from one button to the
@@ -167,16 +167,16 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
     if (stickFinger.current === e.pointerId) stickFinger.current = null
     update()
   }
-  const unit = Math.min(size.w, size.h)
+  const unit = unitOf(size)
   return (
     <div ref={area} className={'wp-touch wp-pad-' + (data.pad?.art || 'dual')} aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); try { (e.target as Element).setPointerCapture?.(e.pointerId) } catch { /* fine */ } track(e) }} onPointerMove={(e) => { if (points.current.has(e.pointerId) || stylus.current === e.pointerId) track(e) }}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onContextMenu={(e) => e.preventDefault()}>
       {size.w > 0 && controls.map((c) => {
         const p = layout[c.key]
         if (!p || p.hidden) return null
-        const px = p.size * unit
+        const px = p.size * unit, box = boxOf(c, p.size, unit)
         return (
-          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - px / 2, top: p.y * size.h - px / 2, width: px, height: c.kind === 'meta' ? px * 0.55 : c.kind === 'shoulder' ? px * 0.62 : px, opacity: p.opacity, fontSize: px * (c.kind === 'meta' ? 0.26 : 0.38) }}>
+          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 13) : px * 0.38 }}>
             <ControlFace c={c} active={c.kind !== 'dpad' && c.kind !== 'stick' && !!(mask & (1 << c.id))} mask={c.kind === 'dpad' ? mask : undefined} knob={isStick(c) ? knob : undefined} />
           </div>
         )
@@ -218,6 +218,13 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
     try { await onSave({ ...saved, controls: layout, ...spots, faceTogether: together }); onClose() } catch (e: any) { setNote(e?.message || 'That couldn’t be saved'); setSaving(false) }
   }
   const reset = () => { setLayout(data.defaults.touch[orientation]); setSpots({}); setNote('Back to the default layout') }
+  const hands = (h: Hand | 'both') => {
+    const usual = data.defaults.touch[orientation]
+    // Measured on the screen the game is played on, not the smaller canvas beside the options.
+    setLayout(h === 'both' ? usual : oneHanded(usual, controls, { w: window.innerWidth, h: window.innerHeight }, h))
+    setNote(h === 'both' ? 'Set out for two hands' : `Set out for the ${h} thumb. Save keeps it.`)
+    setTucked(true) // shown as it will be, on the whole screen
+  }
   // Where a control goes, and with "together" on, every face button by as much.
   const move = (key: string, x: number, y: number) => {
     const faces = new Set(controls.filter((c) => c.kind === 'face').map((c) => c.key))
@@ -228,9 +235,9 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
       return Object.fromEntries(Object.entries(l).map(([k, p]) => [k, faces.has(k) ? { ...p, x: clamp(p.x + dx, 0, 1), y: clamp(p.y + dy, 0, 1) } : p]))
     })
   }
-  const bars = [['menu', 'Menu button', { x: 0.98, y: 0.02 }], ['touchbar', 'Shortcuts bar', { x: 0.7, y: 0.02 }]] as const
+  const bars = [['menu', 'Menu button', { x: 0.98, y: 0.02 }], ['touchbar', 'Shortcuts bar', { x: 0.7, y: orientation === 'portrait' ? 0.16 : 0.02 }]] as const
   const moveSpot = (k: 'menu' | 'touchbar', x: number, y: number) => setSpots((s) => ({ ...s, [k]: { x: clamp(x, 0, 1), y: clamp(y, 0, 1) } }))
-  const unit = Math.min(size.w, size.h)
+  const unit = unitOf(size)
   const selP = layout[sel]
 
   const startDrag = (e: React.PointerEvent, key: string) => {
@@ -278,15 +285,16 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
       <div className="wp-editor-corner">
         <button type="button" className="wp-btn wp-editor-tuck" onClick={() => setTucked((t) => !t)} aria-expanded={!tucked}>{tucked ? 'Show options' : 'Hide options'}</button>
         {tucked && <button type="button" className="wp-btn" onClick={onClose}>Cancel</button>}
+        {tucked && <button type="button" className="wp-btn primary" disabled={saving} aria-busy={saving} onClick={finish}>{saving ? 'Saving…' : 'Save'}</button>}
       </div>
       <div ref={area} className="wp-editor-area" onPointerMove={moveDrag} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
         {size.w > 0 && controls.map((c) => {
           const p = layout[c.key]
           if (!p) return null
-          const px = p.size * unit
+          const px = p.size * unit, box = boxOf(c, p.size, unit)
           return (
             <button key={c.key} type="button" className={'wp-ctl wp-ctl-' + c.kind + ' wp-ctl-edit' + (sel === c.key ? ' selected' : '') + (p.hidden ? ' hidden' : '')}
-              style={{ left: p.x * size.w - px / 2, top: p.y * size.h - px / 2, width: px, height: c.kind === 'meta' ? px * 0.55 : c.kind === 'shoulder' ? px * 0.62 : px, opacity: p.hidden ? 0.25 : p.opacity, fontSize: px * (c.kind === 'meta' ? 0.26 : 0.38) }}
+              style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: p.hidden ? 0.25 : p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 13) : px * 0.38 }}
               aria-label={`${c.label}: press to pick up, then move with the arrow keys`} aria-pressed={sel === c.key && grabbed}
               onPointerDown={(e) => startDrag(e, c.key)} onFocus={() => { setSel(c.key); setGrabbed(false) }} onKeyDown={nudge}>
               <ControlFace c={c} active={false} />
@@ -306,6 +314,11 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
       <div className="wp-editor-panel">
         <h2>Touch controls <span className="wp-muted">· {orientation}</span></h2>
         <p className="wp-muted">Saved for screens of this shape and this console. Drag a control, or press it and use the arrow keys.</p>
+        <div className="wp-editor-hands" role="group" aria-label="Set out for">
+          <button type="button" className="wp-btn" onClick={() => hands('left')}>Left hand only</button>
+          <button type="button" className="wp-btn" onClick={() => hands('both')}>Both hands</button>
+          <button type="button" className="wp-btn" onClick={() => hands('right')}>Right hand only</button>
+        </div>
         <label><input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} /> Face buttons together</label>
         {selP && (
           <div className="wp-editor-sel">
