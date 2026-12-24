@@ -21,7 +21,9 @@ import { fileName, loadSchema, useSettings, type Level, type Schema, type Settin
 import { saveData } from './app/host/download'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
-import { TouchControls, TouchEditor, useOrientation } from './TouchControls'
+import { TouchControls, TouchEditor, useOrientation, useShape } from './TouchControls'
+import { placed } from './touch'
+import { Motion } from './motion'
 import { make, plan, TRANSPORT_LABELS, whenShown, type AudioBuffer_, type Hello, type LatencyMode, type Mode, type PlayEvent, type Signal, type StreamInfo, type Transport, type TransportKind } from './transport'
 import { measureRefresh, screenNow } from './refresh'
 import './play.css'
@@ -166,6 +168,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const orientation = useOrientation()
   const input = useMemo(() => new InputManager(initial, known, host.itemId), [initial, known, host.itemId])
   const tv = useMemo(onTV, [])
+  const shape = useShape(tv)
   // Layouts live on the server, so they follow the account to its other devices.
   const saveControl = useCallback(async (s: SaveControl) => {
     await host.saveControl(s)
@@ -224,9 +227,15 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   input.lightsLevel = typeof values['controller.lights'] === 'number' ? values['controller.lights'] as number : 1
   const setLevel = (l: Level) => { setLevelState(l); void setUserPref(forDevice(LEVEL_KEY), l) }
 
+  // The device's own movement, for a game that reads it.
+  const motion = useMemo(() => new Motion(() => input.ports()), [input])
+  const [askMotion, setAskMotion] = useState(false)
+  useEffect(() => { motion.onAsk = setAskMotion; return () => motion.stop() }, [motion])
   const onEvent = useCallback((e: PlayEvent) => {
     if (e.type === 'rumble') input.rumble(e.port || 0, e.strength || 0, e.effect || 0, e.ms || 0)
     else if (e.type === 'led') input.light(e.index || 0, !!e.state)
+    else if (e.type === 'motion') { if (e.port !== undefined) motion.want({ port: e.port, accel: !!e.accel, gyro: !!e.gyro, hz: e.hz || 60 }) }
+    else if (e.type === 'stream') motion.reset(e.motionOn || [])
     else if (e.type === 'error' && e.code === 'seat-taken' && e.text) say(e.text)
     else if (e.type === 'message' && e.text) say(e.text)
     else if (e.type === 'shutdown') { say('The game has ended'); leave() }
@@ -241,7 +250,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       if (e.width && e.height) setInfo((i) => i && ({ ...i, width: e.width!, height: e.height! }))
     } else if (e.type === 'rotation') setInfo((i) => i && ({ ...i, turns: (e.turns || 0) & 3 }))
     else if (e.type === 'disc') setInfo((i) => i && ({ ...i, disc: e.index, discs: e.count }))
-  }, [input])
+  }, [input, motion])
 
   // Tries each way of connecting in turn until one shows a picture. A later failure
   // starts the list again, skipping what has already failed this session.
@@ -257,7 +266,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       setTransport(null)
     }
     const signal: Signal = {
-      stream: (hello: Hello, sdp: string) => host.stream(s.id, hello, sdp),
+      stream: (hello: Hello, sdp: string) => host.stream(s.id, hello, sdp).then((r) => { motion.reset(r.stream.motionOn || []); return r }),
       openSocket: () => host.openStream(s.id),
       hello: (): Hello => ({ v: 2, app: 'WittyPlay web', device: deviceId(), seats: input.ports(), display: screenNow(), latency: (valuesRef.current['emulation.latency'] as string) || 'auto' }),
     }
@@ -295,6 +304,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         transportRef.current = t
         // The old picture stays up, and its connection open, until the new one is on the screen.
         input.setSender((msg) => t.send(msg))
+        motion.setSender((msg) => t.send(msg))
         setTransport(t)
         setStatus('')
         setNeedsTap(t.needsUnmute())
@@ -345,7 +355,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     host.report?.('error', 'Every way of connecting to the game failed')
     setErrorData({ connect: true })
     setError('The game is running, but this browser couldn’t connect to it' + (last ? `: ${last}` : '.'))
-  }, [host, input, onEvent])
+  }, [host, input, onEvent, motion])
 
   useEffect(() => {
     let cancelled = false
@@ -787,16 +797,17 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
           onSettings={host.openSettings ? () => leaveThen(() => host.openSettings!()) : undefined} />
       )}
 
-      {touchShown && transport && !paused && <TouchControls data={controls} orientation={orientation} onMask={onMask} onStick={onStick} onPoint={hasPointer ? onPoint : undefined} />}
+      {touchShown && transport && !paused && <TouchControls data={controls} shape={shape} onMask={onMask} onStick={onStick} onPoint={hasPointer ? onPoint : undefined} />}
 
       {touchShown && transport && !paused && <button type="button" className="wp-touch-hide" aria-label="Hide touch controls" title="Hide touch controls" onClick={() => { setTouchOverPad(false); toggleTouch() }}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 6c5 0 8.7 3.6 10 6-.6 1.100-1.600 2.500-3 3.700l-1.400-1.400c1-.8 1.800-1.700 2.200-2.300C18.500 10.100 15.700 8 12 8c-.7 0-1.300.1-1.900.2L8.500 6.600C9.600 6.200 10.800 6 12 6zM3.700 2.300l18 18-1.400 1.400-3.100-3.100c-1.500.8-3.200 1.400-5.200 1.400-5 0-8.700-3.600-10-6 .7-1.300 2-3 3.800-4.300L2.300 3.700zM7.200 8.900C5.900 9.800 4.900 11 4.300 12c1.200 1.900 4 4 7.700 4 1.400 0 2.700-.3 3.800-.8l-1.800-1.800a3 3 0 01-4-4z" /></svg></button>}
 
       {needsTap && !paused && <button type="button" className="wp-tap" onClick={tap}>Tap for sound</button>}
+      {askMotion && !needsTap && !paused && <button type="button" className="wp-tap" onClick={() => { void motion.ask().then((ok) => { if (!ok) say('This browser won’t say how the device moves, so the game can’t feel it.') }) }}>Let the game feel movement</button>}
 
-      {!noGame && !paused && <button type="button" className={'wp-menu-btn' + (padName ? ' faint' : '')} onClick={() => setPanel('menu')} aria-label="Game menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" /></svg></button>}
+      {!noGame && !paused && <button type="button" className={'wp-menu-btn' + (padName ? ' faint' : '')} onClick={() => setPanel('menu')} aria-label="Game menu" style={placed(controls.saved.layouts[shape]?.menu)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" /></svg></button>}
 
       {values['hotkeys.touchBar'] === true && !paused && (
-        <div className="wp-touchbar" role="group" aria-label="Shortcuts">
+        <div className="wp-touchbar" role="group" aria-label="Shortcuts" style={placed(controls.saved.layouts[shape]?.touchbar)}>
           {([['rewind', 'Rewind'], ['fastForward', 'Fast-forward'], ['quickSave', 'Quick save'], ['quickLoad', 'Quick load']] as [HotAction, string][]).map(([a, label]) => (
             <button key={a} type="button" className="wp-btn" aria-label={label}
               onPointerDown={(e) => { e.preventDefault(); fire(a, true) }}
@@ -831,8 +842,8 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
 
       <div className="wp-toast" role="status" aria-live="polite">{toast}</div>
 
-      {panel === 'touch' && <TouchEditor data={controls} orientation={orientation} onClose={() => setPanel('menu')}
-        onSave={(l) => saveControl({ kind: 'touch', key: deviceId(), orientation, data: l })} />}
+      {panel === 'touch' && <TouchEditor data={controls} shape={shape} onClose={() => setPanel('menu')}
+        onSave={(l) => saveControl({ kind: 'layout', key: shape, data: l })} />}
 
       {panel === 'controllers' && <ControllerStudio host={host.profiles} data={controls} known={known} input={input} consoleName={host.consoleName} gameId={host.itemId} gameTitle={host.title}
         devices={info?.devices} refresh={refreshControls} onTouch={tv ? undefined : () => setPanel('touch')} onClose={() => setPanel('menu')}
@@ -1010,7 +1021,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [touch, setTouch] = useState(false)
-  const orientation = useOrientation()
+  const shape = useShape(onTV())
   const fetchData = useCallback(() => controls(consoleId, deviceId()), [controls, consoleId])
   useEffect(() => {
     let stale = false
@@ -1047,7 +1058,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   return (
     <div className="wp-page">
       {touch
-        ? <TouchEditor data={data} orientation={orientation} onClose={() => setTouch(false)} onSave={async (l) => { await saveControl(consoleId, { kind: 'touch', key: deviceId(), orientation, data: l }); await refresh() }} />
+        ? <TouchEditor data={data} shape={shape} onClose={() => setTouch(false)} onSave={async (l) => { await saveControl(consoleId, { kind: 'layout', key: shape, data: l }); await refresh() }} />
         : <ControllerStudio key={data.console} host={profiles} data={data} known={known} input={input} consoleName={current?.short || consoleId} refresh={refresh} onClose={onClose} onProfiles={onProfiles} onTouch={onTV() ? undefined : () => setTouch(true)}
             consolePicker={(
               <ConsoleChips consoles={consoles} chosen={consoleId} onChoose={onConsole} />

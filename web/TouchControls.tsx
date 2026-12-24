@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation } from './consoles'
-import { clamp, isStick, layoutFor, onStick as fingerOnStick, touchMask, touchStick } from './touch'
+import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation, type SavedLayout, type Shape, type Spot } from './consoles'
+import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick } from './touch'
 
 // The on-screen controller, and the editor that rearranges it. Fingers are tracked
 // on the whole area rather than on each button, so sliding from one button to the
@@ -18,6 +18,20 @@ export function useOrientation(): Orientation {
     return () => { window.removeEventListener('resize', on); window.removeEventListener('orientationchange', on) }
   }, [])
   return o
+}
+
+/** The shape of screen this is now, which a layout is kept for. */
+export function useShape(tv: boolean): Shape {
+  const get = () => shapeFor(window.innerWidth, window.innerHeight, window.matchMedia?.('(pointer: coarse)').matches ?? false, tv)
+  const [shape, setShape] = useState<Shape>(get)
+  useEffect(() => {
+    const on = () => setShape(get())
+    on()
+    window.addEventListener('resize', on)
+    window.addEventListener('orientationchange', on)
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('orientationchange', on) }
+  }, [tv])
+  return shape
 }
 
 function useSize(ref: React.RefObject<HTMLElement | null>) {
@@ -93,11 +107,11 @@ function ControlFace({ c, active, mask, knob }: { c: Control; active: boolean; m
 // On a console with a touch screen, a finger that isn't on a button is the stylus.
 export type OnPoint = (clientX: number, clientY: number, phase: 'down' | 'move' | 'up') => void
 
-export function TouchControls({ data, orientation, onMask, onStick, onPoint }: { data: ControlsData; orientation: Orientation; onMask: (mask: number) => void; onStick: (x: number, y: number) => void; onPoint?: OnPoint }) {
+export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data: ControlsData; shape: Shape; onMask: (mask: number) => void; onStick: (x: number, y: number) => void; onPoint?: OnPoint }) {
   const area = useRef<HTMLDivElement>(null)
   const size = useSize(area)
   const controls = data.controls
-  const layout = useMemo(() => layoutFor(data, orientation), [data, orientation])
+  const layout = useMemo(() => layoutFor(data, shape), [data, shape])
   const points = useRef(new Map<number, { x: number; y: number }>())
   const lastMask = useRef(0)
   const [mask, setMask] = useState(0)
@@ -174,11 +188,16 @@ export function TouchControls({ data, orientation, onMask, onStick, onPoint }: {
 // The editor: drag anything, or choose it from the list to change it with sliders
 // and keys. Everything here works without a touch screen: with arrow keys or a D-pad,
 // OK picks a control up, the arrows move it, and OK puts it down.
-export function TouchEditor({ data, orientation, onSave, onClose }: { data: ControlsData; orientation: Orientation; onSave: (l: Layout | null) => Promise<void>; onClose: () => void }) {
+export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsData; shape: Shape; onSave: (l: SavedLayout | null) => Promise<void>; onClose: () => void }) {
+  const orientation = orientationOf(shape)
+  const saved = data.saved.layouts[shape]
   const area = useRef<HTMLDivElement>(null)
   const size = useSize(area)
   const controls = data.controls
-  const [layout, setLayout] = useState<Layout>(() => layoutFor(data, orientation))
+  const [layout, setLayout] = useState<Layout>(() => layoutFor(data, shape))
+  // The menu button and the shortcuts bar stay where the player puts them unless they are moved.
+  const [spots, setSpots] = useState<{ menu?: Spot; touchbar?: Spot }>(() => ({ menu: saved?.menu, touchbar: saved?.touchbar }))
+  const [together, setTogether] = useState(!!saved?.faceTogether)
   const [sel, setSel] = useState<string>(controls[0]?.key || '')
   const [grabbed, setGrabbed] = useState(false)
   const [note, setNote] = useState('')
@@ -186,15 +205,31 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
   const [tucked, setTucked] = useState(false) // the panel out of the way, to see all of the layout
   const drag = useRef<{ id: number; key: string; dx: number; dy: number } | null>(null)
   const scaleFrom = useRef<Layout | null>(null)
-  useEffect(() => { setLayout(layoutFor(data, orientation)) }, [data, orientation])
+  useEffect(() => {
+    setLayout(layoutFor(data, shape))
+    setSpots({ menu: data.saved.layouts[shape]?.menu, touchbar: data.saved.layouts[shape]?.touchbar })
+  }, [data, shape])
 
   const change = (k: string, patch: Partial<Layout[string]>) => setLayout((l) => ({ ...l, [k]: { ...l[k], ...patch } }))
   const name = (k: string) => controls.find((c) => c.key === k)?.label || k
   const finish = async () => {
     setSaving(true)
-    try { await onSave(layout); onClose() } catch (e: any) { setNote(e?.message || 'That couldn’t be saved'); setSaving(false) }
+    // What an app keeps in the same layout, such as where two screens are, stays as it is.
+    try { await onSave({ ...saved, controls: layout, ...spots, faceTogether: together }); onClose() } catch (e: any) { setNote(e?.message || 'That couldn’t be saved'); setSaving(false) }
   }
-  const reset = () => { setLayout(data.defaults.touch[orientation]); setNote('Back to the default layout') }
+  const reset = () => { setLayout(data.defaults.touch[orientation]); setSpots({}); setNote('Back to the default layout') }
+  // Where a control goes, and with "together" on, every face button by as much.
+  const move = (key: string, x: number, y: number) => {
+    const faces = new Set(controls.filter((c) => c.kind === 'face').map((c) => c.key))
+    setLayout((l) => {
+      const from = l[key]
+      if (!together || !faces.has(key)) return { ...l, [key]: { ...from, x: clamp(x, 0, 1), y: clamp(y, 0, 1) } }
+      const dx = x - from.x, dy = y - from.y
+      return Object.fromEntries(Object.entries(l).map(([k, p]) => [k, faces.has(k) ? { ...p, x: clamp(p.x + dx, 0, 1), y: clamp(p.y + dy, 0, 1) } : p]))
+    })
+  }
+  const bars = [['menu', 'Menu button', { x: 0.98, y: 0.02 }], ['touchbar', 'Shortcuts bar', { x: 0.7, y: 0.02 }]] as const
+  const moveSpot = (k: 'menu' | 'touchbar', x: number, y: number) => setSpots((s) => ({ ...s, [k]: { x: clamp(x, 0, 1), y: clamp(y, 0, 1) } }))
   const unit = Math.min(size.w, size.h)
   const selP = layout[sel]
 
@@ -211,7 +246,16 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     const r = area.current!.getBoundingClientRect()
-    change(d.key, { x: clamp((e.clientX - r.left - d.dx) / r.width, 0, 1), y: clamp((e.clientY - r.top - d.dy) / r.height, 0, 1) })
+    if (d.key === 'menu' || d.key === 'touchbar') moveSpot(d.key, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+    else move(d.key, (e.clientX - r.left - d.dx) / r.width, (e.clientY - r.top - d.dy) / r.height)
+  }
+  const nudgeSpot = (e: React.KeyboardEvent, k: 'menu' | 'touchbar', at: Spot) => {
+    const by: Record<string, [number, number]> = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setGrabbed((g) => !g); return }
+    const m = grabbed && by[e.key]
+    if (!m) return
+    e.preventDefault()
+    moveSpot(k, at.x + m[0], at.y + m[1])
   }
   const nudge = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') { // pick up, or put down
@@ -221,11 +265,11 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
     }
     if (!grabbed) return // the arrows move between controls, as everywhere else
     const step = e.shiftKey ? 0.05 : 0.01
-    const move: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
-    const m = move[e.key]
+    const steps: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
+    const m = steps[e.key]
     if (!m || !selP) return
     e.preventDefault()
-    change(sel, { x: clamp(selP.x + m[0], 0, 1), y: clamp(selP.y + m[1], 0, 1) })
+    move(sel, selP.x + m[0], selP.y + m[1])
   }
 
   return (
@@ -249,10 +293,20 @@ export function TouchEditor({ data, orientation, onSave, onClose }: { data: Cont
             </button>
           )
         })}
+        {bars.map(([k, label, usual]) => {
+          const at = spots[k] || usual
+          return (
+            <button key={k} type="button" className={'wp-btn wp-editor-spot' + (sel === k ? ' selected' : '')} style={placed(at)}
+              aria-label={`${label}: press to pick up, then move with the arrow keys`} aria-pressed={sel === k && grabbed}
+              onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setSel(k); drag.current = { id: e.pointerId, key: k, dx: 0, dy: 0 }; try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* fine */ } }}
+              onFocus={() => { setSel(k); setGrabbed(false) }} onKeyDown={(e) => nudgeSpot(e, k, at)}>{label}</button>
+          )
+        })}
       </div>
       <div className="wp-editor-panel">
         <h2>Touch controls <span className="wp-muted">· {orientation}</span></h2>
-        <p className="wp-muted">Saved for this device and this console. Drag a control, or press it and use the arrow keys.</p>
+        <p className="wp-muted">Saved for screens of this shape and this console. Drag a control, or press it and use the arrow keys.</p>
+        <label><input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} /> Face buttons together</label>
         {selP && (
           <div className="wp-editor-sel">
             <b>{name(sel)}</b>

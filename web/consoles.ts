@@ -14,6 +14,11 @@ export type { KeyMap, PadMap }
 export type Placement = { x: number; y: number; size: number; opacity: number; hidden?: boolean }
 export type Layout = Record<string, Placement>
 export type Orientation = 'landscape' | 'portrait'
+/** The shapes of screen a layout is kept for. */
+export type Shape = 'phone-portrait' | 'phone-landscape' | 'tablet-portrait' | 'tablet-landscape' | 'desktop' | 'tv'
+export type Spot = { x: number; y: number }
+/** A person's arrangement for one shape of screen; `screens` is an app's own, and is kept as it is. */
+export type SavedLayout = { controls?: Layout; menu?: Spot; touchbar?: Spot; screens?: unknown[]; faceTogether?: boolean; screensTogether?: boolean }
 export type Background = { version: number; fit: 'cover' | 'contain'; x: number; y: number; dim: number }
 // pointer: the console has a touch screen, or (aim) a pointer aimed as a Wii Remote is, whose press is also aimPress
 export type PadShape = { art: string; sticks?: boolean; stickFirst?: boolean; pointer?: boolean; aim?: boolean; aimPress?: number }
@@ -24,11 +29,11 @@ export type ControlsData = {
   controls: Control[]
   targets: Target[]
   defaults: { gamepad: PadMap; keyboard: KeyMap; remote: KeyMap; touch: Record<Orientation, Layout>; options: ProfileOptions }
-  saved: { keyboard: KeyMap | null; touch: Partial<Record<Orientation, Layout>> }
+  saved: { keyboard: KeyMap | null; layouts: Partial<Record<Shape, SavedLayout>> }
   game: number
   profiles: Profile[]
   background: Background
 }
 
-export type SaveControl = { kind: 'keyboard' | 'touch'; key?: string; orientation?: Orientation; data: KeyMap | Layout | null }
+export type SaveControl = { kind: 'keyboard' | 'layout'; key?: Shape; data: KeyMap | SavedLayout | null }
 

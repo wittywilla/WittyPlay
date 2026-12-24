@@ -170,7 +170,7 @@ export function usualControls(): ControlsData {
       touch: { landscape: {}, portrait: {} },
       options: {},
     },
-    saved: { keyboard: null, touch: {} },
+    saved: { keyboard: null, layouts: {} },
     game: 0,
     profiles: [],
     background: { version: 0, fit: 'cover', x: 50, y: 50, dim: 0 },

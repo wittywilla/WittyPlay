@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation } from './consoles'
+import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation, type Shape, type Spot } from './consoles'
 
 // On-screen controls. Layouts come from the server, and all numbers in them are
 // fractions of the play area, so a layout survives a change of window size. What
 // is left here is what only a touch screen needs: turning fingers into buttons.
 
-export function layoutFor(c: ControlsData, o: Orientation): Layout {
-  return { ...c.defaults.touch[o], ...(c.saved.touch[o] || {}) }
+export function layoutFor(c: ControlsData, s: Shape): Layout {
+  return { ...c.defaults.touch[orientationOf(s)], ...(c.saved.layouts[s]?.controls || {}) }
 }
+
+export const orientationOf = (s: Shape): Orientation => (s.endsWith('-portrait') ? 'portrait' : 'landscape')
+
+// Which shape of screen this is: a television, one worked with a mouse, or a touch screen, which is a
+// phone's when its shorter side is narrow.
+export function shapeFor(w: number, h: number, touch: boolean, tv: boolean): Shape {
+  if (tv) return 'tv'
+  if (!touch) return 'desktop'
+  return `${Math.min(w, h) < 600 ? 'phone' : 'tablet'}-${h >= w ? 'portrait' : 'landscape'}`
+}
+
+/** A thing placed by its spot, kept wholly on the screen: at 0 its near edge is at the edge, at 1 its far one. */
+export const placed = (s?: Spot): { left: string; top: string; right: 'auto'; insetInlineEnd: 'auto'; transform: string } | undefined =>
+  s && { left: `${s.x * 100}%`, top: `${s.y * 100}%`, right: 'auto', insetInlineEnd: 'auto', transform: `translate(${-s.x * 100}%, ${-s.y * 100}%)` }
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 

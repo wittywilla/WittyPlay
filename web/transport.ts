@@ -29,7 +29,7 @@ export type Stats = { rttMs?: number; fps?: number; kbps?: number; jitterMs?: nu
 export type AudioBuffer_ = 'lowest' | 'balanced' | 'smooth'
 const AUDIO_HOLD: Record<AudioBuffer_, number> = { lowest: 0, balanced: 0.06, smooth: 0.15 }
 
-export type PlayEvent = { type: string; port?: number; strength?: number; text?: string; effect?: number; aspect?: number; width?: number; height?: number; turns?: number; index?: number; count?: number; code?: string; seats?: Seat[]; ms?: number; motor?: string; state?: number }
+export type PlayEvent = { type: string; port?: number; strength?: number; text?: string; effect?: number; aspect?: number; width?: number; height?: number; turns?: number; index?: number; count?: number; code?: string; seats?: Seat[]; ms?: number; motor?: string; state?: number; accel?: boolean; gyro?: boolean; hz?: number; motionOn?: { port: number; accel: boolean; gyro: boolean; hz: number }[] }
 
 // The stream (docs/CLIENTS.md): one way in, the same messages over WebRTC
 // and the WebSocket.
@@ -40,7 +40,7 @@ export type Hello = {
 export type Seat = { port: number; conn: string; name?: string; you?: boolean }
 export type StreamInfo = {
   type: 'stream'; v: number; conn: string; transport: string; video: string; audio: string; width: number; height: number; aspect: number
-  fps: number; rate: number; turns: number; ports: number; motion: boolean; pace: number; seats: Seat[]; kbps: number; away: boolean
+  fps: number; rate: number; turns: number; ports: number; motion: boolean; motionOn?: { port: number; accel: boolean; gyro: boolean; hz: number }[]; pace: number; seats: Seat[]; kbps: number; away: boolean
 }
 
 export interface Transport {
