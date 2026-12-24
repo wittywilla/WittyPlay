@@ -24,11 +24,11 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["signal"] }
-witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
-witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
-witty-hostkit = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
-witty-manifest = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
-witty-schemas = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "7941de8bd058140ad179b49237d2faf63f1659a2" }
+witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "978c087009fabbdd881d0bd23f2d7c53fc9d5ded" }
+witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "978c087009fabbdd881d0bd23f2d7c53fc9d5ded" }
+witty-hostkit = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "978c087009fabbdd881d0bd23f2d7c53fc9d5ded" }
+witty-manifest = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "978c087009fabbdd881d0bd23f2d7c53fc9d5ded" }
+witty-schemas = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "978c087009fabbdd881d0bd23f2d7c53fc9d5ded" }
 tao = { version = "0.38", optional = true }
 wry = { version = "0.58", optional = true }
 
