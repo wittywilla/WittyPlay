@@ -1,17 +1,17 @@
-/* The window around the views. The colours are those of the first theme of the world of games (web/app/world/themes.json). */
+/* The window around the views. The look is fixed, so it is the same on every system. */
 :root {
   color-scheme: dark;
-  --surface: #14123f;
-  --surface-raised: #211f55;
-  --text: #f6f5ff;
-  --text-muted: #c5c2ea;
-  --accent: #4be3c1;
-  --on-accent: #06281f;
-  --border: #3d3b72;
-  --field: #2f2d6b;
-  --danger: #ff8c97;
-  --focus: #ffffff;
-  --radius: 18px;
+  --surface: #101114;
+  --surface-raised: #1a1c21;
+  --text: #f2f3f5;
+  --text-muted: #a3a7b0;
+  --accent: #6c8cff;
+  --on-accent: #0b0d12;
+  --border: #2b2e36;
+  --field: #15171c;
+  --danger: #ff6b6b;
+  --focus: #9db4ff;
+  --radius: 8px;
   --font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; }
 .folders ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; min-height: 44px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--field); }
 .row .path { overflow-wrap: anywhere; }
-.btn { min-height: 44px; padding: 8px 20px; border: 1px solid var(--border); border-radius: 99px; font-weight: 650; background: var(--field); cursor: pointer; }
+.btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--field); cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn:disabled { opacity: .5; cursor: default; }
