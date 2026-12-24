@@ -144,7 +144,7 @@ pub async fn do_install(app: &App, host: &HostClient, who: &Who, id: &str) -> Do
     let (has, known) = core_build_for(id, &e.host_os, host_goarch());
     if known && !has {
         let why = app.gpu_missing(host).await;
-        let alt = alternative_core(id, &e.host_os, || why.clone());
+        let alt = alternative_core(id, &e.host_os, |_| true, || why.clone());
         return Ok((409, Value::Object(no_build_refusal(&offered_core_name(id), alt.as_ref()))));
     }
     // The module asks the host to place the file (verify_native) as the person who asked.
@@ -164,10 +164,21 @@ pub async fn do_install(app: &App, host: &HostClient, who: &Who, id: &str) -> Do
         Err(err) => {
             tracing::warn!(cat = "games", core = id, err = %err, "could not install a core");
             let text = err.to_string();
+            if text == wittyplay_cores::CHANGED_AT_SOURCE {
+                // The other cores come from the same source, so only one that is here already is sure to work.
+                let why = app.gpu_missing(host).await;
+                let ready = |other: &str| e.cores.find(other).is_some() && wittyplay_core::bios::missing_bios(other, &e.system).is_empty();
+                let alt = alternative_core(id, &e.host_os, ready, || why.clone());
+                let mut msg = format!("{} can't be installed now. {text}", offered_core_name(id));
+                if let Some(a) = &alt {
+                    msg.push_str(&format!(" {} is already here and plays {} games.", a.name, a.console));
+                }
+                return Ok((502, json!({"error": msg, "changedAtSource": true, "alternative": alt})));
+            }
             if text.contains("404") {
                 // The table said it was there; the download server says not now.
                 let why = app.gpu_missing(host).await;
-                let alt = alternative_core(id, &e.host_os, || why.clone());
+                let alt = alternative_core(id, &e.host_os, |_| true, || why.clone());
                 let mut out = no_build_refusal(&offered_core_name(id), alt.as_ref());
                 let mut msg = format!(
                     "{} isn't on the download server for {} right now.",

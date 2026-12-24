@@ -409,6 +409,40 @@ async fn a_core_is_installed_from_the_download_server_and_removed_again() {
     assert_eq!(do_remove(&app, &host, &admin(), "fceumm").await.unwrap_err().status, 404, "nothing left to remove");
 }
 
+/// A core whose file at the source was replaced isn't installed, says so, and names a core that is here and plays the same
+/// console, but none that would only have to be fetched too.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_core_replaced_at_its_source_is_not_installed_and_one_that_is_here_is_named() {
+    if !can_download() {
+        return;
+    }
+    let zip = {
+        let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        z.start_file(file_name("fceumm"), zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b"a newer library").unwrap();
+        z.finish().unwrap().into_inner()
+    };
+    let server = download_server(200, zip);
+    for here in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, host, _sock) = installer_pinned(dir.path(), &server, Some(b"a core's library")).await;
+        let pin = |id: &str| {
+            json!({"name": file_name(id), "sha256": "0".repeat(64), "size": 1, "kind": "library",
+                "os": std::env::consts::OS, "arch": std::env::consts::ARCH})
+        };
+        app.options.pins = wittyplay_core::pins::Pins::parse(&json!([pin("fceumm"), pin("nestopia")]).to_string());
+        if here {
+            std::fs::create_dir_all(dir.path().join("native")).unwrap();
+            std::fs::write(dir.path().join("native").join(file_name("nestopia")), b"x").unwrap();
+        }
+        let (s, v) = do_install(&app, &host, &admin(), "fceumm").await.unwrap();
+        let said = v["error"].as_str().unwrap();
+        assert!(s == 502 && said.contains("no longer the one that was checked; nothing was installed"), "{v}");
+        assert_eq!((v["alternative"]["id"] == "nestopia", said.contains("already here")), (here, here), "{v}");
+        assert!(app.engine().unwrap().cores.find("fceumm").is_none(), "nothing was installed");
+    }
+}
+
 /// A download server that has no such build says so in words, a download that isn't the zip it should be is
 /// thrown away, and nothing is left behind.
 #[tokio::test(flavor = "multi_thread")]

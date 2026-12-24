@@ -308,15 +308,20 @@ pub fn offered_core_name(id: &str) -> String {
 }
 
 /// The first other core of a console that offers `id`, published for this server and able to
-/// draw here. `no_gpu` asks why this server has no card, once, when a core needs one.
-pub fn alternative_core(id: &str, host_os: &str, mut no_gpu: impl FnMut() -> String) -> Option<CoreAlternative> {
+/// draw here, of those `usable` takes. `no_gpu` asks why this server has no card, once, when a core needs one.
+pub fn alternative_core(
+    id: &str,
+    host_os: &str,
+    usable: impl Fn(&str) -> bool,
+    mut no_gpu: impl FnMut() -> String,
+) -> Option<CoreAlternative> {
     let mut asked: Option<String> = None;
     for c in all().iter() {
         if !c.cores.iter().any(|k| k.id == id) {
             continue;
         }
         for other in &c.cores {
-            if other.id == id || missing_here(&other.id) {
+            if other.id == id || missing_here(&other.id) || !usable(&other.id) {
                 continue;
             }
             if traits(&other.id).gpu {
