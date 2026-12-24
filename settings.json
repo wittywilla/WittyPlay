@@ -15,20 +15,39 @@
       "description": "On the page of every console, leave out those this server can't play yet. Each profile chooses its own.",
       "default": false,
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Consoles"
     },
     "gamingRegionOrder": {
       "type": "array",
       "title": "Region order",
-      "description": "Which version of a game comes first, region by region. Empty: the module chooses.",
+      "description": "Which version of a game comes first when you have several, by region. Leave it empty to let WittyPlay choose.",
       "items": {
-        "enum": [
-          "usa",
-          "europe",
-          "australia",
-          "japan",
-          "asia",
-          "brazil"
+        "oneOf": [
+          {
+            "const": "usa",
+            "title": "USA"
+          },
+          {
+            "const": "europe",
+            "title": "Europe"
+          },
+          {
+            "const": "australia",
+            "title": "Australia"
+          },
+          {
+            "const": "japan",
+            "title": "Japan"
+          },
+          {
+            "const": "asia",
+            "title": "Asia"
+          },
+          {
+            "const": "brazil",
+            "title": "Brazil"
+          }
         ]
       },
       "uniqueItems": true,
@@ -39,14 +58,23 @@
     "gamingQuality": {
       "type": "string",
       "title": "Picture quality",
-      "description": "The picture quality of the stream. Empty: the performance profile decides.",
-      "enum": [
-        "",
-        "low",
-        "high"
-      ],
+      "description": "How good the picture sent to players looks. A lower quality needs less from the network.",
       "default": "",
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "As the performance profile has it"
+        },
+        {
+          "const": "low",
+          "title": "Lower"
+        },
+        {
+          "const": "high",
+          "title": "Higher"
+        }
+      ]
     },
     "gamingMaxSessions": {
       "type": "integer",
@@ -69,31 +97,52 @@
     "gamingResolution": {
       "type": "string",
       "title": "Resolution",
-      "description": "How much bigger than the console a game draws, 1 to 4 times. native and up are what the performance profiles set. Empty: each console's own default.",
-      "enum": [
-        "",
-        "1",
-        "2",
-        "3",
-        "4",
-        "native",
-        "up"
-      ],
+      "description": "How many times bigger than the console itself a game is drawn. Bigger is sharper and needs a stronger server.",
       "default": "",
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Each console's usual size"
+        },
+        {
+          "const": "1",
+          "title": "The console's own size"
+        },
+        {
+          "const": "2",
+          "title": "2 times"
+        },
+        {
+          "const": "3",
+          "title": "3 times"
+        },
+        {
+          "const": "4",
+          "title": "4 times"
+        },
+        {
+          "const": "native",
+          "title": "The console's own size (performance profile)"
+        },
+        {
+          "const": "up",
+          "title": "One step sharper than usual (performance profile)"
+        }
+      ]
     },
     "gamingMaxSpeed": {
       "type": "number",
-      "title": "Fastest fast-forward",
-      "description": "The most a person may fast-forward, as a multiple of normal speed.",
+      "title": "Fastest fast-forward (times normal speed)",
+      "description": "The most a person may speed a game up.",
       "minimum": 1,
       "maximum": 16,
       "x-witty-page": "gaming"
     },
     "gamingRewindMB": {
       "type": "integer",
-      "title": "Memory for rewind",
-      "description": "Megabytes each game may hold for rewind. 0 turns rewind off.",
+      "title": "Memory for rewind, per game (MB)",
+      "description": "The most memory each game may use for rewind. 0 turns rewind off.",
       "minimum": 0,
       "maximum": 512,
       "x-witty-page": "gaming"
@@ -101,7 +150,7 @@
     "gamingRunAhead": {
       "type": "boolean",
       "title": "Allow run-ahead",
-      "description": "Off stops every person from using run-ahead.",
+      "description": "Run-ahead makes games react sooner to a button. When off, nobody can use it.",
       "default": true,
       "x-witty-page": "gaming"
     },
@@ -114,8 +163,8 @@
     },
     "gamingCoreFixes": {
       "type": "boolean",
-      "title": "Apply the runner's core fixes",
-      "description": "The runner changes how some cores are started so that known games work.",
+      "title": "Fix known game problems",
+      "description": "Some emulators are started a little differently so that games with known problems work.",
       "default": true,
       "x-witty-page": "gaming"
     },
@@ -148,8 +197,8 @@
     },
     "gamingUdpPort": {
       "type": "integer",
-      "title": "UDP port for WebRTC",
-      "description": "One UDP port every game shares for its stream. 0: each game picks its own. Open the same number in a container or a firewall: 40000 to 40999.",
+      "title": "Network port for game streaming (UDP)",
+      "description": "One port that every game shares. With 0, each game picks its own, from 40000 to 40999. If you use a firewall or a container, open the same port there.",
       "minimum": 0,
       "maximum": 65535,
       "default": 0,
@@ -158,7 +207,7 @@
     "gamingPublicIp": {
       "type": "array",
       "title": "Public addresses",
-      "description": "Addresses a browser outside this network reaches the server by, given to WebRTC.",
+      "description": "Addresses that a browser outside your network can reach this server by. One on each line.",
       "items": {
         "type": "string"
       },
@@ -168,8 +217,8 @@
     },
     "gamingStun": {
       "type": "array",
-      "title": "STUN servers",
-      "description": "stun:host:port, given to WebRTC.",
+      "title": "Connection helper servers (STUN)",
+      "description": "They help a browser outside your network connect. One on each line, written like stun:stun.example.org:3478.",
       "items": {
         "type": "string",
         "pattern": "^stun:[^ \\t\\r\\n]+$",
@@ -182,7 +231,7 @@
     "hwEncoders": {
       "type": "string",
       "title": "Hardware encoders",
-      "description": "auto: every hardware encoder that works here. none: the processor encodes. Otherwise the ones to use, separated by commas.",
+      "description": "Which video hardware prepares the picture for players. Type auto to use all that works here, or none to leave it to the processor. To choose some, type their names with commas between: h264_nvenc, h264_videotoolbox, h264_qsv, h264_amf or h264_vaapi.",
       "default": "auto",
       "x-witty-page": "gaming"
     },
@@ -269,38 +318,68 @@
       "title": "Scaling",
       "type": "string",
       "default": "sharp",
-      "enum": [
-        "sharp",
-        "pixel",
-        "smooth"
-      ],
-      "description": "Sharp keeps pixels crisp at any size. Pixel is exact squares, which can look uneven unless the size is a whole number. Smooth blurs them. (Group display, Scaling; choices: sharp = Sharp, pixel = Pixel, smooth = Smooth.)",
+      "description": "Sharp keeps pixels crisp at any size. Pixel is exact squares, which can look uneven unless the size is a whole number. Smooth blurs them.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size",
+      "oneOf": [
+        {
+          "const": "sharp",
+          "title": "Sharp"
+        },
+        {
+          "const": "pixel",
+          "title": "Pixel"
+        },
+        {
+          "const": "smooth",
+          "title": "Smooth"
+        }
+      ]
     },
     "display.integer": {
       "title": "Whole-number scale",
       "type": "boolean",
       "default": false,
-      "description": "Every game pixel is the same size. The picture may not fill the screen. (Group display, Scaling.)",
+      "description": "Every game pixel is the same size. The picture may not fill the screen.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size"
     },
     "display.aspect": {
       "title": "Shape",
       "type": "string",
       "default": "original",
-      "enum": [
-        "original",
-        "4:3",
-        "16:9",
-        "square",
-        "stretch",
-        "custom"
-      ],
-      "description": "(Group display, Scaling; choices: original = As the game says, 4:3 = 4:3, 16:9 = 16:9, square = Square pixels, stretch = Fill the screen, custom = Custom.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size",
+      "oneOf": [
+        {
+          "const": "original",
+          "title": "As the game says"
+        },
+        {
+          "const": "4:3",
+          "title": "4:3"
+        },
+        {
+          "const": "16:9",
+          "title": "16:9"
+        },
+        {
+          "const": "square",
+          "title": "Square pixels"
+        },
+        {
+          "const": "stretch",
+          "title": "Fill the screen"
+        },
+        {
+          "const": "custom",
+          "title": "Custom"
+        }
+      ],
+      "description": "The shape the picture is drawn in."
     },
     "display.aspectCustom": {
       "title": "Custom shape",
@@ -308,43 +387,58 @@
       "minimum": 0.5,
       "maximum": 3,
       "default": 1.33,
-      "description": "Width divided by height, used when Shape is Custom. (Group display, Scaling; step 0.01.)",
+      "description": "The width divided by the height, used when Shape is Custom. An old TV is about 1.33.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size"
     },
     "display.cropX": {
-      "title": "Crop the sides",
+      "title": "Crop the sides (%)",
       "type": "number",
       "minimum": 0,
       "maximum": 20,
       "default": 0,
-      "description": "Old consoles drew past the edge of a TV. This hides that part. (Group display, Scaling; unit %; step 0.5.)",
+      "description": "Old consoles drew past the edge of a TV. This hides that part.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size"
     },
     "display.cropY": {
-      "title": "Crop top and bottom",
+      "title": "Crop top and bottom (%)",
       "type": "number",
       "minimum": 0,
       "maximum": 20,
       "default": 0,
-      "description": "(Group display, Scaling; unit %; step 0.5.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size",
+      "description": "Hides the edges at the top and bottom of the picture."
     },
     "display.rotate": {
       "title": "Rotate",
       "type": "string",
       "default": "0",
-      "enum": [
-        "0",
-        "90",
-        "180",
-        "270"
-      ],
-      "description": "(Group display, Scaling; choices: 0 = None, 90 = 90° clockwise, 180 = 180°, 270 = 90° anticlockwise.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Picture size",
+      "oneOf": [
+        {
+          "const": "0",
+          "title": "None"
+        },
+        {
+          "const": "90",
+          "title": "90° clockwise"
+        },
+        {
+          "const": "180",
+          "title": "180°"
+        },
+        {
+          "const": "270",
+          "title": "90° anticlockwise"
+        }
+      ]
     },
     "display.scanlines": {
       "title": "Scanlines",
@@ -352,9 +446,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects",
+      "description": "From 0 (off) to 1 (strongest)."
     },
     "display.curve": {
       "title": "CRT curve",
@@ -362,9 +457,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects",
+      "description": "From 0 (off) to 1 (strongest)."
     },
     "display.mask": {
       "title": "CRT phosphor pattern",
@@ -372,9 +468,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects",
+      "description": "From 0 (off) to 1 (strongest)."
     },
     "display.glow": {
       "title": "Glow",
@@ -382,9 +479,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects",
+      "description": "From 0 (off) to 1 (strongest)."
     },
     "display.vignette": {
       "title": "Dark corners",
@@ -392,9 +490,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "(Group display, Screen effects; step 0.05; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects",
+      "description": "From 0 (off) to 1 (strongest)."
     },
     "display.lcdGrid": {
       "title": "LCD grid",
@@ -402,9 +501,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "The gaps between pixels on a handheld's screen. (Group display, Screen effects; step 0.05; needs the shader drawing path.)",
+      "description": "The gaps between pixels on a handheld's screen. From 0 (off) to 1 (strongest).",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects"
     },
     "display.blend": {
       "title": "Frame blend",
@@ -412,9 +512,10 @@
       "minimum": 0,
       "maximum": 0.8,
       "default": 0,
-      "description": "Mixes each picture with the last, as a slow LCD did. Handheld games that flicker sprites on purpose look right with it. (Group display, Screen effects; step 0.05; needs the shader drawing path.)",
+      "description": "Mixes each picture with the last, as a slow LCD did. Handheld games that flicker sprites on purpose look right with it. From 0 (off) to 0.8 (strongest).",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects"
     },
     "display.flicker": {
       "title": "Tube flicker",
@@ -422,9 +523,10 @@
       "minimum": 0,
       "maximum": 1,
       "default": 0,
-      "description": "Careful: This makes the picture flicker. Leave it off if flashing or flickering light affects you. It stays off when your device asks for reduced motion. (Group display, Screen effects; step 0.05; needs the shader drawing path; stays off for people who ask for less motion.)",
+      "description": "Careful: This makes the picture flicker. Leave it off if flashing or flickering light affects you. It stays off when your device asks for reduced motion. From 0 (off) to 1 (strongest).",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Screen effects"
     },
     "display.brightness": {
       "title": "Brightness",
@@ -432,9 +534,10 @@
       "minimum": 0.5,
       "maximum": 1.5,
       "default": 1,
-      "description": "(Group display, Colour; step 0.01.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Colour",
+      "description": "1 leaves the picture as it is."
     },
     "display.contrast": {
       "title": "Contrast",
@@ -442,9 +545,10 @@
       "minimum": 0.5,
       "maximum": 1.5,
       "default": 1,
-      "description": "(Group display, Colour; step 0.01.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Colour",
+      "description": "1 leaves the picture as it is."
     },
     "display.saturation": {
       "title": "Colour strength",
@@ -452,9 +556,10 @@
       "minimum": 0,
       "maximum": 2,
       "default": 1,
-      "description": "(Group display, Colour; step 0.01.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Colour",
+      "description": "1 leaves the picture as it is."
     },
     "display.gamma": {
       "title": "Gamma",
@@ -462,271 +567,351 @@
       "minimum": 0.5,
       "maximum": 2,
       "default": 1,
-      "description": "(Group display, Colour; step 0.01; needs the shader drawing path.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Colour",
+      "description": "1 leaves the picture as it is."
     },
     "display.bezel": {
       "title": "Around the picture",
       "type": "string",
       "default": "none",
-      "enum": [
-        "none",
-        "color",
-        "image"
-      ],
-      "description": "(Group display, Around the picture; choices: none = Black, color = A colour, image = An image of yours.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Around the picture",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Black"
+        },
+        {
+          "const": "color",
+          "title": "A colour"
+        },
+        {
+          "const": "image",
+          "title": "An image of yours"
+        }
+      ],
+      "description": "What fills the screen around the game."
     },
     "display.bezelColor": {
-      "title": "Colour",
+      "title": "Colour around the picture",
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$",
       "default": "#14161e",
-      "description": "(Group display, Around the picture.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Around the picture",
+      "description": "Used when Around the picture is A colour."
     },
     "display.bezelImage": {
-      "title": "Image",
+      "title": "Image around the picture",
       "type": "integer",
       "minimum": 0,
       "default": 0,
-      "description": "(Group display, Around the picture.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Around the picture",
+      "description": "The number of an image you uploaded, used when Around the picture is An image of yours. 0 means none."
     },
     "display.bezelInset": {
-      "title": "Picture size inside it",
+      "title": "Picture size inside it (%)",
       "type": "integer",
       "minimum": 0,
       "maximum": 45,
       "default": 0,
-      "description": "Makes room for what's around the picture. (Group display, Around the picture; unit %; step 1.)",
+      "description": "Makes room for what's around the picture by shrinking the game. 0 leaves it full size.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Around the picture"
     },
     "display.crosshair": {
       "title": "Crosshair over the game",
       "type": "boolean",
       "default": true,
-      "description": "Shows where the mouse is over games you point at. Turn it off for games that draw their own pointer. (Group display, Pointer.)",
+      "description": "Shows where the mouse is over games you point at. Turn it off for games that draw their own pointer.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Pointer"
     },
     "osd.on": {
       "title": "Show numbers while playing",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Numbers on screen"
     },
     "osd.corner": {
       "title": "Corner",
       "type": "string",
       "default": "tl",
-      "enum": [
-        "tl",
-        "tr",
-        "bl",
-        "br"
-      ],
-      "description": "(Group osd; choices: tl = Top left, tr = Top right, bl = Bottom left, br = Bottom right.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Numbers on screen",
+      "oneOf": [
+        {
+          "const": "tl",
+          "title": "Top left"
+        },
+        {
+          "const": "tr",
+          "title": "Top right"
+        },
+        {
+          "const": "bl",
+          "title": "Bottom left"
+        },
+        {
+          "const": "br",
+          "title": "Bottom right"
+        }
+      ]
     },
     "osd.size": {
       "title": "Text size",
       "type": "string",
       "default": "normal",
-      "enum": [
-        "small",
-        "normal",
-        "large"
-      ],
-      "description": "(Group osd; choices: small = Small, normal = Normal, large = Large.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Numbers on screen",
+      "oneOf": [
+        {
+          "const": "small",
+          "title": "Small"
+        },
+        {
+          "const": "normal",
+          "title": "Normal"
+        },
+        {
+          "const": "large",
+          "title": "Large"
+        }
+      ]
     },
     "osd.fps": {
       "title": "Frames shown here",
       "type": "boolean",
       "default": true,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.gameFps": {
       "title": "Frames the game ran",
       "type": "boolean",
       "default": true,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.latency": {
       "title": "Network delay",
       "type": "boolean",
       "default": true,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.stages": {
       "title": "Where the delay goes",
       "type": "boolean",
       "default": true,
-      "description": "From a press to the screen, and each stage on the way: the game, the encoder, the network, decoding and the display. (Group osd, What to show.)",
+      "description": "From a press to the screen, and each stage on the way: the game, the encoder, the network, decoding and the display.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.encode": {
       "title": "Encode time",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.bitrate": {
       "title": "Bitrate",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.dropped": {
       "title": "Dropped frames",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.resolution": {
       "title": "Resolution",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "osd.core": {
       "title": "Core and encoder",
       "type": "boolean",
       "default": false,
-      "description": "(Group osd, What to show.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "What the numbers show"
     },
     "emulation.frameSkip": {
       "title": "Frame skip",
       "type": "string",
       "default": "off",
-      "enum": [
-        "off",
-        "auto",
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
-      "description": "Runs every frame but sends fewer. Helps a slow server. Automatic skips only when it falls behind. (Group emulation, Speed; choices: off = Off, auto = Automatic, 1 = Skip 1, 2 = Skip 2, 3 = Skip 3, 4 = Skip 4.)",
+      "description": "Runs every frame but sends fewer. Helps a slow server. Automatic skips only when it falls behind.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Speed",
+      "oneOf": [
+        {
+          "const": "off",
+          "title": "Off"
+        },
+        {
+          "const": "auto",
+          "title": "Automatic"
+        },
+        {
+          "const": "1",
+          "title": "Skip 1"
+        },
+        {
+          "const": "2",
+          "title": "Skip 2"
+        },
+        {
+          "const": "3",
+          "title": "Skip 3"
+        },
+        {
+          "const": "4",
+          "title": "Skip 4"
+        }
+      ]
     },
     "emulation.ffSpeed": {
-      "title": "Fast-forward speed",
+      "title": "Fast-forward speed (times normal speed)",
       "type": "number",
       "minimum": 1.5,
       "maximum": 16,
       "default": 4,
-      "description": "This server may hold it lower. Careful: Fast-forward can make a game flash quickly. (Group emulation, Speed; unit ×; step 0.5.)",
+      "description": "This server may hold it lower. Careful: Fast-forward can make a game flash quickly.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Speed"
     },
     "emulation.ffMode": {
       "title": "Fast-forward button",
       "type": "string",
       "default": "hold",
-      "enum": [
-        "hold",
-        "toggle"
-      ],
-      "description": "(Group emulation, Speed; choices: hold = Hold it, toggle = Press on, press off.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Speed",
+      "oneOf": [
+        {
+          "const": "hold",
+          "title": "Hold it"
+        },
+        {
+          "const": "toggle",
+          "title": "Press on, press off"
+        }
+      ]
     },
     "emulation.slowSpeed": {
-      "title": "Slow-motion speed",
+      "title": "Slow-motion speed (times normal speed)",
       "type": "number",
       "minimum": 0.1,
       "maximum": 0.9,
       "default": 0.5,
-      "description": "(Group emulation, Speed; unit ×; step 0.05.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Speed"
     },
     "emulation.rewind": {
       "title": "Rewind",
       "type": "boolean",
       "default": false,
-      "description": "Keeps the last few seconds in memory on the server. Off by default, as it costs a little all the time. (Group emulation, Rewind.)",
+      "description": "Keeps the last few seconds in memory on the server. Off by default, as it costs a little all the time.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Rewind"
     },
     "emulation.rewindSeconds": {
-      "title": "How far back",
+      "title": "How far back (seconds)",
       "type": "integer",
       "minimum": 5,
       "maximum": 120,
       "default": 20,
-      "description": "The server's memory limit can make it less. (Group emulation, Rewind; unit s; step 5.)",
+      "description": "The server's memory limit can make it less.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Rewind"
     },
     "emulation.latency": {
       "title": "Speed or steadiness",
       "type": "string",
       "default": "auto",
-      "enum": [
-        "auto",
-        "fastest",
-        "balanced",
-        "steady"
-      ],
-      "description": "Fastest shows every frame the moment it arrives. Steadiest lets your browser hold frames back to smooth out a poor connection, which adds delay. Automatic is Fastest until the connection turns uneven, then Balanced until it settles. (Group emulation, Latency; choices: auto = Automatic, fastest = Fastest, balanced = Balanced, steady = Steadiest.)",
+      "description": "Fastest shows every frame the moment it arrives. Steadiest lets your browser hold frames back to smooth out a poor connection, which adds delay. Automatic is Fastest until the connection turns uneven, then Balanced until it settles.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Delay",
+      "oneOf": [
+        {
+          "const": "auto",
+          "title": "Automatic"
+        },
+        {
+          "const": "fastest",
+          "title": "Fastest"
+        },
+        {
+          "const": "balanced",
+          "title": "Balanced"
+        },
+        {
+          "const": "steady",
+          "title": "Steadiest"
+        }
+      ]
     },
     "emulation.runAheadAuto": {
       "title": "Automatic run-ahead",
       "type": "boolean",
       "default": true,
-      "description": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the server can't keep up. A rare game may show a small glitch, and this is what to turn off if one does. (Group emulation, Latency.)",
+      "description": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the server can't keep up. A rare game may show a small glitch, and this is what to turn off if one does.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Delay"
     },
     "emulation.runAhead": {
-      "title": "Run-ahead",
+      "title": "Run-ahead (frames)",
       "type": "integer",
       "minimum": 0,
       "maximum": 3,
       "default": 0,
-      "description": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs the server more, and can glitch on some games. It turns itself off when it doesn't fit. (Group emulation, Latency; unit frames; step 1.)",
+      "description": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs the server more, and can glitch on some games. It turns itself off when it doesn't fit.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Delay"
     },
     "emulation.pauseHidden": {
       "title": "Pause when this tab is hidden",
       "type": "boolean",
       "default": true,
-      "description": "(Group emulation, When you step away.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "When you step away"
     },
     "audio.volume": {
       "title": "Volume",
@@ -734,51 +919,71 @@
       "minimum": 0,
       "maximum": 1,
       "default": 1,
-      "description": "(Group audio; step 0.05.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Sound",
+      "description": "From 0 (silent) to 1 (full)."
     },
     "audio.mute": {
       "title": "Mute",
       "type": "boolean",
       "default": false,
-      "description": "(Group audio.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Sound"
     },
     "audio.latency": {
       "title": "Sound buffer",
       "type": "string",
       "default": "lowest",
-      "enum": [
-        "lowest",
-        "balanced",
-        "smooth"
-      ],
-      "description": "A bigger buffer stops crackling on a poor connection, and puts the sound a little behind the picture. (Group audio; choices: lowest = Lowest delay, balanced = Balanced, smooth = Smoothest.)",
+      "description": "A bigger buffer stops crackling on a poor connection, and puts the sound a little behind the picture.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Sound",
+      "oneOf": [
+        {
+          "const": "lowest",
+          "title": "Lowest delay"
+        },
+        {
+          "const": "balanced",
+          "title": "Balanced"
+        },
+        {
+          "const": "smooth",
+          "title": "Smoothest"
+        }
+      ]
     },
     "states.autoSave": {
       "title": "Save automatically on exit",
       "type": "boolean",
       "default": true,
-      "description": "(Group states.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Saved games"
     },
     "states.resume": {
       "title": "When a game is opened",
       "type": "string",
       "default": "ask",
-      "enum": [
-        "ask",
-        "always",
-        "never"
-      ],
-      "description": "(Group states; choices: ask = Offer to resume, always = Always resume, never = Start from the beginning.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Saved games",
+      "oneOf": [
+        {
+          "const": "ask",
+          "title": "Offer to resume"
+        },
+        {
+          "const": "always",
+          "title": "Always resume"
+        },
+        {
+          "const": "never",
+          "title": "Start from the beginning"
+        }
+      ]
     },
     "states.quickSlot": {
       "title": "Quick-save slot",
@@ -786,970 +991,3184 @@
       "minimum": 1,
       "maximum": 99,
       "default": 1,
-      "description": "(Group states; step 1.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Saved games"
     },
     "states.confirm": {
       "title": "Ask before replacing a saved state",
       "type": "boolean",
       "default": true,
-      "description": "(Group states.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Saved games"
     },
     "hotkeys.padCombos": {
       "title": "Controller shortcuts",
       "type": "boolean",
       "default": true,
-      "description": "Hold the shortcut button and press another. Start and Select together, or Guide, always opens the menu. (Group hotkeys, Controller.)",
+      "description": "Hold the shortcut button and press another. Start and Select together, or Guide, always opens the menu.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts"
     },
     "hotkeys.padModifier": {
       "title": "Shortcut button",
       "type": "string",
       "default": "select",
-      "enum": [
-        "select",
-        "l3",
-        "r3"
-      ],
-      "description": "Held for every shortcut. The game also sees it, unless it's a button the console doesn't have. (Group hotkeys, Controller; choices: select = Select, l3 = Left stick press, r3 = Right stick press.)",
+      "description": "Held for every shortcut. The game also sees it, unless it's a button the console doesn't have.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "select",
+          "title": "Select"
+        },
+        {
+          "const": "l3",
+          "title": "Left stick press"
+        },
+        {
+          "const": "r3",
+          "title": "Right stick press"
+        }
+      ]
     },
     "hotkeys.pad.fastForward": {
       "title": "Fast-forward",
       "type": "string",
       "default": "r",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.rewind": {
       "title": "Rewind",
       "type": "string",
       "default": "l",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.quickSave": {
       "title": "Quick save",
       "type": "string",
       "default": "r2",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.quickLoad": {
       "title": "Quick load",
       "type": "string",
       "default": "l2",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.slow": {
       "title": "Slow motion",
       "type": "string",
       "default": "x",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.pause": {
       "title": "Pause",
       "type": "string",
       "default": "y",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.advance": {
       "title": "Next frame",
       "type": "string",
       "default": "right",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.screenshot": {
       "title": "Screenshot",
       "type": "string",
       "default": "a",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.pad.menu": {
       "title": "Menu",
       "type": "string",
       "default": "b",
-      "enum": [
-        "none",
-        "a",
-        "b",
-        "x",
-        "y",
-        "l",
-        "r",
-        "l2",
-        "r2",
-        "l3",
-        "r3",
-        "up",
-        "down",
-        "left",
-        "right",
-        "start"
-      ],
-      "description": "(Group hotkeys, Controller; choices: none = Not used, a = A, b = B, x = X, y = Y, l = L, r = R, l2 = L2, r2 = R2, l3 = L3, r3 = R3, up = Up, down = Down, left = Left, right = Right, start = Start.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Controller shortcuts",
+      "oneOf": [
+        {
+          "const": "none",
+          "title": "Not used"
+        },
+        {
+          "const": "a",
+          "title": "A"
+        },
+        {
+          "const": "b",
+          "title": "B"
+        },
+        {
+          "const": "x",
+          "title": "X"
+        },
+        {
+          "const": "y",
+          "title": "Y"
+        },
+        {
+          "const": "l",
+          "title": "L"
+        },
+        {
+          "const": "r",
+          "title": "R"
+        },
+        {
+          "const": "l2",
+          "title": "L2"
+        },
+        {
+          "const": "r2",
+          "title": "R2"
+        },
+        {
+          "const": "l3",
+          "title": "L3 (left stick press)"
+        },
+        {
+          "const": "r3",
+          "title": "R3 (right stick press)"
+        },
+        {
+          "const": "up",
+          "title": "Up"
+        },
+        {
+          "const": "down",
+          "title": "Down"
+        },
+        {
+          "const": "left",
+          "title": "Left"
+        },
+        {
+          "const": "right",
+          "title": "Right"
+        },
+        {
+          "const": "start",
+          "title": "Start"
+        }
+      ]
     },
     "hotkeys.key.fastForward": {
       "title": "Fast-forward",
       "type": "string",
       "default": "Space",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.rewind": {
       "title": "Rewind",
       "type": "string",
       "default": "Backspace",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.quickSave": {
       "title": "Quick save",
       "type": "string",
       "default": "F2",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.quickLoad": {
       "title": "Quick load",
       "type": "string",
       "default": "F4",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.slow": {
       "title": "Slow motion",
       "type": "string",
       "default": "KeyB",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.pause": {
       "title": "Pause",
       "type": "string",
       "default": "KeyP",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.advance": {
       "title": "Next frame",
       "type": "string",
       "default": "KeyN",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.screenshot": {
       "title": "Screenshot",
       "type": "string",
       "default": "F8",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.mute": {
       "title": "Mute",
       "type": "string",
       "default": "KeyM",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.key.osd": {
       "title": "Show numbers",
       "type": "string",
       "default": "KeyO",
-      "enum": [
-        "",
-        "Space",
-        "Tab",
-        "Backspace",
-        "Backquote",
-        "Minus",
-        "Equal",
-        "BracketLeft",
-        "BracketRight",
-        "Backslash",
-        "Semicolon",
-        "Quote",
-        "Comma",
-        "Period",
-        "Slash",
-        "KeyA",
-        "KeyB",
-        "KeyC",
-        "KeyD",
-        "KeyE",
-        "KeyF",
-        "KeyG",
-        "KeyH",
-        "KeyI",
-        "KeyJ",
-        "KeyK",
-        "KeyL",
-        "KeyM",
-        "KeyN",
-        "KeyO",
-        "KeyP",
-        "KeyQ",
-        "KeyR",
-        "KeyS",
-        "KeyT",
-        "KeyU",
-        "KeyV",
-        "KeyW",
-        "KeyX",
-        "KeyY",
-        "KeyZ",
-        "Digit0",
-        "Digit1",
-        "Digit2",
-        "Digit3",
-        "Digit4",
-        "Digit5",
-        "Digit6",
-        "Digit7",
-        "Digit8",
-        "Digit9",
-        "F2",
-        "F3",
-        "F4",
-        "F6",
-        "F7",
-        "F8",
-        "F9",
-        "F10"
-      ],
-      "description": "(Group hotkeys, Keyboard; choices: empty = Not used, Space = Space, Tab = Tab, Backspace = Backspace, Backquote = `, Minus = -, Equal = =, BracketLeft = [, BracketRight = ], Backslash = \\, Semicolon = ;, Quote = ', Comma = ,, Period = ., Slash = /, KeyA = A, KeyB = B, KeyC = C, KeyD = D, KeyE = E, KeyF = F, KeyG = G, KeyH = H, KeyI = I, KeyJ = J, KeyK = K, KeyL = L, KeyM = M, KeyN = N, KeyO = O, KeyP = P, KeyQ = Q, KeyR = R, KeyS = S, KeyT = T, KeyU = U, KeyV = V, KeyW = W, KeyX = X, KeyY = Y.)",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Keyboard shortcuts",
+      "oneOf": [
+        {
+          "const": "",
+          "title": "Not used"
+        },
+        {
+          "const": "Space",
+          "title": "Space"
+        },
+        {
+          "const": "Tab",
+          "title": "Tab"
+        },
+        {
+          "const": "Backspace",
+          "title": "Backspace"
+        },
+        {
+          "const": "Backquote",
+          "title": "Backquote ( ` )"
+        },
+        {
+          "const": "Minus",
+          "title": "Minus ( - )"
+        },
+        {
+          "const": "Equal",
+          "title": "Equals ( = )"
+        },
+        {
+          "const": "BracketLeft",
+          "title": "Left bracket ( [ )"
+        },
+        {
+          "const": "BracketRight",
+          "title": "Right bracket ( ] )"
+        },
+        {
+          "const": "Backslash",
+          "title": "Backslash ( \\ )"
+        },
+        {
+          "const": "Semicolon",
+          "title": "Semicolon ( ; )"
+        },
+        {
+          "const": "Quote",
+          "title": "Apostrophe ( ' )"
+        },
+        {
+          "const": "Comma",
+          "title": "Comma ( , )"
+        },
+        {
+          "const": "Period",
+          "title": "Full stop ( . )"
+        },
+        {
+          "const": "Slash",
+          "title": "Slash ( / )"
+        },
+        {
+          "const": "KeyA",
+          "title": "A"
+        },
+        {
+          "const": "KeyB",
+          "title": "B"
+        },
+        {
+          "const": "KeyC",
+          "title": "C"
+        },
+        {
+          "const": "KeyD",
+          "title": "D"
+        },
+        {
+          "const": "KeyE",
+          "title": "E"
+        },
+        {
+          "const": "KeyF",
+          "title": "F"
+        },
+        {
+          "const": "KeyG",
+          "title": "G"
+        },
+        {
+          "const": "KeyH",
+          "title": "H"
+        },
+        {
+          "const": "KeyI",
+          "title": "I"
+        },
+        {
+          "const": "KeyJ",
+          "title": "J"
+        },
+        {
+          "const": "KeyK",
+          "title": "K"
+        },
+        {
+          "const": "KeyL",
+          "title": "L"
+        },
+        {
+          "const": "KeyM",
+          "title": "M"
+        },
+        {
+          "const": "KeyN",
+          "title": "N"
+        },
+        {
+          "const": "KeyO",
+          "title": "O"
+        },
+        {
+          "const": "KeyP",
+          "title": "P"
+        },
+        {
+          "const": "KeyQ",
+          "title": "Q"
+        },
+        {
+          "const": "KeyR",
+          "title": "R"
+        },
+        {
+          "const": "KeyS",
+          "title": "S"
+        },
+        {
+          "const": "KeyT",
+          "title": "T"
+        },
+        {
+          "const": "KeyU",
+          "title": "U"
+        },
+        {
+          "const": "KeyV",
+          "title": "V"
+        },
+        {
+          "const": "KeyW",
+          "title": "W"
+        },
+        {
+          "const": "KeyX",
+          "title": "X"
+        },
+        {
+          "const": "KeyY",
+          "title": "Y"
+        },
+        {
+          "const": "KeyZ",
+          "title": "Z"
+        },
+        {
+          "const": "Digit0",
+          "title": "0"
+        },
+        {
+          "const": "Digit1",
+          "title": "1"
+        },
+        {
+          "const": "Digit2",
+          "title": "2"
+        },
+        {
+          "const": "Digit3",
+          "title": "3"
+        },
+        {
+          "const": "Digit4",
+          "title": "4"
+        },
+        {
+          "const": "Digit5",
+          "title": "5"
+        },
+        {
+          "const": "Digit6",
+          "title": "6"
+        },
+        {
+          "const": "Digit7",
+          "title": "7"
+        },
+        {
+          "const": "Digit8",
+          "title": "8"
+        },
+        {
+          "const": "Digit9",
+          "title": "9"
+        },
+        {
+          "const": "F2",
+          "title": "F2"
+        },
+        {
+          "const": "F3",
+          "title": "F3"
+        },
+        {
+          "const": "F4",
+          "title": "F4"
+        },
+        {
+          "const": "F6",
+          "title": "F6"
+        },
+        {
+          "const": "F7",
+          "title": "F7"
+        },
+        {
+          "const": "F8",
+          "title": "F8"
+        },
+        {
+          "const": "F9",
+          "title": "F9"
+        },
+        {
+          "const": "F10",
+          "title": "F10"
+        }
+      ]
     },
     "hotkeys.touchBar": {
       "title": "Shortcut buttons on screen",
       "type": "boolean",
       "default": false,
-      "description": "Fast-forward, rewind, quick save and quick load, beside the menu button. (Group hotkeys, Touch.)",
+      "description": "Fast-forward, rewind, quick save and quick load, beside the menu button.",
       "x-witty-scope": "person",
-      "x-witty-page": "games"
+      "x-witty-page": "games",
+      "x-witty-group": "Touch screen"
     }
   },
   "additionalProperties": false

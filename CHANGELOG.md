@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **Settings read as plain words:** every choice has a name, groups have short titles and explanations are full sentences.
 - **The five buttons are part of each page** (Search, Together, Controllers, Memories, Settings), so nothing lies over a TV’s key bar.
 - **Couch mode** is on a games library: your games alone, full screen and large, for a TV and a controller.
 - **“When a game is opened” is followed:** offer both, always resume, or start from the beginning.
