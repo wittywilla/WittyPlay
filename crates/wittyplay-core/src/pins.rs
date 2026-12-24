@@ -84,33 +84,44 @@ impl Pins {
         };
         let changed =
             || format!("{name} isn't the file this version of WittyPlay was made with, so it wasn't loaded. Install the core again.");
-        let mut options = std::fs::OpenOptions::new();
-        options.read(true);
-        // Nobody else can write or replace the file while it's open.
-        #[cfg(windows)]
-        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 1);
-        let mut file = options.open(path).map_err(|e| format!("{name} can't be read: {e}"))?;
-        let mut hash = Sha256::new();
-        let mut size = 0u64;
-        let mut buf = vec![0u8; 1 << 16];
-        loop {
-            let n = file.read(&mut buf).map_err(|e| format!("{name} can't be read: {e}"))?;
-            if n == 0 {
-                break;
-            }
-            size += n as u64;
-            if size > MAX_SIZE {
-                return Err(changed());
-            }
-            hash.update(&buf[..n]);
+        open_matching(path, name, Some(pin.size), &pin.sha256, changed)
+    }
+
+    /// Opens a core an administrator added and compares it with the hash it was approved with.
+    pub fn approved(path: &Path, sha256: &str) -> Result<Checked, String> {
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+        let changed = || format!("{name} isn't the file that was approved, so it wasn't loaded. Approve it again.");
+        open_matching(path, name, None, sha256, changed)
+    }
+}
+
+fn open_matching(path: &Path, name: &str, want_size: Option<u64>, sha256: &str, changed: impl Fn() -> String) -> Result<Checked, String> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    // Nobody else can write or replace the file while it's open.
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 1);
+    let mut file = options.open(path).map_err(|e| format!("{name} can't be read: {e}"))?;
+    let mut hash = Sha256::new();
+    let mut size = 0u64;
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = file.read(&mut buf).map_err(|e| format!("{name} can't be read: {e}"))?;
+        if n == 0 {
+            break;
         }
-        let sum: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        if size != pin.size || !sum.eq_ignore_ascii_case(&pin.sha256) {
+        size += n as u64;
+        if size > MAX_SIZE {
             return Err(changed());
         }
-        let from = from_handle(&file, path);
-        Ok(Checked { file, from })
+        hash.update(&buf[..n]);
     }
+    let sum: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    if want_size.is_some_and(|w| w != size) || !sum.eq_ignore_ascii_case(sha256) {
+        return Err(changed());
+    }
+    let from = from_handle(&file, path);
+    Ok(Checked { file, from })
 }
 
 #[cfg(target_os = "linux")]
@@ -147,6 +158,9 @@ mod tests {
         std::fs::write(&core, b"core").unwrap();
         let pins = pinned("a_libretro.so", b"core");
         let ok = pins.open(&core).unwrap();
+        let sum: String = Sha256::digest(b"core").iter().map(|b| format!("{b:02x}")).collect();
+        assert!(Pins::approved(&core, &sum).is_ok());
+        assert!(Pins::approved(&core, &"0".repeat(64)).is_err());
         assert_eq!(std::fs::read(ok.from()).unwrap(), b"core");
         std::fs::write(&core, b"else").unwrap();
         assert!(pins.open(&core).is_err(), "a changed file");

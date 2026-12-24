@@ -53,6 +53,9 @@ pub const MSG_PROBE: u8 = 20;
 
 /// JSON: [`Load`].
 pub const CMD_LOAD: u8 = 64;
+/// JSON: [`InRoom`]. The first message to a runner in a room (`-in-room`): what it could only be
+/// told after the room was made.
+pub const CMD_ROOM: u8 = 99;
 /// Battery save to restore; sent before the first unpause.
 pub const CMD_SAVE_RAM: u8 = 65;
 /// A save state to restore.
@@ -105,7 +108,7 @@ pub fn limit(t: u8) -> usize {
     match t {
         MSG_VIDEO => MAX_VIDEO_FRAME + VIDEO_HEADER_SIZE,
         MSG_AUDIO => MAX_AUDIO,
-        MSG_READY | MSG_EVENT | MSG_ERROR | MSG_PROBE | CMD_LOAD | CMD_PROBE | CMD_CONTROL | CMD_OPTION | CMD_CHEATS => MAX_JSON,
+        MSG_READY | MSG_EVENT | MSG_ERROR | MSG_PROBE | CMD_LOAD | CMD_ROOM | CMD_PROBE | CMD_CONTROL | CMD_OPTION | CMD_CHEATS => MAX_JSON,
         MSG_STATE | MSG_SAVE_RAM | CMD_SAVE_RAM | CMD_STATE => MAX_BLOB,
         MSG_DUPE | CMD_SAVE_STATE | CMD_RESET | CMD_PAUSE | CMD_QUIT | CMD_DISC | CMD_POINTER | CMD_DEVICE => 16,
         CMD_INPUT => INPUT_SIZE_STAMPED,
@@ -219,6 +222,14 @@ where
     T: Deserialize<'de> + Default,
 {
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
+/// The payload of [`CMD_ROOM`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct InRoom {
+    /// The one folder the runner may write, as the room has it; empty for none.
+    pub save: String,
 }
 
 /// What a runner needs to start a game. Core [`TEST_CORE`] is the built-in test core and any other
