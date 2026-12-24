@@ -81,10 +81,10 @@ export function Memories() {
   const keep = async (m: Memory) => { try { const b = await (await fetch(await binaryUrl(pathOf(m)!, m.at))).blob(); await host().save({ name: `${m.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').slice(0, 80) || 'Screenshot'}.png`, type: 'image/png', data: b }) } catch { w.say('It could not be downloaded here.') } }
   return (
     <>
-      <Head title="Memories" sub={data.length ? `${count(data.filter((m) => m.kind === 'shot').length, 'screenshot')} and ${count(data.filter((m) => m.kind === 'save').length, 'save')}` : undefined} />
+      <Head title="Memories" sub={data.length ? (['shot', 'save'] as const).map((k) => [data.filter((m) => m.kind === k).length, k === 'shot' ? 'screenshot' : 'save'] as const).filter(([n]) => n).map(([n, one]) => count(n, one)).join(' and ') + ' you made · automatic saves stay on each game’s page' : undefined} />
       {!data.length ? <Empty title="Nothing to look back on yet" text="A screenshot you take in a game’s menu, and every place you save, shows here with its picture."><Btn kind="main" first onClick={() => w.section({ at: 'games' })}>Find a game</Btn></Empty> : <>
         <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /></div>
-        <div className="w-saves wide">{list.map((m, i) => <Picture key={`${m.item}${m.kind}${m.name}${m.slot}`} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
+        <div className="w-saves wide memories">{list.map((m, i) => <Picture key={`${m.item}${m.kind}${m.name}${m.slot}`} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
       </>}
       {open && <Dialog title={open.title} size="wide" className="w-memory" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Continue from here' : 'Play the game'}</Btn>{open.kind === 'shot' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}<Btn kind="quiet" className="w-away" icon="trash" onClick={() => void remove(open)}>Delete</Btn></>}><Big m={open} /></Dialog>}
     </>
