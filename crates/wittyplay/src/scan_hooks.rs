@@ -13,6 +13,7 @@
 //! The server waits 20 seconds for a folder. Reading stops well before: what's left goes by its name
 //! and is read at the next scan.
 
+use crate::api::library::console_choice::console_of;
 use crate::app::App;
 use crate::beside::{self, Shelf, body_of};
 use crate::details::Enqueued;
@@ -29,7 +30,6 @@ use witty::host::{HostClient, ReadScanFileParams};
 use witty::module::{Artwork, Describe, Described, Identified, IdentifiedBatch, Identify, IdentifyBatch};
 use witty::web::HeaderMap;
 use witty::{Cx, Problem};
-use crate::api::library::console_choice::console_of;
 use wittyplay_archive::in_library;
 use wittyplay_gamefiles::{Beside, GAMELIST, MAX_GAMELIST, Names};
 use wittyplay_scan::{MOST_FILES, PIECE, Scan, ScanFile, ScanLibrary, Source, store};

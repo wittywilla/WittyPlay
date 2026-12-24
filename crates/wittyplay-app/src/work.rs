@@ -6,7 +6,6 @@
 
 use crate::{
     artwork::{self, Read},
-    kept::Kept,
     play::Step,
     start::{self, Game},
 };
@@ -108,27 +107,22 @@ async fn rooms(app: &App) -> String {
     }
 }
 
-/// Lets the module ask the services that know games about them, or stops it. It is on in the module itself.
-async fn look_up(app: &App, on: bool) -> Result<(), String> {
-    const SOURCES: &str = "/gamemeta/sources";
-    // The module's part that asks starts a moment after the module.
-    let mut tries = 0;
-    let now = loop {
-        match call(app, "GET", SOURCES, None).await {
-            Ok(now) => break now,
-            Err(_) if tries < 40 => tries += 1,
-            Err(r) => return Err(r.words),
-        }
-        tokio::time::sleep(Duration::from_millis(250)).await;
-    };
-    let all = now["sources"].as_array().filter(|a| !a.is_empty()).ok_or("The module doesn't say whom it asks.")?;
-    if all.iter().all(|s| s["on"].as_bool() == Some(on)) {
-        return Ok(());
+/// The module's switch for looking games up online.
+const ONLINE: &str = "/gamemeta/online";
+
+/// Turns the module's switch on or off, and says how it stands.
+async fn look_up(app: &App, on: bool) -> Result<bool, String> {
+    let now = call(app, "PUT", ONLINE, Some(json!({"on": on}))).await.map_err(|r| r.words)?;
+    now["on"].as_bool().filter(|now| *now == on).ok_or_else(|| "The module kept its own choice.".into())
+}
+
+/// How the switch stands. The module starts with it on; here it starts off, and only the person turns it on.
+async fn looks_up(app: &App) -> Result<bool, String> {
+    let now = call(app, "GET", ONLINE, None).await.map_err(|r| r.words)?;
+    match (now["chosen"].as_bool(), now["on"].as_bool()) {
+        (Some(true), Some(on)) => Ok(on),
+        _ => look_up(app, false).await,
     }
-    let wanted: Vec<Value> = all.iter().map(|s| json!({"id": s["id"], "on": on})).collect();
-    let after = call(app, "PUT", SOURCES, Some(json!({"sources": wanted}))).await.map_err(|r| r.words)?;
-    let done = after["sources"].as_array().is_some_and(|a| a.iter().all(|s| s["on"].as_bool() == Some(on)));
-    if done { Ok(()) } else { Err("The module kept its own choice.".into()) }
 }
 
 /// The module in its folder, ready to run.
@@ -198,14 +192,18 @@ impl Work {
                 Err(e) => return tell(Done::Started(Err(e))),
             };
             // Before anyone can add a game: the module would ask about it at once.
-            if !Kept::load(&data).lookups
-                && let Err(why) = look_up(&app, false).await
-            {
-                app.stop().await;
-                return tell(Done::Started(Err(format!("Looking games up online can't be switched off, so nothing was started. {why}"))));
-            }
+            let online = match looks_up(&app).await {
+                Ok(online) => online,
+                Err(why) => {
+                    app.stop().await;
+                    return tell(Done::Started(Err(format!(
+                        "Looking games up online can't be switched off, so nothing was started. {why}"
+                    ))));
+                }
+            };
             let mut events = app.events();
             tell(Done::Started(Ok(app.clone())));
+            tell(Done::Lookups(online, None));
             for note in app.notes() {
                 tell(Done::Say(note, true));
             }
@@ -250,8 +248,19 @@ impl Work {
         let app = app.clone();
         self.ask(async move {
             match look_up(&app, on).await {
-                Ok(()) => Done::Lookups(on, None),
+                Ok(on) => Done::Lookups(on, None),
                 Err(why) => Done::Lookups(!on, Some(why)),
+            }
+        });
+    }
+
+    /// Asks how that stands: the module's settings have the switch too.
+    pub fn looks_up(&self, app: &App) {
+        let app = app.clone();
+        self.ask(async move {
+            match looks_up(&app).await {
+                Ok(on) => Done::Lookups(on, None),
+                Err(why) => Done::Say(format!("It can't be said whether games are looked up online: {why}"), true),
             }
         });
     }

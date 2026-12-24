@@ -142,7 +142,7 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
     } else {
         "Off: the names of your games stay on this computer"
     };
-    d.buttons(&[Press::new("lookups", "Find pictures and details online").note(note).on(home.lookups)], false, (x, y, w))
+    d.buttons(&[Press::new("lookups", "Look up pictures and details online").note(note).on(home.lookups)], false, (x, y, w))
 }
 
 /// The page.

@@ -7,8 +7,8 @@
 
 use crate::api::AppState;
 use crate::app::App;
-use crate::web::Who;
 use crate::play::game::ROUTE_BASE;
+use crate::web::Who;
 use std::sync::Arc;
 use witty::Cx;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get};

@@ -927,6 +927,11 @@ async fn games_of_no_known_console_leave_out_the_console_row() {
     let page = w.open(&alex(), "/library/1");
     assert!(!titles(&page, "added").is_empty());
     assert!(section(&page, "consoles-row").is_none() && !sees(&page, "No games here yet"), "{page:#}");
+    // "By console" says why it has no rows, and an administrator how to change that.
+    let line = section(&page, "unsorted").expect("a line under By console").to_string();
+    assert!(line.contains("which console") && !line.contains("Settings"), "{line}");
+    let line = section(&w.open(&owner(), "/library/1"), "unsorted").unwrap().to_string();
+    assert!(line.contains("Games libraries") && line.contains("/page/wittyplay-settings"), "{line}");
 }
 
 /// A narrow window keeps search and the online page at the top and the rest behind "More"; no button there is a main one.

@@ -5885,6 +5885,61 @@
         }
       }
     },
+    "/gamemeta/online": {
+      "get": {
+        "operationId": "getOnlineLookups",
+        "summary": "Whether games are looked up online.",
+        "description": "on, and whether anybody has chosen yet.",
+        "x-witty-auth": "admin",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putOnlineLookups",
+        "summary": "Turns looking games up online on or off.",
+        "description": "Off, nothing about the games is sent anywhere, and what is asked for by hand is refused with 409.",
+        "x-witty-auth": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutOnlineLookupsBody"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 1024,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/gamemeta/sources": {
       "get": {
         "operationId": "getGameMetaSources",
@@ -7853,6 +7908,18 @@
             "type": "boolean"
           },
           "cutout": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PutOnlineLookupsBody": {
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "properties": {
+          "on": {
             "type": "boolean"
           }
         },

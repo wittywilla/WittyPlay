@@ -158,6 +158,8 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["POST","/games/{id}/metadata/refresh","refreshGameMetadata"],
   ["GET","/gamemeta/status","getGameMetaStatus"],
   ["POST","/gamemeta/refetch","refetchGameMeta"],
+  ["GET","/gamemeta/online","getOnlineLookups"],
+  ["PUT","/gamemeta/online","putOnlineLookups"],
   ["GET","/gamemeta/sources","getGameMetaSources"],
   ["PUT","/gamemeta/sources","putGameMetaSources"],
   ["POST","/gamemeta/sources/{id}/test","testGameMetaSource"],

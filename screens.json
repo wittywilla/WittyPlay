@@ -250,7 +250,7 @@
                         "admin": true
                       }
                     },
-                    "emptyHint": "Consoles show here once a games library has games for them. An administrator adds a games library in Settings.",
+                    "emptyHint": "Consoles show here once a games library has games for them.",
                     "emptyText": "No consoles to show yet.",
                     "title": "Consoles with games"
                   },
@@ -281,7 +281,7 @@
                         "admin": true
                       }
                     },
-                    "emptyHint": "An administrator adds a games library in Settings; its games appear after a scan.",
+                    "emptyHint": "Games show here once a games library has been added and scanned.",
                     "emptyText": "No games library here yet.",
                     "title": "Games libraries"
                   },
@@ -312,7 +312,7 @@
                         "admin": true
                       }
                     },
-                    "emptyHint": "An administrator adds a games library in Settings; its games appear after a scan.",
+                    "emptyHint": "Games show here once a games library has been added and scanned.",
                     "emptyText": "No games in your libraries yet.",
                     "title": "Classics by era"
                   },
@@ -440,7 +440,7 @@
                   "component": "Shelf",
                   "props": {
                     "empty": "message",
-                    "emptyText": "No console plays here yet. An administrator sets them up in Settings.",
+                    "emptyText": "No console plays here yet. Consoles are set up in Settings.",
                     "title": "What this server plays"
                   },
                   "source": {
@@ -3589,6 +3589,19 @@
               },
               "children": [
                 {
+                  "id": "unsorted",
+                  "component": "List",
+                  "props": {
+                    "title": "",
+                    "focusable": true
+                  },
+                  "source": {
+                    "type": "wittyplay.library",
+                    "library": "$library",
+                    "show": "unsorted"
+                  }
+                },
+                {
                   "id": "c-a2600",
                   "component": "Shelf",
                   "props": {
@@ -4672,7 +4685,7 @@
           "id": "online-lookups-notice",
           "component": "Notice",
           "props": {
-            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, to find their pictures and details. When off, nothing is sent.",
+            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, sometimes with a checksum of the file, to find their pictures and details. When off, nothing is sent.",
             "tone": "info"
           },
           "when": {
@@ -7179,7 +7192,7 @@
           "id": "online-notice",
           "component": "Notice",
           "props": {
-            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, to find their pictures and details. When off, nothing is sent.",
+            "text": "When on, your games’ names are sent to libretro and Wikidata, and to any other service you gave a key for, sometimes with a checksum of the file, to find their pictures and details. When off, nothing is sent. You can change this at any time in WittyPlay’s Settings.",
             "tone": "info"
           },
           "when": {
@@ -9516,6 +9529,10 @@
             {
               "value": "alike",
               "label": "Like the game"
+            },
+            {
+              "value": "unsorted",
+              "label": "What to do when no game's console is known"
             }
           ]
         },
@@ -10161,7 +10178,7 @@
     },
     {
       "type": "wittyplay.onlineLookups",
-      "label": "Console photos from Wikimedia",
+      "label": "Looking games up online",
       "description": "The switch for looking games up online.",
       "icon": "photo",
       "category": "",
@@ -10170,7 +10187,7 @@
       ],
       "cardStyle": "tile",
       "paged": false,
-      "title": "Console photos"
+      "title": "Looking games up online"
     },
     {
       "type": "wittyplay.performance",

@@ -121,18 +121,22 @@ pub async fn note(c: &Ctx<'_>) -> Vec<Row> {
         Ok(e) => e.offers.console_offers(&e.system).await,
         Err(_) => Default::default(),
     };
-    let waits = wittyplay_core::consoles::all().iter().filter(|k| !k.hidden).any(|k| {
-        crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice)) == (false, NEEDS_CORE.into())
-    });
+    let waits = wittyplay_core::consoles::all()
+        .iter()
+        .filter(|k| !k.hidden)
+        .any(|k| crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice)) == (false, NEEDS_CORE.into()));
     if !waits {
         return vec![];
     }
     let it = item("needs-core", "view", "Some consoles need a core first").icon("disc").text("tone", "info");
     let what = "A core is a small free program that plays a console’s games.";
     let it = if c.who.admin {
-        it.text("overview", format!("{what} Open Cores & emulators, choose a console, then pick “Accept and install” on the core marked Recommended."))
-            .trailing("Cores & emulators")
-            .action(nav(STORE_PAGE))
+        it.text(
+            "overview",
+            format!("{what} Open Cores & emulators, choose a console, then pick “Accept and install” on the core marked Recommended."),
+        )
+        .trailing("Cores & emulators")
+        .action(nav(STORE_PAGE))
     } else {
         it.text("overview", format!("{what} Ask the person who looks after this server to add the ones you want to play."))
     };
