@@ -6,7 +6,8 @@
 //! years and what its games came on.
 
 use super::library::era_badge;
-use super::{Ctx, Item, Row, item, page};
+use super::{Ctx, Item, Row, item, nav, page};
+use crate::api::console_art::picture;
 use crate::consoles::{MEDIA_CART, MEDIA_DISC, MEDIA_POCKET, traits_for};
 use crate::web::Fail;
 use serde_json::json;
@@ -46,9 +47,16 @@ pub fn about(mut it: Item, console: &Console, mut line: Vec<String>) -> Item {
     it.sub(line.join(" · "))
 }
 
-/// The row on the Games page goes when an administrator turns `showConsoles` off; a profile can ask
+/// The page where an administrator installs cores.
+const STORE_PAGE: &str = "/page/wittyplay-store";
+/// What [`crate::consoles::console_standing`] says of a console with no core installed.
+const NEEDS_CORE: &str = "Needs a core";
+
+/// The row on the Games page (`only=ready`) goes when an administrator turns `showConsoles` off; a profile can ask
 /// for only the consoles that play here, and `onlyPlayable` (its own choice) says so for all of its
-/// lists. With a console, that one alone, for the head of its page.
+/// lists. The page of what this server plays asks for two groups: those that play (`playing`) and the rest
+/// (`rest`), where the need for a core is said once at the top and not on each. With a console, that one alone,
+/// for the head of its page.
 pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     let one = c.ask.str("console");
     let settings = c.host.get_settings().await.ok();
@@ -62,7 +70,10 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
             return Ok(SourceAnswer::default());
         }
         if flag("onlyPlayable", false, true) {
-            only = "ready".into();
+            only = match only.as_str() {
+                "rest" => return Ok(SourceAnswer::default()),
+                _ => "ready".into(),
+            };
         }
     }
     let offers = match c.app.engine() {
@@ -75,16 +86,61 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
             continue;
         }
         let (ok, how) = crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice));
-        let line = if how.is_empty() { vec![] } else { vec![how] };
-        let it = about(item(&k.id, "view", &k.name).icon("game").route("/settings/games-support"), k, line);
+        let said = how.is_empty() || (only == "rest" && how == NEEDS_CORE);
+        let line = if said { vec![] } else { vec![how] };
+        // An administrator's press on one that doesn't play yet goes where it is set up.
+        let to = if only == "rest" && c.who.admin {
+            format!("{STORE_PAGE}-console?item={}&name={}", super::online::query_escape(&k.id), super::online::query_escape(&k.name))
+        } else {
+            "/settings/games-support".into()
+        };
+        let it = about(item(&k.id, "view", &k.name).icon("game").route(to), k, line).image("backdrop", picture(c.app, &k.id));
         if ok {
             ready.push(it.done());
-        } else if only != "ready" {
+        } else if only == "rest" {
+            rest.push(it.done());
+        } else if only != "ready" && only != "playing" {
             rest.push(it.badge("Not yet").done());
         }
     }
+    if only == "rest" {
+        ready.clear();
+    }
     ready.append(&mut rest);
     Ok(page(ready, c.ask.offset, c.ask.limit))
+}
+
+/// Said once at the top of what this server plays, while some console waits for a core: what a core is and what to
+/// do about it. Nothing when none does, or when the person asked to see only what plays.
+pub async fn note(c: &Ctx<'_>) -> Vec<Row> {
+    let settings = c.host.get_settings().await.ok();
+    if settings.as_ref().and_then(|s| s.person.get("onlyPlayable")).and_then(serde_json::Value::as_bool) == Some(true) {
+        return vec![];
+    }
+    let offers = match c.app.engine() {
+        Ok(e) => e.offers.console_offers(&e.system).await,
+        Err(_) => Default::default(),
+    };
+    let waits = wittyplay_core::consoles::all()
+        .iter()
+        .filter(|k| !k.hidden)
+        .any(|k| crate::consoles::console_standing(c.app, k, offers.get(&k.id).map_or(&[], Vec::as_slice)) == (false, NEEDS_CORE.into()));
+    if !waits {
+        return vec![];
+    }
+    let it = item("needs-core", "view", "Some consoles need a core first").icon("disc").text("tone", "info");
+    let what = "A core is a small free program that plays a console’s games.";
+    let it = if c.who.admin {
+        it.text(
+            "overview",
+            format!("{what} Open Cores & emulators, choose a console, then pick “Accept and install” on the core marked Recommended."),
+        )
+        .trailing("Cores & emulators")
+        .action(nav(STORE_PAGE))
+    } else {
+        it.text("overview", format!("{what} Ask the person who looks after this server to add the ones you want to play."))
+    };
+    vec![it.done()]
 }
 
 /// Where a console's own pages are: how its games play, and for an administrator, adding games and setting it up.

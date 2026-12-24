@@ -10,6 +10,7 @@ use crate::app::App;
 use crate::details::GameDetails;
 use crate::gameitem::game_of;
 use crate::meta_sources::{SourceSetting, TestFailure, source_order, source_views, test_source};
+use crate::online::{do_online, do_put_online, needs_online};
 use crate::web::{Done, Fail, Who, body, done, first, path_int};
 use crate::worker::Worker;
 use bytes::Bytes;
@@ -34,6 +35,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/games/{id}/metadata/refresh", post(game_refresh))
         .route("/gamemeta/status", get(meta_status))
         .route("/gamemeta/refetch", post(meta_refetch))
+        .route("/gamemeta/online", get(online_get).put(online_put))
         .route("/gamemeta/sources", get(sources_get).put(sources_put))
         .route("/gamemeta/sources/{id}/test", post(source_test))
         .route("/libraries/{id}/details/refresh", post(library_refresh).get(library_refresh_get))
@@ -81,6 +83,7 @@ pub async fn do_art(app: &App, host: &HostClient, id: i64, n: &str) -> Result<st
 /// GET /games/{id}/metadata/search?q=: games this might be, from every source in use.
 pub async fn do_search(app: &App, host: &HostClient, who: &Who, id: i64, q: Option<&str>) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let g = game_of(host, id, "game not found").await?;
     let mut q = q.unwrap_or("").trim().to_string();
     if q.is_empty() {
@@ -120,6 +123,7 @@ pub async fn do_match(app: &App, host: &HostClient, who: &Who, id: i64, raw: &[u
         let (w2, g2) = (w.clone(), g.clone());
         tokio::task::spawn_blocking(move || w2.set_locked(&g2, lock)).await.map_err(|e| Fail::failed("it stopped", e))??;
     } else {
+        needs_online(app)?;
         let (w2, g2) = (w.clone(), g.clone());
         tokio::task::spawn_blocking(move || w2.choose(&g2, &b.source, &b.id, lock))
             .await
@@ -143,6 +147,7 @@ pub async fn do_unmatch(app: &App, host: &HostClient, who: &Who, id: i64) -> Don
 /// from its file as if nobody had said anything.
 pub async fn do_rematch(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let g = game_of(host, id, "game not found").await?;
     app.ensure_row(&g)?;
     app.exec("DELETE FROM wittyplay_game_answers WHERE method = 'manual' AND item_id = ?", &[&g.id])?;
@@ -156,6 +161,7 @@ pub async fn do_rematch(app: &App, host: &HostClient, who: &Who, id: i64) -> Don
 /// POST /games/{id}/metadata/refresh: ask the sources about this game again.
 pub async fn do_game_refresh(app: &App, host: &HostClient, who: &Who, id: i64) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let g = game_of(host, id, "game not found").await?;
     let w = worker(app)?;
     tokio::task::spawn_blocking(move || w.refresh(&g)).await.map_err(|e| Fail::failed("it stopped", e))?.map_err(|e| e.into_fail())?;
@@ -185,6 +191,7 @@ pub async fn do_meta_status(app: &App, who: &Who) -> Done {
 /// POST /gamemeta/refetch: forget what sources said about every game and ask again. Administrators.
 pub async fn do_meta_refetch(app: &App, who: &Who) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let w = worker(app)?;
     let w2 = w.clone();
     tokio::task::spawn_blocking(move || w2.refetch_all()).await.map_err(|e| Fail::failed("it stopped", e))??;
@@ -235,6 +242,7 @@ struct TestBody {
 /// masked, uses what's saved. Nothing is saved here.
 pub async fn do_source_test(app: &App, who: &Who, id: &str, raw: &[u8]) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let b: TestBody = body(raw, 1 << 20)?;
     let w = worker(app)?;
     let id = id.to_string();
@@ -269,6 +277,7 @@ fn refreshing(app: &App) -> Result<BTreeMap<i64, i64>, Fail> {
 /// Administrators.
 pub async fn do_library_refresh(app: &App, who: &Who, library: i64) -> Done {
     who.admin_only()?;
+    needs_online(app)?;
     let _one = REFRESHING.lock().unwrap_or_else(|e| e.into_inner());
     let mut state = library_refresh_state(app, library)?;
     if state["running"] == true && state["since"] != 0 {
@@ -549,6 +558,16 @@ async fn meta_status(witty::web::State(app): AppState, cx: Cx) -> Result<Respons
 async fn meta_refetch(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
     Ok(done(do_meta_refetch(&app, &who).await))
+}
+
+async fn online_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {
+    let who = Who::of(&app, &cx)?;
+    Ok(done(do_online(&app, &who)))
+}
+
+async fn online_put(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Result<Response, Problem> {
+    let who = Who::of(&app, &cx)?;
+    Ok(done(do_put_online(&app, &who, &raw)))
 }
 
 async fn sources_get(witty::web::State(app): AppState, cx: Cx) -> Result<Response, Problem> {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.wittywilla.wittyplay</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>WittyPlay</name>
+  <summary>Play your own games on your own computer</summary>
+  <developer id="com.wittywilla"><name>WittyWilla</name></developer>
+  <description>
+    <p>A library of the games in your folders, with saves, controllers and full screen. It works with no network. Pictures and details of games are looked up online only when you turn that on. Each game runs in a closed room, away from your files.</p>
+  </description>
+  <launchable type="desktop-id">com.wittywilla.wittyplay.desktop</launchable>
+  <url type="homepage">https://github.com/wittywilla/WittyPlay</url>
+  <content_rating type="oars-1.1"/>
+  <supports><control>pointing</control><control>keyboard</control><control>touch</control><control>gamepad</control></supports>
+</component>

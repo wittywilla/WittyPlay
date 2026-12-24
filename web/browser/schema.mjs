@@ -20,7 +20,8 @@ export function problems(schema, value, at = '$') {
   if (unknown) return [`${at}: the checker does not know the keyword ${unknown}`]
   if (schema.enum && !schema.enum.includes(value)) return [`${at}: ${JSON.stringify(value)} is not one of ${schema.enum}`]
   const is = value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value
-  if (schema.type && schema.type !== is && !(schema.type === 'number' && is === 'integer')) return [`${at}: ${is} where api.json says ${schema.type}`]
+  const types = [schema.type ?? []].flat()
+  if (types.length && !types.includes(is) && !(types.includes('number') && is === 'integer')) return [`${at}: ${is} where api.json says ${schema.type}`]
   const out = []
   if (is === 'array') value.forEach((v, i) => out.push(...problems(schema.items, v, `${at}[${i}]`)))
   if (is === 'object') {

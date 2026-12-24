@@ -30,6 +30,7 @@ mod log;
 mod manifest_tests;
 mod meta_sources;
 mod net;
+mod online;
 mod personal;
 mod planner;
 mod platforms;
@@ -124,6 +125,7 @@ async fn main() -> std::process::ExitCode {
                 }
                 let _ = custom::custom_allowed(&app, &host).await;
                 api::library::regions::use_orders(&app, &host).await;
+                meta_sources::use_wikidata(&app, &host).await;
                 bios::look_in_folder(&app, &host).await;
                 Ok(())
             }
@@ -147,6 +149,7 @@ async fn main() -> std::process::ExitCode {
             let (app, host) = (on_settings.clone(), cx.host_as_module().clone());
             async move {
                 api::library::regions::use_orders(&app, &host).await;
+                meta_sources::use_wikidata(&app, &host).await;
                 bios::look_in_folder(&app, &host).await;
                 Ok(())
             }
@@ -183,6 +186,7 @@ async fn main() -> std::process::ExitCode {
             lifecycle::library_removed(&on_library, &e.data);
             if let Some(id) = e.data["library"].as_str().and_then(|l| l.parse().ok()) {
                 api::library::regions::forget_library(&on_library, id);
+                api::library::console_choice::forget_library(&on_library, id);
             }
             if let Some(w) = on_library.worker() {
                 w.prune_soon();

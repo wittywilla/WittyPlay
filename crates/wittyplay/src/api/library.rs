@@ -4,6 +4,7 @@
 //! The library and metadata routes: what a person keeps about a game, brand logos, console photos,
 //! game pictures, what is found out about games and how, and putting a games library right.
 
+pub mod console_choice;
 pub mod details;
 pub mod edit;
 pub mod logos;
@@ -27,6 +28,7 @@ pub fn routes() -> Router<Arc<App>> {
         .merge(edit::routes())
         .merge(review::routes())
         .merge(regions::routes())
+        .merge(console_choice::routes())
         .merge(photos::routes())
 }
 

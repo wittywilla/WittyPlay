@@ -278,7 +278,7 @@ impl Planner for ConsolePlanner {
                         c.name
                     )
                 } else if core.first().is_none_or(|k| k.id != wittyplay_core::satellaview::SATELLAVIEW_CORE) {
-                    "This is a Satellaview broadcast game, which only plays on Mesen-S. An admin can install that core in Settings, Consoles & cores.".to_string()
+                    "This is a Satellaview broadcast game, which only plays on Mesen-S. That core is installed in Settings, Consoles & cores.".to_string()
                 } else {
                     String::new()
                 };
@@ -481,7 +481,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let app = test_app(d.path());
         let (_s, host) = serve(Games::of(vec![])).await;
-        put_cores(&app, &["mednafen_supafaust"]);
+        put_cores(&app, &["bsnes2014_performance"]);
         let game = game_in(d.path(), 7, "snes", "Broadcast.bs", &[1; 1024]);
         let rom = d.path().join(game.path());
         let adjust = async |p: &mut Plan| ConsolePlanner.adjust(&app, &host, p, &rom).await;
@@ -498,7 +498,7 @@ mod tests {
         let no = adjust(&mut p).await.unwrap_err();
         assert!(no.body["error"].as_str().unwrap().contains("only plays on Mesen-S"), "{no:?}");
 
-        put_cores(&app, &["mednafen_supafaust", "mesen-s"]);
+        put_cores(&app, &["bsnes2014_performance", "mesen-s"]);
         let mut p = plan_game(&app, &host, &game).await.unwrap();
         adjust(&mut p).await.unwrap_or_else(|r| panic!("{r:?}"));
         assert_eq!(p.core_id, "mesen-s", "{p:?}");

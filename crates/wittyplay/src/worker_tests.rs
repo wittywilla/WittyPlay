@@ -494,3 +494,17 @@ impl Rig {
         self.host.clone()
     }
 }
+
+/// With looking things up online turned off, no source is asked and nothing is fetched; turned on, the game that
+/// waited is looked up.
+#[tokio::test]
+async fn nothing_is_asked_while_online_lookups_are_off() {
+    let r = rig().await;
+    crate::online::set_online(&r.app, false).unwrap();
+    queue(&r.app, 5, "Alpha Quest", "snes/Alpha Quest (USA).sfc");
+    work(&r).await;
+    assert_eq!((r.source.asked.lock().unwrap().len(), r.net.count()), (0, 0));
+    crate::online::set_online(&r.app, true).unwrap();
+    work(&r).await;
+    assert_eq!((r.source.asked.lock().unwrap().len(), r.net.count()), (1, 1));
+}

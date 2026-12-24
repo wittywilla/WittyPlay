@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WittyPlay
+GenericName=Game player
+Comment=Play your own games on your own computer
+Exec=wittyplay-app %F
+Icon=com.wittywilla.wittyplay
+Terminal=false
+Categories=Game;Emulator;
+Keywords=game;emulator;console;controller;play;
+MimeType=application/x-nes-rom;application/vnd.nintendo.snes.rom;application/x-gameboy-rom;application/x-gameboy-color-rom;application/x-gba-rom;application/x-n64-rom;application/x-nintendo-ds-rom;application/x-nintendo-3ds-rom;application/x-genesis-rom;application/x-sms-rom;application/x-gamegear-rom;application/x-pc-engine-rom;application/x-neo-geo-pocket-rom;application/x-neo-geo-pocket-color-rom;application/x-wonderswan-rom;application/x-wonderswan-color-rom;application/x-atari-2600-rom;application/x-atari-7800-rom;application/x-atari-lynx-rom;application/x-virtual-boy-rom;application/x-cue;application/x-mame-chd;
+SingleMainWindow=true

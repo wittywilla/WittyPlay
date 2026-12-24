@@ -34,7 +34,10 @@ pub const NAMES: &[&str] = &[
     "emulator.cancel",
     "emulator.remove",
     "library.refresh",
+    "library.console",
     "game.refresh",
+    "onlineLookups.on",
+    "onlineLookups.off",
     "consolePhotos.on",
     "consolePhotos.off",
     "performance.set",
@@ -182,6 +185,27 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             let id = path_int(item(r)?, "id").map_err(|_| Fail::not_found("no such game"))?;
             refreshed(library::details::do_game_refresh(app, host, who, id).await)
         }
+        "library.console" => {
+            let library = number(r)?;
+            let body = json!({"console": text(r, "value")});
+            match library::console_choice::do_put(app, host, who, library, &bytes(&body)).await {
+                Ok((_, said)) => {
+                    let words = match (said["changed"].as_bool(), said["scanning"].as_bool()) {
+                        (Some(true), Some(true)) => "Saved. The library is being scanned again.",
+                        (Some(true), _) => "Saved. The next scan of the library uses it.",
+                        _ => "",
+                    };
+                    let a = Answer::refresh();
+                    Ok(if words.is_empty() { a } else { a.with_message(words, "success") })
+                }
+                Err(f) if f.status == 400 => Ok(wrong("console", f)),
+                Err(f) => Err(f),
+            }
+        }
+        "onlineLookups.on" | "onlineLookups.off" => refreshed(match who.admin_only() {
+            Ok(()) => crate::online::set_online(app, name == "onlineLookups.on").map(|()| (200, Value::Null)),
+            Err(e) => Err(e),
+        }),
         "consolePhotos.on" => refreshed(library::photos::do_photos_put(app, who, br#"{"enabled":true}"#)),
         "consolePhotos.off" => refreshed(library::photos::do_photos_put(app, who, br#"{"enabled":false}"#)),
         "performance.set" => refreshed(performance::do_profile_put(app, host, who, item(r)?).await),

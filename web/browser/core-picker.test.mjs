@@ -15,7 +15,7 @@ const play = () => {
   let chosen = ''
   const base = everyView('player')
   const core = () => ({ console: 'nes', choice: chosen, effective: chosen || 'testcore-a', canDownload: true, choices: [choice('testcore-a', 'Test core A1'), choice('testcore-a2', 'Test core A2')] })
-  const session = { id: 's1', itemId: 301, title: 'Test game', console: 'nes', core: 'Test core A1', width: 64, height: 48, aspect: 1.333, fps: 60, sampleRate: 48000, resumed: false, modes: [{ id: 'ws-jpeg' }] }
+  const session = { id: 's1', itemId: 301, title: 'Test game', console: 'nes', core: 'Test core A1', width: 64, height: 48, aspect: 1.333, fps: 60, sampleRate: 48000, resumed: false, modes: [{ id: 'ws-jpeg', video: ['jpeg'], audio: 'pcm', input: 'socket' }], maxSpeed: 4 }
   return {
     ...base,
     params: { item: '301' },

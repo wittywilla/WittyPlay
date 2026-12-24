@@ -37,7 +37,7 @@ export function controlsData(console = 'nes', more = {}) {
   const touch = { dpad: place(0.15, 0.7, 0.3), a: place(0.88, 0.65), b: place(0.72, 0.75), start: place(0.55, 0.92, 0.12) }
   return {
     console,
-    pad: { art: 'dual' },
+    pad: { art: 'dual', face: [{ id: 8, label: 'A' }, { id: 0, label: 'B' }], meta: [{ id: 3, label: 'Start' }] },
     controls: [control('dpad', -1, 'D-pad', 'dpad'), control('a', 8, 'A', 'face'), control('b', 0, 'B', 'face'), control('start', 3, 'Start', 'meta')],
     targets: [target(4, 'D-pad up', 'dpad'), target(5, 'D-pad down', 'dpad'), target(8, 'A', 'face'), target(0, 'B', 'face'), target(3, 'Start', 'meta')],
     fromFile: null,
@@ -47,7 +47,7 @@ export function controlsData(console = 'nes', more = {}) {
       remote: {}, options: {},
       touch: { portrait: touch, landscape: touch },
     },
-    saved: { keyboard: null, layouts: {} },
+    saved: { keyboard: null, touch: {}, layouts: {} },
     game: 0,
     profiles: [],
     background: background(),

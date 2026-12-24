@@ -78,7 +78,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     out.push(
         item("not-a-game", "view", "This isn’t a game")
             .icon("close")
-            .sub("Takes it off the library. Its file stays where it is, and an administrator can bring it back.")
+            .sub("Takes it off the library. Its file stays where it is, and it can be brought back.")
             .action(cmd_confirm("wittyplay:game.leaveOut", &id, "Take this off the library?"))
             .done(),
     );

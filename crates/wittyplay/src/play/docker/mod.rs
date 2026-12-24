@@ -52,7 +52,7 @@ impl Fetcher for Swap {
 pub type Missing = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 
 /// The words for turning the backend on.
-pub const OFF: &str = "standalone emulators are off; an administrator can turn them on in Settings, Standalone emulators";
+pub const OFF: &str = "standalone emulators are off; they are turned on in Settings, Standalone emulators";
 /// There's no emulator of that name.
 pub const NO_EMULATOR: &str = "there's no such emulator in the list";
 

@@ -105,7 +105,7 @@ export class StandIn {
 
 export const TICKET = 'ab'.repeat(32)
 const AT = '/api/v2/modules/wittyplay/docker/sessions/d1'
-export const DESKTOP = { id: 'd1', emulator: 'testemu', name: 'Test emulator', backend: 'docker+kasmvnc', desktop: TICKET, stop: AT, pause: `${AT}/pause`, resume: `${AT}/resume` }
+export const DESKTOP = { id: 'd1', emulator: 'testemu', name: 'Test emulator', backend: 'docker+kasmvnc', desktop: TICKET, stop: AT, pause: `${AT}/pause`, resume: `${AT}/resume`, width: 1280, height: 720, fps: 60, players: 1, notices: [] }
 
 /** A game played through its emulator's own desktop, which is `standIn`. */
 export const onDesktop = (standIn, { routes = {}, sockets = {}, ...more } = {}) => ({
