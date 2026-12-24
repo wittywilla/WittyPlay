@@ -81,14 +81,17 @@ export function Home() {
   const start = [...data.recent, ...data.hero].filter(playable).sort((a, b) => Number(/Utility|Demo/.test(String(a.genres))) - Number(/Utility|Demo/.test(String(b.genres))))[0] ?? data.recent[0]
   const last = data.continue[0]
   const played = data.continue.slice(1)
+  const few = played.length > 0 && played.length < 4
+  const recently = <Row title="Recently played">{played.map((p) => <GameTile key={p.item.id} g={p.item} sub={p.lastPlayed ? when(p.lastPlayed) : undefined} />)}</Row>
+  const fresh = <Row title="New here" all={{ label: 'All games', go: () => w.section({ at: 'games' }) }}>{data.recent.slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
   const classics = data.recent.filter((g) => g.year && g.year < 2000)
   return (
     <>
       {last ? <Continue c={last} /> : <Begin g={start} total={total} />}
       {!seen && <Welcome done={() => void setSeen(1)} />}
-      {!!played.length && <Row title="Recently played">{played.map((p) => <GameTile key={p.item.id} g={p.item} sub={p.lastPlayed ? when(p.lastPlayed) : undefined} />)}</Row>}
+      {!!played.length && (few ? <div className="w-pair">{recently}{fresh}</div> : recently)}
       {!!consoles.length && <Row title="Your consoles" kind="consoles" all={{ label: 'All consoles', go: () => w.section({ at: 'consoles' }) }}>{consoles.map((c) => <ConsoleTile key={c.id} c={c} small />)}</Row>}
-      <Row title="New here" all={{ label: 'All games', go: () => w.section({ at: 'games' }) }}>{data.recent.slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
+      {!few && fresh}
       {!!data.favourites.length && <Row title="Your favourites">{data.favourites.map((g) => <GameTile key={g.id} g={{ ...g, favourite: true }} />)}</Row>}
       {classics.length > 4 && <Row title="Classics">{classics.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
       {data.shelves.filter((s) => s.items.length > 3 && !/Utility|Demo/.test(s.name)).slice(0, 2).map((s) => <Row key={s.name} title={s.name} all={{ label: `All ${s.count}`, go: () => w.go({ at: 'games', genre: s.kind === 'genre' ? s.name : undefined, title: s.name }) }}>{s.items.map((g) => <GameTile key={g.id} g={g} />)}</Row>)}

@@ -53,7 +53,9 @@ export function focusOn(e: HTMLElement | null | undefined, smooth = !quick && !s
   if (page) {
     const a = page.getBoundingClientRect(), b = (e.closest<HTMLElement>('[data-block]') ?? e).getBoundingClientRect()
     const top = a.top + a.height * 0.14, foot = a.bottom - a.height * 0.2
-    if (b.height > foot - top) { const c = e.getBoundingClientRect(); if (c.top < top) page.scrollBy({ top: c.top - top, behavior }); else if (c.bottom > foot) page.scrollBy({ top: c.bottom - foot, behavior }) }
+    // What fits with the page at its beginning is shown with its heading.
+    if (page.scrollTop > 0 && b.bottom + page.scrollTop <= foot) page.scrollTo({ top: 0, behavior })
+    else if (b.height > foot - top) { const c = e.getBoundingClientRect(); if (c.top < top) page.scrollBy({ top: c.top - top, behavior }); else if (c.bottom > foot) page.scrollBy({ top: c.bottom - foot, behavior }) }
     else if (b.top < top) page.scrollBy({ top: b.top - top, behavior })
     else if (b.bottom > foot) page.scrollBy({ top: b.bottom - foot, behavior })
   } else e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior })
@@ -75,7 +77,10 @@ function move(way: Way): boolean {
     if (lost && all.length) focusOn(nearest(lost, all, (e) => e.getBoundingClientRect())); else firstFocus(root)
     return true
   }
-  const to = next(here.getBoundingClientRect(), way, all.filter((e) => e !== here).map((it) => ({ it, r: it.getBoundingClientRect() })))
+  // The page comes first: the dock floats over it, and is only reached from the page's last line.
+  const from = here.getBoundingClientRect(), page = here.closest('.w-page')
+  const find = (of: HTMLElement[]) => next(from, way, of.filter((e) => e !== here).map((it) => ({ it, r: it.getBoundingClientRect() })))
+  const to = (page && find(all.filter((e) => page.contains(e)))) ?? find(all)
   if (!to) return false
   focusOn(to)
   lost = to.getBoundingClientRect()

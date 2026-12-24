@@ -128,9 +128,9 @@ export function World({ hello }: { hello: Hello }) {
     if (input.kind === 'pointer' && !again) { p.focus({ preventScroll: true }); return }
     let tries = 0, timer = 0
     const put = () => {
-      if (tries && document.activeElement !== document.body && document.activeElement !== p && document.activeElement?.isConnected) return
+      if (tries && document.activeElement !== document.body && document.activeElement !== p && !document.activeElement?.closest('.w-dock') && document.activeElement?.isConnected) return
       const at = again && focus ? p.querySelector<HTMLElement>(`[data-key="${CSS.escape(focus)}"]`) : p.querySelector<HTMLElement>('[data-first]')
-      if (at) { at.focus({ preventScroll: true }); if (again) p.scrollTop = scroll; else focusOn(at, false); return }
+      if (at) { at.focus({ preventScroll: true }); if (again) p.scrollTop = scroll; focusOn(at, false); return }
       if (++tries < 40) timer = window.setTimeout(put, 80); else firstFocus()
     }
     put()
@@ -148,7 +148,7 @@ export function World({ hello }: { hello: Hello }) {
     <GamePage start={playing} onClose={() => { forget('/games'); setPlaying(null) }} onSettings={() => { setPlaying(null); go({ at: 'admin' }) }} />
   )
   const fullscreen = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => toast('This app doesn’t give full screen here.')) }
-  const crumb = trail.length > 1 && !(SECTIONS.some((s) => s.at === place.at) || place.at === 'search' || place.at === 'settings') ? trail[trail.length - 2] : null
+  const crumb = trail.length > 1 && !(SECTIONS.some((s) => s.at === place.at) || place.at === 'search' || (place.at === 'settings' && !place.q)) ? trail[trail.length - 2] : null
   const crumbName = crumb && (crumb.title || (crumb.console ? w.consoleOf(crumb.console)?.short : '') || NAMES[crumb.at])
   const body = (): ReactNode => {
     switch (place.at) {
