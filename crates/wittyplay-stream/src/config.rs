@@ -127,6 +127,8 @@ pub struct Options {
     pub rom: String,
     /// Which file of the library `rom` is, when it is one.
     pub source: Option<ItemFile>,
+    /// The other files of that item the room is given: what a sheet names, lying beside it.
+    pub source_beside: Vec<ItemFile>,
     /// For a core an administrator added, the SHA-256 it was approved with; empty for a core of
     /// `native.json`.
     pub core_sha256: String,

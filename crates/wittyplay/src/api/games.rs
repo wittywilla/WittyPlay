@@ -18,7 +18,7 @@ use crate::play::game::{RIG_CONSOLE, caller};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::plan::Plan;
 use crate::play::prepare::{
-    Checked3ds, Held, NEW_3DS, encrypted_message, item_discs, prepare_3ds, prepare_game, stage_for_room, with_option,
+    Checked3ds, Held, NEW_3DS, Staged, encrypted_message, item_discs, prepare_3ds, prepare_game, stage_for_room, with_option,
 };
 use crate::play::reach;
 use crate::play::seats::SeatGame;
@@ -160,11 +160,18 @@ impl Req {
     }
 }
 
-/// Says what the game's room is given: the library's own file by its item and number, or a file
-/// of this module's data folder, staged there when a sheet names others beside it.
+/// Says what the game's room is given: the library's own file by its item and number, with the files
+/// beside it that a sheet names when they're the item's too, or a file of this module's data folder.
 async fn room_game(app: &App, host: &HostClient, game: &Game, held: &Held, opts: &mut Options) -> Result<(), String> {
-    let rom = stage_for_room(app, std::path::Path::new(&opts.rom), held).await?;
-    opts.rom = rom.to_string_lossy().into_owned();
+    let data = app.data_dir().map_err(|f| f.message)?;
+    let rom = std::path::PathBuf::from(&opts.rom);
+    let item = game.id.to_string();
+    let files: Vec<std::path::PathBuf> = if rom.starts_with(data) {
+        Vec::new()
+    } else {
+        host.get_item(&item, &Default::default()).await.map_err(|p| p.title)?.files.into_iter().map(|f| f.path.into()).collect()
+    };
+    let staged = stage_for_room(app, &rom, files.clone(), held).await?;
     if !held.is_empty() {
         let (before, held) = (opts.cleanup.take(), held.clone());
         opts.cleanup = Some(Arc::new(move || {
@@ -174,13 +181,21 @@ async fn room_game(app: &App, host: &HostClient, game: &Game, held: &Held, opts:
             held.finish();
         }));
     }
-    if rom.starts_with(app.data_dir().map_err(|f| f.message)?) {
+    let (rom, beside) = match staged {
+        Staged::File(f) => (f, Vec::new()),
+        Staged::InPlace(beside) => (rom, beside),
+    };
+    opts.rom = rom.to_string_lossy().into_owned();
+    if rom.starts_with(data) {
         return Ok(());
     }
-    let item = game.id.to_string();
-    let found = host.get_item(&item, &Default::default()).await.map_err(|p| p.title)?;
-    let file = found.files.iter().position(|f| f.path == opts.rom).ok_or("the game file is no longer in the library")?;
-    opts.source = Some(ItemFile { item, file: i64::try_from(file).unwrap_or_default(), path: opts.rom.clone() });
+    let of = |path: &std::path::Path| {
+        let file = files.iter().position(|f| f == path).ok_or("the game file is no longer in the library")?;
+        let path = path.to_string_lossy().into_owned();
+        Ok::<_, &str>(ItemFile { item: item.clone(), file: i64::try_from(file).unwrap_or_default(), path })
+    };
+    opts.source = Some(of(&rom)?);
+    opts.source_beside = beside.iter().map(|p| of(p)).collect::<Result<_, _>>()?;
     Ok(())
 }
 

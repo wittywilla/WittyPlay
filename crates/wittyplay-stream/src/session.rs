@@ -931,7 +931,12 @@ impl Session {
         let rom = match &self.opt.source {
             Some(s) if s.path == self.opt.rom => {
                 read.push(Grant::Item { item: s.item.clone(), file: s.file, path: rom.to_path_buf() });
-                Some(Place::granted(read.len() - 1, None))
+                let at = read.len() - 1;
+                // What the sheet names: a room gives an item's files where they are, so they stay beside it.
+                for b in &self.opt.source_beside {
+                    read.push(Grant::Item { item: b.item.clone(), file: b.file, path: PathBuf::from(&b.path) });
+                }
+                Some(Place::granted(at, None))
             }
             // What a sheet names is beside it, so the room gets their folder.
             _ if rom.is_file() && is_sheet(rom) => rom.parent().map(|dir| {

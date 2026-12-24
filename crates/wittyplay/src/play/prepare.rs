@@ -157,29 +157,45 @@ fn is_sheet(path: &Path) -> bool {
     matches!(ext.as_str(), "m3u" | "cue" | "gdi" | "ccd" | "toc")
 }
 
+/// The most files of one item a room is given. A room takes 64 entries in all, and the game needs some of
+/// them for other things.
+const MOST_GRANTED: usize = 48;
+
+/// What the game's room is given for a game's file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Staged {
+    /// This file: the one there was, or a sheet copied with what it names into a folder of this module's.
+    File(PathBuf),
+    /// The sheet where it lies in the library, and each of these beside it: all files of the game's item,
+    /// which a room is given where they are.
+    InPlace(Vec<PathBuf>),
+}
+
 /// What the game's room is to be given for `rom`. A room sees only what it is given: a sheet and
-/// what it names have to be together in a folder of this module's, with the names the sheet uses.
-/// Any other file is given as it is.
-pub async fn stage_for_room(app: &App, rom: &Path, held: &Held) -> Result<PathBuf, String> {
+/// what it names have to be together, with the names the sheet uses. `item` is the files of the game's
+/// item: when they cover the sheet and all it names, nothing is copied. Any other file is given as it is.
+pub async fn stage_for_room(app: &App, rom: &Path, item: Vec<PathBuf>, held: &Held) -> Result<Staged, String> {
     if !is_sheet(rom) || !rom.is_file() {
-        return Ok(rom.to_path_buf());
+        return Ok(Staged::File(rom.to_path_buf()));
     }
     // Opening the cache of unpacked games first: the first time, it empties `tmp`.
     app.play.archives(app)?;
     let data = app.data_dir().map_err(|f| f.message)?.to_path_buf();
     let dir = staging_folder(app, held)?;
     let rom = rom.to_path_buf();
-    tokio::task::spawn_blocking(move || stage_into(&rom, &data, &dir)).await.map_err(|e| e.to_string())?
+    // Windows' rooms copy small files elsewhere, which would part them: there the game is copied.
+    let in_place = !cfg!(windows);
+    tokio::task::spawn_blocking(move || stage_into(&rom, &data, &dir, &item, in_place)).await.map_err(|e| e.to_string())?
 }
 
-/// The copying of [`stage_for_room`].
-fn stage_into(rom: &Path, data: &Path, dir: &Path) -> Result<PathBuf, String> {
+/// The choosing and copying of [`stage_for_room`].
+fn stage_into(rom: &Path, data: &Path, dir: &Path, item: &[PathBuf], in_place: bool) -> Result<Staged, String> {
     let renamed = wittyplay_stream::discnames::disc_folder(&rom.to_string_lossy(), dir).map_err(|e| e.to_string())?;
     if Path::new(&renamed) != rom {
-        return Ok(PathBuf::from(renamed));
+        return Ok(Staged::File(PathBuf::from(renamed)));
     }
     if rom.starts_with(data) {
-        return Ok(rom.to_path_buf());
+        return Ok(Staged::File(rom.to_path_buf()));
     }
     let beside = rom.parent().ok_or("the game has no folder")?;
     let mut files = vec![rom.to_path_buf()];
@@ -196,6 +212,12 @@ fn stage_into(rom: &Path, data: &Path, dir: &Path) -> Result<PathBuf, String> {
             }
         }
     }
+    let mut seen = std::collections::HashSet::new();
+    files.retain(|f| seen.insert(f.clone()));
+    if in_place && files.len() <= MOST_GRANTED && files.iter().all(|f| item.contains(f)) {
+        files.remove(0); // the sheet itself
+        return Ok(Staged::InPlace(files));
+    }
     for f in files {
         let Ok(below) = f.strip_prefix(beside) else { continue };
         let to = dir.join(below);
@@ -204,7 +226,7 @@ fn stage_into(rom: &Path, data: &Path, dir: &Path) -> Result<PathBuf, String> {
         }
         copy_beside(&f, &to).map_err(|e| e.to_string())?;
     }
-    Ok(dir.join(rom.file_name().ok_or("the game has no name")?))
+    Ok(Staged::File(dir.join(rom.file_name().ok_or("the game has no name")?)))
 }
 
 /// The files a playlist names in its own folder or below it. At most 1 MB is read.
@@ -497,5 +519,57 @@ mod tests {
     #[test]
     fn encrypted_words() {
         assert!(encrypted_message().ends_with("will play."));
+    }
+}
+
+#[cfg(test)]
+mod staging_tests {
+    use super::*;
+
+    /// A folder with a sheet, its track and its subchannel file, the files of the item, and where copies go.
+    fn disc(tracks: usize) -> (tempfile::TempDir, tempfile::TempDir, PathBuf, Vec<PathBuf>) {
+        let (library, tmp) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let mut sheet = String::new();
+        let mut files = vec![library.path().join("game.cue"), library.path().join("game.sbi")];
+        for n in 0..tracks {
+            sheet.push_str(&format!("FILE \"t{n}.bin\" BINARY\n"));
+            files.push(library.path().join(format!("t{n}.bin")));
+        }
+        for f in &files[1..] {
+            std::fs::write(f, "data").unwrap();
+        }
+        std::fs::write(&files[0], sheet).unwrap();
+        let rom = files[0].clone();
+        (library, tmp, rom, files)
+    }
+
+    fn staged(tmp: &tempfile::TempDir, rom: &Path, item: &[PathBuf], in_place: bool) -> Staged {
+        stage_into(rom, Path::new("/nowhere"), tmp.path(), item, in_place).unwrap()
+    }
+
+    /// Files that are all the item's are given where they are; nothing is copied.
+    #[test]
+    fn a_disc_of_the_items_own_files_is_not_copied() {
+        let (_library, tmp, rom, files) = disc(2);
+        let Staged::InPlace(mut beside) = staged(&tmp, &rom, &files, true) else { panic!("copied") };
+        beside.sort();
+        let mut want = files[1..].to_vec();
+        want.sort();
+        assert_eq!(beside, want);
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 0);
+    }
+
+    /// A file that isn't the item's, a system that parts files, or too many of them: the disc is copied.
+    #[test]
+    fn a_disc_is_copied_when_it_cant_be_given_in_place() {
+        for (tracks, item_has, in_place) in [(2, 3, true), (2, 4, false), (MOST_GRANTED - 1, MOST_GRANTED + 1, true)] {
+            let (_library, tmp, rom, files) = disc(tracks);
+            let got = staged(&tmp, &rom, &files[..item_has], in_place);
+            assert_eq!(got, Staged::File(tmp.path().join("game.cue")), "{tracks} {item_has} {in_place}");
+            assert!(tmp.path().join("game.sbi").is_file() && tmp.path().join("t0.bin").is_file());
+        }
+        // As many as are allowed are given in place.
+        let (_library, tmp, rom, files) = disc(MOST_GRANTED - 2);
+        assert!(matches!(staged(&tmp, &rom, &files, true), Staged::InPlace(b) if b.len() == MOST_GRANTED - 1));
     }
 }
