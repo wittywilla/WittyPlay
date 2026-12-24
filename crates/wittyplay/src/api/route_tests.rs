@@ -331,12 +331,15 @@ impl HostApi for Places {
     }
 }
 
-/// A `native.json` that lists only `fceumm` for this system, with this body.
+/// A `native.json` for this system that lists `fceumm`, with this body, and a `nestopia` that no download here gives.
 pub(super) fn listed(body: &[u8]) -> wittyplay_core::pins::Pins {
     let sha: String = sha2::Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
-    let one = json!([{"name": file_name("fceumm"), "sha256": sha, "size": body.len(), "kind": "library",
-        "os": std::env::consts::OS, "arch": std::env::consts::ARCH}]);
-    wittyplay_core::pins::Pins::parse(&one.to_string()).unwrap()
+    let pin = |id: &str, sha: String, size: usize| {
+        json!({"name": file_name(id), "sha256": sha, "size": size, "kind": "library",
+            "os": std::env::consts::OS, "arch": std::env::consts::ARCH})
+    };
+    let both = json!([pin("fceumm", sha, body.len()), pin("nestopia", "0".repeat(64), 1)]);
+    wittyplay_core::pins::Pins::parse(&both.to_string()).unwrap()
 }
 
 /// An app that downloads from `server` and a host that places what it downloads.
@@ -425,12 +428,7 @@ async fn a_core_replaced_at_its_source_is_not_installed_and_one_that_is_here_is_
     let server = download_server(200, zip);
     for here in [false, true] {
         let dir = tempfile::tempdir().unwrap();
-        let (mut app, host, _sock) = installer_pinned(dir.path(), &server, Some(b"a core's library")).await;
-        let pin = |id: &str| {
-            json!({"name": file_name(id), "sha256": "0".repeat(64), "size": 1, "kind": "library",
-                "os": std::env::consts::OS, "arch": std::env::consts::ARCH})
-        };
-        app.options.pins = wittyplay_core::pins::Pins::parse(&json!([pin("fceumm"), pin("nestopia")]).to_string());
+        let (app, host, _sock) = installer_pinned(dir.path(), &server, None).await;
         if here {
             std::fs::create_dir_all(dir.path().join("native")).unwrap();
             std::fs::write(dir.path().join("native").join(file_name("nestopia")), b"x").unwrap();
