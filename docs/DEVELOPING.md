@@ -24,6 +24,18 @@ witty check --strict            the manifests, contract and screens
 - Windows-only code is in `wittyplay-hostsandbox`, `wittyplay-appcontrol` and `wittyplay-libretro`, and is built and
   tested only on Windows.
 
+## The desktop app
+
+`crates/wittyplay-app` plays games on a computer with no server. The SDK's app host runs this very module beside it, its
+pages are drawn by the SDK's renderer, and the app adds the start page and a player of its own, which speaks the stream
+of [CLIENTS.md](CLIENTS.md). Run it with a packed module: `WITTYPLAY_MODULE=<folder> cargo run` in its folder.
+`packaging/build.sh <folder>` builds it with all it needs beside it, and `packaging/macos`, `packaging/linux` and
+`packaging/windows` make the packages.
+
+With `--features testcore` the app has the module's test core and its made-up console, whose games are any files that end
+in `.wittytest`. A package never has it. `src/window/look.rs` plays such a game with no window and keeps pictures of
+every screen.
+
 ## Browser tests
 
 `web/browser/*.test.mjs` opens the views in headless Chrome or Chromium (`CHROME` names another one), muted, in a
@@ -55,6 +67,7 @@ profiles are exported one request each, and put together.
 | `wittyplay-patch`, `wittyplay-langtag` | IPS and BPS patches; language codes |
 | `wittyplay-cores` | Installs and checks libretro cores, custom ones too |
 | `wittyplay-libretro`, `wittyplay-runner`, `wittyplay-ipc` | Runs a core in a sandboxed process, and the protocol to it |
+| `wittyplay-app` | The desktop app, a workspace of its own: see below |
 | `wittyplay-hostsandbox`, `wittyplay-appcontrol` | The runner's sandbox; Windows Smart App Control |
 | `wittyplay-engine`, `wittyplay-stream` | Game sessions, encoders, WebRTC and WebSocket viewers |
 | `wittyplay-emulators`, `wittyplay-docker`, `wittyplay-local`, `wittyplay-inputagent` | Standalone emulators, in a container or beside the server |

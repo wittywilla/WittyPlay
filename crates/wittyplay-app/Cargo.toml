@@ -1,40 +1,66 @@
+# The standalone app is a workspace of its own: it needs the SDK's window and drawing crates, which the module doesn't.
+[workspace]
+
 [package]
 name = "wittyplay-app"
-description = "WittyPlay as a standalone desktop app: a local WittyHost, the WittyPlay module and the player in a system webview. An interim main that folds into `witty app`."
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-repository.workspace = true
-publish.workspace = true
+description = "WittyPlay's own window: play your games on this computer, with no server"
+version = "0.10.0-alpha"
+edition = "2024"
+rust-version = "1.100"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/wittywilla/WittyPlay"
+publish = false
 
 [[bin]]
 name = "wittyplay-app"
 path = "src/main.rs"
 
 [features]
-default = ["window"]
-# The desktop window (a system webview, by wry and tao). Without it the app serves its page on this
-# computer only and prints the address, which is what the tests and a machine with no screen use.
-window = ["dep:wry", "dep:tao"]
+# Plays the built-in test core's made-up console, for trying the app with no game. Never in a package.
+testcore = []
 
 [dependencies]
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query", "ws"] }
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["signal"] }
-witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "8a25ef5127c31ab51620dca1ccc5d02b42d480af" }
-witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "8a25ef5127c31ab51620dca1ccc5d02b42d480af" }
-witty-hostkit = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "8a25ef5127c31ab51620dca1ccc5d02b42d480af" }
-witty-manifest = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "8a25ef5127c31ab51620dca1ccc5d02b42d480af" }
-witty-schemas = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "8a25ef5127c31ab51620dca1ccc5d02b42d480af" }
-tao = { version = "0.38", optional = true }
-wry = { version = "0.58", optional = true }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "query"] }
+cpal = "0.16"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+log = { version = "0.4", features = ["std"] }
+open = "5"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "net"] }
+witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-app = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-page = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
+zune-core = "0.5"
+zune-jpeg = "0.5"
+
+# Only until the SDK's own App::socket is there: see src/play/line.rs.
+futures-util = "0.3"
+tokio-tungstenite = "0.30"
+witty-hostkit = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
 
 [dev-dependencies]
-tempfile.workspace = true
-tower = { version = "0.5", default-features = false, features = ["util"] }
+witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "40fa70a4c855c8d3847639d498a2bb2945c4baee" }
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
