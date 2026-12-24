@@ -152,6 +152,15 @@ fn screens() {
     s.picture("library", &[]);
     s.go("/settings");
     s.picture("settings", &["phone", "computer"]);
+    // Every entry of the menu opens something.
+    let menu = s.app.trail.last().and_then(|e| e.place.as_ref()).map(|p| p.menu().items).unwrap_or_default();
+    for (n, entry) in menu.into_iter().filter(|e| !e.route.is_empty()).enumerate() {
+        s.app.toast = None;
+        s.go(&entry.route);
+        s.pump(20);
+        s.picture(&format!("menu-entry-{n}"), &["computer"]);
+        println!("{} ({}): {:?}", entry.label, entry.route, s.app.toast.as_ref().map(|t| &t.0));
+    }
     s.go("/");
     s.pump(20);
     s.picture("start", &[]);

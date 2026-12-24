@@ -12,6 +12,7 @@ use crate::{
     start::{self, Folder, Home},
     work::{Done, Work, said},
 };
+use serde_json::Value;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -126,14 +127,53 @@ fn needs_people(node: &Node) -> bool {
         || page.starts_with("wittyplay-room")
         || page.starts_with("wittyplay-privacy")
         || (node.component == "Tab" && node.id == "together")
+        || (node.component == "Notice" && node.id == "phone")
+}
+
+/// The module's words for a server, as they are where there is none.
+fn worded(words: &mut String) {
+    for (theirs, ours) in [("WittyPlay Online", "Games"), ("this server", "this computer"), ("This server", "This computer")] {
+        if words.contains(theirs) {
+            *words = words.replace(theirs, ours);
+        }
+    }
 }
 
 /// A page without what only a server has.
 fn alone(mut document: Document) -> Document {
+    fn reword(value: &mut Value) {
+        match value {
+            Value::Array(all) => all.iter_mut().for_each(reword),
+            Value::Object(all) => {
+                for (name, value) in all {
+                    match value {
+                        // What is read, and not an address or a setting's value.
+                        Value::String(words) => {
+                            if matches!(name.as_str(), "title" | "subtitle" | "label" | "text" | "emptyText" | "emptyHint" | "description")
+                            {
+                                worded(words);
+                            }
+                        }
+                        other => reword(other),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
     fn within(node: &mut Node) {
+        // A card's words are a game's own.
+        if !matches!(node.component.as_str(), "Shelf" | "Grid" | "Card") {
+            let mut props = Value::Object(std::mem::take(&mut node.props));
+            reword(&mut props);
+            if let Value::Object(props) = props {
+                node.props = props;
+            }
+        }
         node.children.retain(|n| !needs_people(n));
         node.children.iter_mut().for_each(within);
     }
+    worded(&mut document.page.title);
     within(&mut document.root);
     document
 }
@@ -307,6 +347,7 @@ impl Window {
             // The module names a page to use where its view isn't shown.
             "mapping" => self.go("/page/wittyplay-profiles", false, ask),
             "custom-cores" => self.go("/page/wittyplay-custom", false, ask),
+            "metadata" => self.go("/page/wittyapp-part?part=game-metadata", false, ask),
             _ => self.say("This part of WittyPlay is only in its web pages.", false, ask),
         }
     }
