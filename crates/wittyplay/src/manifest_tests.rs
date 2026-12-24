@@ -61,17 +61,17 @@ fn abilities() -> Vec<Ability> {
     vec![
         (
             "PLAY-250",
-            "Games is in the navigation, placed for each kind of device, and opens WittyPlay Online",
+            "Games is in the navigation, placed for each kind of device, and opens the first page of the games",
             |d| {
-                let n = one(&d.screens["navigation"], "wittyplay-online");
-                json!([n["label"], n["type"], n["page"], n["placement"], page(d, "wittyplay-online")["id"]])
+                let n = one(&d.screens["navigation"], "wittyplay-games");
+                json!([n["label"], n["type"], n["page"], n["placement"], page(d, "wittyplay-couch")["id"]])
             },
             json!([
                 "Games",
                 "page",
-                "wittyplay-online",
+                "wittyplay-couch",
                 {"desktop": "more", "headset": "more", "phone": "primary", "tablet": "primary", "web": "more"},
-                "wittyplay-online"
+                "wittyplay-couch"
             ]),
         ),
         (
@@ -91,7 +91,7 @@ fn abilities() -> Vec<Ability> {
                 let views: Vec<&String> = d.witty["views"].as_object().unwrap().keys().collect();
                 json!([strings(&d.witty["views"]["player"]["features"]).contains(&"fullscreen"), views])
             },
-            json!([true, ["player", "mapping", "custom-cores", "metadata"]]),
+            json!([true, ["world", "player", "mapping", "custom-cores", "metadata"]]),
         ),
         (
             "PLAY-259",
@@ -192,7 +192,7 @@ fn abilities() -> Vec<Ability> {
         (
             "PLAY-270",
             "games libraries are reached through the Games entry, with none of their own",
-            |d| one(&d.screens["navigation"], "wittyplay-online")["folds"].clone(),
+            |d| one(&d.screens["navigation"], "wittyplay-games")["folds"].clone(),
             json!(["games"]),
         ),
         (

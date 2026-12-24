@@ -845,8 +845,8 @@ async fn a_profile_with_games_off_has_no_games_tab_no_pages_no_rows_and_no_comma
         let menu = witty_screens::Navigation { items: w.ui.navigation.clone() };
         json!(render_navigation(&menu, &|id| set.page(id), &[], &ctx))
     };
-    assert!(sees(&nav(&alex()), "wittyplay-online"), "{:#}", nav(&alex()));
-    assert!(!sees(&nav(&off), "wittyplay-online"), "the Games tab: {:#}", nav(&off));
+    assert!(sees(&nav(&alex()), "wittyplay-games"), "{:#}", nav(&alex()));
+    assert!(!sees(&nav(&off), "wittyplay-games"), "the Games tab: {:#}", nav(&off));
     for p in w.ui.pages.iter().filter(|p| p.slot.is_empty() && !p.id.contains("store") && p.id != "wittyplay-setup") {
         // An administrator's own page tells anyone else so, and shows and offers nothing more.
         if p.sections.iter().any(|s| s.id == "admins") {
