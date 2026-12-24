@@ -6712,6 +6712,7 @@ dependencies = [
  "witty-paint",
  "witty-scene",
  "witty-screens",
+ "witty-screens-assets",
  "witty-shell",
  "zune-core",
  "zune-jpeg",

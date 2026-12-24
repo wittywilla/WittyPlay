@@ -43,6 +43,7 @@ zune-jpeg = "0.5"
 
 [dev-dependencies]
 witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
+witty-screens-assets = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "90faabd39d45f161c0e089cb6e9dfb090cf96b74" }
 
 [lints.rust]
 unsafe_code = "forbid"
