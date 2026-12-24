@@ -408,8 +408,8 @@ fn run_writes_the_schema_file() {
     assert!(written.ends_with("}\n"), "the file ends with a line break");
     let f: SchemaFile = serde_json::from_str(&written).unwrap();
     assert_eq!(f.emulator, "xemu");
-    assert_eq!(f.version, "v0.8.139");
-    assert_eq!(f.source, "https://github.com/xemu-project/xemu/tree/v0.8.139");
+    assert_eq!(f.version, "v0.8.141");
+    assert_eq!(f.source, "https://github.com/xemu-project/xemu/tree/v0.8.141");
     assert_eq!(report.settings, f.settings.len());
     assert_eq!(report.offered, f.settings.iter().filter(|s| !s.fixed).count());
     assert!(report.offered < report.settings, "the updater is fixed");

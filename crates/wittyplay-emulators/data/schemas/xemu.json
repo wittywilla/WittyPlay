@@ -1,7 +1,7 @@
 {
   "emulator": "xemu",
-  "version": "v0.8.139",
-  "source": "https://github.com/xemu-project/xemu/tree/v0.8.139",
+  "version": "v0.8.141",
+  "source": "https://github.com/xemu-project/xemu/tree/v0.8.141",
   "settings": [
     {
       "key": "general.showWelcome",
@@ -344,9 +344,9 @@
       "advanced": true
     },
     {
-      "key": "display.vulkan.preferredPhysicalDevice",
+      "key": "display.vulkan.forcePhysicalDevice",
       "kind": "text",
-      "label": "Preferred physical device",
+      "label": "Force physical device",
       "default": "",
       "scope": "admin",
       "apply": {
@@ -356,7 +356,7 @@
           "path": [
             "display",
             "vulkan",
-            "preferred_physical_device"
+            "force_physical_device"
           ],
           "type": "string"
         }

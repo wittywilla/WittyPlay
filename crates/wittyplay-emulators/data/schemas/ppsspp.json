@@ -1,7 +1,7 @@
 {
   "emulator": "ppsspp",
-  "version": "v1.20.4",
-  "source": "https://github.com/hrydgard/ppsspp/tree/v1.20.4",
+  "version": "v2.0.2",
+  "source": "https://github.com/hrydgard/ppsspp/tree/v2.0.2",
   "settings": [
     {
       "key": "general.firstRun",
@@ -525,28 +525,6 @@
       "advanced": true
     },
     {
-      "key": "general.useFfv1",
-      "kind": "toggle",
-      "label": "Use FFV 1",
-      "default": false,
-      "scope": "admin",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "General",
-            "UseFFV1"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "General"
-    },
-    {
       "key": "general.dumpFrames",
       "kind": "toggle",
       "label": "Dump frames",
@@ -853,72 +831,6 @@
             "General",
             "GameGridScale"
           ]
-        }
-      },
-      "group": "General"
-    },
-    {
-      "key": "general.gridView1",
-      "kind": "toggle",
-      "label": "Grid view 1",
-      "default": true,
-      "scope": "admin",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "General",
-            "GridView1"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "General"
-    },
-    {
-      "key": "general.gridView2",
-      "kind": "toggle",
-      "label": "Grid view 2",
-      "default": true,
-      "scope": "admin",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "General",
-            "GridView2"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "General"
-    },
-    {
-      "key": "general.gridView3",
-      "kind": "toggle",
-      "label": "Grid view 3",
-      "default": false,
-      "scope": "admin",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "General",
-            "GridView3"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
         }
       },
       "group": "General"
@@ -1923,10 +1835,10 @@
       "group": "CPU"
     },
     {
-      "key": "cpu.separateSasThread",
+      "key": "cpu.sasMixingThread",
       "kind": "toggle",
-      "label": "Separate SAS thread",
-      "default": true,
+      "label": "SAS mixing thread",
+      "default": false,
       "scope": "user",
       "apply": {
         "file": {
@@ -1934,7 +1846,7 @@
           "format": "ini",
           "path": [
             "CPU",
-            "SeparateSASThread"
+            "SASMixingThread"
           ],
           "values": {
             "false": "False",
@@ -1959,28 +1871,6 @@
             "CPU",
             "IOTimingMethod"
           ]
-        }
-      },
-      "group": "CPU"
-    },
-    {
-      "key": "cpu.fastMemoryAccess",
-      "kind": "toggle",
-      "label": "Fast memory access",
-      "default": true,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "CPU",
-            "FastMemoryAccess"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
         }
       },
       "group": "CPU"
@@ -2204,29 +2094,6 @@
       "group": "Graphics"
     },
     {
-      "key": "graphics.useGeometryShader",
-      "kind": "toggle",
-      "label": "Use geometry shader",
-      "default": false,
-      "scope": "admin",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "UseGeometryShader"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics",
-      "advanced": true
-    },
-    {
       "key": "graphics.skipBufferEffects",
       "kind": "toggle",
       "label": "Skip buffer effects",
@@ -2249,28 +2116,6 @@
       "group": "Graphics"
     },
     {
-      "key": "graphics.disableRangeCulling",
-      "kind": "toggle",
-      "label": "Disable range culling",
-      "default": false,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "DisableRangeCulling"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
       "key": "graphics.softwareRenderer",
       "kind": "toggle",
       "label": "Software renderer",
@@ -2283,72 +2128,6 @@
           "path": [
             "Graphics",
             "SoftwareRenderer"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.softwareRendererJit",
-      "kind": "toggle",
-      "label": "Software renderer jit",
-      "default": true,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "SoftwareRendererJit"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.hardwareTransform",
-      "kind": "toggle",
-      "label": "Hardware transform",
-      "default": true,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "HardwareTransform"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.softwareSkinning",
-      "kind": "toggle",
-      "label": "Software skinning",
-      "default": true,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "SoftwareSkinning"
           ],
           "values": {
             "false": "False",
@@ -2631,28 +2410,6 @@
             "Graphics",
             "MultiSampleLevel"
           ]
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.textureBackoffCache",
-      "kind": "toggle",
-      "label": "Texture backoff cache",
-      "default": false,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "TextureBackoffCache"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
         }
       },
       "group": "Graphics"
@@ -2976,47 +2733,6 @@
       "group": "Graphics"
     },
     {
-      "key": "graphics.splineBezierQuality",
-      "kind": "number",
-      "label": "Spline bezier quality",
-      "default": 2,
-      "step": 1,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "SplineBezierQuality"
-          ]
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.hardwareTessellation",
-      "kind": "toggle",
-      "label": "Hardware tessellation",
-      "default": false,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "HardwareTessellation"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
       "key": "graphics.textureShader",
       "kind": "text",
       "label": "Texture shader",
@@ -3219,28 +2935,6 @@
           "path": [
             "Graphics",
             "UberShaderVertex"
-          ],
-          "values": {
-            "false": "False",
-            "true": "True"
-          }
-        }
-      },
-      "group": "Graphics"
-    },
-    {
-      "key": "graphics.uberShaderFragment",
-      "kind": "toggle",
-      "label": "Uber shader fragment",
-      "default": true,
-      "scope": "user",
-      "apply": {
-        "file": {
-          "file": "PSP/SYSTEM/ppsspp.ini",
-          "format": "ini",
-          "path": [
-            "Graphics",
-            "UberShaderFragment"
           ],
           "values": {
             "false": "False",
