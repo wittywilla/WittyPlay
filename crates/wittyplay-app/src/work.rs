@@ -6,6 +6,7 @@
 
 use crate::{
     artwork::{self, Read},
+    kept::Kept,
     play::Step,
     start::{self, Game},
 };
@@ -13,7 +14,7 @@ use axum::{
     body::Body,
     http::{Request, header},
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -44,6 +45,8 @@ pub enum Done {
     Answer(u64, Box<witty_app::Done>),
     /// The games played last.
     Recent(Vec<Game>),
+    /// Whether games are looked up online now, or why that couldn't be changed.
+    Lookups(bool, Option<String>),
     /// Why no game can start here. Empty: they can.
     Rooms(String),
     Picture(String, Option<Read>),
@@ -103,6 +106,29 @@ async fn rooms(app: &App) -> String {
         ),
         Err(p) => format!("Games can't start on this computer yet. {}", said(&p)),
     }
+}
+
+/// Lets the module ask the services that know games about them, or stops it. It is on in the module itself.
+async fn look_up(app: &App, on: bool) -> Result<(), String> {
+    const SOURCES: &str = "/gamemeta/sources";
+    // The module's part that asks starts a moment after the module.
+    let mut tries = 0;
+    let now = loop {
+        match call(app, "GET", SOURCES, None).await {
+            Ok(now) => break now,
+            Err(_) if tries < 40 => tries += 1,
+            Err(r) => return Err(r.words),
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    };
+    let all = now["sources"].as_array().filter(|a| !a.is_empty()).ok_or("The module doesn't say whom it asks.")?;
+    if all.iter().all(|s| s["on"].as_bool() == Some(on)) {
+        return Ok(());
+    }
+    let wanted: Vec<Value> = all.iter().map(|s| json!({"id": s["id"], "on": on})).collect();
+    let after = call(app, "PUT", SOURCES, Some(json!({"sources": wanted}))).await.map_err(|r| r.words)?;
+    let done = after["sources"].as_array().is_some_and(|a| a.iter().all(|s| s["on"].as_bool() == Some(on)));
+    if done { Ok(()) } else { Err("The module kept its own choice.".into()) }
 }
 
 /// The module in its folder, ready to run.
@@ -171,6 +197,13 @@ impl Work {
                 Ok(app) => app,
                 Err(e) => return tell(Done::Started(Err(e))),
             };
+            // Before anyone can add a game: the module would ask about it at once.
+            if !Kept::load(&data).lookups
+                && let Err(why) = look_up(&app, false).await
+            {
+                app.stop().await;
+                return tell(Done::Started(Err(format!("Looking games up online can't be switched off, so nothing was started. {why}"))));
+            }
             let mut events = app.events();
             tell(Done::Started(Ok(app.clone())));
             for note in app.notes() {
@@ -210,6 +243,17 @@ impl Work {
     pub fn ask(&self, what: impl Future<Output = Done> + Send + 'static) {
         let tell = self.teller();
         self.go(async move { tell(what.await) });
+    }
+
+    /// Turns looking games up online on or off.
+    pub fn look_up(&self, app: &App, on: bool) {
+        let app = app.clone();
+        self.ask(async move {
+            match look_up(&app, on).await {
+                Ok(()) => Done::Lookups(on, None),
+                Err(why) => Done::Lookups(!on, Some(why)),
+            }
+        });
     }
 
     /// Looks up the games played last.

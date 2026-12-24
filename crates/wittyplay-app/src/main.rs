@@ -2,7 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 
 //! WittyPlay on its own: `wittyplay-app [game files]` opens its window, or hands the files to the one that is open.
-//! The module runs inside the app with no server, and nothing leaves this computer.
+//! The module runs inside the app with no server, and nothing leaves this computer until the person
+//! turns on looking games up.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 

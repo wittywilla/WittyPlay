@@ -607,6 +607,7 @@ impl Window {
             Done::Started(Err(why)) => self.problem = Some(why),
             Done::Started(Ok(core)) => {
                 self.look = core.look();
+                self.home.lookups = Kept::load(&self.data).lookups;
                 self.core = Some(core);
                 self.go(start::ROUTE, false, ask);
                 let waiting = std::mem::take(&mut self.waiting);
@@ -624,6 +625,15 @@ impl Window {
             }
             Done::Answer(id, done) => self.answered(id, *done, ask),
             Done::Recent(games) => self.home.recent = games,
+            Done::Lookups(on, why) => {
+                self.home.lookups = on;
+                let mut kept = Kept::load(&self.data);
+                kept.lookups = on;
+                kept.save(&self.data);
+                if let Some(why) = why {
+                    self.say(format!("That can't be changed now: {why}"), true, ask);
+                }
+            }
             Done::Rooms(why) => self.home.closed = why,
             Done::Picture(url, read) => {
                 self.art.came(&url, read);
@@ -795,6 +805,11 @@ impl Window {
             "open" => self.choose_file(ask),
             "add" => self.choose_folder(ask),
             "settings" => self.go("/settings", false, ask),
+            "lookups" => {
+                if let (Some(core), Some(work)) = (&self.core, &self.work) {
+                    work.look_up(core, !self.home.lookups);
+                }
+            }
             "credits" => {
                 let beside = |p: &Path| p.join("credits/index.html");
                 let program = std::env::current_exe().unwrap_or_default();
@@ -1100,7 +1115,8 @@ impl App for Window {
     }
 
     fn closing(&mut self, g: &Geometry) {
-        Kept { window: Some(Was { size: g.size, position: g.position, fullscreen: g.fullscreen }) }.save(&self.data);
+        let window = Some(Was { size: g.size, position: g.position, fullscreen: g.fullscreen });
+        Kept { window, ..Kept::load(&self.data) }.save(&self.data);
         if let (Some(core), Some(work)) = (self.core.take(), &self.work) {
             let game = self.play.take().and_then(|p| p.session());
             work.finish(async move {

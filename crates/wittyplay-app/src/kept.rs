@@ -25,6 +25,8 @@ pub struct Place {
 pub struct Kept {
     /// The window's place.
     pub window: Option<Place>,
+    /// Games may be looked up online. Nobody is asked until the person turns it on.
+    pub lookups: bool,
 }
 
 impl Kept {

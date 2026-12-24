@@ -48,6 +48,8 @@ pub struct Home {
     pub folders: Vec<Folder>,
     /// A folder is being looked through: how many games so far.
     pub scanning: Option<i64>,
+    /// Games are looked up online.
+    pub lookups: bool,
     /// Why no game can start on this computer, when none can.
     pub closed: String,
 }
@@ -134,7 +136,13 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
     let add = if first { add.note("The app finds the games in it, and leaves the files as they are").kind(Kind::Main) } else { add };
     let open = Press::new("open", "Open a game file");
     let open = if first { open.note("Play one file from anywhere, without adding it") } else { open };
-    d.buttons(&[add, open], !first, (x, y, w))
+    let y = d.buttons(&[add, open], !first, (x, y, w));
+    let note = if home.lookups {
+        "On: the services that know games are asked by name"
+    } else {
+        "Off: the names of your games stay on this computer"
+    };
+    d.buttons(&[Press::new("lookups", "Find pictures and details online").note(note).on(home.lookups)], false, (x, y, w))
 }
 
 /// The page.
@@ -153,7 +161,7 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     d.scrolls("page", Rect::new(0.0, v.insets.top, v.size.0, free_h), before);
     let from = d.scene.nodes.len();
     let y = lockup(&mut d, (x, v.insets.top + margin, w));
-    let lead = "Play the games you have, on this computer. No account and no server, and nothing leaves it.";
+    let lead = "Play the games you have, on this computer. No account and no server.";
     let y = d.heading("Ready to play", lead, (x, y, w));
     let y = if home.closed.is_empty() { y } else { closed(&mut d, &home.closed, (x, y, w)) };
     // Someone new has no games to go on with: where games come from is first then.
