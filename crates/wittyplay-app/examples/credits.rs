@@ -12,15 +12,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let folder = Path::new(&folder);
     let manifest_path = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into();
     let mut credits = Credits::collect(&Collect { manifest_path, ..Collect::default() })?;
-    // The letters the app draws with aren't crates.
-    for (name, version, source, text) in [
-        ("Inter", "4.001", "https://github.com/rsms/inter", witty_screens_assets::INTER_LICENCE),
-        ("Noto Sans, Noto Sans Mono and Noto Serif", "", "https://github.com/notofonts", witty_screens_assets::NOTO_LICENCE),
+    let apache = credits.entries.iter().find(|e| e.license == "Apache-2.0" && e.text.contains("END OF TERMS AND CONDITIONS"));
+    let apache = apache.ok_or("no crate has the Apache licence's text")?.text.clone();
+    // The letters and icons the app draws with aren't crates.
+    let (inter, noto) = (witty_screens_assets::INTER_LICENCE, witty_screens_assets::NOTO_LICENCE);
+    for (name, version, license, source, text) in [
+        ("Inter", "4.001", "OFL-1.1", "https://github.com/rsms/inter", inter),
+        ("Noto Sans, Noto Sans Mono and Noto Serif", "", "OFL-1.1", "https://github.com/notofonts", noto),
+        ("Material Icons (some icons follow them)", "", "Apache-2.0", "https://github.com/google/material-design-icons", &apache),
     ] {
         credits.add(Native {
             name: name.into(),
             version: version.into(),
-            license: "OFL-1.1".into(),
+            license: license.into(),
             source: source.into(),
             text: text.into(),
             offer: None,
@@ -46,7 +50,7 @@ fn page(entries: &[Entry]) -> String {
          summary{padding:.4rem 0;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n</head>\n<body>\n<main>\n\
          <h1>Open-source credits</h1>\n<p>WittyPlay is made with the work of others. Each opens to its licence.</p>\n",
     );
-    for (kind, title) in [(Kind::Native, "Letters and native parts"), (Kind::Crate, "Rust crates")] {
+    for (kind, title) in [(Kind::Native, "Letters, icons and native parts"), (Kind::Crate, "Rust crates")] {
         if !entries.iter().any(|e| e.kind == kind) {
             continue;
         }
