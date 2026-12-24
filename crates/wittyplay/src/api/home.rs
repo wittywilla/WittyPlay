@@ -269,7 +269,24 @@ const ASK_AGAIN_SECS: i64 = 3600;
 async fn setup_who(State(_): AppState, cx: Cx) -> Result<Response, Problem> {
     let users = cx.host_as_module().list_users().await?;
     let admin = users.users.into_iter().find(|u| u.admin).map(|u| u.name).unwrap_or_default();
-    Ok(done(Ok((200, serde_json::json!({ "admin": admin })))))
+    Ok(done(Ok((200, serde_json::json!({ "admin": admin, "sizes": player_sizes() })))))
+}
+
+/// The bytes each player takes on this server's system, by its id.
+fn player_sizes() -> std::collections::HashMap<String, u64> {
+    #[derive(serde::Deserialize)]
+    struct Build {
+        name: String,
+        os: String,
+        arch: String,
+        size: u64,
+    }
+    let builds: Vec<Build> = serde_json::from_str(include_str!("../../../../native.json")).unwrap_or_default();
+    builds
+        .into_iter()
+        .filter(|b| b.os == std::env::consts::OS && b.arch == std::env::consts::ARCH)
+        .filter_map(|b| Some((b.name.split_once("_libretro.")?.0.to_string(), b.size)))
+        .collect()
 }
 
 /// `POST /games/setup/ask`: tells the administrators that someone is waiting to play, once an hour at most.

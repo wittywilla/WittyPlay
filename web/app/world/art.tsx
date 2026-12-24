@@ -109,6 +109,9 @@ export function ConsoleArt({ c, className }: { c: Pick<GameConsole, 'id' | 'medi
   )
 }
 
+/** For a title with one very long word, smaller letters, so it isn't broken in the middle. */
+export const longWord = (title: string) => (title.split(/\s+/).some((w) => w.length > 11) ? 'long' : undefined)
+
 /** The shell a game stands in: cartridge, card, disc case or box, around its picture. */
 export function Shell({ console: c, media, style, src, title, short, tilt }: { console: string; media?: string; style: Look['pictures']; src: string; title: string; short: string; tilt?: boolean }) {
   // The server gives a picture it can't serve as an error: the drawn label is shown then.
@@ -123,8 +126,8 @@ export function Shell({ console: c, media, style, src, title, short, tilt }: { c
         {(kind === 'cart' || kind === 'pocket') && <span className="w-ridges" />}
         {(kind === 'disc' || kind === 'box') && <span className="w-spine"><span>{short}</span></span>}
         <span className={`w-label${src && land === src ? ' land' : ''}`}>
-          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 0.95) setLand(src) }} onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto">{title}</b></span>}
-          {src && bad !== src && land === src && <b className="w-label-name" dir="auto">{title}</b>}
+          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 0.95) setLand(src) }} onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto" className={longWord(title)}>{title}</b></span>}
+          {src && bad !== src && land === src && <b className={`w-label-name ${longWord(title) ?? ''}`} dir="auto">{title}</b>}
         </span>
       </span>
     </span>

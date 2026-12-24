@@ -10,7 +10,7 @@ import type { GameConsole } from '../gameTypes'
 import { itemImage } from '../pictures'
 import type { PlayStart } from '../playStart'
 import { ago } from '../../words'
-import { ConsoleArt, Shell, colours } from './art'
+import { longWord, ConsoleArt, Shell, colours } from './art'
 import { Icon } from './icons'
 import { blip } from './sounds'
 import { type Look, lookNow, still } from './look'
@@ -98,7 +98,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
     <button ref={ref} type="button" className={list ? 'w-line' : 'w-tile'} data-first={first || undefined} data-key={`g${g.id}`} onFocus={() => w.ambient(g.id, g.console)}
       onClick={() => { if (w.look.sounds) blip('ok'); if (onPlay) w.play({ item: g.id, resume: true }); else w.go({ at: 'game', item: g.id, title: g.title }) }}>
       <Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={src} title={g.title} short={short} />
-      <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
+      <span className="w-tile-words"><b dir="auto" className={longWord(g.title)}>{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favourite"><Icon name="heart-on" /></span>}
