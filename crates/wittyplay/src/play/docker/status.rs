@@ -230,7 +230,7 @@ impl Docker {
         if set.enabled {
             add("enabled", "Standalone emulators", "ok", "Turned on.".into());
         } else {
-            add("enabled", "Standalone emulators", "off", "Turned off. Nothing below is used until an administrator turns them on.".into());
+            add("enabled", "Standalone emulators", "off", "Turned off. Nothing below is used until they are turned on.".into());
         }
         let mut st = Status::default();
         if set.runtime == RUNTIME_LOCAL {

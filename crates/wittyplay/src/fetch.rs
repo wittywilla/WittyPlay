@@ -450,7 +450,7 @@ impl Fetched {
         if total > limit {
             let gb = |n: i64| n as f64 / (1u64 << 30) as f64;
             return Err(format!(
-                "This game needs {:.1} GB, and the room for games is {:.1} GB. An admin can raise that in Settings, Consoles & cores",
+                "This game needs {:.1} GB, and the room for games is {:.1} GB. That can be raised in Settings, Consoles & cores",
                 gb(total),
                 gb(limit)
             ));

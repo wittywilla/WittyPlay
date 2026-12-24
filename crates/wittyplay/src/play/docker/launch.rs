@@ -309,7 +309,7 @@ pub fn fits(e: &Emulator, set: &Settings, m: &Status) -> String {
         format!("{} needs about {} of memory, and this server has {}. It can't run here.", e.name, gb(need), gb(m.memory_mb))
     } else if need > limit {
         format!(
-            "{} needs about {} of memory, and each emulator is given {}. An administrator can raise that in Settings, Standalone emulators.",
+            "{} needs about {} of memory, and each emulator is given {}. That can be raised in Settings, Standalone emulators.",
             e.name,
             gb(need),
             gb(limit)
@@ -340,13 +340,13 @@ impl Docker {
             return Err(refuse("wrong-console", format!("{} doesn't play that console's games.", e.name)));
         }
         if set.overrides.get(&e.id) == Some(&Backend::Process) {
-            return Err(refuse("turned-off", format!("An administrator has turned {} off.", e.name)));
+            return Err(refuse("turned-off", format!("{} is turned off.", e.name)));
         }
         if e.own && set.runtime == RUNTIME_DOCKER {
             return Err(refuse(
                 "own-in-container",
                 format!(
-                    "{} is a program on this server, which runs only on this computer, not in a container. An administrator can choose where emulators run in Settings, Standalone emulators.",
+                    "{} is a program on this server, which runs only on this computer, not in a container. Where emulators run is chosen in Settings, Standalone emulators.",
                     e.name
                 ),
             ));
@@ -357,7 +357,7 @@ impl Docker {
         if inst.is_none() && (local || image.is_empty()) {
             return Err(refuse(
                 "not-installed",
-                format!("{} isn't installed. An administrator can install it in Settings, Standalone emulators.", e.name),
+                format!("{} isn't installed. Emulators are installed in Settings, Standalone emulators.", e.name),
             ));
         }
         if inst.as_ref().is_some_and(|i| i.unverified) {
@@ -370,7 +370,7 @@ impl Docker {
             return Err(refuse(
                 "no-image",
                 format!(
-                    "{} has no container image pinned yet. An administrator sets one in Settings, Standalone emulators (see docker/images in WittyPlay for how to build it).",
+                    "{} has no container image pinned yet. One is set in Settings, Standalone emulators (see docker/images in WittyPlay for how to build it).",
                     e.name
                 ),
             ));
@@ -536,7 +536,7 @@ impl Docker {
         let players = if emu.players <= 0 { 1 } else { emu.players };
         let mut notices = Vec::new();
         if emu.requires.gpu && !set.gpu.dri && !set.gpu.nvidia {
-            notices.push(format!("{} is drawing without a graphics card here, so it may be slow. An administrator can pass one through in Settings, Standalone emulators.", emu.name));
+            notices.push(format!("{} is drawing without a graphics card here, so it may be slow. One can be passed through in Settings, Standalone emulators.", emu.name));
         }
         let lc = self.lifecycle(&rt);
         let fwd_slot: Arc<Mutex<Option<Arc<Sender_>>>> = Arc::new(Mutex::new(None));

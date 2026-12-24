@@ -97,7 +97,7 @@
     "gamingResolution": {
       "type": "string",
       "title": "Resolution",
-      "description": "How many times bigger than the console itself a game is drawn. Bigger is sharper and needs a stronger server.",
+      "description": "How many times bigger than the console itself a game is drawn. Bigger is sharper and needs stronger hardware.",
       "default": "",
       "x-witty-page": "gaming",
       "oneOf": [
@@ -768,7 +768,7 @@
       "title": "Frame skip",
       "type": "string",
       "default": "off",
-      "description": "Runs every frame but sends fewer. Helps a slow server. Automatic skips only when it falls behind.",
+      "description": "Runs every frame but sends fewer. Helps where games run slowly. Automatic skips only when it falls behind.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Speed",
@@ -805,7 +805,7 @@
       "minimum": 1.5,
       "maximum": 16,
       "default": 4,
-      "description": "This server may hold it lower. Careful: Fast-forward can make a game flash quickly.",
+      "description": "It may be held lower here. Careful: Fast-forward can make a game flash quickly.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Speed"
@@ -842,7 +842,7 @@
       "title": "Rewind",
       "type": "boolean",
       "default": false,
-      "description": "Keeps the last few seconds in memory on the server. Off by default, as it costs a little all the time.",
+      "description": "Keeps the last few seconds in memory. Off by default, as it costs a little all the time.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Rewind"
@@ -853,7 +853,7 @@
       "minimum": 5,
       "maximum": 120,
       "default": 20,
-      "description": "The server's memory limit can make it less.",
+      "description": "The memory that games may use can make it less.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Rewind"
@@ -889,7 +889,7 @@
       "title": "Automatic run-ahead",
       "type": "boolean",
       "default": true,
-      "description": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the server can't keep up. A rare game may show a small glitch, and this is what to turn off if one does.",
+      "description": "Games take a frame or two to react to a button, as they did on the real console. For the older consoles, whose whole state saves in a moment, this shows the picture from a frame ahead, so that the game reacts a frame sooner. It's off for a game if the hardware can't keep up. A rare game may show a small glitch, and this is what to turn off if one does.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Delay"
@@ -900,7 +900,7 @@
       "minimum": 0,
       "maximum": 3,
       "default": 0,
-      "description": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs the server more, and can glitch on some games. It turns itself off when it doesn't fit.",
+      "description": "Takes frames off the delay by running the game ahead and going back, on any core that can. Costs more processing, and can glitch on some games. It turns itself off when it doesn't fit.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Delay"
