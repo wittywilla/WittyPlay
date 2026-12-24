@@ -575,7 +575,10 @@ impl Play {
                 (out_w, out_h) = (whole * shape, whole);
             }
         }
-        Rect::new(area.x + (area.w - out_w) / 2.0, area.y + (area.h - out_h) / 2.0, out_w, out_h)
+        // On a tall window with buttons for fingers, it stands above them.
+        let free = area.h - out_h;
+        let above = if self.touch_shown() && area.h > area.w { (free / 2.0).min(MENU_ROOM) } else { free / 2.0 };
+        Rect::new(area.x + (area.w - out_w) / 2.0, area.y + above, out_w, out_h)
     }
 
     /// The newest picture, for the window to draw.
@@ -1059,6 +1062,8 @@ impl Play {
     }
 }
 
+/// What the button that opens the menu needs above the picture on a tall window.
+const MENU_ROOM: f32 = 56.0;
 const WHITE: Rgba = Rgba([255, 255, 255, 255]);
 
 /// Ends a game's session. Nobody waits for one that is gone already.

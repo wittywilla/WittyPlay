@@ -22,7 +22,7 @@ use witty_app::{App as Core, Event as Happened, Look, Note, Place};
 use witty_page::{Chrome, Deed, Outcome, Page, Space, app_theme, framed};
 use witty_paint::{Pictures, Text, Video};
 use witty_scene::{Action, Direction, Fill, NodeId, Paint, Rect, Rgba, Scene, Theme};
-use witty_screens::{Action as Does, PropsExt, ServerName, scene as screens};
+use witty_screens::{Action as Does, Document, Node, PropsExt, ServerName, scene as screens};
 use witty_shell::{App, Ask, Event, Geometry, Input, Key, NamedKey, Viewport, Waker};
 
 /// How long something said stays.
@@ -119,7 +119,7 @@ fn library(path: &Path) -> String {
 }
 
 /// Whether part of a page is about other people, who are on a server: its rooms, invites and friends.
-fn needs_people(node: &screens::Node) -> bool {
+fn needs_people(node: &Node) -> bool {
     let to = node.action.as_deref().map_or("", |a| a.to.as_str());
     let page = to.strip_prefix("/page/").unwrap_or_default();
     page.starts_with("wittyplay-online?tab=together")
@@ -129,8 +129,8 @@ fn needs_people(node: &screens::Node) -> bool {
 }
 
 /// A page without what only a server has.
-fn alone(mut document: screens::Document) -> screens::Document {
-    fn within(node: &mut screens::Node) {
+fn alone(mut document: Document) -> Document {
+    fn within(node: &mut Node) {
         node.children.retain(|n| !needs_people(n));
         node.children.iter_mut().for_each(within);
     }
@@ -659,7 +659,7 @@ impl Window {
         let letters = parts::letters(v);
         let bar = letters * 3.75;
         // Where a page has no menu, the way back is a button over it.
-        let around = |chrome: Option<&Chrome>, document: &screens::Document| {
+        let around = |chrome: Option<&Chrome>, document: &Document| {
             let mut room = chrome.map_or_else(|| all.clone(), |c| c.page_space(document));
             if !framed(document) {
                 room.insets.top += bar;
