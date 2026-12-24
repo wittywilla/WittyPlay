@@ -47,7 +47,7 @@ export function controlsData(console = 'nes', more = {}) {
       remote: {}, options: {},
       touch: { portrait: touch, landscape: touch },
     },
-    saved: { keyboard: null, touch: {}, layouts: {} },
+    saved: { keyboard: null, layouts: {} },
     game: 0,
     profiles: [],
     background: background(),

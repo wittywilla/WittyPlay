@@ -96,17 +96,6 @@ pub struct CoreChoice {
     pub core_id: String,
 }
 
-/// The file of a library item a game is played from.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ItemFile {
-    /// The item's id.
-    pub item: String,
-    /// The index of the file in the item.
-    pub file: i64,
-    /// The file itself: the grant is only for this one.
-    pub path: String,
-}
-
 /// A running game's things to tell the module.
 pub type CoreOptionsFn = Arc<dyn Fn(&str, &[ipc::CoreOption]) + Send + Sync>;
 
@@ -123,12 +112,8 @@ pub struct Options {
     pub console: String,
     /// A shared library path, or `ipc::TEST_CORE`.
     pub core: String,
-    /// The game file: in the module's data folder, or the library file [`Options::source`] names.
+    /// The game file, in the module's data folder.
     pub rom: String,
-    /// Which file of the library `rom` is, when it is one.
-    pub source: Option<ItemFile>,
-    /// The other files of that item the room is given: what a sheet names, lying beside it.
-    pub source_beside: Vec<ItemFile>,
     /// For a core an administrator added, the SHA-256 it was approved with; empty for a core of
     /// `native.json`.
     pub core_sha256: String,

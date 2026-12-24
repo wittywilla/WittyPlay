@@ -18,6 +18,7 @@ mod decide;
 mod details;
 mod encoders;
 mod engine;
+mod fetch;
 mod files;
 mod gameindex;
 mod gameindex_shape;
@@ -135,6 +136,7 @@ async fn main() -> std::process::ExitCode {
             busy.worker().is_some_and(|w| w.busy())
                 || busy.hooks.busy()
                 || busy.play.manager.count() > 0
+                || busy.play.fetching()
                 || busy.play.docker_if_made().is_some_and(|d| d.count() > 0)
         })
         .event(events::SETTINGS_CHANGED, move |cx, _| {
@@ -178,6 +180,7 @@ async fn main() -> std::process::ExitCode {
         })
         .event(events::LIBRARY_REMOVED, move |_, e| {
             gameindex::on_library_removed(&on_library, &e.data);
+            lifecycle::library_removed(&on_library, &e.data);
             if let Some(id) = e.data["library"].as_str().and_then(|l| l.parse().ok()) {
                 api::library::regions::forget_library(&on_library, id);
             }
@@ -202,6 +205,7 @@ async fn main() -> std::process::ExitCode {
         })
         .event(events::LIBRARY_ITEM_REMOVED, move |_, e| {
             gameindex::on_item_removed(&on_item, &e.data);
+            lifecycle::item_removed(&on_item, &e.data);
             if let Some(w) = on_item.worker() {
                 w.prune_soon();
             }

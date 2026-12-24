@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 use witty::host::HostClient;
 use wittyplay_cores::{Binary, Core, CoreFileState, CustomStore, Fetch, Firmware, Info, Limits, SOURCE_CUSTOM, Staged};
@@ -30,8 +30,14 @@ pub const STAGES_AT_ONCE: usize = 2;
 /// Older versions of a core that are kept, besides the current one.
 pub const MAX_KEPT_VERSION: usize = 3;
 
+/// Where the server's closed rooms are kept once the module has a host.
+pub type HostRoomsCell = Arc<OnceLock<Arc<crate::rooms::HostRooms>>>;
+
 /// The machine's answer about native code, and when it came in.
 pub type Machine = Arc<Mutex<Option<(Instant, bool)>>>;
+
+/// What whoever runs the server does to lift the lock.
+pub const HOW_TO_ALLOW: &str = "Custom cores are off on this server. To allow them, start the server with --gaming-custom-cores, or put gaming-custom-cores = true in its config file.";
 
 /// The machine's owner has locked custom cores off.
 pub fn custom_locked(app: &App) -> bool {
@@ -61,23 +67,38 @@ pub async fn custom_allowed(app: &App, host: &HostClient) -> bool {
             *e.machine.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), v));
             v
         }
-        Err(_) => last.is_some_and(|(_, v)| v), // what it said last, if anything
+        // No answer is a no, and what it said before is forgotten.
+        Err(_) => {
+            *e.machine.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            false
+        }
     }
 }
 
 /// Whether cores are boxed in on this system, and why not if they aren't.
 pub fn sandbox_state(app: &App) -> (String, bool) {
-    if app.engine().is_ok_and(|e| test_wall(&e.opts)) {
+    walled(&app.options, &app.host_rooms)
+}
+
+/// The one answer to whether a core somebody added can be walled in: the server has said it makes
+/// closed rooms, and they are what games start in here.
+fn walled(opts: &Options, host: &HostRoomsCell) -> (String, bool) {
+    if test_wall(opts) {
         return ("a test sandbox".into(), true);
     }
-    if app.options.rooms.is_none() {
-        match app.host_rooms.get().and_then(|r| r.known_support()) {
+    if opts.rooms.is_none() {
+        match host.get().and_then(|r| r.known_support()) {
             Some(Ok(())) => return ("a closed room the server makes for each game".into(), true),
             Some(Err(why)) => return (why, false),
             None => {}
         }
     }
     ("the server hasn't said it can make a closed room, which a core somebody added needs".into(), false)
+}
+
+/// Where a core somebody added may be loaded: the server's closed rooms, or nowhere.
+fn custom_rooms(app: &App) -> Option<Arc<dyn wittyplay_stream::room::Rooms>> {
+    sandbox_state(app).1.then(|| app.rooms()).flatten()
 }
 
 /// Only a test says custom cores are walled off; no build a server runs does.
@@ -100,11 +121,11 @@ pub async fn custom_cores_on(app: &App, host: &HostClient) -> bool {
 pub fn custom_cores_on_cached(app: &App) -> bool {
     let Ok(e) = app.engine() else { return false };
     let Ok(db) = app.db() else { return false };
-    cores_on_cached(&db, &e.opts, &e.machine)
+    cores_on_cached(&db, &e.opts, &e.machine, sandbox_state(app).1)
 }
 
-fn cores_on_cached(db: &wittyplay_store::Db, opts: &Options, machine: &Machine) -> bool {
-    if !test_wall(opts) || opts.custom_locked.unwrap_or_else(env_locked) {
+fn cores_on_cached(db: &wittyplay_store::Db, opts: &Options, machine: &Machine, walled: bool) -> bool {
+    if !walled || opts.custom_locked.unwrap_or_else(env_locked) {
         return false;
     }
     let allowed = opts.native_allowed.unwrap_or_else(|| machine.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|(_, v)| v));
@@ -434,9 +455,10 @@ pub fn list_for_manager(
     store: Arc<CustomStore>,
     opts: Options,
     machine: Machine,
+    rooms: HostRoomsCell,
 ) -> wittyplay_cores::CustomList {
     Box::new(move || {
-        if !cores_on_cached(&db, &opts, &machine) {
+        if !cores_on_cached(&db, &opts, &machine, walled(&opts, &rooms).1) {
             return Vec::new();
         }
         rows_of(&db)
@@ -517,6 +539,10 @@ pub async fn notice_change(app: &App, host: &HostClient, c: &CustomCore, state: 
 /// time: on a low-end machine that's a moment against a game's load, and it's the promise this
 /// feature makes. It is called before every start of a custom core.
 pub async fn check_custom_core(app: &App, host: &HostClient, core: &Core) -> Result<(), String> {
+    // Asked again here, whatever listed the core: it starts in a closed room or not at all.
+    if !custom_cores_on(app, host).await {
+        return Err("Custom cores are off, so this core won't start.".into());
+    }
     let Some(c) = custom_core_row(app, &core.id) else { return Err("this core isn't approved".into()) };
     let e = app.engine().map_err(|f| f.message)?;
     let store = e.custom.store.clone();
@@ -777,13 +803,19 @@ pub async fn test_load(
 ) -> Result<wittyplay_stream::probe::ProbeResult, wittyplay_stream::probe::ProbeError> {
     let e =
         app.engine().map_err(|f| wittyplay_stream::probe::ProbeError { kind: wittyplay_stream::probe::PROBE_RUNNER, reason: f.message })?;
+    let Some(rooms) = custom_rooms(app) else {
+        return Err(wittyplay_stream::probe::ProbeError {
+            kind: wittyplay_stream::probe::PROBE_RUNNER,
+            reason: "This server hasn't said it can make a closed room, so the core can't be tested.".into(),
+        });
+    };
     let _ = std::fs::create_dir_all(work);
     // A core somebody added is loaded only as the very file it is now.
     let file = core.to_path_buf();
     let sha256 = tokio::task::spawn_blocking(move || sha256_of(&file)).await.ok().flatten().unwrap_or_default();
     let timeout = *e.custom.probe_time.lock().unwrap_or_else(PoisonError::into_inner);
     let mut res = wittyplay_stream::probe::probe(wittyplay_stream::probe::ProbeOptions {
-        rooms: app.rooms(),
+        rooms: Some(rooms),
         core_sha256: sha256,
         core: core.to_string_lossy().into_owned(),
         system_dir: e.system.to_string_lossy().into_owned(),

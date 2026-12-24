@@ -16,10 +16,11 @@ use crate::standalone::{ready_emulator, standalone_words};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::path::Path;
-use witty::host::HostClient;
+use witty::host::{HostClient, ReadItemFileParams};
+use witty::web::HeaderMap;
 use wittyplay_core::bios::{BIOS_FOLDER_NAME, bios_help, missing_bios};
 use wittyplay_core::consoles::{Console, TEST_CONSOLE, by_id};
-use wittyplay_core::threeds::inspect_3ds;
+use wittyplay_core::threeds::inspect_3ds_start;
 use wittyplay_core::traits::{BiosRule, start_options, traits};
 
 /// One of a console's BIOS files, for a game's check.
@@ -59,6 +60,21 @@ fn say(out: &mut Map<String, Value>, ready: bool, reason: &str, message: String)
     out.insert("message".into(), message.into());
 }
 
+/// How much of a 3DS file says whether it is encrypted.
+const HEAD_3DS: i64 = 64 << 10;
+
+/// Whether a 3DS game is an encrypted copy, by the start of its file as the server reads it. A file that can't be
+/// read says nothing here; starting the game looks at the whole of it.
+async fn encrypted_3ds(host: &HostClient, game: &Game) -> bool {
+    let id = game.id.to_string();
+    let Ok(it) = host.get_item(&id, &Default::default()).await else { return false };
+    let Some(f) = it.files.iter().find(|f| f.path == game.path() && f.size > 0) else { return false };
+    let q = ReadItemFileParams { path: Some(f.path.clone()), range: Some(format!("bytes=0-{}", f.size.min(HEAD_3DS) - 1)) };
+    let Ok(r) = host.read_item_file(&id, f.index, &q, HeaderMap::new()).await else { return false };
+    let Ok(Some(head)) = crate::beside::body_of(r, HEAD_3DS as usize).await else { return false };
+    inspect_3ds_start(head, f.size, wittyplay_core::paths::ext(&f.path)).is_ok_and(|i| i.encrypted)
+}
+
 /// Says what a game needs and whether this server has it: `GET /games/{id}/check`'s answer (`ready`, `reason`,
 /// `message`, `bios`, `core`, `needsGpu`, `software`, `notice`, `runsOn`, `alternative`, `noBuild`, `emulator`,
 /// `file`). A console this server doesn't know is `{"ready": false, "reason": "unknown", "bios": []}`.
@@ -67,7 +83,6 @@ pub async fn check_game(app: &App, host: &HostClient, game: &Game) -> Value {
     let Some(console) = console else { return json!({"ready": false, "reason": "unknown", "bios": []}) };
     let Ok(eng) = app.engine() else { return json!({"ready": false, "reason": "unknown", "bios": []}) };
     let system = eng.system.clone();
-    let path = game.path();
     let records = app.bios_records();
     let mut bios = Vec::with_capacity(console.bios.len());
     for b in &console.bios {
@@ -107,10 +122,7 @@ pub async fn check_game(app: &App, host: &HostClient, game: &Game) -> Value {
     }
     // An encrypted copy can't play on any server, so that comes before what this one lacks, and says the same as
     // Play would.
-    if console.id == "3ds"
-        && let Ok(info) = inspect_3ds(Path::new(path))
-        && info.encrypted
-    {
+    if console.id == "3ds" && encrypted_3ds(host, game).await {
         say(&mut out, false, "encrypted", encrypted_message());
         out.insert("encrypted".into(), true.into());
         return Value::Object(out);
@@ -188,7 +200,7 @@ mod tests {
     fn game_in(dir: &std::path::Path, id: i64, console: &str, file: &str, bytes: &[u8]) -> Game {
         let p = dir.join(file);
         std::fs::write(&p, bytes).unwrap();
-        Game { id, library: 1, console: console.into(), title: "Made Up Quest".into(), files: vec![p.to_string_lossy().into_owned()] }
+        Game { id, library: 1, console: console.into(), title: "Made Up Quest".into(), files: vec![file.into()] }
     }
 
     /// A processor-drawn game's answer, with a card and without.

@@ -139,8 +139,8 @@
     },
     "gamingUnpackGB": {
       "type": "integer",
-      "title": "Room for unpacked games (GB)",
-      "description": "Games kept in archives are unpacked here. Free disk space always comes first.",
+      "title": "Room for games (GB)",
+      "description": "Games are copied here to be played, and archives are unpacked here. Free disk space always comes first.",
       "minimum": 1,
       "maximum": 100000,
       "default": 16,

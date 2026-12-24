@@ -38,7 +38,7 @@ pub struct App {
     photos: Mutex<Option<Arc<dyn crate::api::library::photos::PhotoSource>>>,
     worker: std::sync::OnceLock<Arc<crate::worker::Worker>>,
     /// The server's rooms, once the module has a host.
-    pub(crate) host_rooms: std::sync::OnceLock<Arc<crate::rooms::HostRooms>>,
+    pub(crate) host_rooms: crate::custom::HostRoomsCell,
 }
 
 fn person_number(c: &rusqlite::Connection, id: &str) -> rusqlite::Result<Option<i64>> {

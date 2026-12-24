@@ -7,7 +7,7 @@
 //! failure.
 
 use std::fs::{File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 /// Why an encrypted 3DS file won't play.
@@ -47,6 +47,10 @@ const NCCH_NEW_3DS: u8 = 0x02; // in the fifth: the platform, set for a New 3DS
 const MEDIA_UNIT: i64 = 0x200;
 const CIA_ALIGN: i64 = 64;
 
+/// What headers are read from.
+trait Source: Read + Seek {}
+impl<T: Read + Seek> Source for T {}
+
 /// Reads a 3DS file's headers. Files it has nothing to say about, such as homebrew programs, are
 /// simply not encrypted as far as it knows.
 pub fn inspect_3ds(path: impl AsRef<Path>) -> Result<ThreeDsFile, String> {
@@ -54,15 +58,25 @@ pub fn inspect_3ds(path: impl AsRef<Path>) -> Result<ThreeDsFile, String> {
     let mut f = File::open(path).map_err(|e| e.to_string())?;
     let size = f.metadata().map_err(|e| e.to_string())?.len() as i64;
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    match ext.as_str() {
-        "cia" => inspect_cia(&mut f, size),
-        "3ds" | "cci" => inspect_cci(&mut f, size),
-        "cxi" | "app" => inspect_ncch(&mut f, 0, size),
+    inspect(&mut f, size, &ext)
+}
+
+/// [`inspect_3ds`] of a file of which only the start is at hand: `size` is the whole file's and `ext` its name's
+/// ending. A header that lies past the start is an error.
+pub fn inspect_3ds_start(start: Vec<u8>, size: i64, ext: &str) -> Result<ThreeDsFile, String> {
+    inspect(&mut Cursor::new(start), size, &ext.trim_start_matches('.').to_lowercase())
+}
+
+fn inspect(f: &mut dyn Source, size: i64, ext: &str) -> Result<ThreeDsFile, String> {
+    match ext {
+        "cia" => inspect_cia(f, size),
+        "3ds" | "cci" => inspect_cci(f, size),
+        "cxi" | "app" => inspect_ncch(f, 0, size),
         _ => Ok(ThreeDsFile::default()),
     }
 }
 
-fn read_at(f: &mut File, off: i64, n: usize) -> Result<Vec<u8>, String> {
+fn read_at(f: &mut dyn Source, off: i64, n: usize) -> Result<Vec<u8>, String> {
     let cut = |e: io::Error| format!("this 3DS file is cut short or isn't what its name says: {e}");
     if off < 0 {
         return Err(cut(io::Error::other("negative offset")));
@@ -94,7 +108,7 @@ fn le64(b: &[u8]) -> u64 {
 }
 
 /// Says what one program's header says.
-fn inspect_ncch(f: &mut File, off: i64, size: i64) -> Result<ThreeDsFile, String> {
+fn inspect_ncch(f: &mut dyn Source, off: i64, size: i64) -> Result<ThreeDsFile, String> {
     let enc = ncch_encrypted(f, off, size)?;
     let mut out = ThreeDsFile { encrypted: enc, program: off, program_len: size, ..ThreeDsFile::default() };
     if let Ok(flags) = read_at(f, off + NCCH_FLAGS, 8) {
@@ -109,7 +123,7 @@ fn inspect_ncch(f: &mut File, off: i64, size: i64) -> Result<ThreeDsFile, String
 /// saying "no encryption" counts as plain, and so does an extended header that reads plainly: some
 /// tools decrypt a program without setting the flag, and its jump id then matches the program's own
 /// id. That's the test 3DS emulators make themselves.
-fn ncch_encrypted(f: &mut File, off: i64, size: i64) -> Result<bool, String> {
+fn ncch_encrypted(f: &mut dyn Source, off: i64, size: i64) -> Result<bool, String> {
     if size < NCCH_FLAGS + 8 {
         return Err("this 3DS file is too short to hold a game".into());
     }
@@ -132,7 +146,7 @@ const EXH_JUMP_ID: i64 = 0x1C8; // in the extended header's system info
 /// Says a program's extended header reads as it stands: its jump id matches the program id (the
 /// low half, as emulators allow for merged updates). Encrypted bytes match by chance one time in
 /// four billion; a zero id never counts.
-fn plain_exheader(f: &mut File, off: i64) -> bool {
+fn plain_exheader(f: &mut dyn Source, off: i64) -> bool {
     let size = read_at(f, off + NCCH_EXH_SIZE, 4);
     let prog = read_at(f, off + NCCH_PROG_ID, 8);
     let jump = read_at(f, off + NCCH_EXH_AT + EXH_JUMP_ID, 8);
@@ -144,7 +158,7 @@ fn plain_exheader(f: &mut File, off: i64) -> bool {
     p != 0 && p == le32(&jump)
 }
 
-fn inspect_cci(f: &mut File, size: i64) -> Result<ThreeDsFile, String> {
+fn inspect_cci(f: &mut dyn Source, size: i64) -> Result<ThreeDsFile, String> {
     let head = read_at(f, 0x100, 4)?;
     if head != b"NCSD" {
         return Err("this file doesn't look like a 3DS game card image".into());
@@ -176,7 +190,7 @@ fn align_cia(n: i64) -> i64 {
 
 /// Reads an installable package: a header giving the size of each part, then certificates, a
 /// ticket, a table of contents, and the contents themselves.
-fn inspect_cia(f: &mut File, size: i64) -> Result<ThreeDsFile, String> {
+fn inspect_cia(f: &mut dyn Source, size: i64) -> Result<ThreeDsFile, String> {
     let h = read_at(f, 0, 0x20)?;
     let head_len = le32(&h) as i64;
     let (cert_len, tik_len, tmd_len) = (le32(&h[8..]) as i64, le32(&h[12..]) as i64, le32(&h[16..]) as i64);

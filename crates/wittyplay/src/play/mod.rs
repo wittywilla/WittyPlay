@@ -45,9 +45,9 @@ pub struct Play {
     pub account_limit: AtomicU64,
     /// Decides what a game starts with (see [`plan`]).
     planner: Arc<dyn plan::Planner>,
-    /// Unpacked archives, made when first asked for.
-    archives: OnceLock<wittyplay_archive::Cache>,
-    /// How much the unpacked games may take, in bytes: read from the settings before each use.
+    /// Unpacked archives and the games brought to the module, made when first asked for.
+    kept: OnceLock<(wittyplay_archive::Cache, Arc<crate::fetch::Fetched>)>,
+    /// How much those may take together, in bytes: read from the settings before each use.
     pub unpack_limit: Arc<AtomicI64>,
     /// The standalone emulators, made when first asked for.
     docker: OnceLock<Arc<docker::Docker>>,
@@ -68,7 +68,7 @@ impl Default for Play {
             clock: clock::Clock::default(),
             account_limit: AtomicU64::new(crate::files::MAX_ACCOUNT_GAME_BYTES),
             planner: Arc::new(crate::planner::ConsolePlanner),
-            archives: OnceLock::new(),
+            kept: OnceLock::new(),
             unpack_limit: Arc::new(AtomicI64::new(DEFAULT_UNPACK_GB << 30)),
             docker: OnceLock::new(),
         }
@@ -102,16 +102,36 @@ impl Play {
         self.docker.get().cloned()
     }
 
-    /// The cache of unpacked games, in the module's data folder. Made the first time it's asked for, which clears
-    /// what a crash left in `tmp`.
+    /// The cache of unpacked games, in the module's data folder.
     pub fn archives(&self, app: &crate::app::App) -> Result<wittyplay_archive::Cache, String> {
-        if let Some(c) = self.archives.get() {
-            return Ok(c.clone());
+        Ok(self.kept(app)?.0)
+    }
+
+    /// The games brought to the module, which are what it plays, in its data folder.
+    pub fn fetched(&self, app: &crate::app::App) -> Result<Arc<crate::fetch::Fetched>, String> {
+        Ok(self.kept(app)?.1)
+    }
+
+    /// Whether a game is being brought to the module now.
+    pub fn fetching(&self) -> bool {
+        self.kept.get().is_some_and(|k| k.1.busy())
+    }
+
+    /// Both, made the first time either is asked for, which clears what a crash left in `tmp`.
+    fn kept(&self, app: &crate::app::App) -> Result<(wittyplay_archive::Cache, Arc<crate::fetch::Fetched>), String> {
+        if let Some(k) = self.kept.get() {
+            return Ok(k.clone());
         }
         let dir = app.data_dir().map_err(|f| f.message)?;
-        let _ = std::fs::remove_dir_all(dir.join("tmp"));
-        let limit = self.unpack_limit.clone();
-        let made = wittyplay_archive::Cache::new(dir.join("unpacked"), move || limit.load(Ordering::Relaxed));
-        Ok(self.archives.get_or_init(|| made).clone())
+        Ok(self
+            .kept
+            .get_or_init(|| {
+                let _ = std::fs::remove_dir_all(dir.join("tmp"));
+                let limit = self.unpack_limit.clone();
+                let unpacked = wittyplay_archive::Cache::new(dir.join("unpacked"), move || limit.load(Ordering::Relaxed));
+                let fetched = crate::fetch::Fetched::new(dir.join("fetched"), unpacked.clone());
+                (unpacked, fetched)
+            })
+            .clone())
     }
 }

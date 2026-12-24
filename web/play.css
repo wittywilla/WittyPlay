@@ -614,6 +614,8 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wp-error { border: 1px solid var(--danger); }
 .wp-emu-paused { border-color: transparent; }
 .wp-ctl-edit:hover { filter: brightness(1.25); }
+.wp-editor-spot { position: absolute; z-index: 3; touch-action: none; cursor: grab; }
+.wp-editor-spot.selected { outline: 3px solid var(--accent); outline-offset: 3px; }
 .wp-ctl-edit::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 .wp-sheet-close { min-width: var(--target); }
 @media (pointer: coarse), (max-width: 600px) {

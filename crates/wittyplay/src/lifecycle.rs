@@ -43,6 +43,24 @@ pub fn user_deleted(app: &App, data: &Value) {
     }
 }
 
+/// An item that goes: `library.item.removed`. The copy of its game goes with it.
+pub fn item_removed(app: &App, data: &Value) {
+    if let Some(item) = data.get("item").and_then(Value::as_str)
+        && let Ok(f) = app.play.fetched(app)
+    {
+        f.forget_item(item);
+    }
+}
+
+/// A library that goes: `library.removed`. The copies of its games go with it.
+pub fn library_removed(app: &App, data: &Value) {
+    if let Some(library) = data.get("library").and_then(Value::as_str).and_then(|l| l.parse().ok())
+        && let Ok(f) = app.play.fetched(app)
+    {
+        f.forget_library(library);
+    }
+}
+
 /// The server ended a game's session: its person signed out or went, their time ran out, or games were turned
 /// off for them (`session.stopped`, reason `screen-time`, `kind-off`, `signed-out` or `server`). The server has
 /// already let the session go: the game is stopped here, and the reason said in words.

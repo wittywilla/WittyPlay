@@ -281,8 +281,8 @@ async fn rig(daemon: &str) -> (Rig, [tempfile::TempDir; 2]) {
     o.keep = Some(keep.path().to_path_buf());
     std::fs::create_dir_all(keep.path().join("data/bios")).unwrap();
     std::fs::write(keep.path().join("data/bios/keys.txt"), "").unwrap();
-    let rom = keep.path().join("Test game 1.wux");
-    std::fs::write(&rom, b"a game").unwrap();
+    // As a server names it: from the item's folder, with the bytes read through the server.
+    let rom = std::path::PathBuf::from("Test game 1.wux");
     let rom = rom.to_string_lossy().into_owned();
     let h = WittyHost::start(o.item_files("41", "7", "game", "Test game 1", vec![(rom, b"a game".to_vec())]).identified_as("41", "game"))
         .unwrap();

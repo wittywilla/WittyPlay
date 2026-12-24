@@ -379,11 +379,16 @@ async fn server_facts(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     }
     out.push(fact("running", "Games being played", "", "play").trailing(v["running"].as_i64().unwrap_or(0).to_string()).done());
     let used = v["unpackedBytes"].as_i64().unwrap_or(0);
-    let unpacked = fact("unpacked", "Unpacked games", "Games in archives are unpacked when played, and kept for the next time.", "folder");
+    let unpacked = fact(
+        "unpacked",
+        "Games kept ready",
+        "A game is copied here when played, and unpacked if it needs it, for the next time.",
+        "folder",
+    );
     out.push(if used > 0 {
         unpacked
             .trailing(format!("{:.1} GB", used as f64 / 1_073_741_824.0))
-            .action(cmd_confirm("wittyplay:unpacked.empty", "", "Empty it? The games in it unpack again when they are next played."))
+            .action(cmd_confirm("wittyplay:unpacked.empty", "", "Empty it? The games in it are got ready again when they are next played."))
             .done()
     } else {
         unpacked.trailing("Empty").done()

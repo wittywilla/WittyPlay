@@ -18,9 +18,9 @@
 use super::AppState;
 use crate::app::App;
 use crate::custom::{
-    CoreReport, CustomCore, LOCK_CUSTOM_CORES, SETTING_CUSTOM_CORES, STAGE_LIFE, StagedCore, apply_info_to_report, audit_core,
-    build_report, core_license, core_play_totals, core_versions, custom_allowed, custom_core_row, custom_core_rows, custom_cores_on,
-    custom_locked, custom_state, now, prune_versions, publish_custom_consoles, sandbox_state, save_custom_core, stored_consoles, test_load,
+    CoreReport, CustomCore, HOW_TO_ALLOW, SETTING_CUSTOM_CORES, STAGE_LIFE, StagedCore, apply_info_to_report, audit_core, build_report,
+    core_license, core_play_totals, core_versions, custom_allowed, custom_core_row, custom_core_rows, custom_cores_on, custom_locked,
+    custom_state, now, prune_versions, publish_custom_consoles, sandbox_state, save_custom_core, stored_consoles, test_load,
 };
 use crate::decide::{SETTING_CORES, preferred_cores};
 use crate::platforms::{host_goarch, host_goos};
@@ -250,11 +250,7 @@ pub async fn do_enable(app: &App, host: &HostClient, who: &Who, raw: &[u8]) -> D
     let b: EnableBody = body(raw, 4096)?;
     if b.enabled {
         if custom_locked(app) {
-            return Err(Fail::new(
-                403,
-                "PLAY403",
-                format!("Whoever runs this machine has kept custom cores off with {LOCK_CUSTOM_CORES}."),
-            ));
+            return Err(Fail::new(403, "PLAY403", HOW_TO_ALLOW));
         }
         if !custom_allowed(app, host).await {
             return Err(Fail::new(
@@ -1095,6 +1091,8 @@ mod tests {
     use crate::engine::coretest::{Games, game, test_app};
     use crate::testhost::serve;
     use sha2::{Digest, Sha256};
+    use std::sync::Arc;
+    use std::time::Duration;
 
     fn admin() -> Who {
         Who { id: 1, admin: true, profile: "adult".into(), ..Default::default() }
@@ -1134,6 +1132,104 @@ mod tests {
         assert_eq!(no.status, 403, "{no:?}");
         assert!(!custom_cores_on(&app, &host).await);
         assert!(!custom_cores_on_cached(&app));
+    }
+
+    /// An app as a server runs it (nothing stands in for the rooms), with a core approved and the
+    /// administrator's switch on.
+    fn served(dir: &FsPath, allowed: bool, locked: bool) -> App {
+        let mut app = app_with(dir, allowed, locked);
+        (app.options.sandboxed, app.options.rooms) = (None, None);
+        app.set_config(SETTING_CUSTOM_CORES, Some(&true)).unwrap();
+        let file = b"a core";
+        let mut c = CustomCore { id: "mycore".into(), name: "My Core".into(), sha256: sha256_hex(file), ..Default::default() };
+        c.consoles = vec!["nes".into()];
+        let p = app.engine().unwrap().custom.store.core_path(&c.id, &c.sha256);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, file).unwrap();
+        save_custom_core(&app, &mut c).unwrap();
+        app
+    }
+
+    fn rooms_answer(app: &App, host: &HostClient, said: Option<Result<(), String>>) {
+        let data = app.dir.clone().unwrap();
+        let r = app.host_rooms.get_or_init(|| Arc::new(crate::rooms::HostRooms::new(host.clone(), data)));
+        if let Some(said) = said {
+            r.answered(said);
+        }
+    }
+
+    fn listed(app: &App) -> bool {
+        app.engine().unwrap().cores.list().iter().any(|k| k.id == "mycore")
+    }
+
+    async fn on(app: &App, host: &HostClient) -> bool {
+        let all = [custom_cores_on(app, host).await, custom_cores_on_cached(app), listed(app), custom_for(app, "nes")];
+        assert!(all.iter().all(|x| *x == all[0]), "the answers differ: {all:?}");
+        all[0]
+    }
+
+    #[tokio::test]
+    async fn custom_cores_are_on_only_when_everything_says_so() {
+        let _turn = CONSOLES_TURN.lock().await;
+        let (_d, host) = serve(Games::of(vec![])).await;
+        let dir = tempfile::tempdir().unwrap();
+        let app = served(dir.path(), true, false);
+        assert!(!on(&app, &host).await, "no rooms");
+        rooms_answer(&app, &host, None);
+        assert!(!on(&app, &host).await, "no answer yet");
+        rooms_answer(&app, &host, Some(Err("not here".into())));
+        assert!(!on(&app, &host).await, "an error");
+        rooms_answer(&app, &host, Some(Ok(())));
+        assert!(on(&app, &host).await, "everything said");
+        app.set_config(SETTING_CUSTOM_CORES, Some(&false)).unwrap();
+        assert!(!on(&app, &host).await, "switched off");
+        for (allowed, locked) in [(false, false), (true, true)] {
+            let dir = tempfile::tempdir().unwrap();
+            let app = served(dir.path(), allowed, locked);
+            rooms_answer(&app, &host, Some(Ok(())));
+            assert!(!on(&app, &host).await, "allowed {allowed}, locked {locked}");
+        }
+    }
+
+    #[tokio::test]
+    async fn no_answer_about_permission_is_a_no() {
+        let _turn = CONSOLES_TURN.lock().await;
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with(dir.path(), true, false);
+        app.options.native_allowed = None;
+        let e = app.engine().unwrap();
+        let earlier = std::time::Instant::now().checked_sub(Duration::from_secs(61)).unwrap();
+        *e.machine.lock().unwrap() = Some((earlier, true));
+        let (_d, host) = serve(crate::testhost::Bare).await;
+        app.set_config(SETTING_CUSTOM_CORES, Some(&true)).unwrap();
+        assert!(!custom_cores_on(&app, &host).await);
+        assert!(!custom_cores_on_cached(&app), "what it said before is kept");
+    }
+
+    /// Neither a test load nor a game starts where the server's closed rooms aren't what's used.
+    #[tokio::test]
+    async fn a_custom_core_starts_only_in_a_closed_room() {
+        let _turn = CONSOLES_TURN.lock().await;
+        let dir = tempfile::tempdir().unwrap();
+        let (_d, host) = serve(Games::of(vec![])).await;
+        let mut app = app_with(dir.path(), true, false);
+        turn_on(&app, &host).await;
+        let file = b"a core";
+        let mut c = CustomCore { id: "mycore".into(), name: "My Core".into(), sha256: sha256_hex(file), ..Default::default() };
+        c.consoles = vec!["nes".into()];
+        let p = app.engine().unwrap().custom.store.core_path(&c.id, &c.sha256);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, file).unwrap();
+        save_custom_core(&app, &mut c).unwrap();
+        let core = app.engine().unwrap().cores.list().into_iter().find(|k| k.id == "mycore").unwrap();
+        check_custom_core(&app, &host, &core).await.expect("walled in");
+        // Something else to run things in, and no word from the server.
+        app.options.sandboxed = None;
+        assert!(app.rooms().is_some());
+        assert!(check_custom_core(&app, &host, &core).await.unwrap_err().contains("off"));
+        let no = test_load(&app, &p, &dir.path().join("work")).await.unwrap_err();
+        assert!(no.reason.contains("closed room"), "{}", no.reason);
+        assert!(!dir.path().join("work").exists(), "nothing was set up to run it");
     }
 
     /// A core is a program, and reads any file the server can. Knowing the password is not enough

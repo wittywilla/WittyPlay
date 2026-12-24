@@ -206,7 +206,7 @@ async fn hash_of(app: &App, host: &HostClient, it: &Item, game: &Game) -> Result
     if ra_by_name(&game.console) {
         return Ok(ra_hash_name(path));
     }
-    let Some(file) = it.files.first() else { return Err(NoHash::NotCovered) };
+    let Some(file) = it.files.iter().find(|f| f.path == path) else { return Err(NoHash::NotCovered) };
     if wittyplay_archive::is_archive(path_base(path)) || file.size > RA_MAX_SIZE || file.size < 0 {
         return Err(NoHash::NotCovered);
     }
@@ -220,7 +220,7 @@ async fn hash_of(app: &App, host: &HostClient, it: &Item, game: &Game) -> Result
     }
     let _slot = HASH_SLOTS.acquire().await.map_err(|e| NoHash::Unreadable(e.to_string()))?;
     let res = host
-        .read_item_file(&it.id, file.index, &ReadItemFileParams::default(), HeaderMap::new())
+        .read_item_file(&it.id, file.index, &ReadItemFileParams { path: Some(file.path.clone()), range: None }, HeaderMap::new())
         .await
         .map_err(|e| NoHash::Unreadable(e.to_string()))?;
     let reader = BodyReader {

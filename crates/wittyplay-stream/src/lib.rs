@@ -39,7 +39,7 @@ pub mod timing;
 pub mod viewer;
 pub mod wsv2;
 
-pub use config::{Config, CoreChoice, ItemFile, Options};
+pub use config::{Config, CoreChoice, Options};
 pub use error::Error;
 pub use hello::{Connected, Hello, Seat, StreamError, StreamInfo};
 pub use modes::{ClientKind, Mode};

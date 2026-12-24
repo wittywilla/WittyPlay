@@ -200,24 +200,23 @@ async fn emptying_the_unpacked_games_keeps_only_what_is_being_played() {
 async fn temporary_copies_go_at_start_and_when_the_game_ends() {
     archive_worker();
     let roms = tempfile::tempdir().unwrap();
-    let discs: Vec<String> = (1..=2)
-        .map(|n| {
-            let p = roms.path().join(format!("Game (Disc {n}).zip"));
-            write_zip(&p, &format!("Game (Disc {n}).chd"), b"a disc");
-            p.to_string_lossy().into_owned()
-        })
-        .collect();
+    for n in 1..=2 {
+        let p = roms.path().join(format!("Game (Disc {n}).zip"));
+        write_zip(&p, &format!("Game (Disc {n}).chd"), b"a disc");
+    }
     let (data, _sock, app, _host, _live) = setup(vec![]).await;
     let left = data.path().join("tmp").join("rom-left-by-a-crash");
     std::fs::create_dir_all(&left).unwrap();
     app.play.archives(&app).unwrap();
     assert!(!left.exists(), "removed at the start");
 
-    let g = crate::gameitem::Game { id: 7, console: "ps1".into(), files: discs, ..Default::default() };
+    let names = (1..=2).map(|n| format!("Game (Disc {n}).zip")).collect();
+    let g = crate::gameitem::Game { id: 7, console: "ps1".into(), files: names, ..Default::default() };
+    let local = crate::fetch::Local::at(roms.path());
     let console = wittyplay_core::by_id("ps1").unwrap();
     let held = crate::play::prepare::Held::default();
     let cancel = Default::default();
-    let list = crate::play::prepare::prepare_game(&app, &cancel, &g, &console, "", &held).await.unwrap();
+    let list = crate::play::prepare::prepare_game(&app, &cancel, &g, &local, &console, "", &held).await.unwrap();
     let folder = list.parent().unwrap().to_path_buf();
     assert!(folder.starts_with(data.path().join("tmp")) && list.is_file(), "{list:?}");
     assert_eq!(std::fs::read_to_string(&list).unwrap().lines().count(), 2);

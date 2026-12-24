@@ -18,7 +18,7 @@ use crate::play::game::{RIG_CONSOLE, caller};
 use crate::play::live::{BeginError, LiveGame, SESSION_REFUSED, abandon_session, begin_session, follow_session};
 use crate::play::plan::Plan;
 use crate::play::prepare::{
-    Checked3ds, Held, NEW_3DS, Staged, encrypted_message, item_discs, prepare_3ds, prepare_game, stage_for_room, with_option,
+    Checked3ds, Held, NEW_3DS, bring, encrypted_message, item_discs, prepare_3ds, prepare_game, stage_for_room, wanted, with_option,
 };
 use crate::play::reach;
 use crate::play::seats::SeatGame;
@@ -35,7 +35,7 @@ use witty::host::HostClient;
 use witty::web::{HeaderMap, IntoResponse, Path, Response, Router, State, header, post};
 use wittyplay_archive::is_archive;
 use wittyplay_core::consoles::Console;
-use wittyplay_stream::{Error as StreamError, ItemFile, Options};
+use wittyplay_stream::{Error as StreamError, Options};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -60,34 +60,38 @@ pub async fn archive_settings(app: &App, host: &HostClient) {
 }
 
 /// POST /games/{id}/prepare: gets a game ready without waiting for it, and says how that's going, so a client can
-/// show progress for a slow unpack. Call it again to follow it (about once a second). Starting a game works
-/// without it: POST play simply takes as long as unpacking does.
-pub async fn do_prepare_game(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
+/// show progress for a big game or a slow unpack. Call it again to follow it (about once a second). Starting a game
+/// works without it: POST play simply takes as long as this does.
+pub async fn do_prepare_game(app: &App, host: &HostClient, module: &HostClient, who: &Who, id: &str) -> Done {
     let game = personal_game(host, route_game(id)?).await?;
-    get_ready(app, host, who, &game, Duration::ZERO).await
+    get_ready(app, host, module, who, &game, Duration::ZERO).await
 }
 
-/// Gets a game ready, waiting up to `most` for it (woken when the unpack ends), and says how that is going: 200 with
-/// a [`wittyplay_archive::Status`], or the refusal playing it would be met with.
-pub async fn get_ready(app: &App, host: &HostClient, who: &Who, game: &Game, most: Duration) -> Done {
+/// Gets a game ready, waiting up to `most` for it (woken when each part ends), and says how that is going: 200 with
+/// a [`wittyplay_archive::Status`], or the refusal playing it would be met with. First its files are brought here,
+/// then an archive is unpacked.
+pub async fn get_ready(app: &App, host: &HostClient, module: &HostClient, who: &Who, game: &Game, most: Duration) -> Done {
     let until = Instant::now() + most;
     let plan = match app.play.planner().plan(app, host, who, game).await {
         Ok(p) => p,
         Err(r) => return Ok(r.answer()),
     };
     let c = &plan.console;
-    let archives = archives_of(app, game, c);
-    if archives.is_empty() {
-        return Ok((200, json!({"state": "ready", "done": 0, "total": 0})));
-    }
     archive_settings(app, host).await;
-    let cache = app.play.archives(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
-    // Each disc in an archive has to be there. What's said is of the first that isn't.
-    let mut st = wittyplay_archive::Status { state: "ready".into(), ..Default::default() };
-    for (path, entry) in &archives {
-        st = cache.wait_entry(FsPath::new(path), c, entry, game.library, until.saturating_duration_since(Instant::now())).await;
-        if st.state != "ready" {
-            break;
+    let want = wanted(app, host, game).await?;
+    let all = app.play.fetched(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
+    let mut st = all.wait(module, &want, most).await;
+    // Held while its archives are unpacked from it.
+    let local = if st.state == "ready" { all.here(&want) } else { None };
+    if let Some(local) = &local {
+        let cache = app.play.archives(app).map_err(|e| Fail::new(500, "PLAY500", e))?;
+        // Each disc in an archive has to be there. What's said is of the first that isn't.
+        for (path, entry) in &archives_of(app, game, c) {
+            let path = local.path(path);
+            st = cache.wait_entry(&path, c, entry, game.library, until.saturating_duration_since(Instant::now())).await;
+            if st.state != "ready" {
+                break;
+            }
         }
     }
     if !st.error.is_empty() {
@@ -96,7 +100,8 @@ pub async fn get_ready(app: &App, host: &HostClient, who: &Who, game: &Game, mos
     Ok((200, serde_json::to_value(st).unwrap_or(Value::Null)))
 }
 
-/// The archives a game is played from, each with the file chosen in it: one for each disc, or its own.
+/// The archives a game is played from, by the server's names, each with the file chosen in it: one for each disc, or
+/// its own.
 fn archives_of(app: &App, game: &Game, console: &Console) -> Vec<(String, String)> {
     let discs = item_discs(game);
     if discs.len() > 1 && console.accepts(".m3u") {
@@ -105,17 +110,18 @@ fn archives_of(app: &App, game: &Game, console: &Console) -> Vec<(String, String
     if is_archive(game.path()) { vec![(game.path().to_string(), item_entry(app, game))] } else { vec![] }
 }
 
-/// For a game in an archive that isn't unpacked, how getting it ready is going, with an empty state when nobody has
-/// asked for it yet. `None` for a game that can start at once. It starts nothing.
-pub fn unpacking(app: &App, game: &Game) -> Option<wittyplay_archive::Status> {
+/// For a game that isn't ready, how getting it ready is going, with an empty state when nobody has asked for it yet.
+/// `None` for a game that can start at once. It starts nothing.
+pub async fn unpacking(app: &App, host: &HostClient, game: &Game) -> Option<wittyplay_archive::Status> {
     let console = wittyplay_core::consoles::by_id(&game.console)?;
-    let archives = archives_of(app, game, &console);
-    if archives.is_empty() {
-        return None;
-    }
+    let want = wanted(app, host, game).await.ok()?;
+    let all = app.play.fetched(app).ok()?;
+    let Some(local) = all.here(&want) else {
+        return Some(all.status(&want).unwrap_or_default());
+    };
     let cache = app.play.archives(app).ok()?;
-    let of = |(path, entry): &(String, String)| cache.status_entry(FsPath::new(path), &console, entry, game.library).unwrap_or_default();
-    archives.iter().map(of).find(|s| s.state != "ready")
+    let of = |(path, entry): &(String, String)| cache.status_entry(&local.path(path), &console, entry, game.library).unwrap_or_default();
+    archives_of(app, game, &console).iter().map(of).find(|s| s.state != "ready")
 }
 
 /// Says this person starting a game would go over the limit (`gamingMaxSessions`). Their own game doesn't count,
@@ -160,18 +166,10 @@ impl Req {
     }
 }
 
-/// Says what the game's room is given: the library's own file by its item and number, with the files
-/// beside it that a sheet names when they're the item's too, or a file of this module's data folder.
-async fn room_game(app: &App, host: &HostClient, game: &Game, held: &Held, opts: &mut Options) -> Result<(), String> {
-    let data = app.data_dir().map_err(|f| f.message)?;
-    let rom = std::path::PathBuf::from(&opts.rom);
-    let item = game.id.to_string();
-    let files: Vec<std::path::PathBuf> = if rom.starts_with(data) {
-        Vec::new()
-    } else {
-        host.get_item(&item, &Default::default()).await.map_err(|p| p.title)?.files.into_iter().map(|f| f.path.into()).collect()
-    };
-    let staged = stage_for_room(app, &rom, files.clone(), held).await?;
+/// Gives the game's room its file, which may be a copy made for it.
+async fn room_game(app: &App, held: &Held, opts: &mut Options) -> Result<(), String> {
+    let rom = stage_for_room(app, FsPath::new(&opts.rom), held).await?;
+    opts.rom = rom.to_string_lossy().into_owned();
     if !held.is_empty() {
         let (before, held) = (opts.cleanup.take(), held.clone());
         opts.cleanup = Some(Arc::new(move || {
@@ -181,21 +179,6 @@ async fn room_game(app: &App, host: &HostClient, game: &Game, held: &Held, opts:
             held.finish();
         }));
     }
-    let (rom, beside) = match staged {
-        Staged::File(f) => (f, Vec::new()),
-        Staged::InPlace(beside) => (rom, beside),
-    };
-    opts.rom = rom.to_string_lossy().into_owned();
-    if rom.starts_with(data) {
-        return Ok(());
-    }
-    let of = |path: &std::path::Path| {
-        let file = files.iter().position(|f| f == path).ok_or("the game file is no longer in the library")?;
-        let path = path.to_string_lossy().into_owned();
-        Ok::<_, &str>(ItemFile { item: item.clone(), file: i64::try_from(file).unwrap_or_default(), path })
-    };
-    opts.source = Some(of(&rom)?);
-    opts.source_beside = beside.iter().map(|p| of(p)).collect::<Result<_, _>>()?;
     Ok(())
 }
 
@@ -221,9 +204,6 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     if let Err(e) = crate::planner::rooms_ready(app).await {
         return Err(Fail::new(503, "PLAY503", e));
     }
-    if !std::fs::metadata(game.path()).is_ok_and(|m| !m.is_dir()) {
-        return Err(Fail::not_found("the game file is missing"));
-    }
     // Full is full, whatever the game. Unpacking it, copying it and applying its patches would all be for nothing.
     if games_full(app, host, who.id).await {
         return Err(Fail::new(503, "PLAY503", StreamError::Busy.to_string()));
@@ -233,7 +213,14 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     let cancel = CancellationToken::new();
     let _gone = cancel.clone().drop_guard();
     let held = Held::default();
-    let rom = match prepare_game(app, &cancel, &game, &plan.console, &item_entry(app, &game), &held).await {
+    let local = match bring(app, host, module, &game, &held).await {
+        Ok(l) => l,
+        Err(e) => {
+            held.finish();
+            return Err(e.into());
+        }
+    };
+    let rom = match prepare_game(app, &cancel, &game, &local, &plan.console, &item_entry(app, &game), &held).await {
         Ok(r) => r,
         Err(e) => {
             held.finish();
@@ -300,7 +287,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
         opts.core_options = over_options(&opts.core_options, &plan.cpu_options);
     }
     // Last, the file the room is given: it may be another one than the library's by now.
-    if let Err(e) = room_game(app, host, &game, &held, &mut opts).await {
+    if let Err(e) = room_game(app, &held, &mut opts).await {
         held.finish();
         abandon_session(module, &hid).await;
         return Err(Fail::new(422, "PLAY422", e));
@@ -390,7 +377,7 @@ macro_rules! signed_in {
 
 async fn prepare_route(State(app): AppState, cx: Cx, Path(id): Path<String>) -> Response {
     let who = signed_in!(app, cx);
-    done(do_prepare_game(&app, cx.host(), &who, &id).await)
+    done(do_prepare_game(&app, cx.host(), cx.host_as_module(), &who, &id).await)
 }
 
 async fn play_route(State(app): AppState, cx: Cx, Path(id): Path<String>, h: HeaderMap, raw: Bytes) -> Response {
@@ -440,16 +427,25 @@ mod tests {
         .await;
         let app = Arc::new(app);
         let me = who(3, "adult");
-        let (s, v) = do_prepare_game(&app, &host, &me, "7").await.unwrap();
-        assert!(s == 200 && v["state"] == "ready", "not packed: {v}");
-        assert_eq!(do_prepare_game(&app, &host, &me, "10").await.unwrap().0, 404, "a console this server doesn't play");
-        let (s, v) = do_prepare_game(&app, &host, &me, "9").await.unwrap();
+        let mut said = Value::Null;
+        for _ in 0..200 {
+            let (s, v) = do_prepare_game(&app, &host, &host, &me, "7").await.unwrap();
+            assert_eq!(s, 200, "{v}");
+            said = v;
+            if said["state"] == "ready" {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(said["state"] == "ready" && said["total"] == 11 && said["done"] == 11, "not packed: {said}");
+        assert_eq!(do_prepare_game(&app, &host, &host, &me, "10").await.unwrap().0, 404, "a console this server doesn't play");
+        let (s, v) = do_prepare_game(&app, &host, &host, &me, "9").await.unwrap();
         assert!(s == 409 && v["needCore"] == true, "no core: {v}");
         let (s, v) = do_play_game(&app, &host, &host, &me, "11", b"{}", &Req::default()).await.unwrap();
         assert!(s == 409 && v["rig"] == true, "a rig's game: {v}");
         let mut state = String::new();
         for _ in 0..200 {
-            let (s, v) = do_prepare_game(&app, &host, &me, "8").await.unwrap();
+            let (s, v) = do_prepare_game(&app, &host, &host, &me, "8").await.unwrap();
             state = v["state"].as_str().unwrap_or("").to_string();
             if s != 200 || state == "ready" {
                 break;
