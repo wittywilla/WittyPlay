@@ -11,7 +11,6 @@ import { formsInAView } from './forms'
 import { AppProvider, toast } from './host/state'
 import { setTvMode } from './host/tvmode/mode'
 import { openChoices, refreshChoices } from './host/ui/userPrefs'
-import { applyTheme, type Theme } from './theme'
 import './host/base.css'
 
 /** Where a view starts: `params.path` (a path of the old routes, with its query) else the view's own first page. */
@@ -24,12 +23,10 @@ export async function boot(first: string, view: (hello: Awaited<ReturnType<typeo
   const root = createRoot(document.getElementById('root')!)
   try {
     const h = await start()
-    applyTheme(h.hello.theme)
     // The person's language, and which way it is written.
     const lang = h.hello.locale || 'en'
     document.documentElement.lang = lang
     document.documentElement.dir = /^(ar|dv|fa|he|ps|ur|yi)\b/i.test(lang) ? 'rtl' : 'ltr'
-    h.on('theme.changed', (p: unknown) => applyTheme(((p as { theme?: Theme } | undefined)?.theme ?? p) as Theme))
     // What the person chose, before anything is drawn with it. A host that can't give it leaves the defaults.
     await openChoices(h.storage, h.hello.device, (e) => toast(`That choice is kept for this visit only: ${why(e)}`)).catch(() => {})
     h.on('visibility', () => { void refreshChoices().catch(() => {}) })

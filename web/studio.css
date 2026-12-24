@@ -24,7 +24,7 @@
 .wsc-nav { position: sticky; top: calc(var(--page-title) + 3.5rem); display: flex; flex-direction: column; gap: var(--sp-0); }
 /* Inside the server's Settings (WittyMediaServer #763) the page scrolls under the app's top bar, and the list's column is
    only as tall as the list: held there, it was pushed up under the bar. It scrolls with the page instead. */
-.wsc-nav-item { display: flex; align-items: center; min-height: var(--control-h); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--fg-2); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.wsc-nav-item { display: flex; align-items: center; min-height: var(--control-h); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--fg-2); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
 .wsc-nav-item:hover { background: var(--bg-3); color: var(--fg); }
 .wsc-nav-item[aria-selected=true] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--fg); border-inline-start: 3px solid var(--accent); }
 .wsc-main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
@@ -48,13 +48,13 @@
 .wsc-bar-note { margin: 0; flex: 1 1 18rem; font-size: var(--text-sm); }
 .wsc-seg-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .wsc-seg-label { color: var(--fg-2); font-size: var(--text-sm); font-weight: 600; }
-.wsc-seg { display: inline-flex; flex-wrap: wrap; padding: var(--sp-0); gap: var(--sp-0); border-radius: var(--r-md); background: var(--bg-3); }
+.wsc-seg { display: inline-flex; flex-wrap: wrap; padding: var(--sp-0); gap: var(--sp-0); border-radius: var(--r-ctl); background: var(--bg-3); }
 .wsc-seg button { min-height: calc(var(--control-h) - .375rem); min-width: 2.5rem; padding: 0 var(--sp-3); border: 0; border-radius: calc(var(--r-md) - var(--r-xs)); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
 .wsc-seg button:hover { color: var(--fg); }
 .wsc-seg button.on { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px color-mix(in srgb, var(--picture-bg) 25%, transparent), inset 0 0 0 1px var(--border-strong); }
 .wsc-menu { position: absolute; z-index: 5; top: calc(100% + var(--sp-2)); inset-inline-start: var(--sp-4); display: flex; flex-direction: column; min-width: min(24rem, calc(100% - 2 * var(--sp-4))); max-height: 60vh; overflow: auto; padding: var(--sp-1);
   background: var(--bg-2); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--e-3); }
-.wsc-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-0); min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.wsc-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-0); min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
 .wsc-menu button small { color: var(--fg-2); font-size: var(--text-xs); }
 .wsc-menu button:hover, .wsc-menu button:focus-visible { background: var(--bg-3); }
 .wsc-menu button[aria-checked=true] { border-inline-start: 3px solid var(--accent); }
@@ -113,7 +113,7 @@
 .wsc-waiting { color: var(--accent); font-weight: 700; font-size: var(--text-sm); animation: wsc-pulse 1s ease-in-out infinite; }
 @keyframes wsc-pulse { 50% { opacity: .45; } }
 .wsc-clash { padding: 1px var(--sp-2); border: 1px dashed currentColor; border-radius: var(--r-full); font-size: var(--text-xs); font-weight: 600; color: var(--fg-2); }
-.wsc-chip { min-height: var(--control-h-sm); padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-full); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
+.wsc-chip { min-height: var(--control-h-sm); padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-ctl); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
 .wsc-chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
 /* ---- choosing what a button does ---- */
@@ -126,7 +126,7 @@
 .wsc-picker-head p { margin: var(--sp-0) 0 0; font-size: var(--text-sm); }
 .wsc-picker-group h4 { margin: 0 0 var(--sp-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .wsc-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-2); }
-.wsc-picker-grid button { min-height: 2.75rem; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-3); color: var(--fg); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.wsc-picker-grid button { min-height: 2.75rem; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--bg-3); color: var(--fg); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
 .wsc-picker-grid button:hover, .wsc-picker-grid button:focus-visible { border-color: var(--accent); }
 .wsc-picker-grid button[aria-checked=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
