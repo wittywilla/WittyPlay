@@ -877,7 +877,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="settings" icon="picture" label="Picture and sound" onClick={() => setPanel('settings')} />
                   <Tile id="reset" icon="reset" label="Restart" sub="From the title screen" onClick={() => setPanel('restart')} />
                   <Tile id="more" icon="more" label="More" sub="Speed, cheats, pictures" onClick={() => setPanel('more')} />
-                  <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} wide={host.joined ? 'all' : true} sub={host.joined ? undefined : 'Continue from here next time'} onClick={leave} />
+                  <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} wide={host.joined ? 'all' : true} sub={host.joined ? undefined : 'Back to your games, your place is kept'} onClick={leave} />
                   {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Asks you first" danger wide onClick={() => setPanel('quitUnsaved')} />}
                 </TileGrid>
               </MenuFrame>

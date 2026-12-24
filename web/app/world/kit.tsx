@@ -100,6 +100,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
       <Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={src} title={g.title} short={short} />
       <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
+      {!list && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favourite"><Icon name="heart-on" /></span>}
     </button>
   )
@@ -110,12 +111,15 @@ export function stateOf(c: GameConsole): { word: string; tone: 'ok' | 'warn' | '
   if (c.biosMissing || (!c.ready && c.capabilities?.media.bios === 'required' && !!c.installed?.length)) return { word: 'Needs a file', tone: 'warn', need: 'bios' }
   if (c.ready) return { word: 'Ready', tone: 'ok' }
   if (c.reason === 'gpu') return { word: 'Needs a graphics card', tone: 'off', need: 'gpu' }
-  if (c.reason === 'emulator') return { word: 'Set up once', tone: 'warn', need: 'emulator' }
+  if (c.reason === 'emulator') return { word: 'Needs setting up', tone: 'warn', need: 'emulator' }
   if (c.reason === 'unavailable' || c.unavailable) return { word: 'Can’t play here', tone: 'off' }
-  return { word: 'Set up once', tone: 'warn', need: 'core' }
+  return { word: 'Needs a download', tone: 'warn', need: 'core' }
 }
 /** The name people say: the whole one where it is short, else the letters everybody knows it by. */
 export const nameOf = (c: GameConsole) => (c.name.length <= 18 ? c.name : c.short)
+/** What can be played now comes first, in the order it had, so nobody's first game is one that can't start. */
+export const readyFirst = (l: Game[], of: (id?: string) => GameConsole | undefined) => { const ok = (g: Game) => { const c = of(g.console); return !c || stateOf(c).tone === 'ok' }; return [...l.filter(ok), ...l.filter((g) => !ok(g))] }
+export const signOf = (s: { tone: string; need?: string }) => (s.tone === 'ok' ? 'check' : s.need === 'core' ? 'download' : s.tone === 'off' ? 'close' : 'info')
 export const years = (c: GameConsole) => (c.launched ? `${c.launched}${c.ended ? `–${c.ended}` : ''}` : '')
 
 export function ConsoleTile({ c, first, small }: { c: GameConsole; first?: boolean; small?: boolean }) {
@@ -127,7 +131,7 @@ export function ConsoleTile({ c, first, small }: { c: GameConsole; first?: boole
       onClick={() => { if (w.look.sounds) blip('ok'); w.go({ at: 'console', console: c.id, title: c.name }) }}>
       <ConsoleArt c={c} />
       <span className="w-console-words"><b>{nameOf(c)}</b><small>{[n ? count(n, 'game') : 'No games yet', small ? '' : years(c)].filter(Boolean).join(' · ')}</small></span>
-      {!(small && s.tone === 'ok') && <span className={`w-state ${s.tone}`}>{s.tone === 'ok' ? <Icon name="check" /> : <Icon name={s.tone === 'off' ? 'close' : 'warn'} />}{s.word}</span>}
+      {!(small && s.tone === 'ok') && <span className={`w-state ${s.tone}`}><Icon name={signOf(s)} />{small ? 'Not ready' : s.word}</span>}
     </button>
   )
 }
@@ -141,9 +145,9 @@ export function Row({ title, all, children, kind = '' }: { title: string; all?: 
   const turn = (d: number) => { const b = box.current; if (b) b.scrollBy({ left: d * b.clientWidth * 0.8 * (getComputedStyle(b).direction === 'rtl' ? -1 : 1), behavior: still() ? 'instant' : 'smooth' }) }
   return (
     <section className={'w-row ' + kind} data-block>
-      <header><h2>{title}</h2>{all && <button type="button" className="w-more" data-key={'all' + title} onClick={all.go}>{all.label}<Icon name="next" /></button>}
+      <header><h2>{title}</h2>{all && <button type="button" className="w-more" tabIndex={-1} data-key={'all' + title} onClick={all.go}>{all.label}<Icon name="next" /></button>}
         {!(ends[0] && ends[1]) && <span className="w-turn" aria-hidden="true"><button type="button" tabIndex={-1} disabled={ends[0]} onClick={() => turn(-1)}><Icon name="prev" /></button><button type="button" tabIndex={-1} disabled={ends[1]} onClick={() => turn(1)}><Icon name="next" /></button></span>}</header>
-      <div className="w-row-box" ref={box} data-scrolls onScroll={see}>{children}</div>
+      <div className="w-row-box" ref={box} data-scrolls onScroll={see}>{children}{all && <button type="button" className={kind === 'consoles' ? 'w-last console' : 'w-last'} data-key={'end' + title} onClick={all.go}><span><Icon name="next" /><b>{all.label}</b></span></button>}</div>
     </section>
   )
 }
@@ -157,9 +161,10 @@ export function Empty({ art, title, text, children }: { art?: ReactNode; title: 
 export function NoGames() {
   const w = useWorld()
   return (
-    <Empty title="No games here yet" text={w.app ? 'Choose the folder your games are in. They appear here by themselves.' : w.admin ? `Put games of your own in a folder, and add it as a games library in the settings of ${w.server || 'your server'}, under Libraries. They appear here by themselves.` : `${w.server || 'This server'} has no games yet. When the person who runs it adds some, they appear here by themselves.`}>
-      {(w.admin || w.app) && <Btn kind="main" first icon={w.app ? 'folder' : 'settings'} onClick={() => void host().navigate({ page: w.app ? 'folders' : 'wittyplay-setup' }).catch(() => w.say('That page could not be opened here.'))}>{w.app ? 'Choose a folder' : 'What games need'}</Btn>}
-    </Empty>
+    <div className="w-alone"><Empty title="No games here yet" text={w.app ? 'Choose the folder your games are in. They appear here by themselves.' : w.admin ? `Put games of your own in a folder. Then, in ${w.server || 'your server'}, open Settings, Libraries, and add that folder as a games library.` : `Ask the person who runs ${w.server || 'this server'} to add some. They appear here by themselves.`}>
+      {w.app ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'folders' }).catch(() => w.say('That page could not be opened here.'))}>Choose a folder</Btn>
+        : <Btn kind="main" first icon="exit" onClick={w.leave}>{`Back to ${w.server || 'your server'}`}</Btn>}
+    </Empty></div>
   )
 }
 /** What went wrong, in plain words, with a way on. */

@@ -243,3 +243,20 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 @media (max-width: 560px) { .w-turn { display: none; } }
 /* A television that says it is half as many points wide still has the room of one. */
 .on-tv .w-hero-screen { display: block; } .on-tv .w-row > header, :is(.world, .w-sheet).on-tv .w-more { min-height: 2.3rem; }
+
+/* A picture that lies on its side is shown whole, with the name below it on the console's colour. */
+.w-label.land { display: flex; flex-direction: column; background: radial-gradient(120% 80% at 80% 100%, color-mix(in srgb, var(--c) 70%, #fff), transparent 60%), linear-gradient(200deg, var(--c), color-mix(in srgb, var(--c) 30%, #10122b)); }
+.w-label.land img { height: auto; max-height: 72%; flex: none; object-fit: cover; box-shadow: 0 3px 10px rgb(0 0 0 / .35); }
+.w-label-name { flex: 1; min-height: 0; display: grid; align-content: center; padding: 0 7%; color: #fff; font-weight: 850; line-height: 1.12; font-size: clamp(.7rem, 10cqw, 2.4rem); text-shadow: 0 1px 6px #0008; overflow: hidden; overflow-wrap: anywhere; } .w-line .w-label-name { display: none; } .w-line .w-label.land img { height: 100%; max-height: none; }
+.w-need { position: absolute; top: .45rem; inset-inline-start: .45rem; display: inline-flex; align-items: center; gap: .3rem; min-height: 1.75rem; padding: 0 .65rem; border-radius: 99px; background: #10122be6; color: #ffd36b; font-weight: 800; font-size: .8rem; } .w-need .w-icon { width: 1.1em; height: 1.1em; } .w-tile:has(.w-need) .w-shell-body { filter: saturate(.75) brightness(.85); }
+/* The end of a row: everything else there is. */
+:is(.world, .w-sheet) .w-last { aspect-ratio: 5 / 7; align-self: start; border-radius: var(--r); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .w-last > span { display: grid; justify-items: center; gap: .5rem; text-align: center; } .w-last .w-icon { width: 2rem; height: 2rem; color: var(--accent); } :is(.world, .w-sheet) .w-last.console { aspect-ratio: auto; align-self: stretch; } .w-last { display: grid; place-items: center; } :is(.world, .w-sheet) .w-last:hover { background: var(--field); }
+.w-alone { min-height: 60vh; display: grid; place-content: center; }
+.w-cores { grid-auto-rows: 1fr; }
+@media (max-width: 760px) { .w-cores { grid-auto-rows: auto; } }
+/* No controller: that is what this page is about then, so it says it large. */
+.w-studio .wsc-nopad { margin: 0; padding: clamp(1.1rem, 2vw, 1.8rem); border: 0; border-radius: calc(var(--r) + .5rem); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: clamp(1.05rem, 1.3vw, 1.4rem); font-weight: 700; line-height: 1.4; text-wrap: balance; }
+.w-studio .wps-title { font-size: clamp(1.9rem, 3vw, 3rem); font-weight: 850; letter-spacing: -.015em; }
+/* Very wide: what the game says stays together in the middle. */
+@media (min-aspect-ratio: 21/10) and (min-width: 1800px) { .world:not(.on-tv) .w-hero:has(.w-hero-screen) { grid-template-columns: clamp(7rem, min(14vw, 19.5vh), 17rem) minmax(0, 40rem) clamp(12rem, min(25vw, 33vh), 27rem); justify-content: center; } }
+.w-console .w-state { padding-inline: .55rem; white-space: nowrap; } .on-tv .w-console .w-state { font-size: .86rem; }

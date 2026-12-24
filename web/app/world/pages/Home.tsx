@@ -7,7 +7,7 @@ import { useBinaryUrl } from '../../pictures'
 import { useInputKind } from '../../../prompts'
 import { ConsoleArt, Shell } from '../art'
 import { Icon } from '../icons'
-import { Btn, ConsoleTile, count, Empty, Failed, GameTile, M, nameOf, NoGames, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
+import { Btn, ConsoleTile, count, Empty, Failed, GameTile, M, nameOf, NoGames, readyFirst, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
 
 function Continue({ c }: { c: HomeData['continue'][number] }) {
   const w = useWorld()
@@ -84,7 +84,7 @@ export function Home() {
   // One or two games are no row of their own: they lead the one with what is new.
   const few = played.length > 0 && played.length < 3
   const had = new Set(few ? [last?.item.id, ...played.map((p) => p.item.id)] : [])
-  const fresh = <Row title={few ? 'Jump back in' : 'Recently added'} all={all}>{few && tiles}{data.recent.filter((g) => !had.has(g.id)).slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
+  const fresh = <Row title={few ? 'Recent and new' : 'Recently added'} all={all}>{few && tiles}{readyFirst(data.recent.filter((g) => !had.has(g.id)), w.consoleOf).slice(0, 24).map((g) => <GameTile key={g.id} g={g} />)}</Row>
   const classics = data.recent.filter((g) => g.year && g.year < 2000)
   return (
     <>

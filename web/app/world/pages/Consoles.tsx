@@ -8,7 +8,7 @@ import { getConsoles } from '../../pages/games/consoles'
 import { host } from '../../bridge'
 import { ConsoleArt, colours } from '../art'
 import { Icon } from '../icons'
-import { Btn, ConsoleTile, count, Empty, Failed, forget, Head, M, stateOf, useWorld, Wait, years } from '../kit'
+import { Btn, ConsoleTile, count, Empty, Failed, forget, Head, M, signOf, stateOf, useWorld, Wait, years } from '../kit'
 import { Shelves } from './Games'
 
 type Offer = { id: string; name: string; license: string; size?: number; about?: string }
@@ -45,9 +45,9 @@ export function Fix({ c, onFixed, first, brief }: { c: GameConsole; onFixed: () 
   const pct = at?.total ? Math.round((at.received / at.total) * 100) : 0
   return (
     <section className={'w-fix' + (brief && !failed && s.need === 'core' ? ' brief' : '')} aria-live="polite">
-      <Icon name={failed ? 'warn' : 'info'} />
+      <Icon name={failed ? 'warn' : signOf(s)} />
       <div><b>{failed ? 'That didn’t work' : s.need === 'core' ? 'Almost ready' : s.need === 'bios' ? 'One file is missing' : s.word}</b><p>{failed || words}{w.admin && s.need === 'core' && offer && !detail && <> <button type="button" className="w-link" data-key="fix-detail" onClick={() => setDetail(true)}>What is downloaded?</button></>}</p>{detail && offer && <p>{`${offer.name}, the program that plays these games.${offer.about ? ' ' + offer.about.replace(/\.?$/, '.') : ''} It comes from the libretro download server, under the ${offer.license} licence.`}</p>}{at && <div className="w-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Installing"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>}</div>
-      {w.admin && s.need === 'core' && offer && <Btn kind="main" icon="download" first={first} id="fix" busy={!!at} onClick={() => void install()}>{at ? (pct ? `${pct}%` : 'Installing') : failed ? 'Try again' : 'Set it up'}</Btn>}
+      {w.admin && s.need === 'core' && offer && <Btn kind={brief ? 'soft' : 'main'} icon="download" first={first} id="fix" busy={!!at} onClick={() => void install()}>{at ? (pct ? `${pct}%` : 'Installing') : failed ? 'Try again' : 'Set it up'}</Btn>}
       {w.admin && s.need === 'bios' && <Btn kind="main" icon="folder" first={first} id="fix" onClick={() => w.go({ at: 'admin', q: 'bios' })}>Add the file</Btn>}
       {w.admin && s.need === 'emulator' && <Btn kind="main" icon="settings" first={first} id="fix" onClick={() => void host().navigate({ page: 'wittyplay-emulators' })}>Set it up</Btn>}
     </section>
@@ -85,7 +85,7 @@ export function ConsolePage({ id }: { id: string }) {
     <>
       <header className="w-console-head" style={colours(c.id)}>
         <ConsoleArt c={c} />
-        <div><h1>{c.name}</h1><p>{facts.join(' · ')}</p><p className={`w-state ${s.tone}`}><Icon name={s.tone === 'ok' ? 'check' : 'warn'} />{s.word}</p></div>
+        <div><h1>{c.name}</h1><p>{facts.join(' · ')}</p>{s.tone === 'ok' && <p className="w-state ok"><Icon name="check" />{s.word}</p>}</div>
       </header>
       <Fix c={c} first onFixed={() => { void getConsoles().then((l) => { setFresh(l.find((x) => x.id === id) ?? null); again((n) => n + 1) }) }} />
       {c.totalGames ? <Shelves console={id} first={s.tone === 'ok'} /> : <Empty art={<span />} title="No games for it yet" text={w.admin ? `Put ${c.short} games of your own in your games folder. They show up here after the next look through the folder.` : 'They show up here once the person who looks after this server adds some.'} />}
