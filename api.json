@@ -6634,6 +6634,51 @@
         }
       }
     },
+    "/games/{id}/own-art/{role}": {
+      "get": {
+        "operationId": "getGameOwnArt",
+        "summary": "The person's own picture of a game for one role.",
+        "description": "From the .wittyplay file beside the game, for anyone who may see the game: media (its disc or cartridge), boxfront, boxback, boxspine or logo. 404 where there is none, and the asker draws its own.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The game's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "description": "Which picture.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/wittyplay/download": {
       "get": {
         "operationId": "downloadGameSidecar",

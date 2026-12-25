@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **The headset's consoles show your own disc, cartridge and box pictures** from a game's `.wittyplay`: the server now passes them on.
 - **A game waits for a controller that runs out or drops out,** says whose it was, and carries on when it is back or another is picked up. You can also hand that player to a second controller, or play on without it.
 - **Controllers are easier to set up:** ready layouts for each console, a test mode where presses only light up the drawing, the drawing on phones too, and two alike controllers are told apart.
 - **A console's page and a game's page say how it will run here** before you press Play. A small computer starts with lighter settings by itself, unless you chose a performance profile, and the page says what was chosen. No console is called full speed until its games have been timed.
