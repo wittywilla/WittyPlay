@@ -23,7 +23,9 @@ use witty_app::{App as Core, Event as Happened, Look, Note, Place};
 use witty_page::{Chrome, Deed, Outcome, Page, Space, app_theme, framed};
 use witty_paint::{Pictures, Text, Video};
 use witty_scene::{Action, Direction, Fill, NodeId, Paint, Rect, Rgba, Scene, Theme};
-use witty_screens::{Action as Does, Document, Node, PropsExt, ServerName, scene as screens, themes};
+use witty_screens::{
+    Action as Does, Document, Node, PropsExt, ServerName, Shell, catalogue, profile_for, scene as screens, shell_for, themes,
+};
 use witty_shell::{App, Ask, Event, Geometry, Input, Key, NamedKey, Viewport, Waker};
 
 /// How long something said stays.
@@ -190,6 +192,19 @@ fn worded(words: &mut String) {
             *words = words.replace(theirs, ours);
         }
     }
+}
+
+/// The frame the SDK's look has on a television.
+fn television_shell() -> Option<Shell> {
+    catalogue::experience("lumen").map(|look| shell_for(look, "tv"))
+}
+
+/// The SDK's television profile for a page: type, buttons and margins that are read from a sofa.
+fn across_the_room(document: &mut Document) {
+    let Some(layout) = &mut document.layout else { return };
+    let world = layout.shell.take();
+    *layout = profile_for("tv", "");
+    layout.shell = world.and_then(|own| television_shell().map(|shell| Shell { world: own.world, ..shell }));
 }
 
 /// A module's world keeps its own colors, with the look's accent: the buttons and the focus ring are then the
@@ -858,6 +873,11 @@ impl Window {
                     item.label = "Emulators".into();
                 }
             }
+            // The app's pages are asked for as a computer's or a phone's; on a television they are drawn as one.
+            if v.tv {
+                menu.form_factor = "tv".into();
+                menu.shell = television_shell();
+            }
             let made_for = (format!("{}{}", menu.etag, menu.form_factor), v.size);
             if self.framed.as_ref() != Some(&made_for) {
                 let name = ServerName::plain(crate::NAME);
@@ -882,6 +902,9 @@ impl Window {
             && let Some(mut document) = e.place.as_ref().and_then(Place::document).map(alone)
         {
             accented(&mut document, &self.theme.colour("accent").to_string());
+            if v.tv {
+                across_the_room(&mut document);
+            }
             if let Some(folder) = self.home.folders.iter().find(|f| f.route == e.route) {
                 headed(&mut document.root, &folder.name);
                 if document.page.title.to_lowercase() == folder.name.to_lowercase() {
