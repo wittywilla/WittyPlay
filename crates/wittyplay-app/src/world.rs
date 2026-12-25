@@ -154,6 +154,7 @@ impl World {
         self.host.place(KEY, Some(area));
         if !std::mem::replace(&mut self.shown, true) {
             self.host.focus(KEY, true);
+            self.again = Some(Instant::now() + AGAIN);
         }
         Ok(())
     }
@@ -182,6 +183,8 @@ impl World {
             // Another size and back: the same one over again would be passed by.
             self.host.place(KEY, Some(Bounds { height: area.height - 1.0, ..area }));
             self.host.place(KEY, Some(area));
+            // Keys asked for before the page was there went nowhere.
+            self.host.focus(KEY, true);
             self.again = None;
         }
     }
