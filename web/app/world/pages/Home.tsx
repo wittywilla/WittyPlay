@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // Home, understood in five seconds: one big Continue, then what was played, the consoles, and what is new.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useUserPref } from '../../host/ui/userPrefs'
 import { useBinaryUrl } from '../../pictures'
 import { useInputKind } from '../../../prompts'
@@ -99,8 +99,11 @@ export function Home() {
   const { data, error, retry } = useAsk<HomeData>('/games/home')
   const [seen, setSeen] = useUserPref('worldWelcome', 0)
   const { games: pc, waiting: pcWaiting } = usePcGames()
+  // The PCs are waited for a moment, so the big one doesn't change under the person's hand; a slow PC comes in after.
+  const [waited, setWaited] = useState(false)
+  useEffect(() => { const t = window.setTimeout(() => setWaited(true), 1500); return () => window.clearTimeout(t) }, [])
   if (error) return <Failed what="Your games" why={error} retry={retry} />
-  if (!data) return <><section className="w-hero w-hero-wait" aria-hidden="true" /><WaitRow /></>
+  if (!data || (pcWaiting && !waited)) return <><section className="w-hero w-hero-wait" aria-hidden="true" /><WaitRow /></>
   const total = w.consoles.reduce((n, c) => n + (c.totalGames ?? 0), 0)
   if (!data.recent.length && !data.continue.length && !pc.length) return (
     pcWaiting ? <WaitRow /> : <NoGames />
