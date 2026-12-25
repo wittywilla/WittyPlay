@@ -44,7 +44,8 @@ cd "$root"
 
 # The SDK's own tool packs the module as a server gets it: checked, and with the licences of all it is made with.
 if [ -z "${WITTY:-}" ]; then
-	cargo install --locked --git "$from" --rev "$sdk" --root "$work/tools" witty-cli
+	# Built in a folder of its own: a shared one can hand it parts an older pin left behind.
+	cargo install --locked --git "$from" --rev "$sdk" --root "$work/tools" --target-dir "$work/tools-target" witty-cli
 	WITTY="$work/tools/bin/witty$exe"
 fi
 "$WITTY" -C "$root" pack --out "$work/packages"
