@@ -65,10 +65,11 @@ function build(archive) {
   const mac = os === 'macos' ? ['-mmacosx-version-min=11.0'] : []
   const flags = ['-O2', '-DNDEBUG', '-D__LIBRETRO__', '-DHAVE_STDINT_H', '-DHAVE_INTTYPES_H', '-DCC_RESAMPLER_NO_HIGHPASS',
     '-DVIDEO_RGB565', ...(windows ? ['-D_CRT_SECURE_NO_DEPRECATE'] : ['-fPIC']), ...mac, ...includes]
+  // Microsoft's own headers need C++14.
   const objects = [...c, ...cpp].map((file, i) => {
     const object = join(work, `${i}.o`)
     const isC = file.endsWith('.c')
-    execFileSync(isC ? cc : cxx, [...flags, ...(isC ? [] : ['-std=c++98', '-fno-exceptions', '-fno-rtti']), '-c', file, '-o', object], { stdio: 'inherit' })
+    execFileSync(isC ? cc : cxx, [...flags, ...(isC ? [] : [windows ? '-std=c++14' : '-std=c++98', '-fno-exceptions', '-fno-rtti']), '-c', file, '-o', object], { stdio: 'inherit' })
     return object
   })
   const out = join(work, `${core.id}_libretro.${extension}`)
