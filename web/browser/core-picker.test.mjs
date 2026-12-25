@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// Changing core during a game (PLAY-646): the game menu's Core options open the picker, and a change asks whether to
+// Changing core during a game (PLAY-646): More → Core options in the game menu open the picker, and a change asks whether to
 // restart now or keep playing. The stream is made up: one drawn picture over the game's WebSocket, and no sound.
 import assert from 'node:assert/strict'
 import { scenario } from './driver.mjs'
@@ -32,7 +32,7 @@ const play = () => {
 
 const toPicker = async (page) => {
   await page.click('button', 'Game menu')
-  await page.click('button', /^Settings/)
+  await page.click('button', /^More/)
   await page.click('button', /^Core options/)
   await page.click('button', 'Change core')
   await page.see('Core for')

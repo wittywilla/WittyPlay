@@ -120,9 +120,11 @@ scenario('Done closes the view', () => world(), async (page) => {
   await page.click('button', 'Done')
   await page.askedFor('close')
 })
-scenario('who plays as who, the list of profiles and the background are the app’s own pages', () => world({ params: { item: 'nes' } }), async (page) => {
+scenario('who plays as who is here; the list of profiles and the background are the app’s own pages', () => world({ params: { item: 'nes' } }), async (page) => {
   await ready(page)
-  for (const tab of ['Players', 'Profiles', 'Background']) await page.none('tab', tab)
+  await page.click('tab', 'Players')
+  for (const tab of ['Profiles', 'Background']) await page.none('tab', tab)
+  await page.click('tab', 'Buttons')
   await page.click('button', /^Standard/)
   await page.click('menuitem', 'New, copy, rename, import…')
   assert.deepEqual(await page.askedFor('navigate'), { page: 'wittyplay-profiles' })
