@@ -886,6 +886,9 @@ async fn a_profile_with_games_off_has_no_games_tab_no_pages_no_rows_and_no_comma
 async fn every_page_is_the_same_page_on_every_device() {
     let w = world().await;
     crate::engine::coretest::put_cores(&w.app, &["bsnes"]);
+    // A series, so that no shelf is empty: an app loads a shelf far down a page later, and only then drops an empty one.
+    details(&w, 7, "Star Tide", "franchise = 'Star Tide'");
+    details(&w, 8, "Star Tide II", "franchise = 'Star Tide'");
     let raw: Value = serde_json::from_str(include_str!("../../../../screens.json")).unwrap();
     walk(&raw["pages"], &mut |m| {
         if let Some(when) = m.get("when") {
