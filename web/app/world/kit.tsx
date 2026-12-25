@@ -163,20 +163,26 @@ export function Row({ title, all, children, kind = '' }: { title: string; all?: 
 
 export const Wait = ({ what = 'Loading' }: { what?: string }) => <div className="w-wait" role="status"><span className="w-spin" /><span>{what}…</span></div>
 export const WaitRow = ({ n = 7 }: { n?: number }) => <div className="w-row-box w-ghosts" role="status" aria-label="Loading">{Array.from({ length: n }, (_, i) => <span key={i} className="w-ghost" />)}</div>
-export function Empty({ art, title, text, children }: { art?: ReactNode; title: string; text: string; children?: ReactNode }) {
-  return <div className="w-empty">{art ?? <ConsoleArt c={{ id: 'gb', media: 'pocket' }} />}<h2>{title}</h2><p>{text}</p>{children && <div className="w-acts">{children}</div>}</div>
+export function Empty({ art, title, text, extra, children }: { art?: ReactNode; title: string; text: string; extra?: ReactNode; children?: ReactNode }) {
+  return <div className="w-empty">{art ?? <ConsoleArt c={{ id: 'gb', media: 'pocket' }} />}<h2>{title}</h2><p>{text}</p>{extra}{children && <div className="w-acts">{children}</div>}</div>
 }
 /** A server without any game: what brings some, and the way there for who may. */
 export function NoGames() {
   const w = useWorld()
+  const server = w.server || 'your server'
+  const steps = w.app
+    ? ['Put your game files in one folder. Zipped files work too.', 'Choose that folder here.', 'Your games appear by themselves, ready to play.']
+    : w.admin ? ['Put your game files in a folder on the computer that runs ' + server + '. Zipped files work too.', 'Add that folder as a games library.', 'Come back here. WittyPlay sorts them by console and offers the free players they need.']
+    : null
   return (
-    <div className="w-alone"><Empty title="No games here yet" text={w.app ? 'Choose the folder your games are in. They appear here by themselves.' : w.admin ? `Put games of your own in a folder. Then, in ${w.server || 'your server'}, open Settings, Libraries, and add that folder as a games library.` : `Ask the person who runs ${w.server || 'this server'} to add some. They appear here by themselves.`}>
+    <div className="w-alone"><Empty title="No games here yet" text={steps ? 'Three steps to your first game:' : `Ask the person who runs ${w.server || 'this server'} to add some. They appear here by themselves.`} extra={steps && <ol className="w-steps">{steps.map((t) => <li key={t}>{t}</li>)}</ol>}>
       {w.app ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'folders' }).catch(() => w.say('That page could not be opened here.'))}>Choose a folder</Btn>
-        : w.admin ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'app:libraries' }).catch(() => w.say(`Open Settings, then Libraries, in ${w.server || 'your server'}.`))}>Add a games folder</Btn>
-        : <Btn kind="main" first icon="exit" onClick={w.leave}>{`Back to ${w.server || 'your server'}`}</Btn>}
+        : w.admin ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'app:libraries' }).catch(() => w.say(`Open Settings, then Libraries, in ${server}.`))}>Add a games folder</Btn>
+        : <Btn kind="main" first icon="exit" onClick={w.leave}>{`Back to ${server}`}</Btn>}
     </Empty></div>
   )
 }
+
 /** What went wrong, in plain words, with a way on. */
 export function Failed({ what, why, retry }: { what: string; why?: string; retry: () => void }) {
   return <div className="w-empty" role="alert"><ConsoleArt c={{ id: 'ps1', media: 'disc' }} /><h2>{what} didn’t arrive</h2><p>{/network|reach|fetch|timed? ?out/i.test(why || '') ? 'The server can’t be reached right now. Look if it is on, and try again.' : 'The server gave no answer that can be shown. Trying again often helps.'}</p><div className="w-acts"><Btn kind="main" first onClick={retry}>Try again</Btn></div></div>
