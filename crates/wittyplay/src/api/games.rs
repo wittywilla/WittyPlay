@@ -274,7 +274,7 @@ pub async fn do_play_game(app: &Arc<App>, host: &HostClient, module: &HostClient
     opts.rom = rom.to_string_lossy().into_owned();
     opts.save_dir = app.save_dir(who.id, game.id)?.to_string_lossy().into_owned();
     opts.resume = b.resume;
-    opts.quality = app.settings.text(host, "gamingQuality", "").await;
+    opts.quality = crate::api::performance::gaming_setting(app, host, "gamingQuality", "").await;
     opts.prefer_devices = wittyplay_core::controls::pad_for(&plan.console.id).prefer_devices.clone();
     plan.fill(&mut opts);
     if !held.is_empty() {

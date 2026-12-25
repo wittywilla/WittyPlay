@@ -187,6 +187,7 @@ export function GameDetail({ id }: { id: number }) {
           {stop && (c && st && st.tone !== 'ok' ? <Fix c={c} first onFixed={() => { check.retry(); w.go({ ...w.place }) }} /> : <section className="w-fix"><Icon name="warn" /><div><b>It can’t be played yet</b><p>{check.data?.message || 'The server did not say what is missing.'}</p></div></section>)}
           {!stop && <WithRemote console={g.console || ''} genres={g.genres} />}
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
+          {!stop && c?.speed && <p className="w-note"><Icon name={c.speed.verdict === 'may-be-slow' ? 'warn' : 'info'} /><span><b>{c.speed.title}.</b> {c.speed.text}</span></p>}
           <div className="w-acts">
             {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length && !fresh })}>{list.length && !fresh ? 'Continue' : 'Play'}</Btn>}
             {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id, resume: fresh })}>{fresh ? 'Continue' : 'From the start'}</Btn>}

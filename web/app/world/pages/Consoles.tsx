@@ -85,7 +85,7 @@ export function ConsolePage({ id }: { id: string }) {
     <>
       <header className="w-console-head" style={colours(c.id)}>
         <ConsoleArt c={c} />
-        <div><h1>{c.name}</h1><p>{facts.join(' · ')}</p>{s.tone === 'ok' && <p className="w-state ok"><Icon name="check" />{s.word}</p>}</div>
+        <div><h1>{c.name}</h1><p>{facts.join(' · ')}</p>{s.tone === 'ok' && <p className="w-state ok"><Icon name="check" />{s.word}</p>}{c.speed && <p className="w-note"><Icon name={c.speed.verdict === 'may-be-slow' ? 'warn' : 'info'} /><span><b>{c.speed.title}.</b> {c.speed.text}</span></p>}</div>
       </header>
       <Fix c={c} first onFixed={() => { void getConsoles().then((l) => { setFresh(l.find((x) => x.id === id) ?? null); again((n) => n + 1) }) }} />
       {c.totalGames ? <Shelves console={id} first={s.tone === 'ok'} /> : <Empty art={<span />} title="No games for it yet" text={w.admin ? `Put ${c.short} games of your own in your games folder. They show up here after the next look through the folder.` : 'They show up here once the person who looks after this server adds some.'} />}
