@@ -89,7 +89,7 @@ pub async fn answer(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
         let said = how.is_empty() || (only == "rest" && how == NEEDS_CORE);
         let line = if said { vec![] } else { vec![how] };
         // An administrator's press on one that doesn't play yet goes where it is set up.
-        let to = if only == "rest" && c.who.admin {
+        let to = if c.who.admin && (only == "rest" || (!ok && !one.is_empty())) {
             format!("{STORE_PAGE}-console?item={}&name={}", super::online::query_escape(&k.id), super::online::query_escape(&k.name))
         } else {
             "/settings/games-support".into()
