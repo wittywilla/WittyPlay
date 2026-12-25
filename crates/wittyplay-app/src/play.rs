@@ -471,8 +471,11 @@ impl Play {
                 let words = v["text"].as_str().filter(|w| !w.is_empty());
                 self.line = None;
                 self.menu = None;
-                self.stage =
-                    Stage::Stopped { title: "The game ended".into(), why: words.unwrap_or("It stopped by itself.").into(), to: String::new() };
+                self.stage = Stage::Stopped {
+                    title: "The game ended".into(),
+                    why: words.unwrap_or("It stopped by itself.").into(),
+                    to: String::new(),
+                };
             }
             _ => {}
         }

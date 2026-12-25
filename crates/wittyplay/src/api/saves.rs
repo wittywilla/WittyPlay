@@ -382,7 +382,8 @@ pub async fn do_use_save(app: &App, host: &HostClient, who: &Who, id: &str, slot
     if session_for(app, who.id, it.id).is_some() {
         return Err(Fail::new(409, "PLAY409", "leave the game first: it would write over this"));
     }
-    let copy = slot.parse().ok().and_then(battery_copy_name).ok_or_else(|| Fail::bad("only an earlier in-game save can be used this way"))?;
+    let copy =
+        slot.parse().ok().and_then(battery_copy_name).ok_or_else(|| Fail::bad("only an earlier in-game save can be used this way"))?;
     let dir = app.save_dir(who.id, it.id)?;
     let folder = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
     let data = folder.read(&copy, MAX_IMPORT_SRM as u64).map_err(|_| Fail::not_found("not found"))?;

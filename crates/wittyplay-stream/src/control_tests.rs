@@ -396,5 +396,8 @@ fn kept_battery_saves() {
         .collect();
     kept.sort();
     assert_eq!(kept.len(), 10);
-    assert!(!kept.contains(&"save 0".to_string()) && !kept.contains(&"save 1".to_string()) && kept.contains(&"save 11".to_string()), "{kept:?}");
+    assert!(
+        !kept.contains(&"save 0".to_string()) && !kept.contains(&"save 1".to_string()) && kept.contains(&"save 11".to_string()),
+        "{kept:?}"
+    );
 }

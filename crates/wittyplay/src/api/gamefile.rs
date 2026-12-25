@@ -19,7 +19,7 @@ use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Query, Response, Router, get, post};
 use witty_format::{Package, WITTYPLAY};
 use wittyplay_core::folder::SafeDir;
-use wittyplay_stream::control::{MAX_SLOT, SlotMeta, slot_name, keep_battery};
+use wittyplay_stream::control::{MAX_SLOT, SlotMeta, keep_battery, slot_name};
 
 use super::AppState;
 use super::options::{game_layer, set_game_layer};

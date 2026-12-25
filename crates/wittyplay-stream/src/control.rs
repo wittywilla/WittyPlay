@@ -611,9 +611,7 @@ impl Session {
         if !dir.has(&format!("{}.state", name(0))) {
             return;
         }
-        let free = (SLOT_PREV_AUTO..SLOT_PREV_AUTO_LAST)
-            .find(|n| !dir.has(&format!("{}.state", name(*n))))
-            .unwrap_or(SLOT_PREV_AUTO_LAST);
+        let free = (SLOT_PREV_AUTO..SLOT_PREV_AUTO_LAST).find(|n| !dir.has(&format!("{}.state", name(*n)))).unwrap_or(SLOT_PREV_AUTO_LAST);
         let back = |from: i32, to: i32| {
             for ext in [".state", ".png", ".json"] {
                 let to = format!("{}{ext}", name(to));
