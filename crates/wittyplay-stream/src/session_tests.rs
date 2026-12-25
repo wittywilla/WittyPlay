@@ -154,7 +154,7 @@ async fn bad_input_is_ignored() {
     let hello = crate::Hello { v: crate::hello::STREAM_VERSION, ..crate::Hello::default() };
     let big = "x".repeat(crate::connect::MAX_OFFER_SIZE + 1);
     assert!(s.connect(hello, &big, false).await.is_err(), "an oversized offer should be refused");
-    assert!(crate::control::slot_name(crate::control::SLOT_PREV_AUTO + 1).is_err(), "a slot past the last should not exist");
+    assert!(crate::control::slot_name(crate::control::SLOT_PREV_AUTO_LAST + 1).is_err(), "a slot past the last should not exist");
     assert!(crate::control::slot_name(-1).is_err(), "slot -1 should not exist");
     s.stop().await;
 }
