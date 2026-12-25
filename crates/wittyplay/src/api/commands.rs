@@ -271,7 +271,7 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
         }
 
         "background.use" => {
-            let shot = shots::do_get_shot(app, host, who, item(r)?, &text(r, "name")).await?;
+            let shot = shots::do_get_shot(app, host, who, item(r)?, &text(r, "name"), None).await?;
             background::do_upload(app, who, &shot)?;
             Ok(Answer::refresh().with_message("This is now behind your controller screen", "success"))
         }

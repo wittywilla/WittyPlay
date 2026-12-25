@@ -605,9 +605,9 @@ mod tests {
         std::fs::create_dir_all(&shots).unwrap();
         let name = "1800000000000000000.png";
         std::fs::write(shots.join(name), b"\x89PNG").unwrap();
-        assert_eq!(do_get_shot(&app, &host, &me, "7", name).await.unwrap(), b"\x89PNG");
-        assert_eq!(do_get_shot(&app, &host, &pat, "7", name).await.unwrap_err().status, 404, "someone else's screenshot");
-        assert_eq!(do_get_shot(&app, &host, &me, "7", "../x.png").await.unwrap_err().status, 404, "a name that isn't one");
+        assert_eq!(do_get_shot(&app, &host, &me, "7", name, None).await.unwrap(), b"\x89PNG");
+        assert_eq!(do_get_shot(&app, &host, &pat, "7", name, None).await.unwrap_err().status, 404, "someone else's screenshot");
+        assert_eq!(do_get_shot(&app, &host, &me, "7", "../x.png", None).await.unwrap_err().status, 404, "a name that isn't one");
         do_delete_shot(&app, &host, &me, "7", name).await.unwrap();
 
         // The server ends the game: its person's time ran out.
