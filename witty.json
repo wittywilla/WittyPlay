@@ -141,10 +141,6 @@
   "native": "native.json",
   "permissions": [
     {
-      "capability": "library.files.write",
-      "why": "Puts the starter games that come with WittyPlay into a library of their own, only when an administrator asks."
-    },
-    {
       "capability": "features.use",
       "why": "Asks WittyRigs and WittyCouch, when they are installed, for the gaming PC games each person may play, to show them with the others.",
       "optional": true
@@ -163,7 +159,7 @@
     },
     {
       "capability": "library.files.write",
-      "why": "Puts a game an administrator uploads into the games library they chose for that, never over a file that is there.",
+      "why": "Puts a game an administrator uploads into the games library they chose for that, or the starter games into a library of their own, never over a file that is there.",
       "optional": true
     },
     {
