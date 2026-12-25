@@ -259,6 +259,8 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     else if (e.type === 'motion') { if (e.port !== undefined) motion.want({ port: e.port, accel: !!e.accel, gyro: !!e.gyro, hz: e.hz || 60 }) }
     else if (e.type === 'stream') motion.reset(e.motionOn || [])
     else if (e.type === 'error' && e.code === 'seat-taken' && e.text) say(e.text)
+    // A phone that had one of this screen's players has left: it is taken up again.
+    else if (e.type === 'seats' && e.seats && input.ports().some((p) => !e.seats!.some((s) => s.port === p))) transportRef.current?.control?.({ type: 'seats', ports: input.ports() })
     else if (e.type === 'message' && e.text) say(e.text)
     else if (e.type === 'shutdown') { say('The game has ended'); leave() }
     else if (e.type === 'ended') {

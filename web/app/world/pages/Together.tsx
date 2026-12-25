@@ -13,6 +13,7 @@ import { Btn, count, Empty, Failed, GameTile, Head, M, OnOff, Pick, readyFirst, 
 import { useInputKind } from '../../../prompts'
 
 type Friend = { id: number; name: string; state: 'playing' | 'online' | 'away' | 'offline'; game?: string; item?: number }
+type Joined = { sid: string; itemId: number; seat: number; title: string; yours: boolean; away?: boolean }
 type Invite = { id: string; from?: string; fromName?: string; title?: string; game?: string; itemId?: number; item?: number }
 const SAYS: Record<Friend['state'], string> = { playing: 'Playing', online: 'Here now', away: 'Away', offline: 'Not here' }
 
@@ -23,12 +24,24 @@ export function Together() {
   const input = useInputKind()
   const [code, setCode] = useState('')
   const [joining, setJoining] = useState(false)
+  // On a phone or tablet, joining asks what this screen should be.
+  const [joined, setJoined] = useState<Joined | null>(null)
   const join = async () => {
     if (!code.trim()) return
     setJoining(true)
-    try { const a = await api.post<{ sid: string; itemId: number }>(`${M}/play/join`, { code: code.trim() }); w.play({ item: a.itemId, join: a.sid }) }
-    catch { w.say('No game has that code now. Ask for a new one.') } finally { setJoining(false) }
+    try {
+      const a = await api.post<Joined>(`${M}/play/join`, { code: code.trim() })
+      // Someone who can only watch has nothing to press.
+      if (window.matchMedia?.('(pointer: coarse)').matches && (a.seat >= 0 || a.yours)) setJoined(a)
+      else w.play({ item: a.itemId, join: a.sid })
+    } catch (e: any) {
+      w.say(e?.status === 403 || e?.status === 429 ? e.message : 'No game has that code now. Ask for a new one.')
+    } finally { setJoining(false) }
   }
+  const playAs = (pad: boolean) => { const a = joined!; setJoined(null); w.play({ item: a.itemId, join: a.sid, pad }) }
+  // A phone in the same house is a controller; away from home, or on a tablet, the picture comes too.
+  const padFirst = !!joined && !joined.away && Math.min(window.innerWidth, window.innerHeight) < 600
+  const notNow = () => { if (joined && !joined.yours) void api.del(`${M}/play/${encodeURIComponent(joined.sid)}/seats/me`).catch(() => {}); setJoined(null) }
   const list = [...(friends.data ?? [])].sort((a, b) => ['playing', 'online', 'away', 'offline'].indexOf(a.state) - ['playing', 'online', 'away', 'offline'].indexOf(b.state))
   const received = invites.data?.received ?? []
   const playing = list.filter((f) => f.state === 'playing')
@@ -38,6 +51,9 @@ export function Together() {
   return (
     <>
       <Head title="Together" sub="On one sofa, or each at home" />
+      {joined && <Dialog title="You’re in" size="sm" className="w-sheet w-joined" onClose={notNow} actions={<><Btn kind={padFirst ? 'main' : undefined} first={padFirst} big icon="consoles" onClick={() => playAs(true)}>Controller only</Btn><Btn kind={padFirst ? undefined : 'main'} first={!padFirst} big icon="play" onClick={() => playAs(false)}>Picture and controls</Btn></>}>
+        <p>{joined.yours ? `Use this phone to play ${joined.title}.` : `You are Player ${joined.seat + 1} in ${joined.title}.`}</p>
+      </Dialog>}
       {received.map((i) => <section key={i.id} className="w-fix good"><Icon name="together" /><div><b>{i.fromName || i.from || 'A friend'} asks you to play</b><p>{i.title || i.game}</p></div><Btn kind="main" onClick={() => w.play({ item: Number(i.itemId ?? i.item), invite: i.id })}>Join</Btn><Btn kind="quiet" onClick={() => void api.del(`${M}/games/online/invites/${encodeURIComponent(i.id)}`).then(invites.retry, invites.retry)}>Not now</Btn></section>)}
       <div className="w-two level">
         <section className="w-panel w-way" data-block><Icon name="together" /><h2>Join with a code</h2>

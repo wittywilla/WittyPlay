@@ -128,6 +128,8 @@ export function Home() {
   const classics = data.recent.filter((g) => g.year && g.year < 2000)
   return (
     <>
+      {/* A phone's way into the game on the television. */}
+      {window.matchMedia?.('(pointer: coarse)').matches && <Btn kind="soft" big icon="together" id="join-code" className="w-join-code" onClick={() => w.section({ at: 'together' })}>Join with a code</Btn>}
       {stuck ? <SetUp g={start} consoles={consoles} /> : pcFirst ? <ContinuePc g={pcLast} /> : last ? <Continue c={last} /> : <Begin g={start} total={total} />}
       {!seen && !stuck && <Welcome done={() => void setSeen(1)} />}
       <div className="w-rows">

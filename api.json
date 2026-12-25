@@ -9166,6 +9166,10 @@
             "type": "boolean",
             "description": "It is their own game."
           },
+          "away": {
+            "type": "boolean",
+            "description": "The server counts the device as away from home (joinPlay only)."
+          },
           "route": {
             "type": "string",
             "description": "For an invite: the page the game is played on."
@@ -9206,6 +9210,10 @@
               "startedAt"
             ],
             "additionalProperties": true
+          },
+          "players": {
+            "type": "integer",
+            "description": "How many players the console takes; left out when that is not known."
           },
           "seats": {
             "type": "array",

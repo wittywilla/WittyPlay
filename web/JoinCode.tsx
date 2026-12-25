@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-// The code that brings a phone, or someone in another home, into the game being played.
+// The code that brings a phone, or someone in another home, into the game being played: big enough to read
+// from the sofa, with the two things to do on the phone.
 import { useEffect, useState } from 'react'
 import { useInputKind } from './prompts'
 
@@ -17,11 +18,12 @@ export function JoinCode({ get }: { get: () => Promise<{ code: string }> }) {
   useEffect(() => { if (remote) void show() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className={'wps-join' + (remote ? ' far' : '')} aria-label="Play from a phone">
-      <div>
-        <h2>Use your phone as a controller</h2>
-        <p>On the phone, open Games, then Together, and type the code. Signed in as you, it plays as player 1. Someone else signed in here takes the next seat.</p>
-        {failed && <p role="alert">The code didn’t arrive. Try again.</p>}
-      </div>
+      <h2>Play with your phone</h2>
+      <ol>
+        <li><span>On your phone, open Games and press <b>Join with a code</b>.</span></li>
+        <li><span>Type this code.</span></li>
+      </ol>
+      {failed && <p role="alert">The code didn’t arrive. Try again.</p>}
       {code
         ? <output aria-label={`Code ${code.split('').join(' ')}`}>{code}<small>Good for 10 minutes</small></output>
         : <button type="button" className="wp-btn primary" disabled={busy} aria-busy={busy} onClick={() => void show()}>{busy ? 'One moment…' : 'Show a code'}</button>}

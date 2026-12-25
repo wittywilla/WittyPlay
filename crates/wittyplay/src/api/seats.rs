@@ -232,7 +232,12 @@ macro_rules! signed_in {
 
 async fn join_play(witty::web::State(app): AppState, cx: Cx, raw: Bytes) -> Response {
     let who = signed_in!(app, cx);
-    let mut r = done(do_play_join(&app, cx.host(), &who, &raw).await);
+    let joined = do_play_join(&app, cx.host(), &who, &raw).await;
+    // Whether this device is out of the house is the server's word: a phone at home starts as a controller only.
+    let mut r = done(joined.map(|(status, mut v)| {
+        v["away"] = json!(cx.away());
+        (status, v)
+    }));
     if r.status() == StatusCode::TOO_MANY_REQUESTS {
         r.headers_mut().insert(header::RETRY_AFTER, "600".parse().expect("a number"));
     }

@@ -284,3 +284,6 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .w-mine { display: grid; gap: .8rem; margin-top: 1rem; } .w-mine label { display: grid; gap: .3rem; } .w-mine input { min-height: 44px; min-width: 0; padding: 0 .8rem; border-radius: .7rem; border: 2px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; } .w-memory .w-big { max-height: 42vh; }
 .w-label-drawn i { position: absolute; inset: 0 0 24%; display: grid; place-content: center; font-style: normal; font-weight: 900; font-size: 34cqw; line-height: 1; color: #ffffffd9; text-shadow: 0 2px 8px #0006; }
 .w-line .w-label-drawn i { display: none; }
+/* Home's way into a game on another screen, on touch screens. */
+.w-page > .w-join-code { display: flex; justify-content: center; width: min(100% - 2 * var(--gap), 30rem); margin-inline: auto; min-height: 3.25rem; }
+.modal.w-sheet.w-joined .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; } .modal.w-sheet.w-joined .actions .w-btn { width: 100%; min-height: 3.25rem; justify-content: center; }
