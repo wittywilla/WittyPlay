@@ -10,6 +10,7 @@ import { ago, explain, familyOf } from './words.ts'
 import { rateOf } from './refresh.ts'
 import { ArrivalDelay } from './arrival.ts'
 import { BackEntry } from './exits.ts'
+import { atHome, Hitches, order, otherThan } from './choose.ts'
 
 const base = { areaW: 1920, areaH: 1080, srcW: 256, srcH: 240, aspect: 4 / 3, mode: 'original', custom: 0, integer: false, cropX: 0, cropY: 0, turns: 0, inset: 0 }
 
@@ -315,4 +316,33 @@ test('save times read as words', () => {
   assert.equal(ago(at(3 * 3600), now, 'en'), '3 hours ago')
   assert.equal(ago(at(86400), now, 'en'), 'yesterday')
   assert.match(ago(at(90 * 86400), now, 'en'), /2026/)
+})
+
+test('at home the server’s socket is tried first, away from it WebRTC', () => {
+  const able = ['webrtc', 'ws-h264', 'ws-jpeg']
+  for (const h of ['192.168.1.20', '10.0.0.4', 'localhost', 'tower.local', 'tower', '[fe80::1]', '172.20.1.1']) assert.equal(atHome(h), true, h)
+  for (const h of ['games.example.org', '8.8.8.8', '100.64.1.2', '']) assert.equal(atHome(h), false, h)
+  assert.deepEqual(order(able, true), ['ws-h264', 'webrtc', 'ws-jpeg'])
+  assert.deepEqual(order(able, false), able)
+  assert.deepEqual(order(able, true, 'webrtc'), able)
+  assert.deepEqual(order(['webrtc', 'ws-jpeg'], true), ['webrtc', 'ws-jpeg']) // no decoder, no socket first
+  assert.equal(otherThan('ws-h264', able), 'webrtc')
+  assert.equal(otherThan('webrtc', ['webrtc']), undefined)
+})
+
+test('a moving picture that keeps stopping short is noticed, a still screen is not', () => {
+  const run = (shownAt) => {
+    const h = new Hitches()
+    let count = 0, said = false
+    for (let t = 0; t < 9000; t += 10) {
+      if (shownAt(t)) count++
+      if (t % 50 === 0) said = h.add(t, count) || said
+    }
+    return said
+  }
+  const smooth = (t) => t % 20 === 0
+  assert.equal(run(smooth), false)
+  assert.equal(run((t) => smooth(t) && t % 2000 < 1700), true) // 300 ms lost every two seconds
+  assert.equal(run((t) => t % 250 === 0), false) // a still screen, repeated
+  assert.equal(run((t) => (t < 3000 ? smooth(t) : t % 250 === 0)), false) // a menu after play
 })
