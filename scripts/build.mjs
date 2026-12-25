@@ -31,7 +31,7 @@ const page = (title) => `<!doctype html>
     <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p class="wp-empty" role="status">Opening…</p></div>
   </body>
 </html>
 `

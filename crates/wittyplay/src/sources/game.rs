@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 
-//! A game's page: `wittyplay.game` (what someone can do with it now, or what it needs first), `wittyplay.gameFacts`
-//! (what is known of it) and `wittyplay.gameVersions` (its other versions). Every one takes the page's game (`item`)
-//! and answers nothing for a game the person may not open.
+//! A game's page: `wittyplay.game` (what someone can do with it now, or what it needs first), `wittyplay.gameHow`
+//! (how it is played), `wittyplay.gameFacts` (what is known of it) and `wittyplay.gameVersions` (its other versions).
+//! Every one takes the page's game (`item`) and answers nothing for a game the person may not open.
 //!
 //! Reading the page starts nothing: a game in an archive is unpacked when someone plays it
 //! (`wittyplay:game.play`), and the page then says how far that has got.
 
-use super::online::{Opening, auto_save, opening, play_route, saved_words, saves_of};
+use super::online::{Opening, auto_save, era_label, opening, play_route, save_thumb, saved_words, saves_of};
 use super::{Ctx, Item, Row, button, cmd, cmd_with, item, nav, switch};
 use crate::api::games::unpacking;
 use crate::api::library::review::do_versions;
@@ -28,6 +28,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
     };
     match name {
         "wittyplay.game" => play_rows(c, &game).await,
+        "wittyplay.gameHow" => how_rows(c, &game).await,
         "wittyplay.gameFacts" => fact_rows(c, &game).await,
         "wittyplay.gameLinks" => {
             let mut rows = super::keep::links(c, &game)?;
@@ -101,6 +102,7 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     };
     if !ready {
         out.push(blocked_row(c, game, &check));
+        out.extend(needed_files(&check));
     } else if let Some((id, name)) = emulator {
         let to = nav(format!("/game/{}?emulator={}", game.id, enc(id)));
         out.push(
@@ -115,15 +117,25 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
         let fresh = left.is_some() && opening(c.app, c.who.id, &game.console, game.id) == Opening::Fresh;
         let resume = left.is_some() && !fresh;
         let mut play = item("play", "view", if resume { "Resume" } else { "Play" }).icon("play").action(start(resume, false));
-        if let Some(s) = left {
+        if left.is_some() {
             let other = if fresh {
                 button("resume", "Resume", "x", start(true, false))
             } else {
                 button("restart", "Start over", "x", start(false, false))
             };
-            play = play.sub(format!("You left off {}", super::library::at_the_end(&saved_words(s.updated_at)))).actions(vec![other]);
+            play = play.actions(vec![other]);
         }
         out.push(play.done());
+        // The place the game keeps by itself: its picture, when, and how long it has been played.
+        if let Some(s) = left {
+            let played = played_for(game_meta(c.app, c.who.id, game.id)?.seconds);
+            let said: Vec<String> = [saved_words(s.updated_at), played].into_iter().filter(|w| !w.is_empty()).collect();
+            let mut it = item("left", "view", "Where you left off").icon("history").sub(said.join(" · ")).action(start(true, false));
+            if s.has_thumb {
+                it = it.image("backdrop", save_thumb(game.id, s.slot));
+            }
+            out.push(it.done());
+        }
         out.push(
             item("defaults", "view", "Start with default settings")
                 .icon("shield")
@@ -141,10 +153,38 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
             .action(cmd_with("wittyplay:game.favourite", game.id.to_string(), json!({"on": !favourite})))
             .done(),
     );
-    if ready {
-        out.extend(notes(c, game, &check)?);
-    }
     Ok(out)
+}
+
+/// The files a console's games need that are missing, and those already here, with the folder they go in.
+fn needed_files(check: &Value) -> Vec<Row> {
+    if check["reason"] != "bios" {
+        return vec![];
+    }
+    let shown = |b: &&Value| b["required"] == json!(true) || b["found"] == json!(true);
+    let files: Vec<&Value> = check["bios"].as_array().into_iter().flatten().filter(shown).collect();
+    if files.is_empty() {
+        return vec![];
+    }
+    let folder = check["biosFolder"].as_str().unwrap_or("BIOS");
+    let console = check["consoleName"].as_str().unwrap_or("console");
+    let words = format!("From a console you own. Put each in a folder named {folder} inside your {console} games folder.");
+    let mut out = vec![item("files", "view", "Files it needs").icon("disc").sub(words).done()];
+    for b in files {
+        let file = b["file"].as_str().unwrap_or("");
+        let found = if b["found"] == json!(true) { "Found" } else { "Needed" };
+        out.push(item(format!("bios-{file}"), "view", file).sub(b["for"].as_str().unwrap_or("")).trailing(found).done());
+    }
+    out
+}
+
+/// A time played as people say it: "2 h 5 min played". Nothing under a minute.
+fn played_for(seconds: i64) -> String {
+    if seconds <= 60 {
+        return String::new();
+    }
+    let (hours, minutes) = (seconds / 3600, (seconds % 3600) / 60);
+    if hours > 0 { format!("{hours} h {minutes} min played") } else { format!("{minutes} min played") }
 }
 
 /// The route a game starts by.
@@ -190,20 +230,41 @@ fn getting_ready(st: &wittyplay_archive::Status, again: Value) -> Row {
     it.actions(vec![button("when", "Play when it’s ready", "a", again)]).done()
 }
 
-/// What is worth knowing before playing: what draws it, and how many can play.
-fn notes(c: &Ctx<'_>, game: &Game, check: &Value) -> Result<Vec<Row>, Fail> {
+/// How it is played: its console and era, what runs it, what to hold and how many can.
+async fn how_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
+    let Some(console) = wittyplay_core::consoles::by_id(&game.console) else { return Ok(vec![]) };
+    let check = check_game(c.app, c.host, game).await;
+    let ready = check["ready"] == json!(true);
     let mut out = vec![];
-    if let Some(console) = wittyplay_core::consoles::by_id(&game.console) {
+    let name = crate::consoles::shown_console(c.app, console.clone()).name;
+    let era = era_label(crate::consoles::era_and_ports(&game.console).0).map(|(badge, _)| badge);
+    let line: Vec<&str> = std::iter::once(name.as_str()).chain(era).collect();
+    out.push(item("console", "view", line.join(" · ")).icon("game").done());
+    if ready {
+        let emulator = check["emulator"]["name"].as_str();
+        let words = match emulator {
+            Some(name) => format!("In {name}, on your server. The picture and sound are sent to this device."),
+            None => "The game runs there, and its picture and sound are sent to this device.".into(),
+        };
+        out.push(item("runs", "view", "Runs on your server").icon("play").sub(words).done());
+        if let Some(core) = check["core"]["name"].as_str() {
+            let license = check["core"]["license"].as_str().filter(|l| !l.is_empty()).unwrap_or("not known");
+            let words = format!("The core that plays it, on the server. License: {license}.");
+            out.push(item("core", "view", core).icon("info").sub(words).done());
+        }
         let core = check["core"]["id"].as_str().unwrap_or("");
         let said = crate::weak::speed(c.app, &console, core, check["software"] == json!(true));
         out.push(item("speed", "view", said.title).icon("info").sub(&said.text).done());
+        if check["software"] == json!(true) {
+            let words = check["notice"].as_str().unwrap_or("");
+            out.push(item("draws", "view", "Drawn by the server’s processor").icon("info").sub(words).done());
+        } else if check["needsGpu"] == json!(true) {
+            out.push(item("draws", "view", "Uses the server’s graphics card").icon("info").done());
+        }
     }
-    if check["software"] == json!(true) {
-        let words = check["notice"].as_str().unwrap_or("");
-        out.push(item("draws", "view", "Drawn by the server’s processor").icon("info").sub(words).done());
-    } else if check["needsGpu"] == json!(true) {
-        out.push(item("draws", "view", "Uses the server’s graphics card").icon("info").done());
-    }
+    let buttons: Vec<String> = wittyplay_core::controls::controls(&game.console).into_iter().map(|b| b.label).collect();
+    let words = format!("{}. A game controller works best; on a touch screen the buttons appear over the game.", buttons.join(", "));
+    out.push(item("controls", "view", "Controls").icon("devices").sub(words).done());
     let players = c.app.game_details_of(game.id)?.players;
     if players >= 2 {
         let title = if players == 2 { "Made for two".to_string() } else { format!("Made for up to {players} players") };
@@ -259,6 +320,14 @@ async fn fact_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
         facts.into_iter().filter(|(_, _, v)| !v.is_empty()).map(|(id, label, v)| item(id, "view", label).sub(v).done()).collect();
     if d.status == crate::details::PENDING {
         out.push(item("pending", "view", "Still being looked up").icon("search").sub("More shows here once it is found.").done());
+    }
+    // Who to thank for what is known of it, a line each.
+    for (n, credit) in d.credits.iter().enumerate() {
+        let first = if credit.text.is_empty() { &credit.name } else { &credit.text };
+        let parts: Vec<&str> = [first, &credit.site, &credit.license].into_iter().map(String::as_str).filter(|w| !w.is_empty()).collect();
+        if !parts.is_empty() {
+            out.push(item(format!("credit-{n}"), "view", "Credit").sub(parts.join(" · ")).done());
+        }
     }
     Ok(out)
 }
@@ -321,6 +390,18 @@ mod tests {
         let failed = getting_ready(&st("failed", 0, 0, "It is damaged."), json!({}));
         assert_eq!(failed["subtitle"], json!("It is damaged."));
         assert!(!still_getting_ready(&[failed]), "the page isn't asked for again once it stopped");
+    }
+
+    #[test]
+    fn missing_console_files_are_listed_with_their_folder() {
+        let check = json!({"reason": "bios", "biosFolder": "BIOS", "consoleName": "Made Up", "bios": [
+            {"file": "boot.bin", "for": "Starting it", "required": true, "found": false},
+            {"file": "extra.bin", "required": false, "found": false}]});
+        let rows = needed_files(&check);
+        assert_eq!(rows.iter().map(|r| r["title"].clone()).collect::<Vec<_>>(), [json!("Files it needs"), json!("boot.bin")]);
+        assert_eq!(rows[1]["trailing"], json!("Needed"));
+        assert!(needed_files(&json!({"reason": "core"})).is_empty());
+        assert_eq!([30, 300, 7500].map(played_for), ["", "5 min played", "2 h 5 min played"]);
     }
 
     #[test]

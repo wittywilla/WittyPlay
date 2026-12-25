@@ -589,7 +589,8 @@ async fn a_game_can_be_played_resumed_or_started_over() {
     let resume = row(&page, "Resume");
     assert_eq!(resume["action"]["to"], "/game/7?resume=1");
     assert_eq!(button(resume, "Start over")["to"], "/game/7", "{resume:?}");
-    assert!(resume["props"]["subtitle"].as_str().unwrap().starts_with("You left off today"), "{resume:?}");
+    let left = row(&page, "Where you left off");
+    assert!(left["props"]["subtitle"].as_str().unwrap().starts_with("Today"), "{left:?}");
     assert_eq!(row(&page, "Start with default settings")["action"]["to"], "/game/7?safe=1&resume=1");
     assert_eq!(row(section(&page, "saves").unwrap(), "Save state 3")["action"]["to"], "/game/7?slot=3");
     // "When a game is opened": each choice changes what Play does.
@@ -656,7 +657,9 @@ async fn a_game_says_what_is_known_of_it_and_what_else_there_is() {
         ["Released", "Developer", "Publisher", "Players", "Series", "Genres"].map(fact),
         ["14 March 1993", "Tidal Works", "Harbour Games", "1 to 2 players", "Star Tide", "Platform"]
     );
-    assert!(titles(&page, "play").contains(&"Made for two".to_string()));
+    let how = titles(&page, "how");
+    assert!(how.iter().any(|t| t.ends_with("· 16-bit")), "{how:?}");
+    assert!(["Runs on your server", "Controls", "Made for two"].iter().all(|w| how.iter().any(|t| t == w)), "{how:?}");
     assert_eq!(titles(&page, "alike"), ["Star Tide II", "Ant Farmer"], "the best rated first, without the game itself");
     assert!(titles(&page, "versions").is_empty(), "a game with one version has no list of them");
     // The administrator can have it looked up again.
