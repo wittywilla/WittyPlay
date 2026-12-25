@@ -67,7 +67,7 @@ pub(crate) struct MuxKey {
 
 impl MuxKey {
     pub(crate) fn of(cfg: &Config, loopback: bool) -> MuxKey {
-        MuxKey { ports: cfg.udp_ports, loopback, stun: cfg.stun.clone() }
+        MuxKey { ports: cfg.udp_ports.or(cfg.granted_udp), loopback, stun: cfg.stun.clone() }
     }
 }
 

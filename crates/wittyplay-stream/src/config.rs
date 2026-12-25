@@ -38,6 +38,9 @@ pub struct Config {
     /// The UDP ports WebRTC may use, first and last: what the host granted (`grants.ports`). `None`
     /// lets the system choose. A fixed port is what a firewall or a container needs.
     pub udp_ports: Option<(u16, u16)>,
+    /// The ports the server lets this process open, when none is set in Settings: a box that refuses
+    /// any other refuses "whichever is free" too.
+    pub granted_udp: Option<(u16, u16)>,
     /// The public addresses WebRTC is offered at; what NAT needs.
     pub public_ips: Vec<String>,
     /// STUN servers (`stun:host:port`) used to find the public address.
@@ -66,6 +69,7 @@ impl Default for Config {
             gpu_memory_mb: 0,
             frames_on_card: false,
             udp_ports: None,
+            granted_udp: None,
             public_ips: Vec::new(),
             stun: Vec::new(),
             loopback_only: false,

@@ -64,6 +64,12 @@ impl TailWriter {
     }
 }
 
+/// How many frames an encoder keeps before it gives the first of them back. Apple's gives nothing
+/// for the newest five or so until more come, so one that's fed one at a time never says another word.
+fn held_back(name: &str) -> usize {
+    if name.ends_with("_videotoolbox") { 5 } else { 0 }
+}
+
 /// One FFmpeg process turning raw frames into encoded ones.
 pub(crate) struct VideoEncoder {
     pub name: String,
@@ -129,7 +135,7 @@ impl VideoEncoder {
     /// waiting here, and the newest goes in as soon as there's room. FFmpeg reads a few frames
     /// before it starts anything, so until the first comes out it gets what it needs to begin.
     pub(crate) fn room_for_frame(&self) -> bool {
-        if self.begun() { self.inside.is_empty() } else { self.inside.len() < 16 }
+        if self.begun() { self.inside.len() <= held_back(&self.name) } else { self.inside.len() < 16 }
     }
 
     /// Says the encoder has a frame and has stopped answering.
@@ -926,4 +932,25 @@ fn codec_owned(c: &str) -> String {
 /// Where a codec's encoder in use, and the one starting to take over, are kept.
 fn slots<'a>(st: &'a mut ViewState, codec: &str) -> (&'a mut Option<Arc<VideoEncoder>>, &'a mut Option<Arc<VideoEncoder>>) {
     if codec == "vp8" { (&mut st.vp8, &mut st.vp8_next) } else { (&mut st.h264, &mut st.h264_next) }
+}
+
+#[cfg(test)]
+mod held_tests {
+    use super::*;
+
+    // Apple's coder says nothing about a frame until five more are behind it: fed one at a time it went
+    // silent, was taken for stuck and killed, three times over.
+    #[tokio::test]
+    async fn an_encoder_that_holds_frames_back_is_given_more() {
+        for (name, holds) in [("h264_videotoolbox", 5), ("libx264", 0)] {
+            let e = VideoEncoder::bare(name, "h264");
+            e.got.store(true, Ordering::Release);
+            for _ in 0..holds {
+                e.inside.push(Default::default());
+                assert!(e.room_for_frame(), "{name}");
+            }
+            e.inside.push(Default::default());
+            assert!(!e.room_for_frame(), "{name}");
+        }
+    }
 }
