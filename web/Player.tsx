@@ -21,7 +21,7 @@ import { explain, type ProblemData } from './words'
 import { BackEntry } from './exits'
 import { BezelImage, CheatsPanel, CorePanel, JsonEditor, PatchesPanel, SettingsPanel, SlotsPanel, type LevelChoice } from './Panels'
 import { fileName, loadSchema, useSettings, type Level, type Schema, type SettingsHost } from './settings'
-import { saveData } from './app/host/download'
+import { upload } from './app/api'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation, useShape } from './TouchControls'
@@ -626,7 +626,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     if (!stream) { say('This way of connecting can’t record'); return }
     const type = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t))
     try {
-      const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
+      const rec = new MediaRecorder(stream, { ...(type && { mimeType: type }), videoBitsPerSecond: 2_500_000 })
       const chunks: Blob[] = []
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
       rec.onstop = () => {
@@ -634,16 +634,15 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         clip.current = null
         if (c) window.clearTimeout(c.timer)
         setRecording(false)
-        const ext = (type || '').includes('mp4') ? 'mp4' : 'webm'
-        if (chunks.length) void saveData(`${fileName(host.title)} clip.${ext}`, type || 'video/webm', new Blob(chunks, { type: type || 'video/webm' })).then((ok) => { if (ok) say('Clip saved') }, (e) => say(e?.message || 'The clip could not be saved'))
+        if (chunks.length) void upload('POST', `/modules/wittyplay/games/${host.itemId}/clips`, new Blob(chunks, { type: type || 'video/webm' })).then(() => say('Clip kept in Memories'), (e) => say(e?.message || 'The clip could not be kept'))
       }
       rec.start(1000)
-      // Clips stay short: they're kept in this device's memory until they're saved.
+      // Clips stay short: a minute, so they are quick to keep and small on the disk.
       clip.current = { rec, timer: window.setTimeout(() => { try { rec.stop() } catch { /* already stopped */ } }, 60000) }
       setRecording(true)
       say('Recording, for up to a minute')
     } catch { say('This browser can’t record this') }
-  }, [host.title, say])
+  }, [host.itemId, say])
 
   const fire = useCallback((a: HotAction, down: boolean) => {
     const v = valuesRef.current

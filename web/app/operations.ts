@@ -34,6 +34,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["GET","/games/memories","listGameMemories"],
   ["GET","/games/{id}/shots/{name}","getGameShot"],
   ["DELETE","/games/{id}/shots/{name}","deleteGameShot"],
+  ["PATCH","/games/{id}/shots/{name}","changeGameMemory"],
   ["GET","/games/playing","listGamesPlaying"],
   ["POST","/play/join","joinPlay"],
   ["GET","/play/{sid}","getPlay"],
@@ -211,4 +212,6 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["GET","/games/{id}/mine/file","exportGameFile"],
   ["POST","/games/{id}/mine/look","lookAtGameFile"],
   ["POST","/games/{id}/mine/take","takeGameFile"],
+  ["POST","/games/{id}/clips","keepGameClip"],
+  ["GET","/games/memories/space","getMemorySpace"],
 ]

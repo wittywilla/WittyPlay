@@ -187,10 +187,10 @@ async fn a_running_games_screenshot_is_fetched_and_kept() {
     assert_eq!((kept["itemId"].clone(), kept["url"].clone()), (json!(7), json!(format!("{ROUTE_BASE}/games/7/shots/{one}"))));
     let dir = t.app.save_dir(3, 7).unwrap().join("shots");
     assert!(dir.join(&one).is_file(), "the file was written");
-    let got = do_get_shot(&t.app, &t.host, &t.sam, "7", &one).await.unwrap();
+    let got = do_get_shot(&t.app, &t.host, &t.sam, "7", &one, None).await.unwrap();
     assert_eq!(&got[..8], b"\x89PNG\r\n\x1a\n");
     assert!(png::Decoder::new(std::io::Cursor::new(&got)).read_info().is_ok(), "the kept file is a whole PNG");
-    assert_eq!(do_get_shot(&t.app, &t.host, &t.alex, "7", &one).await.unwrap_err().status, 404, "someone else's memory");
+    assert_eq!(do_get_shot(&t.app, &t.host, &t.alex, "7", &one, None).await.unwrap_err().status, 404, "someone else's memory");
     assert_eq!(do_keep_screenshot(&t.app, &t.alex, &sid).unwrap_err().status, 404, "someone else's game");
 
     // A second one is listed before the first; deleting takes the file away.
@@ -200,7 +200,7 @@ async fn a_running_games_screenshot_is_fetched_and_kept() {
     assert_eq!(list_shots(&dir).iter().map(|s| s.name.clone()).collect::<Vec<_>>(), [two.clone(), one.clone()]);
     do_delete_shot(&t.app, &t.host, &t.sam, "7", &one).await.unwrap();
     assert!(!dir.join(&one).exists(), "the file stayed");
-    assert_eq!(do_get_shot(&t.app, &t.host, &t.sam, "7", &one).await.unwrap_err().status, 404, "fetching it again");
+    assert_eq!(do_get_shot(&t.app, &t.host, &t.sam, "7", &one, None).await.unwrap_err().status, 404, "fetching it again");
     assert_eq!(do_stop_play(&t.app, &t.sam, &sid, None).await.unwrap().0, 200);
 }
 
