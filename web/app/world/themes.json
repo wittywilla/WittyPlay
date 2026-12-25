@@ -8,7 +8,7 @@
       "surface": "#0b0d12", "surfaceRaised": "#161a22", "field": "#222834", "text": "#f2f4f8", "textMuted": "#aeb6c4", "accent": "#7cb8ff", "onAccent": "#04182e", "border": "#ffffff1f", "danger": "#ff8c97", "ok": "#6ee7b0", "warn": "#ffcf70", "focus": "#ffffff",
       "glows": ["#1b2a45", "#13263a", "#1c1f38"]},
     {"id": "daylight", "name": "Daylight", "about": "Bright and clean, for a sunny room", "mode": "light", "scene": "sky", "radius": 20,
-      "surface": "#e9f1fb", "surfaceRaised": "#ffffff", "field": "#d7e3f3", "text": "#14213a", "textMuted": "#485873", "accent": "#1f5fd6", "onAccent": "#ffffff", "border": "#14213a26", "danger": "#b3202f", "ok": "#0c6b45", "warn": "#7a4d00", "focus": "#14213a",
+      "surface": "#e9f1fb", "surfaceRaised": "#ffffff", "field": "#d7e3f3", "text": "#14213a", "textMuted": "#485873", "accent": "#1c56c4", "onAccent": "#ffffff", "border": "#14213a26", "danger": "#b3202f", "ok": "#0c6b45", "warn": "#7a4d00", "focus": "#14213a",
       "glows": ["#ffe3c2", "#bfe4ff", "#d9d2ff"]},
     {"id": "arcade", "name": "Arcade", "about": "Neon lines in a dark hall", "mode": "dark", "scene": "arcade", "radius": 6,
       "surface": "#0d0618", "surfaceRaised": "#1d0f33", "field": "#2c184b", "text": "#fff4fd", "textMuted": "#d3b6e6", "accent": "#ffd23f", "onAccent": "#2a1c00", "border": "#ff5fd252", "danger": "#ff8f8f", "ok": "#5cf2c0", "warn": "#ffd23f", "focus": "#ff7ae0",
