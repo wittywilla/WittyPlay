@@ -57,6 +57,7 @@ pub fn core_id_ok(id: &str) -> bool {
 /// holds for it, the BIOS files in place, and what's stopping it from starting if that's a missing
 /// BIOS.
 pub async fn gaming_consoles(app: &App, host: &HostClient) -> Vec<crate::consoles::ConsoleView> {
+    super::starter::ready(app, host).await;
     let mut views = crate::consoles::console_views(app, host).await;
     let Ok(e) = app.engine() else { return views };
     let system = e.system.clone();

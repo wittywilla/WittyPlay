@@ -9,9 +9,9 @@ import { Btn, forget, M, useAsk, useWorld } from './kit'
 
 type Starter = { games: string[]; added: boolean }
 
-export function StarterGames({ added }: { added: boolean }) {
+export function StarterGames({ added, quiet }: { added: boolean; quiet?: boolean }) {
   const w = useWorld()
-  const { data, retry } = useAsk<Starter>('/gaming/starter')
+  const { data, retry } = useAsk<Starter>(w.admin && !w.app ? '/gaming/starter' : null)
   const [busy, setBusy] = useState(false)
   if (!data?.games.length || data.added !== added) return null
   const run = async () => {
@@ -32,5 +32,5 @@ export function StarterGames({ added }: { added: boolean }) {
   }
   return added
     ? <Btn icon="exit" id="starter-remove" busy={busy} onClick={() => void run()}>Remove the starter games</Btn>
-    : <Btn kind="main" first icon="play" id="starter-add" busy={busy} onClick={() => void run()}>{`Add ${data.games.length} free starter games`}</Btn>
+    : <Btn kind={quiet ? 'soft' : 'main'} first={!quiet} icon="play" id="starter-add" busy={busy} onClick={() => void run()}>{`Add ${data.games.length} free starter games`}</Btn>
 }

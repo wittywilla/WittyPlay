@@ -11,6 +11,7 @@ import { PromptBar } from '../../../prompts'
 import { ConsoleArt } from '../art'
 import { Icon } from '../icons'
 import { Btn, Go, Head, M, OnOff, Pick, useAsk, useWorld, Wait } from '../kit'
+import { StarterGames } from '../starter'
 
 export function Settings() {
   const w = useWorld()
@@ -32,7 +33,7 @@ export function Settings() {
           <Go icon="help" title="How to get around" text="With a controller, a remote, keys or a finger" onClick={() => w.go({ at: 'help' })} />
         </div>
           <p className="w-soft w-legal">Add only games you own or that are free to share. WittyPlay comes with no games, BIOS files or keys. Console names belong to their owners and are used only to say what a game runs on.</p>
-          {w.admin && <><header><h2>For the administrator</h2></header><div className="w-gos"><Go icon="key" title="Games on this server" text="Consoles and cores, BIOS files, streaming, limits" onClick={() => w.go({ at: 'admin' })} /></div></>}
+          {w.admin && <><header><h2>For the administrator</h2></header><div className="w-gos"><Go icon="key" title="Games on this server" text="Consoles and cores, BIOS files, streaming, limits" onClick={() => w.go({ at: 'admin' })} /></div><div className="w-acts"><StarterGames added={false} quiet /></div></>}
         </section>
       </div>
     </>

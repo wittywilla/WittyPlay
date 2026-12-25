@@ -230,6 +230,15 @@ fn starter_games() {
     let app = Window::new(PathBuf::from(module), data.clone(), Waker::new(|| {}));
     let mut s = Seen { app, text: Text::default(), out: work.clone() };
     s.until("the offer is there", |a| a.home.starter == crate::starter::Starter::Offered);
+    // The package's core is ready before anything is pressed, and stays when the games go.
+    let ready = |s: &Seen| {
+        let core = s.app.core.clone().unwrap();
+        let ask = crate::work::call(&core, "GET", "/games/consoles", None);
+        let list = tokio::runtime::Runtime::new().unwrap().block_on(ask).unwrap();
+        let gb = list.as_array().unwrap().iter().find(|c| c["id"] == "gb").unwrap();
+        assert_eq!(gb["playsOn"], "gambatte", "{gb}");
+    };
+    ready(&s);
     s.press("starter");
     s.plays();
     assert!(s.app.play.as_ref().is_some_and(|p| p.title().contains("Libbet")), "{:?}", s.app.play.as_ref().map(Play::title));
@@ -240,5 +249,6 @@ fn starter_games() {
     s.press("starter-remove");
     s.until("they are gone", |a| a.home.starter == crate::starter::Starter::No && a.home.folders.is_empty());
     assert!(!crate::starter::folder(&data).exists());
+    ready(&s);
     drop(std::fs::remove_dir_all(work));
 }
