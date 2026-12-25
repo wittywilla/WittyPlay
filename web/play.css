@@ -715,3 +715,17 @@ details.wp-save-name[open] summary::before { content: '−'; }
 .wp-lost-card p + p { margin-top: var(--sp-2); }
 .wp-lost-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
 .wp-lost-actions .wp-btn { min-height: 2.75rem; justify-content: center; white-space: normal; }
+.wp-sound svg { display: none; }
+/* A phone held wide: the sound button is one more button in the corner's bar, off the picture. */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .wp-tap.wp-sound { top: max(var(--sp-2), env(safe-area-inset-top)); left: auto; transform: none; inset-inline-end: calc(var(--sp-16) + 3.25rem + env(safe-area-inset-right)); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+  .wp-sound svg { display: block; } .wp-sound span { display: none; }
+}
+/* Read from a sofa: at 1080p a tile's second line is 25px, and the saves panel 29px with buttons 64 high. */
+html.tv-mode .wp-menu .wp-tile small { font-size: clamp(25px, 2.35vh, 50px); }
+html.tv-mode .wp-side .wp-menu:has(.wp-slots) { width: min(100%, max(46vw, 40rem)); }
+html.tv-mode .wp-menu:has(.wp-slots) :is(p, b, time, small, summary, label, input, button, .wp-slot-cue, .wp-slot-num) { font-size: clamp(29px, 2.7vh, 58px); }
+html.tv-mode .wp-menu:has(.wp-slots) h2 { font-size: clamp(40px, 3.7vh, 80px); }
+html.tv-mode .wp-menu:has(.wp-slots) :is(.wp-slot-cue, .wp-btn) { min-height: 64px; }
+/* At this size the foot of the saves is the end of the list, not a bar over it, so it is never cut off. */
+html.tv-mode .wp-menu .wp-slots-foot { position: static; }
