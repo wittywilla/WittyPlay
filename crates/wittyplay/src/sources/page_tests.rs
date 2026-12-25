@@ -610,14 +610,14 @@ async fn a_game_can_be_played_resumed_or_started_over() {
 async fn a_favourite_is_made_on_its_page_and_shows_in_the_library() {
     let w = world().await;
     let page = w.open(&alex(), "/item/7");
-    let star = row(&page, "Favourite");
+    let star = row(&page, "Favorite");
     assert_eq!(star["props"]["control"]["value"], false, "{star:?}");
     let said = w.press(&alex(), &star["action"]).await.unwrap();
     assert_eq!((said["refresh"].clone(), said["message"].is_null()), (json!(true), false));
     let page = w.open(&alex(), "/item/7");
-    assert_eq!(row(&page, "Favourite")["props"]["control"]["value"], true);
+    assert_eq!(row(&page, "Favorite")["props"]["control"]["value"], true);
     assert_eq!(titles(&w.open(&alex(), "/library/1"), "favourites"), ["Star Tide"]);
-    w.press(&alex(), &row(&page, "Favourite")["action"]).await.unwrap();
+    w.press(&alex(), &row(&page, "Favorite")["action"]).await.unwrap();
     assert!(titles(&w.open(&alex(), "/library/1"), "favourites").is_empty());
     let at = json!({"op": "wittyplay:game.favourite", "item": "12", "params": {"on": true}});
     assert_eq!(w.press(&kit(), &at).await.unwrap_err().status, 404, "a game kit may not see");
