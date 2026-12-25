@@ -15,6 +15,7 @@ import type { Background, ControlsData, SaveControl } from '../../consoles'
 import type { ControllerData, Profile } from '../../mapping'
 import { type PlayStart, startQuery } from '../playStart'
 import { joinedGame } from '../shell/invites'
+import { Waiting } from '../Waiting'
 import PadOnly from '../../PadOnly'
 import { stopPath } from '../../saves'
 import './games.css'
@@ -75,11 +76,15 @@ export function GamePage({ start, onClose, onSettings }: { start: PlayStart; onC
   const [run, setRun] = useState(0)
   const [it, setIt] = useState<Item | null>(null)
   const [err, setErr] = useState('')
+  const [asked, setAsked] = useState(0)
+  // Back to where this was opened from, before or after the game is known.
+  const leave = () => { if (onClose) { onClose(); return } void bridge().navigate({ page: 'detail', params: { item: String(id) } }).catch(() => bridge().close()) }
+  const waiting = <Waiting words="Opening the game…" onBack={leave} />
   const [choosing, setChoosing] = useState<{ answer: (a: CoreChoiceAnswer) => void } | null>(null)
   const { user } = useApp()
   const settingsHost = useSettingsHost(!!user?.isAdmin)
   const cover = useItemImage(it?.id, 'poster', 480)
-  useEffect(() => { Promise.all([api.get<Item>(`/games/${id}`), getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short) }).catch(() => {})]).then(([i]) => setIt(i)).catch((e) => setErr(e.message)) }, [id])
+  useEffect(() => { Promise.all([api.get<Item>(`/games/${id}`), getConsoles().then((l) => { for (const c of l) knownConsoles.set(c.id, c.short) }).catch(() => {})]).then(([i]) => setIt(i)).catch((e) => setErr(e.message)) }, [id, asked])
   // A seat in someone else's game (join, or invite accepted first: shell/invites.ts): the player streams
   // their session, and leaving gives up the seat rather than stopping their game.
   const joined = useMemo(() => joinedGame(startQuery(opts)), [opts])
@@ -87,7 +92,6 @@ export function GamePage({ start, onClose, onSettings }: { start: PlayStart; onC
     if (!it) return null
     const seat = joined.join || joined.invite
     let seatSid = joined.join // an invite, once accepted, is this seat: starting again doesn't accept it twice
-    const close = () => { if (onClose) { onClose(); return } void bridge().navigate({ page: 'detail', params: { item: String(it.id) } }).catch(() => bridge().close()) }
     return {
       ...settingsHost,
       itemId: it.id, title: it.title, consoleId: it.console || '', consoleName: consoleName(it.console || ''), resume: !!opts.resume, safeMode: !!opts.safe,
@@ -126,18 +130,18 @@ export function GamePage({ start, onClose, onSettings }: { start: PlayStart; onC
       openStream: (sid) => socket('openPlayStreamSocket', { path: { sid } }),
       action: (sid, type, slot, on, extra) => api.post(`${M}/play/${encodeURIComponent(sid)}/action`, { type, slot: slot ?? 0, on: !!on, ...extra }),
       // A game always closes to its own page in the app, wherever it was started.
-      close,
+      close: leave,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [it, settingsHost, user?.isAdmin, joined, opts.resume, opts.safe, opts.slot, cover])
-  if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => { if (onClose) onClose(); else window.location.reload() }} /><p className="muted">{err}</p></div>
-  if (!host) return <Spinner />
-  if (opts.emulator && it) return <Suspense fallback={<Spinner />}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>
+  if (err) return <div className="wp-page-error" role="alert"><LoadError what="This game" onRetry={() => { setErr(''); setAsked((n) => n + 1) }} /><p className="muted">{err}</p><button type="button" className="btn" onClick={leave}>Back</button></div>
+  if (!host) return waiting
+  if (opts.emulator && it) return <Suspense fallback={waiting}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>
   return (
     <>
       {opts.pad && host.joined
         ? <PadOnly host={host} onPicture={() => setOpts((o) => ({ ...o, pad: false }))} />
-        : <Suspense fallback={<Spinner />}><GamePlayer key={run} host={host} /></Suspense>}
+        : <Suspense fallback={waiting}><GamePlayer key={run} host={host} /></Suspense>}
       {choosing && it && (
         <Suspense fallback={null}>
           <CorePicker scope={{ kind: 'game', itemId: it.id, title: it.title, consoleShort: consoleName(it.console || '') }} playing

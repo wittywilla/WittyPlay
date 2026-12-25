@@ -5176,6 +5176,18 @@
           }
         },
         {
+          "id": "how",
+          "component": "List",
+          "props": {
+            "title": "How you play it",
+            "focusable": true
+          },
+          "source": {
+            "type": "wittyplay.gameHow",
+            "item": "$item"
+          }
+        },
+        {
           "id": "friends",
           "component": "List",
           "props": {
@@ -6718,6 +6730,31 @@
       "cardStyle": "tile",
       "paged": false,
       "title": "Play",
+      "pageKinds": [
+        "detail"
+      ]
+    },
+    {
+      "type": "wittyplay.gameHow",
+      "label": "How a game is played",
+      "description": "A game's console and era, what runs it, its controls and how many it is for.",
+      "icon": "info",
+      "category": "",
+      "params": [
+        {
+          "name": "item",
+          "type": "ref",
+          "label": "Game",
+          "help": "$item on a game's page.",
+          "required": true
+        }
+      ],
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false,
+      "title": "How you play it",
       "pageKinds": [
         "detail"
       ]
