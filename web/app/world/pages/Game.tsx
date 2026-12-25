@@ -13,7 +13,7 @@ import { describeKey, type KeyMap } from '../../../mapping'
 import type { ControlsData } from '../../../consoles'
 import { PadGlyph, useInputKind, type PromptButton } from '../../../prompts'
 import { familyOf } from '../../../words'
-import { saveTitle } from '../../../saves'
+import { saveTitle, statesOf } from '../../../saves'
 import { ConsoleArt, Shell } from '../art'
 import GameFile from '../GameFile'
 import { Icon } from '../icons'
@@ -148,14 +148,15 @@ export function GameDetail({ id }: { id: number }) {
   const [open, setOpen] = useState<Open>(null)
   const [cover] = usePicture(id, 'poster', 640)
   const [wide] = usePicture(game.data?.backdrop ? id : undefined, 'backdrop', 1280)
-  const newest = [...(saves.data ?? [])].sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.hasThumb)
+  const newest = statesOf(saves.data ?? []).sort((a, b) => b.updatedAt - a.updatedAt).find((s) => s.hasThumb)
   const thumb = useBinaryUrl(newest ? `${M}/games/${id}/saves/${newest.slot}/thumb` : null, newest?.updatedAt)
   const g = game.data
   useEffect(() => { w.ambient(id, g?.console) }, [id, g?.console]) // eslint-disable-line react-hooks/exhaustive-deps
   if (game.error) return <Failed what="This game" why={game.error} retry={game.retry} />
   if (!g) return <Wait what="Opening the game" />
   const c = w.consoleOf(g.console)
-  const list = [...(saves.data ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
+  const all = [...(saves.data ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
+  const list = statesOf(all)
   const st = c && stateOf(c)
   const stop = check.data && !check.data.ready
   const kept = mine.data
@@ -190,7 +191,7 @@ export function GameDetail({ id }: { id: number }) {
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
           {!stop && c?.speed && <p className="w-note"><Icon name={c.speed.verdict === 'may-be-slow' ? 'warn' : 'info'} /><span><b>{c.speed.title}.</b> {c.speed.text}</span></p>}
           <div className="w-acts">
-            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length && !fresh })}>{list.length && !fresh ? 'Continue' : 'Play'}</Btn>}
+            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !fresh })}>{list.length && !fresh ? 'Continue' : 'Play'}</Btn>}
             {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id, resume: fresh })}>{fresh ? 'Continue' : 'From the start'}</Btn>}
             <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favorites' : 'Add to your favorites'} pressed={!!favourite} onClick={() => void heart()} />
           </div>
@@ -199,7 +200,7 @@ export function GameDetail({ id }: { id: number }) {
         {thumb ? <div className="w-hero-screen"><span><img src={thumb} alt="The moment you stopped at" /></span></div> : wide ? <img className="w-game-wide" src={wide} alt="" /> : c && <div className="w-game-machine"><ConsoleArt c={c} /></div>}
       </section>
       <div className="w-two">
-        <section className="w-panel" data-block><header><h2>Your saves</h2>{!!list.length && <Btn kind="quiet" id="saves-more" onClick={() => setOpen('saves')}>Manage</Btn>}</header>
+        <section className="w-panel" data-block><header><h2>Your saves</h2>{!!all.length && <Btn kind="quiet" id="saves-more" onClick={() => setOpen('saves')}>Manage</Btn>}</header>
           {list.length ? <div className="w-saves">{list.slice(0, 6).map((s) => <Save key={s.slot} g={g} s={s} />)}</div> : <p className="w-soft">Your place is kept when you leave the game. It shows here with a picture, and you can go on from it.</p>}
         </section>
         <section className="w-panel" data-block><header><h2>Who is playing</h2></header><Players most={meta.data?.players || c?.capabilities?.input.ports || 1} /></section>
@@ -208,7 +209,7 @@ export function GameDetail({ id }: { id: number }) {
       </div>
       {open && open !== 'core' && (
         <Sheet title={titles[open]} onClose={() => { setOpen(null); if (open === 'saves') saves.retry() }} className="w-sheet">
-          {open === 'saves' && <ManageSaves g={g} list={list} changed={() => { saves.retry(); forget('/games/home') }} />}
+          {open === 'saves' && <ManageSaves g={g} list={all} changed={() => { saves.retry(); forget('/games/home') }} />}
           {open === 'cheats' && <CheatsPanel host={host} itemId={id} title={g.title} say={w.say} />}
           {open === 'patches' && <PatchesPanel host={host} itemId={id} say={w.say} />}
           {open === 'options' && <Options g={g} short={c?.short ?? ''} />}
@@ -232,10 +233,13 @@ function ManageSaves({ g, list, changed }: { g: Game; list: SaveSlot[]; changed:
     if (!await askFirst({ title: `Delete “${saveTitle(s)}”?`, body: 'This save is gone for good. The others stay.', confirm: 'Delete', danger: true })) return
     try { await api.del(`${M}/games/${g.id}/saves/${s.slot}`); changed() } catch { w.say('It could not be deleted. Try again.') }
   }
+  const useIt = async (s: SaveSlot) => {
+    try { await api.post(`${M}/games/${g.id}/saves/${s.slot}/use`, {}); changed(); w.say('The game uses that save now. The one it replaced is in the list.') } catch (e) { w.say(e instanceof Error ? e.message : 'That save could not be used. Try again.') }
+  }
   return (
     <ul className="w-manage">{list.map((s) => (
       <li key={s.slot}>{naming === s.slot
         ? <form onSubmit={(e) => { e.preventDefault(); void rename(s) }}><input autoFocus maxLength={80} value={name} aria-label="Name of this save" onChange={(e) => setName(e.target.value)} /><Btn kind="main" onClick={() => void rename(s)}>Keep</Btn><Btn kind="quiet" onClick={() => setNaming(null)}>Cancel</Btn></form>
-        : <><span><b dir="auto">{saveTitle(s)}</b><small>{when(s.updatedAt)}</small></span>{s.slot > 0 && <Btn kind="quiet" onClick={() => { setName(s.name ?? ''); setNaming(s.slot) }}>Rename</Btn>}<Btn kind="quiet" icon="trash" label={`Delete ${saveTitle(s)}`} onClick={() => void remove(s)} /></>}</li>))}</ul>
+        : <><span><b dir="auto">{saveTitle(s)}</b><small>{when(s.updatedAt)}</small></span>{s.kind === 'battery' ? <Btn kind="quiet" onClick={() => void useIt(s)}>Use this one</Btn> : s.slot > 0 && s.slot < 100 && <Btn kind="quiet" onClick={() => { setName(s.name ?? ''); setNaming(s.slot) }}>Rename</Btn>}<Btn kind="quiet" icon="trash" label={`Delete ${saveTitle(s)}`} onClick={() => void remove(s)} /></>}</li>))}</ul>
   )
 }

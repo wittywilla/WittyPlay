@@ -45,7 +45,7 @@ fn slot_names() {
         let name = slot_name(slot).unwrap_or_else(|e| panic!("slot {slot}: {e}"));
         assert!(seen.insert(name.clone()), "slot {slot} shares the name {name}");
     }
-    for bad in [-1, SLOT_PREV_AUTO + 1, i32::MAX] {
+    for bad in [-1, SLOT_PREV_AUTO_LAST + 1, SLOT_BATTERY_FIRST, i32::MAX] {
         assert!(slot_name(bad).is_err(), "slot {bad} became a name");
     }
 }
@@ -350,4 +350,54 @@ async fn a_slow_disk_loses_no_save() {
     s.stop().await;
     assert!(dir.join("auto.state").exists(), "stop returned before the automatic save was written");
     assert!(dir.join("save.srm").exists(), "stop returned before the game's own save was written");
+}
+
+/// Starting over again and again keeps each automatic save it replaces, not only the last one.
+#[tokio::test(flavor = "multi_thread")]
+async fn starting_over_twice_keeps_both() {
+    let Some(m) = manager(false) else { return };
+    let (_t, dir) = save_dir();
+    for old in ["first", "second"] {
+        std::fs::write(dir.join("auto.state"), old).unwrap();
+        let (s, _d) = game(&m, &dir, Options::default()).await.unwrap();
+        s.stop().await;
+    }
+    assert_eq!(std::fs::read(dir.join("autoprev.state")).unwrap(), b"second");
+    assert_eq!(std::fs::read(dir.join("autoprev-2.state")).unwrap(), b"first");
+}
+
+/// Loading an older state sets the in-game save aside before the state's older one is written over it.
+#[tokio::test(flavor = "multi_thread")]
+async fn loading_a_state_keeps_the_battery_save() {
+    let Some(m) = manager(false) else { return };
+    let (_t, dir) = save_dir();
+    let (s, _d) = game(&m, &dir, Options::default()).await.unwrap();
+    s.save_state(5).await.unwrap();
+    std::fs::write(dir.join("save.srm"), b"saved in the game since").unwrap();
+    s.load_state(5).await.unwrap();
+    assert_eq!(std::fs::read(dir.join("battery-200.srm")).unwrap(), b"saved in the game since");
+    s.stop().await;
+}
+
+/// The kept battery saves are each different, and with all places taken only the oldest makes way.
+#[test]
+fn kept_battery_saves() {
+    let (_t, dir) = save_dir();
+    keep_battery(&dir).unwrap();
+    assert!(!dir.join("battery-200.srm").exists(), "there was nothing to keep");
+    for n in 0..12 {
+        std::fs::write(dir.join("save.srm"), format!("save {n}")).unwrap();
+        keep_battery(&dir).unwrap();
+        keep_battery(&dir).unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let mut kept: Vec<String> = (SLOT_BATTERY_FIRST..=SLOT_BATTERY_LAST)
+        .filter_map(|n| std::fs::read_to_string(dir.join(battery_copy_name(n).unwrap())).ok())
+        .collect();
+    kept.sort();
+    assert_eq!(kept.len(), 10);
+    assert!(
+        !kept.contains(&"save 0".to_string()) && !kept.contains(&"save 1".to_string()) && kept.contains(&"save 11".to_string()),
+        "{kept:?}"
+    );
 }

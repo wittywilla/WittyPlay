@@ -912,6 +912,50 @@
         }
       }
     },
+    "/games/{id}/saves/{slot}/use": {
+      "post": {
+        "operationId": "useGameSave",
+        "summary": "Goes back to an earlier in-game save.",
+        "description": "The server checks the person may see the game before the call reaches the module. The save in use is set aside, listed with the saves.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slot",
+            "in": "path",
+            "required": true,
+            "description": "The slot.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/{id}/saves/{slot}/thumb": {
       "get": {
         "operationId": "getGameSaveThumb",

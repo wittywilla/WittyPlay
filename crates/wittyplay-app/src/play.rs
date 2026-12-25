@@ -471,8 +471,11 @@ impl Play {
                 let words = v["text"].as_str().filter(|w| !w.is_empty());
                 self.line = None;
                 self.menu = None;
-                self.stage =
-                    Stage::Stopped { title: "The game ended".into(), why: words.unwrap_or("It stopped by itself.").into(), to: String::new() };
+                self.stage = Stage::Stopped {
+                    title: "The game ended".into(),
+                    why: words.unwrap_or("It stopped by itself.").into(),
+                    to: String::new(),
+                };
             }
             _ => {}
         }
@@ -515,7 +518,10 @@ impl Play {
         let path = format!("/games/{}/saves", self.want.item);
         work.go(async move {
             if let Ok(v) = call(&app, "GET", &path, None).await {
-                let list = if v.is_array() { v } else { v["saves"].clone() };
+                let mut list = if v.is_array() { v } else { v["saves"].clone() };
+                if let Some(all) = list.as_array_mut() {
+                    all.retain(|s| s["kind"] != "battery"); // earlier in-game saves aren't states to go on from
+                }
                 tell(number, Step::Saves(serde_json::from_value(list).unwrap_or_default()));
             }
         });

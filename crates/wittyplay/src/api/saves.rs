@@ -22,7 +22,10 @@ use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get, header};
 use wittyplay_core::folder::SafeDir;
 use wittyplay_stream::Error as StreamError;
-use wittyplay_stream::control::{MAX_SAVE_BYTES, MAX_SLOT, SLOT_PREV_AUTO, SlotMeta, name_slot, slot_name};
+use wittyplay_stream::control::{
+    MAX_SAVE_BYTES, MAX_SLOT, SLOT_BATTERY_FIRST, SLOT_BATTERY_LAST, SLOT_PREV_AUTO_LAST, SlotMeta, battery_copy_name, keep_battery,
+    name_slot, slot_name,
+};
 
 /// The routes.
 pub fn routes() -> Router<Arc<App>> {
@@ -30,6 +33,7 @@ pub fn routes() -> Router<Arc<App>> {
         .route("/games/{id}/saves", get(list_saves))
         .route("/games/{id}/saves/{slot}", witty::web::patch(rename_save).delete(delete_save))
         .route("/games/{id}/saves/{slot}/thumb", get(save_thumb))
+        .route("/games/{id}/saves/{slot}/use", witty::web::post(use_save))
         .route("/games/{id}/saves/{slot}/file", get(export_save).put(import_save))
         .route("/games/{id}/battery", get(export_battery).put(import_battery))
 }
@@ -53,6 +57,9 @@ pub struct SaveSlot {
     /// The name the person gave it, if they did.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// "battery" for an earlier battery (in-game) save set aside; empty for a save state.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub kind: String,
 }
 
 /// The largest picture of a save or a screenshot that is read back.
@@ -62,7 +69,7 @@ pub const MAX_PICTURE: u64 = 32 << 20;
 pub fn list_saves_in(dir: &FsPath) -> Vec<SaveSlot> {
     let found: HashMap<String, _> = SafeDir::open(dir).map(|d| d.files().into_iter().collect()).unwrap_or_default();
     let mut out = Vec::new();
-    for slot in 0..=SLOT_PREV_AUTO {
+    for slot in 0..=SLOT_PREV_AUTO_LAST {
         let Ok(name) = slot_name(slot) else { continue };
         let Some(st) = found.get(&format!("{name}.state")) else { continue };
         let meta = slot_meta(dir, &name);
@@ -75,9 +82,30 @@ pub fn list_saves_in(dir: &FsPath) -> Vec<SaveSlot> {
             has_thumb: found.contains_key(&format!("{name}.png")),
             core: meta.core,
             name: meta.name,
+            kind: String::new(),
         });
     }
     out
+}
+
+/// The earlier battery saves set aside in a game's folder.
+pub fn list_battery_copies(dir: &FsPath) -> Vec<SaveSlot> {
+    let Ok(folder) = SafeDir::open(dir) else { return Vec::new() };
+    (SLOT_BATTERY_FIRST..=SLOT_BATTERY_LAST)
+        .filter_map(|slot| {
+            let st = folder.metadata(&battery_copy_name(slot)?).ok()?;
+            let at = st.modified().ok().and_then(|t| t.into_std().duration_since(std::time::UNIX_EPOCH).ok());
+            Some(SaveSlot {
+                slot,
+                updated_at: at.map_or(0, |d| d.as_secs() as i64),
+                size: st.len(),
+                has_thumb: false,
+                core: String::new(),
+                name: String::new(),
+                kind: "battery".into(),
+            })
+        })
+        .collect()
 }
 
 /// The note beside a save: the core that made it and the name it was given.
@@ -100,7 +128,9 @@ fn slot_in_range(s: &str) -> Option<i32> {
 /// GET /games/{id}/saves.
 pub async fn do_list_saves(app: &App, host: &HostClient, who: &Who, id: &str) -> Done {
     let it = personal_game(host, route_game(id)?).await?;
-    let list = list_saves_in(&app.save_dir(who.id, it.id)?);
+    let dir = app.save_dir(who.id, it.id)?;
+    let mut list = list_saves_in(&dir);
+    list.extend(list_battery_copies(&dir));
     Ok((200, serde_json::to_value(list).unwrap_or_default()))
 }
 
@@ -142,9 +172,13 @@ pub async fn do_rename_save(app: &App, host: &HostClient, who: &Who, id: &str, s
 /// DELETE /games/{id}/saves/{slot}.
 pub async fn do_delete_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Done {
     let it = personal_game(host, route_game(id)?).await?;
-    let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
     let dir = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
+    if let Some(copy) = slot.parse().ok().and_then(battery_copy_name) {
+        dir.remove_file(&copy).map_err(|_| Fail::not_found("not found"))?;
+        return Ok((200, json!({"ok": true})));
+    }
+    let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let _ = dir.remove_file(&format!("{name}.png"));
     let _ = dir.remove_file(&format!("{name}.json"));
     dir.remove_file(&format!("{name}.state")).map_err(|_| Fail::not_found("not found"))?;
@@ -217,9 +251,13 @@ pub fn save_room(dir: &FsPath, size: u64, replacing: &FsPath) -> bool {
 /// GET /games/{id}/saves/{slot}/file: a state to keep, with its header; and the name it is downloaded as.
 pub async fn do_export_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Result<(Vec<u8>, String), Fail> {
     let it = personal_game(host, route_game(id)?).await?;
-    let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let dir = app.save_dir(who.id, it.id)?;
     let folder = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
+    if let Some(copy) = slot.parse().ok().and_then(battery_copy_name) {
+        let data = folder.read(&copy, MAX_IMPORT_SRM as u64).map_err(|_| Fail::not_found("not found"))?;
+        return Ok((data, format!("{}.srm", download_name(&it.title, "earlier-save"))));
+    }
+    let name = slot_of(slot).ok_or_else(|| Fail::not_found("not found"))?;
     let file = format!("{name}.state");
     let st = folder.metadata(&file).map_err(|_| Fail::not_found("not found"))?;
     let data = folder.read(&file, wittyplay_ipc::MAX_BLOB as u64).map_err(|_| Fail::not_found("not found"))?;
@@ -301,7 +339,7 @@ pub async fn do_export_battery(app: &App, host: &HostClient, who: &Who, id: &str
 }
 
 /// PUT /games/{id}/battery: replaces a game's battery save. It's refused while that person is playing it, because
-/// the running game would write over it anyway. The old one is kept beside it.
+/// the running game would write over it anyway. The old one is set aside, listed with the saves.
 pub async fn do_import_battery(app: &App, host: &HostClient, who: &Who, id: &str, raw: &[u8]) -> Done {
     if only_looks(who) {
         return Err(Fail::new(403, "PLAY403", "a guest can only look"));
@@ -324,10 +362,32 @@ pub async fn do_import_battery(app: &App, host: &HostClient, who: &Who, id: &str
         return Err(Fail::new(409, "PLAY409", StreamError::SaveFull.to_string()));
     }
     account_game_room(app, who.id, growth(&path, raw.len() as u64))?;
-    if let Ok(old) = folder.read("save.srm", MAX_IMPORT_SRM as u64) {
-        let _ = folder.write("save.srm.bak", &old);
+    put_battery(&dir, &folder, raw)?;
+    Ok((200, json!({"ok": true})))
+}
+
+/// Writes a battery save in place of the one there, which is set aside first.
+fn put_battery(dir: &FsPath, folder: &SafeDir, data: &[u8]) -> Result<(), Fail> {
+    let fail = |e: std::io::Error| Fail::new(500, "PLAY500", e.to_string());
+    keep_battery(dir).map_err(fail)?;
+    folder.write("save.srm", data).map_err(fail)
+}
+
+/// POST /games/{id}/saves/{slot}/use: goes back to an earlier battery save. The one in use is set aside.
+pub async fn do_use_save(app: &App, host: &HostClient, who: &Who, id: &str, slot: &str) -> Done {
+    if only_looks(who) {
+        return Err(Fail::new(403, "PLAY403", "a guest can only look"));
     }
-    folder.write("save.srm", raw).map_err(|e| Fail::new(500, "PLAY500", e.to_string()))?;
+    let it = personal_game(host, route_game(id)?).await?;
+    if session_for(app, who.id, it.id).is_some() {
+        return Err(Fail::new(409, "PLAY409", "leave the game first: it would write over this"));
+    }
+    let copy =
+        slot.parse().ok().and_then(battery_copy_name).ok_or_else(|| Fail::bad("only an earlier in-game save can be used this way"))?;
+    let dir = app.save_dir(who.id, it.id)?;
+    let folder = SafeDir::open(&dir).map_err(|_| Fail::not_found("not found"))?;
+    let data = folder.read(&copy, MAX_IMPORT_SRM as u64).map_err(|_| Fail::not_found("not found"))?;
+    put_battery(&dir, &folder, &data)?;
     Ok((200, json!({"ok": true})))
 }
 
@@ -385,6 +445,14 @@ async fn save_thumb(witty::web::State(app): AppState, cx: Cx, Path((id, slot)): 
     match do_save_thumb(&app, cx.host(), &who, &id, &slot).await {
         Ok(b) => (StatusCode::OK, [(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "private, no-cache")], b).into_response(),
         Err(f) => f.into_response(),
+    }
+}
+
+async fn use_save(witty::web::State(app): AppState, cx: Cx, Path((id, slot)): Path<(String, String)>) -> Response {
+    let who = signed_in!(app, cx);
+    match do_use_save(&app, cx.host(), &who, &id, &slot).await {
+        Ok((s, v)) => crate::web::reply(s, &v),
+        Err(f) => failed(f),
     }
 }
 
@@ -526,8 +594,19 @@ mod tests {
         assert_eq!(do_import_battery(&app, &host, &me, "7", b"").await.unwrap_err().status, 422, "empty");
         assert_eq!(do_import_battery(&app, &host, &me, "7", b"sram").await.unwrap().0, 200);
         assert_eq!(do_import_battery(&app, &host, &me, "7", b"sram 2").await.unwrap().0, 200);
-        assert_eq!(std::fs::read(dir.join("save.srm.bak")).unwrap(), b"sram", "the old one was kept");
         assert_eq!(do_export_battery(&app, &host, &me, "7").await.unwrap().0, b"sram 2");
+        // The old one is listed with the saves, and can be gone back to; the one in use is then listed instead.
+        let (_, v) = do_list_saves(&app, &host, &me, "7").await.unwrap();
+        let kept: Vec<_> = v.as_array().unwrap().iter().filter(|s| s["kind"] == "battery").collect();
+        assert_eq!((kept.len(), kept[0]["slot"].clone()), (1, 200.into()), "{v}");
+        assert_eq!(do_export_save(&app, &host, &me, "7", "200").await.unwrap().0, b"sram");
+        assert_eq!(do_use_save(&app, &host, &person(4), "7", "200").await.unwrap_err().status, 404, "someone else's");
+        assert_eq!(do_use_save(&app, &host, &me, "7", "1").await.unwrap_err().status, 400, "a state");
+        assert_eq!(do_use_save(&app, &host, &me, "7", "200").await.unwrap().0, 200);
+        assert_eq!(do_export_battery(&app, &host, &me, "7").await.unwrap().0, b"sram");
+        assert_eq!(do_export_save(&app, &host, &me, "7", "201").await.unwrap().0, b"sram 2", "the one in use was kept");
+        assert_eq!(do_delete_save(&app, &host, &me, "7", "201").await.unwrap().0, 200);
+        assert_eq!(do_export_save(&app, &host, &me, "7", "201").await.unwrap_err().status, 404);
         assert_eq!(do_import_battery(&app, &host, &me, "7", &vec![0; MAX_IMPORT_SRM + 1]).await.unwrap_err().status, 413, "too large");
     }
 

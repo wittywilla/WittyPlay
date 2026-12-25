@@ -12,6 +12,7 @@
 //! - `repeats-ready`: says it is ready three times.
 //! - `forks`: leaves a child behind holding the pipes (its own process group).
 //! - `saves-on-quit`: sends a state (of "a fresh machine") when told to quit.
+//! - `echoes-ram`: when told to quit, sends the battery save it was last given, or "blank".
 //!
 //! The ready message's name is every argument joined by spaces, so a test can read what it was given.
 
@@ -77,9 +78,11 @@ fn main() {
     if mode == "forks" {
         leave_a_child();
     }
+    let mut ram = b"blank".to_vec();
     loop {
-        let Some((c, _)) = next(&mut rd) else { exit(0) };
+        let Some((c, p)) = next(&mut rd) else { exit(0) };
         match c {
+            ipc::CMD_SAVE_RAM => ram = p,
             // This core can't read a state another one made.
             ipc::CMD_STATE => {
                 let e = serde_json::to_vec(&ipc::Event { kind: "statefail".into(), ..ipc::Event::default() }).unwrap_or_default();
@@ -90,6 +93,10 @@ fn main() {
             ipc::CMD_QUIT => {
                 if mode == "saves-on-quit" {
                     let _ = ipc::write(&mut out, ipc::MSG_STATE, &[&0u32.to_le_bytes(), b"a fresh machine"]);
+                    let _ = out.flush();
+                }
+                if mode == "echoes-ram" {
+                    let _ = ipc::write(&mut out, ipc::MSG_SAVE_RAM, &[&ram]);
                     let _ = out.flush();
                 }
                 exit(0);
