@@ -20,7 +20,7 @@
       "license": "Zlib",
       "home": "https://github.com/pinobatch/libbet",
       "rom": {
-        "file": "Libbet and the Magic Floor.gb",
+        "file": "Libbet_and_the_Magic_Floor.gb",
         "url": "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb",
         "sha256": "3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9"
       },

@@ -99,12 +99,12 @@
       "source": "https://github.com/pinobatch/libbet/archive/46a765a2c01701bffb8c0b7dd6e4be3a6b193090.tar.gz",
       "text": "licenses/starter/libbet.txt",
       "files": {
-        "linux-x64": ["bundled/linux-x64/starter/games/Libbet and the Magic Floor.gb", "bundled/linux-x64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-x64/starter/licenses/libbet.txt"],
-        "linux-arm64": ["bundled/linux-arm64/starter/games/Libbet and the Magic Floor.gb", "bundled/linux-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-arm64/starter/licenses/libbet.txt"],
-        "linux-armv7": ["bundled/linux-armv7/starter/games/Libbet and the Magic Floor.gb", "bundled/linux-armv7/starter/sources/libbet-0.08.tar.gz", "bundled/linux-armv7/starter/licenses/libbet.txt"],
-        "windows-x64": ["bundled/windows-x64/starter/games/Libbet and the Magic Floor.gb", "bundled/windows-x64/starter/sources/libbet-0.08.tar.gz", "bundled/windows-x64/starter/licenses/libbet.txt"],
-        "macos-x64": ["bundled/macos-x64/starter/games/Libbet and the Magic Floor.gb", "bundled/macos-x64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-x64/starter/licenses/libbet.txt"],
-        "macos-arm64": ["bundled/macos-arm64/starter/games/Libbet and the Magic Floor.gb", "bundled/macos-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-arm64/starter/licenses/libbet.txt"]
+        "linux-x64": ["bundled/linux-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-x64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-x64/starter/licenses/libbet.txt"],
+        "linux-arm64": ["bundled/linux-arm64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-arm64/starter/licenses/libbet.txt"],
+        "linux-armv7": ["bundled/linux-armv7/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-armv7/starter/sources/libbet-0.08.tar.gz", "bundled/linux-armv7/starter/licenses/libbet.txt"],
+        "windows-x64": ["bundled/windows-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/windows-x64/starter/sources/libbet-0.08.tar.gz", "bundled/windows-x64/starter/licenses/libbet.txt"],
+        "macos-x64": ["bundled/macos-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/macos-x64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-x64/starter/licenses/libbet.txt"],
+        "macos-arm64": ["bundled/macos-arm64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/macos-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-arm64/starter/licenses/libbet.txt"]
       }
     },
     {
