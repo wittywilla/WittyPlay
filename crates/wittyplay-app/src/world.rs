@@ -120,7 +120,7 @@ impl World {
 
     /// Puts the world over the window, opening it first. `Err`: it can't be shown, in words.
     pub fn show(&mut self, area: Bounds, background: Rgba) -> Result<(), String> {
-        let Some(door) = &self.door else { return Ok(()) };
+        let Some(door) = self.door.clone() else { return Ok(()) };
         if !self.attached {
             return Ok(());
         }

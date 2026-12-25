@@ -342,6 +342,7 @@ impl Window {
         let problem = work.as_ref().err().map(|e| format!("The app can't start its threads: {e}"));
         let theme = Arc::new(screens::Theme::named("default").expect("the app comes with its themes"));
         let fullscreen = Kept::load(&data).window.is_some_and(|w| w.fullscreen);
+        let world = World::new(&waker);
         Self {
             work: work.ok(),
             core: None,
@@ -350,7 +351,7 @@ impl Window {
             problem,
             home: Home::default(),
             trail: vec![],
-            world: World::new(&waker),
+            world,
             world_works: true,
             wears: world::look("", ""),
             count: 0,
