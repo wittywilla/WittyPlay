@@ -7865,7 +7865,7 @@
   "commands": [
     {
       "op": "wittyplay:core.install",
-      "label": "Install the core",
+      "label": "Download the core",
       "description": "Cores & emulators, administrators: downloads a console's core (item: its ID) from the libretro build server, or downloads it again to update it."
     },
     {
@@ -7887,7 +7887,7 @@
     },
     {
       "op": "wittyplay:emulator.install",
-      "label": "Accept the license and install",
+      "label": "Download the emulator",
       "description": "Cores & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the license the row named, which must be the emulator's.",
       "params": [
         {

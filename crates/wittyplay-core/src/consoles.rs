@@ -18,15 +18,15 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 }
 
 /// A libretro core we can point at. Licences are from the core-info files libretro publishes under
-/// the MIT licence. Non-commercial cores are never in this table, so they are never offered for
-/// download.
+/// the MIT licence. Cores whose whole licence is non-commercial are never in this table, so they are
+/// never offered for download; for those with one such part, see [`crate::terms`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Core {
     /// The file name without `_libretro` and its extension.
     pub id: String,
     /// Its name.
     pub name: String,
-    /// Its licence, as an SPDX expression.
+    /// Its licence: an SPDX expression, or words where a part of it has terms of its own.
     pub license: String,
 }
 
@@ -334,7 +334,10 @@ pub static CONSOLES: LazyLock<Vec<Console>> = LazyLock::new(|| {
             &[".n64", ".z64", ".v64"],
             &[],
             &["n64", "nintendo64"],
-            &[("mupen64plus_next", "Mupen64Plus-Next", "GPL-2.0"), ("parallel_n64", "ParaLLEl N64", "GPL-2.0")],
+            &[
+                ("mupen64plus_next", "Mupen64Plus-Next", crate::terms::PART_NON_COMMERCIAL),
+                ("parallel_n64", "ParaLLEl N64", crate::terms::PART_NON_COMMERCIAL),
+            ],
             &[],
             &[],
         ),
@@ -360,7 +363,7 @@ pub static CONSOLES: LazyLock<Vec<Console>> = LazyLock::new(|| {
             &[".3ds", ".3dsx", ".cci", ".cxi", ".cia", ".zcci", ".zcxi", ".z3dsx", ".bcci", ".bcxi"],
             &[".app", ".elf", ".axf"],
             &["3ds", "n3ds", "nintendo3ds"],
-            &[("azahar", "Azahar", "GPL-2.0-or-later"), ("panda3ds", "Panda3DS", "GPL-3.0")],
+            &[("azahar", "Azahar", "GPL-3.0-or-later"), ("panda3ds", "Panda3DS", "GPL-3.0")],
             &[],
             &[],
         ),
@@ -371,7 +374,7 @@ pub static CONSOLES: LazyLock<Vec<Console>> = LazyLock::new(|| {
             &[],
             &[".iso", ".bin", ".cue", ".chd", ".cso", ".zso", ".ciso", ".gz", ".img", ".mdf", ".nrg", ".m3u"],
             &["ps2", "playstation2", "sonyplaystation2", "pstwo"],
-            &[("pcsx2", "LRPS2 (PCSX2)", "GPL-3.0"), ("play", "Play!", "MIT")],
+            &[("pcsx2", "LRPS2 (PCSX2)", "GPL-3.0"), ("play", "Play!", "BSD-2-Clause")],
             &[],
             &[("scph39001.bin", "LRPS2 needs one BIOS from a PlayStation 2 you own, and any region will do; Play! runs without one", true)],
         ),

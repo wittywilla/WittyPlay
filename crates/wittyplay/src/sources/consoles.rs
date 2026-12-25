@@ -133,7 +133,7 @@ pub async fn note(c: &Ctx<'_>) -> Vec<Row> {
     let it = if c.who.admin {
         it.text(
             "overview",
-            format!("{what} Open Cores & emulators, choose a console, then pick “Accept and install” on the core marked Recommended."),
+            format!("{what} Open Cores & emulators, choose a console, then download the core marked Recommended."),
         )
         .trailing("Cores & emulators")
         .action(nav(STORE_PAGE))

@@ -319,7 +319,7 @@
   "name": "Mupen64Plus-Next",
   "id": "mupen64plus_next",
   "consoles": "N64",
-  "license": "GPL-2.0",
+  "license": "GPL-2.0, with a part for non-commercial use only (old MAME license)",
   "strength": "balanced",
   "note": "Plays most games, and sharper at higher resolutions on a graphics card."
  },
@@ -328,7 +328,7 @@
   "name": "ParaLLEl N64",
   "id": "parallel_n64",
   "consoles": "N64",
-  "license": "GPL-2.0",
+  "license": "GPL-2.0, with a part for non-commercial use only (old MAME license)",
   "strength": "accuracy",
   "note": "Its own graphics plugins, for games Mupen64Plus-Next draws wrongly. Plays libdragon homebrew too."
  },
@@ -355,7 +355,7 @@
   "name": "Azahar",
   "id": "azahar",
   "consoles": "3DS",
-  "license": "GPL-2.0-or-later",
+  "license": "GPL-3.0-or-later",
   "strength": "accuracy",
   "note": "Carries on from Citra, and plays the most games."
  },
@@ -382,7 +382,7 @@
   "name": "Play!",
   "id": "play",
   "consoles": "PS2",
-  "license": "MIT",
+  "license": "BSD-2-Clause",
   "strength": "balanced",
   "note": "Play!: needs no BIOS, and plays fewer games."
  },

@@ -67,9 +67,9 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
         </div>
       </div>
       {con && <div className="w-hero-screen"><ConsoleArt c={con} /></div>}
-      {open && !reading && <Dialog title="Before you download" size="wide" onClose={() => setOpen(false)} actions={<><Btn kind="main" first icon="download" onClick={() => void run()}>Accept and set up</Btn><Btn onClick={() => setOpen(false)}>Not now</Btn></>}>
-        <p>{`These come from the libretro download server, once${about ? `, and take ${about}` : ''}. Each is free software: press one to read its license.`}</p>
-        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><button type="button" data-key={'lic' + c.id} onClick={() => setReading(c)}><Icon name="chip" /><b>{c.name}</b><span>{o.name}</span><em>{o.license || 'License not stated'}</em></button></li> })}</ul>
+      {open && !reading && <Dialog title="Before you download" size="wide" onClose={() => setOpen(false)} actions={<><Btn kind="main" first icon="download" onClick={() => void run()}>Download</Btn><Btn onClick={() => setOpen(false)}>Not now</Btn></>}>
+        <p>{`These are their makers’ own work and come straight from the libretro project, once${about ? `. Together they take ${about}` : ''}. You download them for your own use, and play only games of your own. Press one to read its license.`}</p>
+        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><button type="button" data-key={'lic' + c.id} onClick={() => setReading(c)}><Icon name="chip" /><b>{c.name}</b><span>{o.terms ? `${o.name}, made by ${o.terms.madeBy}` : o.name}</span>{o.terms?.forbids && <small>{o.terms.forbids}</small>}<em>{o.license || 'License not stated'}</em></button></li> })}</ul>
       </Dialog>}
       {open && reading && read && <Dialog title={`${read.name}: ${read.license || 'license not stated'}`} size="wide" onClose={() => setReading(null)} actions={<Btn kind="main" first onClick={() => setReading(null)}>Back to the list</Btn>}>
         <pre className="w-licence-text" tabIndex={0}>{text}</pre>

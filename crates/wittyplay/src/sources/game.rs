@@ -65,8 +65,8 @@ fn blocked_row(c: &Ctx<'_>, game: &Game, check: &Value) -> Row {
     if fixable && c.who.admin {
         let mut buttons = vec![];
         if let (Some(id), Some(name)) = (check["alternative"]["id"].as_str(), check["alternative"]["name"].as_str()) {
-            let install = cmd("wittyplay:core.install", id);
-            buttons.push(button("install", format!("Install {name}"), "a", install.clone()));
+            let install = super::store::core_install(id);
+            buttons.push(button("install", format!("Download {name}"), "a", install.clone()));
             it = it.action(install);
         } else {
             it = it.action(store.clone());

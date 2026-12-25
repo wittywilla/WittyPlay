@@ -5,7 +5,9 @@ import agpl3 from './agpl3.txt'
 import gpl2 from './gpl2.txt'
 import gpl3 from './gpl3.txt'
 import lgpl21 from './lgpl21.txt'
+import mame from './mame.txt'
 import mpl2 from './mpl2.txt'
+import playBsd2 from './play-bsd2.txt'
 
 const MIT = `Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -26,7 +28,8 @@ export function licenceText(name: string): string {
   if (/LGPL/i.test(name)) return lgpl21
   if (/GPL-?v?3/i.test(name)) return gpl3
   const gpl = /GPL/i.test(name) ? gpl2 : ''
-  const more = /zlib/i.test(name) ? ZLIB : /\bMIT\b/.test(name) ? MIT : ''
+  const more = /MAME/.test(name) ? mame : /zlib/i.test(name) ? ZLIB : /\bMIT\b/.test(name) ? MIT : ''
   if (/MPL/i.test(name)) return mpl2
+  if (/BSD-2/i.test(name)) return playBsd2
   return [gpl, more].filter(Boolean).join('\n\n———\n\n')
 }
