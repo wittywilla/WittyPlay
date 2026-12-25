@@ -24,6 +24,9 @@ export function shapeFor(w: number, h: number, touch: boolean, tv: boolean): Sha
 export const placed = (s?: Spot): { left: string; top: string; right: 'auto'; insetInlineEnd: 'auto'; transform: string } | undefined =>
   s && { left: `${s.x * 100}%`, top: `${s.y * 100}%`, right: 'auto', insetInlineEnd: 'auto', transform: `translate(${-s.x * 100}%, ${-s.y * 100}%)` }
 
+/** How solid a button is drawn. Held upright nothing lies over the picture, so the usual see-through is solid there and the player's own counts from that. */
+export const shownOpacity = (own: number, usual: number, tall: boolean) => (tall ? Math.min(1, own / (usual || 1)) : own)
+
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 // Which directions a point on the D-pad means. The centre is a dead zone, and the

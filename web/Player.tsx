@@ -73,7 +73,7 @@ export interface PlayHost extends SettingsHost {
 type SettingsGroup = 'display' | 'osd' | 'emulation' | 'audio' | 'states' | 'controller' | 'hotkeys'
 type Panel = null | 'menu' | 'more' | 'settings' | 'save' | 'load' | 'controllers' | 'connection' | 'touch' | 'discs' | SettingsGroup | 'core' | 'cheats' | 'patches' | 'json' | 'quitUnsaved' | 'restart'
 // What Back goes to from each screen. Anything not listed goes to the game menu.
-const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'more', controller: 'more', hotkeys: 'more', core: 'more', cheats: 'more', patches: 'more', json: 'more', connection: 'more', discs: 'more' }
+const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { display: 'settings', osd: 'settings', emulation: 'settings', audio: 'settings', states: 'more', controller: 'more', hotkeys: 'more', core: 'more', cheats: 'more', patches: 'more', json: 'more', connection: 'more', discs: 'more', restart: 'more' }
 const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT[p] || 'menu')
 // Where Esc, a controller's B and Back go from each: up a level, the touch editor as its Cancel.
 const upFrom = (p: NonNullable<Panel>): Panel => (p === 'touch' ? 'menu' : parentOf(p))
@@ -867,6 +867,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const problem = error ? explain(error, errorData, host.isAdmin, host.consoleName) : null
   const tile = { onClickCapture: noteTile }
   const rewindOn = values['emulation.rewind'] === true
+  const rewindTile = <Tile id="rewind" icon="rewind" label="Rewind" sub={rewindOn ? 'Until you press anything' : 'Off: press to turn on'} onClick={() => {
+    if (!rewindOn) { settings.set('person', 'emulation.rewind', true); say('Rewind is on. It can go back to about now, and no further.'); setPanel(null); return }
+    setPanel(null)
+    window.setTimeout(() => { setRewinding(true); setRewindHeld(true); act('rewind', undefined, true).catch((e) => { setRewinding(false); setRewindHeld(false); say(e?.message || 'Rewind isn’t available') }) }, 80)
+  }} />
   return (
     <div ref={root} tabIndex={-1} className={`wp-root wp-${orientation}${touchShown ? ' wp-with-touch' : ''}${paused || noGame ? '' : ' wp-playing'}${values['controller.hints'] === false ? ' wp-no-hints' : ''}`}>
       <div ref={areaRef} className="wp-video-area" style={bezel === 'color' ? { background: String(values['display.bezelColor'] || '#000') } : undefined}>
@@ -960,16 +965,14 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="resume" icon="play" label="Resume" primary glyph="back" onClick={() => setPanel(null)} />
                   <Tile id="save" icon="save" label="Save" sub="Choose a slot" onClick={() => setPanel('save')} />
                   <Tile id="load" icon="load" label="Load" sub="Choose a save" onClick={() => setPanel('load')} />
-                  {remoteOnly ? <Tile id="start" icon="play" label="Press Start" sub="Or Fast forward on your remote" onClick={() => press(START)} /> : <Tile id="rewind" icon="rewind" label="Rewind" sub={rewindOn ? 'Until you press anything' : 'Off: press to turn on'} onClick={() => {
-                    if (!rewindOn) { settings.set('person', 'emulation.rewind', true); say('Rewind is on. It can go back to about now, and no further.'); setPanel(null); return }
-                    setPanel(null)
-                    window.setTimeout(() => { setRewinding(true); setRewindHeld(true); act('rewind', undefined, true).catch((e) => { setRewinding(false); setRewindHeld(false); say(e?.message || 'Rewind isn’t available') }) }, 80)
-                  }} />}                  <Tile id="pads" icon="pad" label="Controllers" sub={remoteOnly ? 'Or use your phone' : 'Who plays, and buttons'} onClick={() => setPanel('controllers')} />
+                  {remoteOnly ? <Tile id="start" icon="play" label="Press Start" sub="Or Fast forward on your remote" onClick={() => press(START)} /> : rewindTile}
+                  <Tile id="ff" icon="ff" label="Fast forward" sub="Until you open the menu" onClick={() => { setPanel(null); window.setTimeout(() => setFastForward(true), 50) }} />
+                  <Tile id="shot" icon="camera" label="Screenshot" sub="Kept in Memories" onClick={() => { setPanel(null); window.setTimeout(() => void screenshot(), 120) }} />
+                  <Tile id="pads" icon="pad" label="Controllers" sub={remoteOnly ? 'Or use your phone' : 'Who plays, and buttons'} onClick={() => setPanel('controllers')} />
                   <Tile id="settings" icon="picture" label="Picture and sound" onClick={() => setPanel('settings')} />
-                  <Tile id="reset" icon="reset" label="Restart" sub="From the title screen" onClick={() => setPanel('restart')} />
-                  <Tile id="more" icon="more" label="More" sub="Speed, cheats, pictures" onClick={() => setPanel('more')} />
+                  <Tile id="more" icon="more" label="More" sub="Restart, cheats, settings" onClick={() => setPanel('more')} />
+                  {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Asks you first" danger onClick={() => setPanel('quitUnsaved')} />}
                   <Tile id="quit" icon="quit" label={host.joined ? 'Leave the game' : 'Save and quit'} wide={host.joined ? 'all' : true} sub={host.joined ? undefined : 'Back to your games, your place is kept'} onClick={leave} />
-                  {!host.joined && <Tile id="quitUnsaved" icon="discard" label="Quit without saving" sub="Asks you first" danger wide onClick={() => setPanel('quitUnsaved')} />}
                 </TileGrid>
               </MenuFrame>
             )}
@@ -986,10 +989,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
             {panel === 'more' && (
               <MenuFrame title="More" sub={host.title}>
                 <TileGroup title="Now">
-                  <Tile id="ff" icon="ff" label={fastForward ? 'Normal speed' : 'Fast forward'} pressed={fastForward} onClick={() => { setPanel(null); window.setTimeout(() => setFastForward((x) => !x), 50) }} />
+                  {remoteOnly && rewindTile}
                   <Tile id="slow" icon="slow" label={slow ? 'Normal speed' : 'Slow motion'} pressed={slow} onClick={() => { setPanel(null); window.setTimeout(() => setSlow((x) => !x), 50) }} />
                   <Tile id="pause" icon="pause" label={frozen ? 'Unpause' : 'Pause'} pressed={frozen} onClick={() => { setFrozen((x) => !x); setPanel(null) }} />
-                  <Tile id="shot" icon="camera" label="Screenshot" onClick={() => { setPanel(null); window.setTimeout(() => void screenshot(), 120) }} />
                   {canClip && <Tile id="clip" icon="record" label={recording ? 'Stop the clip' : 'Record a clip'} pressed={recording} onClick={() => { toggleClip(); setPanel(null) }} />}
                   <Tile id="undo" icon="reset" label="Undo load" onClick={() => act('undo').then(() => { say('Undone'); setPanel(null) }, (e) => say(e?.message || 'There’s nothing to undo'))} />
                   {(info?.discs || 0) > 1 && <Tile id="disc" icon="disc" label={`Change disc (${(info?.disc || 0) + 1} of ${info?.discs})`} onClick={() => setPanel('discs')} />}
@@ -1005,6 +1007,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="select" icon="more" label="Press Select" onClick={() => press(SELECT)} />
                 </TileGroup>
                 <TileGroup title="This game">
+                  <Tile id="reset" icon="reset" label="Restart" onClick={() => setPanel('restart')} />
                   <Tile id="states" icon="saves" label="How saves work" onClick={() => setPanel('states')} />
                   <Tile id="cheats" icon="cheat" label="Cheats" onClick={() => setPanel('cheats')} />
                   <Tile id="patches" icon="patch" label="Patches" onClick={() => setPanel('patches')} />
@@ -1020,7 +1023,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
             )}
             {panel === 'restart' && (
               <ConfirmPanel title="Restart the game?" text="It begins again at its title screen. What you did since your last save is lost, and your saves are kept." confirm="Restart"
-                onCancel={() => setPanel('menu')} onConfirm={() => { const s = sessionRef.current; if (s) void host.action(s.id, 'reset').then(() => { say('Restarted'); setPanel(null) }, (e) => say(e?.message || 'That didn’t work')) }} />
+                onCancel={() => setPanel('more')} onConfirm={() => { const s = sessionRef.current; if (s) void host.action(s.id, 'reset').then(() => { say('Restarted'); setPanel(null) }, (e) => say(e?.message || 'That didn’t work')) }} />
             )}
             {panel === 'quitUnsaved' && (
               <ConfirmPanel title="Quit without saving?" text="Everything since your last save is lost. The game’s own saves are kept." confirm="Quit without saving"
