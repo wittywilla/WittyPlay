@@ -658,6 +658,9 @@ async fn setup_refresh_photos_and_performance_rows() {
         assert_eq!(row["action"], json!({"type": "command", "op": op, "params": {"module": "wittyplay", "step": "games"}}));
     }
 
+    let off = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
+    assert_eq!((s(&off[1], "trailing"), off[1].get("action")), ("Off".into(), None));
+    crate::online::set_online(&w.app, true).unwrap();
     let lib = w.rows(&owner(), "wittyplay.refresh", json!({"library": "1"})).await;
     assert_eq!((lib.len(), s(&lib[0], "id"), s(&lib[1], "id")), (2, "review".into(), "refresh".into()));
     assert_eq!(s(&lib[1], "subtitle"), "All 2 games: titles, art, logos and details again. Edits stay.");

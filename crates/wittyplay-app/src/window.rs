@@ -23,7 +23,7 @@ use witty_app::{App as Core, Event as Happened, Look, Note, Place};
 use witty_page::{Chrome, Deed, Outcome, Page, Space, app_theme, framed};
 use witty_paint::{Pictures, Text, Video};
 use witty_scene::{Action, Direction, Fill, NodeId, Paint, Rect, Rgba, Scene, Theme};
-use witty_screens::{Action as Does, Document, Node, PropsExt, ServerName, scene as screens};
+use witty_screens::{Action as Does, Document, Node, PropsExt, ServerName, scene as screens, themes};
 use witty_shell::{App, Ask, Event, Geometry, Input, Key, NamedKey, Viewport, Waker};
 
 /// How long something said stays.
@@ -190,6 +190,15 @@ fn worded(words: &mut String) {
             *words = words.replace(theirs, ours);
         }
     }
+}
+
+/// A module's world keeps its own colors, with the look's accent: the buttons and the focus ring are then the
+/// same color on every screen.
+fn accented(document: &mut Document, accent: &str) {
+    let Some(scope) = document.theme.as_mut().filter(|scope| scope.world.is_some()) else { return };
+    let base: themes::Palette = scope.tokens.clone().into_iter().collect();
+    let over: themes::Palette = [("accent".to_owned(), accent.to_owned())].into_iter().collect();
+    scope.tokens.extend(themes::derive(&base, &over));
 }
 
 /// A page without what only a server has.
@@ -842,7 +851,13 @@ impl Window {
         };
         // The menu is the page's own, and is made again when it is another.
         if let Some(place) = &e.place {
-            let menu = place.menu();
+            let mut menu = place.menu();
+            // A phone's dock has room for one word.
+            if menu.form_factor == "phone" {
+                for item in menu.items.iter_mut().filter(|i| i.id == "menu-gaming") {
+                    item.label = "Emulators".into();
+                }
+            }
             let made_for = (format!("{}{}", menu.etag, menu.form_factor), v.size);
             if self.framed.as_ref() != Some(&made_for) {
                 let name = ServerName::plain(crate::NAME);
@@ -866,6 +881,7 @@ impl Window {
         if std::mem::take(&mut e.stale)
             && let Some(mut document) = e.place.as_ref().and_then(Place::document).map(alone)
         {
+            accented(&mut document, &self.theme.colour("accent").to_string());
             if let Some(folder) = self.home.folders.iter().find(|f| f.route == e.route) {
                 headed(&mut document.root, &folder.name);
                 if document.page.title.to_lowercase() == folder.name.to_lowercase() {
