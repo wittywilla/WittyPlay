@@ -10,7 +10,7 @@ import type { GameConsole } from '../gameTypes'
 import { itemImage } from '../pictures'
 import type { PlayStart } from '../playStart'
 import { ago } from '../../words'
-import { longWord, ConsoleArt, Shell, colours } from './art'
+import { ConsoleArt, Shell, colours } from './art'
 import { Icon } from './icons'
 import { blip } from './sounds'
 import { type Look, lookNow, still } from './look'
@@ -99,8 +99,8 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
   return (
     <button ref={ref} type="button" className={list ? 'w-line' : 'w-tile'} data-first={first || undefined} data-key={keyOf(g)} onFocus={() => w.ambient(g.pc ? null : g.id, g.console)}
       onClick={() => { if (w.look.sounds) blip('ok'); if (onPlay) playGame(w, g); else w.go(placeOf(g)) }}>
-      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={g.pc ? pcArt : art} title={g.title} short={short} />
-      <span className="w-tile-words"><b dir="auto" className={longWord(g.title)}>{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
+      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={g.pc ? pcArt : art} short={short} />
+      <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favorite"><Icon name="heart-on" /></span>}

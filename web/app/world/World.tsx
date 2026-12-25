@@ -80,6 +80,9 @@ export function World({ hello }: { hello: Hello }) {
   const place = trail[trail.length - 1]
   const tv = tvFrame || hello.device === 'tv'
   const server = useMemo(() => serverOf(hello), [hello])
+  // The server's name keeps the colour its owner's app gives it, whatever the games look like.
+  const accent = (hello.theme as { tokens?: Record<string, unknown> } | undefined)?.tokens?.accent
+  const appAccent = accent ? { color: String(accent) } : undefined
   const app = hello.app === 'wittyplay' || hello.platform === 'wittyplay-app'
   const lit = sectionOf(trail)
 
@@ -183,7 +186,7 @@ export function World({ hello }: { hello: Hello }) {
           <span className="w-top-small"><Btn kind="quiet" icon="search" label="Search" onClick={() => section({ at: 'search' })} /></span>
           <span className="w-top-more">{!tv && document.fullscreenEnabled && <Btn kind="quiet" icon="full" label={full ? 'Leave full screen' : 'Full screen'} onClick={fullscreen} />}</span>
           {app ? <button type="button" className="w-leave" onClick={() => void host().navigate({ page: 'folders' }).catch(() => {})}><Icon name="folder" /><span>Games folders</span></button>
-            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={own(p.color)}>{p.text}</em> : own(p.color) ? <bdi style={own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
+            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={own(p.color) ?? appAccent}>{p.text}</em> : own(p.color) ? <bdi style={own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
         </div></header>
         <main className={`w-page at-${place.at}`} id="w-page" ref={page} tabIndex={-1} key={`${place.at}-${place.pc ?? place.item ?? ''}${place.console ?? ''}${place.genre ?? ''}`} data-way={way.current} aria-label={NAMES[place.at]}>
           {crumb && <nav className="w-crumb" aria-label="Where you are"><button type="button" onClick={back}><Icon name="back" />{crumbName}</button></nav>}

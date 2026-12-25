@@ -91,7 +91,7 @@ function FlowCover({ g, i, off }: { g: Game; i: number; off: number }) {
   return (
     <span className="w-flow-one" id={`flow-${g.id}`} role="option" aria-selected={off === 0} aria-label={g.title} data-i={i}
       style={{ transform: `translate(-50%, -50%) translateX(${off === 0 ? 0 : s * (62 + (a - 1) * 34)}%) translateZ(${off === 0 ? 0 : -140 - a * 26}px) rotateY(${off === 0 ? 0 : -s * 48}deg)`, zIndex: 20 - a, opacity: a > 6 ? 0 : 1 }}>
-      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={src} title={g.title} short={g.pc ? 'PC' : c?.short ?? ''} />
+      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={src} short={g.pc ? 'PC' : c?.short ?? ''} />
     </span>
   )
 }

@@ -245,9 +245,9 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .on-tv .w-hero-screen { display: block; } .on-tv .w-row > header, :is(.world, .w-sheet).on-tv .w-more { min-height: 2.3rem; }
 
 /* A picture that lies on its side is shown whole, with the name below it on the console's colour. */
-.w-label.land { display: flex; flex-direction: column; background: radial-gradient(120% 80% at 80% 100%, color-mix(in srgb, var(--c) 70%, #fff), transparent 60%), linear-gradient(200deg, var(--c), color-mix(in srgb, var(--c) 30%, #10122b)); }
+.w-label.land { display: flex; flex-direction: column; justify-content: center; background: radial-gradient(120% 80% at 80% 100%, color-mix(in srgb, var(--c) 70%, #fff), transparent 60%), linear-gradient(200deg, var(--c), color-mix(in srgb, var(--c) 30%, #10122b)); }
 .w-label.land img { height: auto; max-height: 72%; flex: none; object-fit: cover; box-shadow: 0 3px 10px rgb(0 0 0 / .35); }
-.w-label-name { flex: 1; min-height: 0; display: grid; align-content: center; padding: 0 7%; color: #fff; font-weight: 850; line-height: 1.12; font-size: clamp(.7rem, 10cqw, 2.4rem); text-shadow: 0 1px 6px #0008; overflow: hidden; overflow-wrap: anywhere; } .w-line .w-label-name { display: none; } .w-line .w-label.land img { height: 100%; max-height: none; }
+ .w-line .w-label.land img { height: 100%; max-height: none; }
 .w-need { position: absolute; top: .45rem; inset-inline-start: .45rem; display: inline-flex; align-items: center; gap: .3rem; min-height: 1.75rem; padding: 0 .65rem; border-radius: 99px; background: #10122be6; color: #ffd36b; font-weight: 800; font-size: .8rem; } .w-need .w-icon { width: 1.1em; height: 1.1em; } .w-tile:has(.w-need) .w-shell-body { filter: saturate(.75) brightness(.85); }
 /* The end of a row: everything else there is. */
 :is(.world, .w-sheet) .w-last { aspect-ratio: 5 / 7; align-self: start; border-radius: var(--r); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } .w-last > span { display: grid; justify-items: center; gap: .5rem; text-align: center; } .w-last .w-icon { width: 2rem; height: 2rem; color: var(--accent); } :is(.world, .w-sheet) .w-last.console { aspect-ratio: auto; align-self: stretch; } .w-last { display: grid; place-items: center; } :is(.world, .w-sheet) .w-last:hover { background: var(--field); }
@@ -270,7 +270,6 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 @media (max-width: 599px) { .w-saves.wide.memories { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } }
 .w-licences { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: .25rem; } .w-licences button { width: 100%; min-height: 44px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: .7rem; padding: .35rem .5rem; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; } .w-licences button:hover, .w-licences button:focus-visible { background: color-mix(in srgb, var(--text) 10%, transparent); } .w-licences li svg { grid-row: span 2; width: 1.3rem; height: 1.3rem; } .w-licences span { grid-column: 2; color: var(--text-muted); } .w-licences em { grid-column: 3; grid-row: 1 / span 2; font-style: normal; font-weight: 700; text-decoration: underline; }
 .w-licence-text { max-height: min(28rem, calc(100dvh - 16rem)); min-height: 8rem; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; line-height: 1.5; }
-.w-tile-words b.long { font-size: .8em; } :is(.world, .w-sheet) .w-shell .w-label b.long { font-size: .66em; }
 .world .w-hero .w-hero-text.w-setup { display: block; }
 .w-licences { max-height: min(24rem, calc(100dvh - 24rem)); min-height: 7rem; overflow: auto; }
 
