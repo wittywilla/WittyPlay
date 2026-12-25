@@ -19,7 +19,7 @@ use crate::standalone::standalone_words;
 use crate::web::Who;
 use serde_json::json;
 use std::path::Path;
-use witty::host::HostClient;
+use witty::host::{HostClient, PortRangeProtocol};
 use wittyplay_core::consoles::{TEST_CONSOLE, by_id};
 use wittyplay_cores::{Core, SOURCE_CUSTOM};
 use wittyplay_stream::gpu::NO_GPU_TEXT;
@@ -117,6 +117,13 @@ pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String
     let max_sessions = setting("gamingMaxSessions", "2").await.parse::<usize>().unwrap_or(0);
     let max_gpu = setting("gamingMaxGpuSessions", "2").await.parse::<usize>().unwrap_or(0);
     let port = app.settings.text(host, "gamingUdpPort", "0").await.parse::<u16>().unwrap_or(0);
+    let granted_udp = match host.grants().await {
+        Ok(g) => g.ports("network.listen.lan", PortRangeProtocol::Udp).first().map(|r| (*r.start(), *r.end())),
+        Err(e) => {
+            tracing::warn!(cat = "games", err = %e, "the server's permissions couldn't be asked");
+            None
+        }
+    };
     let frames_on_card = app.settings.text(host, "gamingGpuFrames", "1").await != "0";
     // The two address lists are arrays in settings.json (a comma-separated text is read as well).
     let list = |key: &'static str| async move {
@@ -157,6 +164,7 @@ pub(crate) async fn configure(app: &App, host: &HostClient) -> Result<(), String
         }
         (c.max_sessions, c.max_gpu) = (max_sessions, max_gpu);
         c.udp_ports = (port != 0).then_some((port, port));
+        c.granted_udp = granted_udp;
         (c.frames_on_card, c.public_ips, c.stun) = (frames_on_card, public_ips, stun);
         if let Some(e) = encoders {
             (c.hw_encoders, c.gpu_encoders) = (e.switched_on(), e.on_the_card());
