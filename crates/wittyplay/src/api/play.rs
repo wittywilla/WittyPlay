@@ -162,13 +162,17 @@ struct Offer {
     sdp: String,
 }
 
-/// The players someone who joined with a code has: the seat it gave them, or none for one who only watches. `None`
-/// for the game's own account, whose devices choose.
+/// The players someone has: the seat the starter gave them, or none for one who only watches. `None` for the
+/// starter at player 1, whose devices choose.
 fn guest_seats(app: &App, who: &Who, s: &Session) -> Option<Vec<i32>> {
-    if s.user_id() == who.id {
-        return None;
-    }
-    let seat = app.play.seats.seat_of(s.id(), who.id).unwrap_or(-1);
+    let seat = if s.user_id() == who.id {
+        match app.play.seats.host_seat(s.id()) {
+            0 => return None,
+            n => n,
+        }
+    } else {
+        app.play.seats.seat_of(s.id(), who.id).unwrap_or(-1)
+    };
     Some(joined_seats(seat).into_iter().map(|n| n as i32).collect())
 }
 
@@ -197,6 +201,7 @@ pub async fn do_offer_stream(app: &App, who: &Who, sid: &str, raw: &[u8], reache
         hello.guest_of(seats);
     }
     hello.reached = reached.to_string(); // the server's word, never the device's
+    hello.person = who.id;
     match s.connect(hello, &sdp, away).await {
         Ok(got) => Ok(serde_json::to_value(got).unwrap_or(Value::Null)),
         Err(e) if (400..600).contains(&e.status) => Err(Refused { status: e.status, code: e.code, text: e.text, retry_after: None }),
@@ -457,7 +462,7 @@ pub async fn play_socket(app: Arc<App>, cx: Cx, socket: Socket) -> Result<(), Pr
         refuse(&socket, &Refused::new(429, "busy", "Too many connections to this game. Try again in a minute.")).await;
         return Ok(());
     };
-    s.serve_stream(HostSocket(socket), cx.away(), guest_seats(&app, &who, &s)).await;
+    s.serve_stream(HostSocket(socket), cx.away(), guest_seats(&app, &who, &s), who.id).await;
     Ok(())
 }
 

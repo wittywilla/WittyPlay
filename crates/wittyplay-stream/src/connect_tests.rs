@@ -38,7 +38,7 @@ async fn binary_before_the_hello_is_skipped() {
     let (s, _d) = start_game(&m, tmp(), false).await;
     let (client, server) = pair();
     let s2 = s.clone();
-    tokio::spawn(async move { s2.serve_stream(server, false, None).await });
+    tokio::spawn(async move { s2.serve_stream(server, false, None, 0).await });
     let (rd, wr) = client.split();
     let mut c = Client { tx: wr.0, rx: rd.0, held: Vec::new(), binaries: 0 };
     c.binary(&[0xF7]).await;
@@ -58,7 +58,7 @@ async fn a_guest_cannot_take_a_player() {
     host.event("stream").await;
     let (client, server) = pair();
     let s2 = s.clone();
-    tokio::spawn(async move { s2.serve_stream(server, false, Some(vec![1])).await });
+    tokio::spawn(async move { s2.serve_stream(server, false, Some(vec![1]), 7).await });
     let (rd, wr) = client.split();
     let mut guest = Client { tx: wr.0, rx: rd.0, held: Vec::new(), binaries: 0 };
     let hello = br#"{"type":"hello","v":2,"seats":[0],"guest":false}"#.to_vec();
@@ -70,6 +70,46 @@ async fn a_guest_cannot_take_a_player() {
     guest.tx.send(crate::wsv2::WsMessage { kind: WsKind::Text, data: take }).await.unwrap();
     let e = guest.event("error").await;
     assert_eq!(e["code"], "bad-seat", "{e}");
+    s.stop().await;
+}
+
+/// The starter may give any player to anybody while the game runs: two people, each with their own device.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_people_swap_players_mid_game() {
+    let Some(m) = manager(false) else { return };
+    let (s, _d) = start_game(&m, tmp(), false).await;
+    let dial = |person: i64, seats: Option<Vec<i32>>| {
+        let (client, server) = pair();
+        let s2 = s.clone();
+        tokio::spawn(async move { s2.serve_stream(server, false, seats, person).await });
+        let (rd, wr) = client.split();
+        Client { tx: wr.0, rx: rd.0, held: Vec::new(), binaries: 0 }
+    };
+    let (mut ann, mut ben) = (dial(1, None), dial(2, Some(vec![1])));
+    let hello = |device: &str| crate::wsv2::WsMessage {
+        kind: WsKind::Text,
+        data: format!(r#"{{"type":"hello","v":2,"device":"{device}","seats":[0]}}"#).into_bytes(),
+    };
+    ann.tx.send(hello("ann")).await.unwrap();
+    ann.event("stream").await;
+    ben.tx.send(hello("ben")).await.unwrap();
+    ben.event("stream").await;
+    // Ben takes the first player and Ann the second.
+    s.reseat(2, Some(0));
+    s.reseat(1, Some(1));
+    let mine = |d: &serde_json::Value| {
+        d["seats"].as_array().unwrap().iter().filter(|x| x["you"] == true).map(|x| x["port"].clone()).collect::<Vec<_>>()
+    };
+    let mut last = Vec::new();
+    for _ in 0..6 {
+        last = mine(&ben.event("seats").await);
+        if last == [serde_json::json!(0)] {
+            break;
+        }
+    }
+    assert_eq!(last, [serde_json::json!(0)]);
+    // Ben watches only from now on.
+    s.reseat(2, Some(-1));
     s.stop().await;
 }
 

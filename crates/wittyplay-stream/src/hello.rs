@@ -18,6 +18,9 @@ pub struct Hello {
     /// `"hello"`, over a WebSocket.
     #[serde(rename = "type", skip_serializing_if = "String::is_empty")]
     pub kind: String,
+    /// Whose device it is: the server's word, so that their seat can be changed while they play.
+    #[serde(skip)]
+    pub person: i64,
     /// The stream version it speaks.
     pub v: i32,
     /// The program it is.

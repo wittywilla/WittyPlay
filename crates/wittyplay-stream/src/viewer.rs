@@ -5,7 +5,7 @@
 //! WebRTC connection.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, AtomicU8, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
@@ -164,6 +164,11 @@ pub(crate) enum Transport {
     Ws { q: Arc<WsQueue> },
 }
 
+/// A viewer that drives nobody.
+pub(crate) const SPECTATOR: i32 = -1;
+/// A viewer that drives whichever players it claims.
+pub(crate) const FREE: i32 = i32::MIN;
+
 /// One browser watching a session.
 pub(crate) struct Viewer {
     pub s: Weak<Session>,
@@ -188,6 +193,8 @@ pub(crate) struct Viewer {
     pub watch: bool,
     /// It may drive any player nobody holds; under the session's view lock.
     pub any_seat: AtomicBool,
+    /// The one player it drives ([`SPECTATOR`]: none, [`FREE`]: whichever it claims); set by the seats.
+    pub fixed: AtomicI32,
     /// Over a WebSocket: "opus", "pcm" or "".
     pub audio_ws: String,
     pub away: AtomicBool,
@@ -236,6 +243,7 @@ impl Viewer {
             conn,
             watch,
             any_seat: AtomicBool::new(hello.seats.is_none()),
+            fixed: AtomicI32::new(if hello.guest { hello.seats.as_ref().and_then(|s| s.first().copied()).unwrap_or(SPECTATOR) } else { FREE }),
             audio_ws,
             away: AtomicBool::new(false),
             max_kbps: hello.max_kbps,

@@ -20,7 +20,7 @@ use crate::hello::{
 use crate::hello::{STREAM_VERSION, StreamError};
 use crate::session::{Session, ViewState};
 use crate::timing::LatencyMode;
-use crate::viewer::{Transport, Viewer};
+use crate::viewer::{FREE, SPECTATOR, Transport, Viewer};
 use crate::{MAX_PLAYERS, frames};
 
 /// How large an SDP offer may be; a real one is a few kilobytes.
@@ -306,9 +306,15 @@ impl Session {
         }
     }
 
-    /// Applies input from one viewer, if it holds the player it's for.
+    /// Applies input from one viewer, if it holds the player it's for. Someone seated by the starter
+    /// drives that player whatever their own device calls it.
     pub(crate) fn input_from(&self, v: Option<&Arc<Viewer>>, p: &[u8]) {
         let Some(&first) = p.first() else { return };
+        let seat = v.map_or(FREE, |v| v.fixed.load(Ordering::Acquire));
+        if seat == SPECTATOR {
+            return;
+        }
+        let port = |own: i32| if seat == FREE { own } else { seat };
         if p.len() == ipc::POINTER_SIZE && first == ipc::POINTER_MARK {
             // A touch screen is the first player's.
             if self.may_drive(v, 0) {
@@ -324,13 +330,44 @@ impl Session {
             // A player's motion, for a core that reads it. It isn't someone playing: a device lying
             // on a table sends it too.
             if let Some(m) = ipc::parse_motion(p)
-                && self.may_drive(v, m.port)
+                && self.may_drive(v, port(m.port))
             {
-                self.command_quiet(ipc::CMD_MOTION, &[p]);
+                let mut q = p.to_vec();
+                q[1] = port(m.port) as u8;
+                self.command_quiet(ipc::CMD_MOTION, &[&q]);
             }
-        } else if self.may_drive(v, i32::from(first)) {
-            self.input(p);
+        } else if self.may_drive(v, port(i32::from(first))) {
+            let mut q = p.to_vec();
+            q[0] = port(i32::from(first)) as u8;
+            self.input(&q);
         }
+    }
+
+    /// Gives every device of one person the player the starter chose (`None`: their own choice again),
+    /// while they play.
+    pub fn reseat(&self, person: i64, seat: Option<i32>) {
+        let mut released = Vec::new();
+        {
+            let mut st = self.view();
+            let theirs: Vec<_> = st.viewers.iter().filter(|v| v.hello.person == person).cloned().collect();
+            for v in theirs {
+                // Someone whose seat didn't change keeps their controllers as they arranged them.
+                let want = seat.unwrap_or(FREE);
+                if v.fixed.swap(want, Ordering::AcqRel) == want {
+                    continue;
+                }
+                let ports: Vec<i32> = match seat {
+                    Some(n) if n < 0 => Vec::new(),
+                    Some(n) => vec![n],
+                    None => vec![0],
+                };
+                let (_, gone) = self.claim_seats_locked(&mut st, &v, Some(&ports), true);
+                v.any_seat.store(seat.is_none(), Ordering::Relaxed);
+                released.extend(gone);
+            }
+            released.retain(|&p| st.seat_of[p as usize].is_none());
+        }
+        self.release_pads(&released);
     }
 
     /// Acts on one text message from a client.
@@ -351,8 +388,13 @@ impl Session {
                         v.queue_error(CODE_BAD_SEAT, p, &format!("Players are 1 to {MAX_PLAYERS}."));
                         return;
                     }
-                    if v.hello.guest && !v.hello.seats.as_ref().is_some_and(|s| s.contains(&p)) {
-                        v.queue_error(CODE_BAD_SEAT, p, "Whoever started the game chooses your player.");
+                    let fixed = v.fixed.load(Ordering::Acquire);
+                    if fixed != FREE && p != fixed {
+                        // A device says which of its own players it holds as a matter of course;
+                        // only trying to take someone's is an error.
+                        if m.take {
+                            v.queue_error(CODE_BAD_SEAT, p, "Whoever started the game chooses your player.");
+                        }
                         return;
                     }
                     if !ports.contains(&p) {

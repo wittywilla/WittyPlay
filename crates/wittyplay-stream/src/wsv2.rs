@@ -143,7 +143,7 @@ impl Session {
     /// goes back. `away` is the server's word on where the device is, and `guest` the players of someone
     /// who joined with a code. It returns when the viewer
     /// has gone.
-    pub async fn serve_stream<S: WebSocket>(self: &Arc<Self>, ws: S, away: bool, guest: Option<Vec<i32>>) {
+    pub async fn serve_stream<S: WebSocket>(self: &Arc<Self>, ws: S, away: bool, guest: Option<Vec<i32>>, person: i64) {
         let (mut rd, mut wr) = ws.split();
         async fn refuse<W: WsWrite>(wr: &mut W, e: &StreamError) {
             let b = serde_json::to_vec(&serde_json::json!({"type": "error", "code": e.code, "text": e.text})).unwrap_or_default();
@@ -177,6 +177,7 @@ impl Session {
         };
         let hello = match clean_hello(hello) {
             Ok(mut h) => {
+                h.person = person;
                 if let Some(seats) = guest {
                     h.guest_of(seats);
                 }

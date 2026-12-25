@@ -546,7 +546,14 @@ mod tests {
         assert!(s == 200 && v.get("code").is_none_or(|c| c.is_null() || c == ""), "seats as a guest of the game: {v}");
         let (s, v) = do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 3}))).unwrap();
         assert!(s == 200 && v.to_string().contains(r#""seat":3"#), "moving a player: {v}");
-        assert_eq!(do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 0}))).unwrap_err().status, 400, "to the host's seat");
+        // Two people: the starter hands Pat the first player and takes theirs, then takes it back.
+        let v = do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 0}))).unwrap().1;
+        assert!(v["host"]["seat"] == 3 && v["seats"][0]["seat"] == 0, "handing over the first player: {v}");
+        assert_eq!(app.play.seats.seating(&sid), [(pat.id, Some(0)), (me.id, Some(3))]);
+        assert_eq!(do_stop_play(&app, &pat, &sid, None).await.unwrap_err().status, 404, "player 1 ended someone else's game");
+        let v = do_move_seat(&app, &me, &sid, "me", &body(json!({"seat": 0}))).unwrap().1;
+        assert!(v["host"]["seat"] == 0 && v["seats"][0]["seat"] == 3, "taking it back: {v}");
+        assert_eq!(do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 8}))).unwrap_err().status, 400, "no such player");
         assert_eq!(playing_now(&app, 9).map(|p| p.0), Some(7), "someone who joined isn't playing");
         assert_eq!(do_leave_seat(&app, &kit, &sid, "9").unwrap_err().status, 404, "someone outside the game freed a seat");
         // `me` is whoever asks: someone outside has no seat to give up, and it never names another's.
