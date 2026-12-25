@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PhysGlyph, StickGlyph } from './padglyph'
 import type { PadFamily } from './words'
 
@@ -66,8 +66,19 @@ export type PadPictureProps = {
   picking: string | null // the callout whose choice is open
 }
 
+const narrow = () => window.matchMedia?.('(max-width: 640px)')
+
 export function PadPicture({ family, extraButton, device, describe, onPick, picking }: PadPictureProps) {
-  const list = callouts(extraButton)
+  // On a phone only the controller is drawn, large enough to see it light up; the rows below change its buttons.
+  const [small, setSmall] = useState(() => !!narrow()?.matches)
+  useEffect(() => {
+    const m = narrow()
+    const on = () => setSmall(!!m?.matches)
+    m?.addEventListener?.('change', on)
+    return () => m?.removeEventListener?.('change', on)
+  }, [])
+  const view = small ? { x: TX, y: TY, w: 640 * S, h: 400 * S } : { x: 0, y: 0, w: W, h: H }
+  const list = small ? [] : callouts(extraButton)
   const nBottom = list.filter((c) => c.side === 'b').length
   const parts = useRef(new Map<number, SVGElement>())
   const nubs = useRef<(SVGCircleElement | null)[]>([null, null])
@@ -102,8 +113,8 @@ export function PadPicture({ family, extraButton, device, describe, onPick, pick
 
   const keep = (i: number) => (el: SVGElement | null) => { if (el) parts.current.set(i, el); else parts.current.delete(i) }
   return (
-    <div className="wpp" style={{ aspectRatio: `${W} / ${H}` }}>
-      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false" className="wpp-svg">
+    <div className="wpp" style={{ aspectRatio: `${view.w} / ${view.h}` }}>
+      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} aria-hidden="true" focusable="false" className="wpp-svg">
         {list.map((c) => {
           const b = boxOf(c, nBottom)
           const from = c.side === 'l' ? { x: b.x + b.w, y: b.y + b.h / 2 } : c.side === 'r' ? { x: b.x, y: b.y + b.h / 2 } : { x: b.x + b.w / 2, y: b.y }
@@ -131,7 +142,7 @@ export function PadPicture({ family, extraButton, device, describe, onPick, pick
       {/* The face buttons' own glyphs, laid over the drawing. */}
       {PARTS.filter((p) => p.shape === 'round' && p.i < 4).map((p) => {
         const c = at(p.x, p.y)
-        return <span key={p.i} className="wpp-face" aria-hidden="true" style={{ left: `${(c.x / W) * 100}%`, top: `${(c.y / H) * 100}%` }}><PhysGlyph i={p.i} family={family} size="sm" /></span>
+        return <span key={p.i} className="wpp-face" aria-hidden="true" style={{ left: `${((c.x - view.x) / view.w) * 100}%`, top: `${((c.y - view.y) / view.h) * 100}%` }}><PhysGlyph i={p.i} family={family} size="sm" /></span>
       })}
       {list.map((c) => {
         const b = boxOf(c, nBottom)

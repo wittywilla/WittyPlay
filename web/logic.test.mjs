@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { computeLayout, sideRoom } from './layout.ts'
 import { Hotkeys } from './hotkeys.ts'
-import { ago, explain, familyOf } from './words.ts'
+import { ago, explain, familyOf, lostWords } from './words.ts'
+import { readyLayouts, readyNow } from './presets.ts'
 import { rateOf } from './refresh.ts'
 import { ArrivalDelay } from './arrival.ts'
 import { BackEntry } from './exits.ts'
@@ -352,4 +353,21 @@ test('held wide, the side bars are as wide as the outermost buttons reach, middl
   assert.equal(sideRoom(buttons, 844, 390), 159)
   assert.equal(sideRoom(buttons, 390, 844), 0)
   assert.equal(sideRoom([{ x: 422, w: 84 }], 844, 390), 0)
+})
+
+test('ready layouts come from what the console has, and each is found again once chosen', () => {
+  const targets = [{ id: 0, label: 'B', group: 'face' }, { id: 8, label: 'A', group: 'face' }, { id: 10, label: 'L', group: 'shoulder' }, { id: 11, label: 'R', group: 'shoulder' }]
+  const defaults = { 0: { b: 0 }, 8: { b: 1 }, 10: { b: 4 }, 11: { b: 5 } }
+  const list = readyLayouts('GBA', targets, defaults, 'xbox')
+  assert.deepEqual(list.map((r) => r.id), ['standard', 'letters', 'thumb', 'triggers']) // swapping is the same as matching the letters here
+  assert.deepEqual(list[1].map, { 0: { b: 1 }, 8: { b: 0 } })
+  for (const r of list) assert.equal(readyNow(list, targets, defaults, { ...defaults, ...r.map }), r.id)
+  assert.equal(readyNow(list, targets, defaults, { ...defaults, 0: { b: 3 } }), null)
+  assert.deepEqual(readyLayouts('GBA', targets, defaults, 'nintendo').map((r) => r.id), ['standard', 'swap', 'thumb', 'triggers'])
+})
+
+test('a lost controller is named by its player, with its battery when that was low', () => {
+  assert.equal(lostWords(1, 'Demo Pad'), 'Player 2’s controller is disconnected: Demo Pad.')
+  assert.match(lostWords(0, 'Demo Pad', 0.08), /Its battery was at 8%\./)
+  assert.doesNotMatch(lostWords(0, 'Demo Pad', 0.6), /battery/)
 })

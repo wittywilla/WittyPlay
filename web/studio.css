@@ -160,6 +160,23 @@
 .wsc-rename { display: flex; flex: 1; gap: var(--sp-2); align-items: center; min-width: 14rem; }
 .wsc-rename input { flex: 1; min-width: 0; }
 
+.wsc-device[data-on] { background: color-mix(in srgb, var(--accent) 30%, var(--bg-2)); outline: 3px solid var(--accent); outline-offset: -3px; }
+.wsc-which { margin: 0; font-size: var(--text-sm); }
+.wsc-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--sp-2); }
+.wsc-ready button { display: flex; flex-direction: column; gap: var(--sp-0); min-height: 2.75rem; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-3); color: var(--fg); font: inherit; text-align: start; cursor: pointer; }
+.wsc-ready button small { color: var(--fg-2); font-size: var(--text-xs); }
+.wsc-ready button[aria-checked=true] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.wsc-ready button[aria-checked=true] b::before { content: "✓ "; }
+.wsc-ready button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+@media (forced-colors: active) { .wsc-device[data-on] { outline-color: Highlight; } }
+
+.wsc-test { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2); }
+.wsc-test .wp-btn { min-height: 2.75rem; }
+.wsc-test p { margin: 0; font-size: var(--text-sm); }
+/* In the world, its own bar says what the buttons do, and everything is big enough for a finger. */
+.w-studio .wps-prompts { display: none; }
+.w-studio .wsc-seg button { min-height: max(44px, 2.75rem); min-width: max(44px, 2.75rem); }
+
 /* ---- narrow screens: the sections go along the top ---- */
 @media (max-width: 860px) {
   .wsc-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
@@ -169,7 +186,7 @@
   .wsc-nav-item[aria-selected=true] { background: transparent; border-inline-start: 0; box-shadow: inset 0 -2px var(--accent); }
 }
 @media (max-width: 640px) {
-  .wsc-picture-card { display: none; }
+  .wsc-picture-card .wsc-caption { font-size: var(--text-xs); }
   /* A phone keeps each row on one line: the name, its key, Change and Put back (#470). Only a phone narrower than
      the buttons need puts them on a line of their own. */
   .wsc-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-2); }
