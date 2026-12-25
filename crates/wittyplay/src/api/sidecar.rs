@@ -44,7 +44,7 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/games/{id}/wittyplay", get(get_one).put(put_one))
         .route("/games/{id}/wittyplay/picture", get(picture))
-        .route("/games/{id}/art/{role}", get(own_art))
+        .route("/games/{id}/own-art/{role}", get(own_art))
         .route("/games/{id}/wittyplay/download", get(download))
         .route("/games/{id}/wittyplay/import", post(import))
         .route("/games/{id}/wittyplay/writeout", post(writeout))
@@ -167,7 +167,7 @@ pub async fn do_picture(app: &App, host: &HostClient, who: &Who, id: &str, name:
     Ok((StatusCode::OK, h, b.clone()).into_response())
 }
 
-/// GET /games/{id}/art/{role}: the person's own picture of the game for one role (its disc or
+/// GET /games/{id}/own-art/{role}: the person's own picture of the game for one role (its disc or
 /// cartridge is `media`), for anyone who may see the game. 404 where there is none, and the
 /// asker draws its own.
 async fn own_art(State(app): AppState, cx: Cx, Path((id, role)): Path<(String, String)>) -> Result<Response, Problem> {
