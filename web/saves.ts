@@ -5,7 +5,7 @@
 // (stream.SlotMeta), so it follows the person to every device; these are the same rules the apps follow.
 
 /** A save state as the server lists it (GET /games/{id}/saves): name is there when the person gave it one. */
-export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string; name?: string }
+export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string; name?: string; kind?: 'battery' }
 
 /** The longest name a save may have, in characters, as the server allows (stream.MaxSlotNameRunes). */
 export const MAX_SAVE_NAME = 80
@@ -22,9 +22,12 @@ export const defaultSaveName = (now: Date = new Date(), locale?: string): string
 
 type Slots = { undoSlot?: number; prevAutoSlot?: number } | null | undefined
 
+/** The save states of a list: the earlier in-game saves listed with them can't be loaded into a running game. */
+export const statesOf = <T extends { kind?: string }>(list: T[]): T[] => list.filter((s) => !s.kind)
+
 /** A slot by its number, for a save with no name: "Slot 3", or what the kept ones are. */
 export const slotName = (n: number, schema?: Slots): string =>
-  n === 0 ? 'Automatic' : n === (schema?.undoSlot ?? 100) ? 'Before the last load' : n === (schema?.prevAutoSlot ?? 101) ? 'Before starting over' : `Slot ${n}`
+  n === 0 ? 'Automatic' : n === (schema?.undoSlot ?? 100) ? 'Before the last load' : n >= (schema?.prevAutoSlot ?? 101) && n < 200 ? 'Before starting over' : n >= 200 ? 'Earlier in-game save' : `Slot ${n}`
 
 /** What a save is called wherever saves are listed: the name it was given, else its slot. */
 export const saveTitle = (s: { slot: number; name?: string }, schema?: Slots): string => (s.name ? s.name : slotName(s.slot, schema))

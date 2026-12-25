@@ -5,7 +5,7 @@ use std::io::Read;
 use std::thread;
 use std::time::Duration;
 
-use wittyplay_engine::{self as engine, PadState};
+use wittyplay_engine::{self as engine, Engine, Handlers, PadState};
 use wittyplay_ipc as ipc;
 
 use super::pipe::pipe;
@@ -121,4 +121,42 @@ fn large_frames_never_wait_on_the_server() {
     let (typ, _) = rd.read_message().unwrap();
     assert_eq!(typ, ipc::MSG_DUPE);
     w.join().unwrap();
+}
+
+/// A battery save newer than the state being resumed stays: the server sends it again after the state.
+#[test]
+fn a_newer_battery_save_outlives_the_state_resumed() {
+    let (in_r, mut in_w) = pipe();
+    let (mut out_r, out_w) = pipe();
+    let done = thread::spawn(move || run(in_r, out_w, &mut |_l, h| Ok(Box::new(TestCore::new(h)))));
+    let dir = tempfile::tempdir().unwrap();
+    let rom = dir.path().join("game");
+    std::fs::write(&rom, b"a test game").unwrap();
+    let load =
+        serde_json::to_vec(&ipc::Load { core: ipc::TEST_CORE.into(), rom: rom.to_string_lossy().into_owned(), ..ipc::Load::default() })
+            .unwrap();
+    // The state of a machine whose battery save is all zeros, then a newer battery save.
+    let old = TestCore::new(Handlers::default()).save_state();
+    let newer = [7u8; 16];
+    let _ = ipc::write(&mut in_w, ipc::CMD_LOAD, &[&load]);
+    let _ = ipc::write(&mut in_w, ipc::CMD_SAVE_RAM, &[&newer]);
+    let _ = ipc::write(&mut in_w, ipc::CMD_STATE, &[&old]);
+    let _ = ipc::write(&mut in_w, ipc::CMD_SAVE_RAM, &[&newer]);
+    let _ = ipc::write(&mut in_w, ipc::CMD_PAUSE, &[&[0u8]]);
+    let reader = thread::spawn(move || {
+        let mut rd = ipc::Reader::new(&mut out_r);
+        let mut last = Vec::new();
+        while let Ok((typ, p)) = rd.read_message() {
+            if typ == ipc::MSG_SAVE_RAM {
+                last = p.to_vec();
+            }
+        }
+        last
+    });
+    thread::sleep(Duration::from_millis(500)); // well past the frames a held state waits for
+    let _ = ipc::write(&mut in_w, ipc::CMD_QUIT, &[&[1u8]]);
+    let _ = done.join().unwrap();
+    drop(in_w);
+    let ram = reader.join().unwrap();
+    assert_eq!(&ram[..16], &newer, "the state put the older battery save back");
 }

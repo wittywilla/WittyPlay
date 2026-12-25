@@ -18,6 +18,8 @@ test('a save is called by its name, else by its slot', () => {
   assert.equal(saveTitle({ slot: 3, name: '' }), 'Slot 3')
   assert.equal(saveTitle({ slot: 0 }), 'Automatic')
   assert.equal(slotName(100), 'Before the last load')
+  assert.equal(slotName(103), 'Before starting over')
+  assert.equal(slotName(200), 'Earlier in-game save')
   assert.equal(replaceQuestion({ slot: 2, name: 'Castle' }), 'Replace “Castle”?')
   assert.equal(replaceQuestion({ slot: 2 }), 'Replace “Slot 2”?')
 })

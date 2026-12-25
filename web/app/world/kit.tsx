@@ -19,7 +19,7 @@ import { playPc, usePcCover, type PcGame } from './pc'
 export type At = 'home' | 'consoles' | 'console' | 'games' | 'game' | 'together' | 'memories' | 'search' | 'settings' | 'look' | 'admin' | 'help'
 export type Place = { at: At; pc?: string; console?: string; item?: number; genre?: string; sort?: string; title?: string; q?: string }
 export type Game = Item & { favourite?: boolean; plays?: number; lastPlayed?: number; pc?: PcGame }
-export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string; name?: string }
+export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string; name?: string; kind?: 'battery' }
 export type HomeData = {
   hero: Game[]; continue: { item: Game; plays: number; lastPlayed: number; save?: { slot: number; updatedAt: number; hasThumb: boolean } }[]
   recent: Game[]; favourites: Game[]; mostPlayed: Game[]; shelves: { kind: 'genre' | 'series'; name: string; count: number; items: Game[] }[]
