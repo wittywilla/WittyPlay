@@ -7534,6 +7534,151 @@
           }
         }
       }
+    },
+    "/games/{id}/mine/file": {
+      "get": {
+        "operationId": "exportGameFile",
+        "summary": "Downloads a person's own game file: saves, settings, cheats and play time.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 5m. The answer is at most 96MB.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "5m",
+        "x-witty-answer-limit": 100663296,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file or picture.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/games/{id}/mine/look": {
+      "post": {
+        "operationId": "lookAtGameFile",
+        "summary": "Says what a game file holds, taking nothing in.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 5m. The body is the file itself, one file per call.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "5m",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 67108864,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-witty-max-body": 100663296
+      }
+    },
+    "/games/{id}/mine/take": {
+      "post": {
+        "operationId": "takeGameFile",
+        "summary": "Takes in the parts of a game file asked for.",
+        "description": "The server checks the person may see the game before the call reaches the module. May take up to 5m. The body is the file itself, one file per call.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "x-witty-time-limit": "5m",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parts",
+            "in": "query",
+            "required": false,
+            "description": "What to take in, separated by commas.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 67108864,
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-witty-max-body": 100663296
+      }
     }
   },
   "components": {

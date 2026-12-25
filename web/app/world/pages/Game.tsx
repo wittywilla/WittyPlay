@@ -15,6 +15,7 @@ import { PadGlyph, useInputKind, type PromptButton } from '../../../prompts'
 import { familyOf } from '../../../words'
 import { saveTitle } from '../../../saves'
 import { ConsoleArt, Shell } from '../art'
+import GameFile from '../GameFile'
 import { Icon } from '../icons'
 import { Btn, count, Empty, Failed, forget, Go, M, nameOf, Pick, stateOf, useAsk, usePicture, useWorld, Wait, when, type Game, type SaveSlot } from '../kit'
 import { Fix } from './Consoles'
@@ -129,7 +130,7 @@ function Trophies({ id }: { id: number }) {
   return <ul className="w-trophies">{data.achievements.map((a) => <li key={a.id}><Icon name="trophy" /><span><b>{a.title}</b><small>{a.description}</small></span><em>{a.points}</em></li>)}</ul>
 }
 
-type Open = 'saves' | 'cheats' | 'patches' | 'options' | 'trophies' | 'versions' | 'core' | null
+type Open = 'saves' | 'cheats' | 'patches' | 'options' | 'trophies' | 'versions' | 'core' | 'file' | null
 
 export function GameDetail({ id }: { id: number }) {
   const w = useWorld()
@@ -171,9 +172,10 @@ export function GameDetail({ id }: { id: number }) {
     { id: 'trophies', icon: 'trophy', title: 'Achievements', text: 'What there is to earn' },
     { id: 'cheats', icon: 'code', title: 'Cheats', text: 'Your own codes' },
     { id: 'patches', icon: 'patch', title: 'Patches', text: 'Translations and fixes of your own' },
+    { id: 'file', icon: 'save', title: 'Your game file', text: 'Keep or move your saves and settings' },
     { id: 'core', icon: 'chip', title: 'Which core plays it', text: check.data?.core?.name ?? 'Choose one', show: w.admin },
   ]
-  const titles: Record<Exclude<Open, null>, string> = { saves: 'Your saves', cheats: 'Cheats', patches: 'Patches', options: 'How it plays', trophies: 'Achievements', versions: 'Versions', core: '' }
+  const titles: Record<Exclude<Open, null>, string> = { saves: 'Your saves', cheats: 'Cheats', patches: 'Patches', options: 'How it plays', trophies: 'Achievements', versions: 'Versions', file: 'Your game file', core: '' }
   return (
     <>
       <section className="w-game" data-block>
@@ -209,6 +211,7 @@ export function GameDetail({ id }: { id: number }) {
           {open === 'patches' && <PatchesPanel host={host} itemId={id} say={w.say} />}
           {open === 'options' && <Options g={g} short={c?.short ?? ''} />}
           {open === 'trophies' && <Trophies id={id} />}
+          {open === 'file' && <GameFile host={host} itemId={id} title={g.title} say={w.say} changed={() => { saves.retry(); mine.retry(); forget('/games/home') }} />}
           {open === 'versions' && <div className="w-gos">{versions.data?.versions.map((v) => <Go key={v.id} icon={v.id === id ? 'check' : 'copy'} title={v.label || g.title} text={v.id === id ? 'This one' : v.current ? 'The one shown in your library' : undefined} onClick={() => { setOpen(null); if (v.id !== id) w.go({ at: 'game', item: v.id, title: v.label }) }} />)}</div>}
         </Sheet>
       )}
