@@ -154,7 +154,7 @@ export function World({ hello }: { hello: Hello }) {
   const w = useMemo<WorldState>(() => ({
     place, go, section, back, leave, look, tv, app, consoles, admin: !!user?.isAdmin, name: user?.displayName || user?.name || 'You', server: server.name,
     play: (s) => { way.current = 'back'; setTrail(marked); setPlaying(s) },
-    consoleOf: (id) => consoles.find((c) => c.id === id), ambient: (item, console) => setScene((s) => (s.item === item && s.console === console ? s : { item, console })), say: (t) => toast(t),
+    consoleOf: (id) => consoles.find((c) => c.id === id), focused: scene.item, ambient: (item, console) => setScene((s) => (s.item === item && s.console === console ? s : { item, console })), say: (t) => toast(t),
   }), [place, go, section, back, leave, look, tv, app, consoles, user, server.name, marked])
 
   if (playing) return (

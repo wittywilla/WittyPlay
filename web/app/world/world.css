@@ -287,3 +287,6 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 /* Home's way into a game on another screen, on touch screens. */
 .w-page > .w-join-code { display: flex; justify-content: center; width: min(100% - 2 * var(--gap), 30rem); margin-inline: auto; min-height: 3.25rem; }
 .modal.w-sheet.w-joined .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; } .modal.w-sheet.w-joined .actions .w-btn { width: 100%; min-height: 3.25rem; justify-content: center; }
+.w-ribbon { position: absolute; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 2; padding: .15rem .55rem; border-radius: 99px; background: #10122bdd; color: #fff; font-size: .8rem; font-weight: 800; pointer-events: none; }
+.w-preview-tv { position: sticky; top: 0; z-index: 3; min-height: 6.2rem; margin-bottom: .8rem; padding: .6rem 1rem; border-radius: var(--r); background: var(--surface); box-shadow: 0 -2rem 0 var(--surface); display: grid; align-content: start; gap: .2rem; } .w-preview-tv b { font-size: 1.5rem; } .w-preview-tv p { margin: 0; max-width: 60ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--text-muted); }
+.w-legal { font-size: .92rem; margin: .8rem 0; }
