@@ -5,9 +5,16 @@
 import { boot } from '../boot'
 import { GamePage } from '../pages/Games'
 import { startOf } from '../playStart'
+import { useNav } from '../world/nav'
+
+/** Controllers, arrows and a remote move about the player's own menus and notices, as they do in the world. */
+function Steered({ start }: { start: NonNullable<ReturnType<typeof startOf>> }) {
+  useNav(() => {}, () => {})
+  return <GamePage start={start} />
+}
 
 void boot('/', (hello) => {
   const start = startOf(hello.params)
   if (!start) return <div className="wp-empty" role="alert"><h2>No game to play</h2><p className="muted">This page is opened with a game to play.</p></div>
-  return <GamePage start={start} />
+  return <Steered start={start} />
 })
