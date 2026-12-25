@@ -139,6 +139,9 @@ export function GameDetail({ id }: { id: number }) {
   const meta = useAsk<Meta>(`/games/${id}/metadata`)
   const mine = useAsk<Kept>(`/games/${id}/meta`)
   const versions = useAsk<Versions>(`/games/${id}/versions`)
+  // "When a game is opened", as this person set it for this console and game.
+  const opening = useAsk<{ resolved?: { values?: Record<string, unknown> } }>(`/games/settings?console=${encodeURIComponent(game.data?.console ?? '')}&item=${id}`)
+  const fresh = opening.data?.resolved?.values?.['states.resume'] === 'never'
   const host = useSettingsHost(w.admin)
   const [open, setOpen] = useState<Open>(null)
   const [cover] = usePicture(id, 'poster', 640)
@@ -183,8 +186,8 @@ export function GameDetail({ id }: { id: number }) {
           {!stop && <WithRemote console={g.console || ''} genres={g.genres} />}
           {!stop && check.data?.notice && <p className="w-note"><Icon name="info" />{check.data.notice}</p>}
           <div className="w-acts">
-            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length })}>{list.length ? 'Continue' : 'Play'}</Btn>}
-            {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id })}>From the start</Btn>}
+            {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length && !fresh })}>{list.length && !fresh ? 'Continue' : 'Play'}</Btn>}
+            {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id, resume: fresh })}>{fresh ? 'Continue' : 'From the start'}</Btn>}
             <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favourites' : 'Add to your favourites'} pressed={!!favourite} onClick={() => void heart()} />
           </div>
           {g.overview && <p className="w-game-about" dir="auto">{g.overview}</p>}
