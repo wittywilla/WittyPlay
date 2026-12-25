@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { reducedMotion } from './display'
 import { ago } from './words'
 import { ConfirmPanel } from './QuickMenu'
-import { cleanSaveName, defaultSaveName, MAX_SAVE_NAME, replaceQuestion, saveNameFits, saveTitle, slotName as slotNameOf, type SaveSlot } from './saves'
+import { cleanSaveName, defaultSaveName, MAX_SAVE_NAME, replaceQuestion, saveNameFits, saveTitle, slotName as slotNameOf, statesOf, type SaveSlot } from './saves'
 import { useBinaryUrl } from './app/pictures'
 import { fileName, layerDocument, levelName, LEVEL_RANK, pickFile, type Choice, type CoreOptionsView, type CustomControl, type Issue, type Level, type OptionInfo, type Preset, type Report, type Schema, type SettingDef, type SettingsApi, type SettingsHost, type SettingsView } from './settings'
 import { saveData, saveRoute } from './app/host/download'
@@ -682,7 +682,7 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
   const [renaming, setRenaming] = useState(-1)
   const [newName, setNewName] = useState('')
   const [failed, setFailed] = useState(false)
-  const load = useCallback(() => host.request<SaveSlot[]>('GET', `/modules/wittyplay/games/${itemId}/saves`).then((l) => { setFailed(false); setSlots(l) }).catch(() => setFailed(true)), [host, itemId])
+  const load = useCallback(() => host.request<SaveSlot[]>('GET', `/modules/wittyplay/games/${itemId}/saves`).then((l) => { setFailed(false); setSlots(statesOf(l)) }).catch(() => setFailed(true)), [host, itemId])
   useEffect(() => { void load() }, [load])
   // The list arrives after the screen opens, and that's where a remote should start.
   const list = useRef<HTMLDivElement>(null)

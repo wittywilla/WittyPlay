@@ -26,6 +26,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["GET","/games/{id}/saves","listGameSaves"],
   ["PATCH","/games/{id}/saves/{slot}","renameGameSave"],
   ["DELETE","/games/{id}/saves/{slot}","deleteGameSave"],
+  ["POST","/games/{id}/saves/{slot}/use","useGameSave"],
   ["GET","/games/{id}/saves/{slot}/thumb","getGameSaveThumb"],
   ["GET","/games/{id}/saves/{slot}/file","exportGameSave"],
   ["PUT","/games/{id}/saves/{slot}/file","importGameSave"],

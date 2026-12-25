@@ -27,6 +27,12 @@ pub const MAX_SLOT: i32 = ipc::MAX_STATE_SLOT;
 pub const SLOT_UNDO: i32 = ipc::SLOT_UNDO;
 /// The automatic save that the last "start over" would otherwise have lost.
 pub const SLOT_PREV_AUTO: i32 = ipc::SLOT_PREV_AUTO;
+/// The oldest of the automatic saves kept from starting over.
+pub const SLOT_PREV_AUTO_LAST: i32 = ipc::SLOT_PREV_AUTO_LAST;
+/// The first of the earlier battery (in-game) saves set aside, listed with the saves.
+pub const SLOT_BATTERY_FIRST: i32 = 200;
+/// The last of them: with all taken, the oldest makes way.
+pub const SLOT_BATTERY_LAST: i32 = 209;
 
 /// How much one account may keep for one game.
 pub const MAX_SAVE_BYTES: u64 = 4 << 30;
@@ -276,6 +282,9 @@ impl Session {
         if on && !enabled {
             return Err(Error::msg("rewind is off; turn it on in this game's settings"));
         }
+        if on {
+            self.set_battery_aside()?;
+        }
         let r = self.control(&ipc::Control { rewinding: Some(on), ..ipc::Control::default() });
         self.ctl.rewinding.store(on && r.is_ok(), Ordering::Relaxed);
         r
@@ -465,6 +474,7 @@ impl Session {
         let path = Path::new(&self.opt.save_dir).join(format!("{name}.state"));
         let b = read_limited(&path).map_err(|_| Error::msg("there's nothing to undo"))?;
         self.keep_undo().await;
+        self.set_battery_aside()?;
         self.command(ipc::CMD_STATE, &[&b])
     }
 
@@ -538,7 +548,13 @@ impl Session {
         if slot != SLOT_UNDO {
             self.keep_undo().await;
         }
+        self.set_battery_aside()?;
         self.command(ipc::CMD_STATE, &[&b])
+    }
+
+    /// An older state brings the battery save of its time with it, which is then written over the newer one.
+    fn set_battery_aside(&self) -> Result<(), Error> {
+        keep_battery(Path::new(&self.opt.save_dir)).map_err(|e| Error::msg(format!("the game's own save couldn't be kept first: {e}")))
     }
 
     pub(crate) async fn request_state(&self, ctx: Duration) -> Result<Vec<u8>, Error> {
@@ -584,17 +600,31 @@ impl Session {
     }
 
     /// Moves a resume state out of the way when the session that's about to replace it didn't start
-    /// from it, which would otherwise lose it for good.
+    /// from it, which would otherwise lose it for good. Ones moved before are kept too, each a place
+    /// further back.
     fn keep_prev_auto(&self) {
         if self.resumed.load(Ordering::Acquire) {
             return;
         }
         let Ok(dir) = SafeDir::open(Path::new(&self.opt.save_dir)) else { return };
-        let auto = slot_name(0).unwrap_or_default();
-        let prev = slot_name(SLOT_PREV_AUTO).unwrap_or_default();
-        for ext in [".state", ".png", ".json"] {
-            let _ = dir.rename(&format!("{auto}{ext}"), &format!("{prev}{ext}"));
+        let name = |n: i32| slot_name(n).unwrap_or_default();
+        if !dir.has(&format!("{}.state", name(0))) {
+            return;
         }
+        let free = (SLOT_PREV_AUTO..SLOT_PREV_AUTO_LAST)
+            .find(|n| !dir.has(&format!("{}.state", name(*n))))
+            .unwrap_or(SLOT_PREV_AUTO_LAST);
+        let back = |from: i32, to: i32| {
+            for ext in [".state", ".png", ".json"] {
+                let to = format!("{}{ext}", name(to));
+                let _ = dir.remove_file(&to);
+                let _ = dir.rename(&format!("{}{ext}", name(from)), &to);
+            }
+        };
+        for n in (SLOT_PREV_AUTO..free).rev() {
+            back(n, n + 1);
+        }
+        back(0, SLOT_PREV_AUTO);
     }
 }
 
@@ -676,6 +706,43 @@ pub(crate) fn save_dir_size(dir: &Path) -> u64 {
     rd.flatten().filter_map(|e| e.metadata().ok()).filter(|m| !m.is_dir()).map(|m| m.len()).sum()
 }
 
+/// The file of an earlier battery save set aside in this slot.
+pub fn battery_copy_name(slot: i32) -> Option<String> {
+    (SLOT_BATTERY_FIRST..=SLOT_BATTERY_LAST).contains(&slot).then(|| format!("battery-{slot}.srm"))
+}
+
+/// Keeps a copy of the battery save as it is now, before something writes a different or older one
+/// over it. Nothing is added when there is none, or an earlier copy already holds the same.
+pub fn keep_battery(dir: &Path) -> std::io::Result<()> {
+    let Ok(folder) = SafeDir::open(dir) else { return Ok(()) };
+    if !folder.has("save.srm") {
+        return Ok(());
+    }
+    let data = folder.read("save.srm", ipc::MAX_BLOB as u64)?;
+    if data.is_empty() {
+        return Ok(());
+    }
+    let mut free = None;
+    let mut oldest = None;
+    for name in (SLOT_BATTERY_FIRST..=SLOT_BATTERY_LAST).filter_map(battery_copy_name) {
+        let Ok(st) = folder.metadata(&name) else {
+            free.get_or_insert(name);
+            continue;
+        };
+        if folder.read(&name, ipc::MAX_BLOB as u64).is_ok_and(|b| b == data) {
+            return Ok(());
+        }
+        let at = st.modified().ok().map(|t| t.into_std());
+        if oldest.as_ref().is_none_or(|(o, _)| at < *o) {
+            oldest = Some((at, name));
+        }
+    }
+    match free.or(oldest.map(|(_, n)| n)) {
+        Some(name) => folder.write(&name, &data),
+        None => Ok(()),
+    }
+}
+
 /// The state file for a slot: 0 is the automatic save, 1 to `MAX_SLOT` the manual ones, and then
 /// the two kept for mistakes. Paths are built only from this number.
 pub fn slot_name(slot: i32) -> Result<String, Error> {
@@ -684,6 +751,7 @@ pub fn slot_name(slot: i32) -> Result<String, Error> {
         1..=MAX_SLOT => Ok(format!("state-{slot}")),
         SLOT_UNDO => Ok("undo".into()),
         SLOT_PREV_AUTO => Ok("autoprev".into()),
+        n if n > SLOT_PREV_AUTO && n <= SLOT_PREV_AUTO_LAST => Ok(format!("autoprev-{}", n - SLOT_PREV_AUTO + 1)),
         _ => Err(Error::NoSlot),
     }
 }

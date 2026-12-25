@@ -318,8 +318,16 @@ impl Manager {
         }
         let cfg = self.config();
         let id = new_id();
-        let (s, n) = {
+        let (s, n) = loop {
+            // Two devices starting at once would both get past the stop in `start`, and two games would write one
+            // folder. So it's looked at again in the same step that adds this one.
             let mut sessions = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(other) = sessions.values().find(|s| s.opt.user_id == opt.user_id).cloned() {
+                drop(sessions);
+                other.stop().await;
+                tokio::task::yield_now().await; // one that failed to load is taken off the list a moment later
+                continue;
+            }
             if sessions.len() >= cfg.max_sessions {
                 return (Err(Error::Busy), String::new());
             }
@@ -339,7 +347,7 @@ impl Manager {
             let s = Session::new(self.inner.clone(), id.clone(), opt.clone(), cfg);
             sessions.insert(id.clone(), s.clone());
             let n = sessions.len();
-            (s, n)
+            break (s, n);
         };
         crate::machine::games_playing(n);
         match s.start().await {
@@ -769,7 +777,6 @@ impl Session {
         *self.room.lock().unwrap_or_else(|e| e.into_inner()) = Some(room.clone());
         *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = Some(rn.input);
         *self.release_system.lock().unwrap_or_else(|e| e.into_inner()) = Some(prep.system);
-        let _ = self.spawned.send_replace(true);
         let started = Instant::now();
 
         // Give up on a game that won't load, however it fails.
@@ -844,7 +851,15 @@ impl Session {
         }
 
         let load = serde_json::to_vec(&load).unwrap_or_default();
-        if let Err(e) = self.command(ipc::CMD_LOAD, &[&load]) {
+        let sent = self.command(ipc::CMD_LOAD, &[&load]);
+        // Everything to restore goes right behind the load, ahead of anything that could tell the runner to quit:
+        // a game left while still loading (another device started one) would otherwise write a blank battery save
+        // and a fresh state over the person's own. The runner starts paused, so it's all in before the first frame.
+        if sent.is_ok() {
+            self.restore(&save_dir);
+        }
+        let _ = self.spawned.send_replace(true);
+        if let Err(e) = sent {
             self.kill();
             return Err(e);
         }
@@ -888,21 +903,34 @@ impl Session {
         // However long that took, whoever started it has only now got a game to watch.
         self.view().no_viewer_since = Instant::now();
         self.loaded.store(true, Ordering::Release);
-        // Everything is restored before the first frame: the runner waits, paused.
-        if let Ok(b) = SafeDir::open(&save_dir).and_then(|d| d.read("save.srm", ipc::MAX_BLOB as u64))
-            && !b.is_empty()
-        {
-            let _ = self.command(ipc::CMD_SAVE_RAM, &[&b]);
-        }
-        if self.opt.resume
-            && let Ok(b) = read_limited(&save_dir.join("auto.state"))
-            && !b.is_empty()
-        {
-            self.resumed.store(true, Ordering::Release); // first: a core that can't take it says so straight away
-            let _ = self.command(ipc::CMD_STATE, &[&b]);
-        }
         self.send_start();
         Ok(())
+    }
+
+    /// Sends the runner the battery save and, when resuming, the automatic save.
+    fn restore(&self, save_dir: &Path) {
+        let Ok(dir) = SafeDir::open(save_dir) else { return };
+        let ram = dir.read("save.srm", ipc::MAX_BLOB as u64).ok().filter(|b| !b.is_empty());
+        if let Some(b) = &ram {
+            self.command_quiet(ipc::CMD_SAVE_RAM, &[b]);
+        }
+        if !self.opt.resume {
+            return;
+        }
+        let Ok(state) = read_limited(&save_dir.join("auto.state")) else { return };
+        if state.is_empty() {
+            return;
+        }
+        self.resumed.store(true, Ordering::Release); // first: a core that can't take it says so straight away
+        self.command_quiet(ipc::CMD_STATE, &[&state]);
+        // A battery save written after the state (left without saving, a crash, an upload) is the newer one: the
+        // state must not put the old one back, so it goes in again after it.
+        let changed = |name: &str| dir.metadata(name).and_then(|m| m.modified()).ok();
+        if let Some(b) = &ram
+            && changed("save.srm") > changed("auto.state")
+        {
+            self.command_quiet(ipc::CMD_SAVE_RAM, &[b]);
+        }
     }
 
     /// Works out what a start needs before the session is shared: the system folder.
@@ -1130,7 +1158,7 @@ impl Session {
                     self.deliver_state(id, &p[4..]);
                 }
                 ipc::MSG_SAVE_RAM => {
-                    if let Err(e) = write_atomic(&Path::new(&self.opt.save_dir).join("save.srm"), p) {
+                    if let Err(e) = write_battery(Path::new(&self.opt.save_dir), p) {
                         tracing::warn!(session = %self.id, "writing battery save: {e}");
                     }
                 }
@@ -1586,6 +1614,22 @@ pub(crate) fn clean_devices(input: Vec<ipc::PortDevices>) -> Vec<ipc::PortDevice
             types: p.types.into_iter().take(32).map(|t| ipc::DeviceType { id: t.id, name: truncate(&t.name, 64) }).collect(),
         })
         .collect()
+}
+
+/// Writes the game's own battery save. An unchanged one is left alone, so that its time says when it last
+/// changed. One of another size (another core) or wiped blank has the old one set aside first.
+fn write_battery(dir: &Path, new: &[u8]) -> std::io::Result<()> {
+    let old = SafeDir::open(dir).and_then(|d| d.read("save.srm", ipc::MAX_BLOB as u64)).ok();
+    if let Some(old) = old {
+        if old == new {
+            return Ok(());
+        }
+        let blank = |b: &[u8]| b.iter().all(|x| *x == 0) || b.iter().all(|x| *x == 0xff);
+        if old.len() != new.len() || (blank(new) && !blank(&old)) {
+            crate::control::keep_battery(dir)?;
+        }
+    }
+    write_atomic(&dir.join("save.srm"), new)
 }
 
 /// Replaces a file in one step, so a crash leaves the old save whole.

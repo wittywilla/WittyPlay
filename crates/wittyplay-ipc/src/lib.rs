@@ -500,6 +500,8 @@ pub const MAX_STATE_SLOT: i32 = 99;
 pub const SLOT_UNDO: i32 = 100;
 /// The automatic save that starting over would have replaced.
 pub const SLOT_PREV_AUTO: i32 = 101;
+/// The oldest of the automatic saves kept from starting over: each new one moves the others up to here.
+pub const SLOT_PREV_AUTO_LAST: i32 = 105;
 
 /// Longest option key.
 pub const MAX_OPTION_KEY: usize = 128;

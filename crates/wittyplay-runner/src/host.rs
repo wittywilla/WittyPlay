@@ -250,6 +250,9 @@ fn add_ns(t: Instant, ns: i64) -> Instant {
 struct Play {
     /// Waiting to be restored: a state that came before the first frame.
     held_state: Option<Vec<u8>>,
+    /// A battery save that came after the held state: it goes in again once the state has, so that the state's
+    /// own older copy doesn't stand.
+    held_ram: Option<Vec<u8>>,
     settle: i32,
     frames_run: i32,
     /// Until the server has a viewer.
@@ -271,19 +274,27 @@ impl Play {
         }
     }
 
+    /// Puts a battery save into the core.
+    fn put_ram(&mut self, eng: &mut dyn Player, p: &[u8]) {
+        if let Some(mut ram) = eng.save_ram() {
+            let n = ram.len().min(p.len());
+            ram[..n].copy_from_slice(&p[..n]);
+            if eng.load_save_ram(&ram) {
+                self.last_save = ram;
+            } else {
+                self.save_unapplied = true;
+            }
+        }
+    }
+
     /// Handles one command; true when it was a quit.
     fn handle(&mut self, r: &Rc<Runner>, ctl: &mut Control, eng: &mut dyn Player, t: u8, p: &[u8]) -> bool {
         match t {
             ipc::CMD_SAVE_RAM => {
-                if let Some(mut ram) = eng.save_ram() {
-                    let n = ram.len().min(p.len());
-                    ram[..n].copy_from_slice(&p[..n]);
-                    if eng.load_save_ram(&ram) {
-                        self.last_save = ram;
-                    } else {
-                        self.save_unapplied = true;
-                    }
+                if self.held_state.is_some() {
+                    self.held_ram = Some(p.to_vec());
                 }
+                self.put_ram(eng, p);
             }
             ipc::CMD_STATE => {
                 if self.frames_run < EARLY_STATE_FRAMES {
@@ -389,6 +400,7 @@ fn play(r: &Rc<Runner>, ctl: &mut Control, eng: &mut dyn Player, load: &ipc::Loa
     ctl.frame_time = frame;
     let mut p = Play {
         held_state: None,
+        held_ram: None,
         settle: 0,
         frames_run: 0,
         paused: true,
@@ -435,6 +447,9 @@ fn play(r: &Rc<Runner>, ctl: &mut Control, eng: &mut dyn Player, load: &ipc::Loa
                 let held = p.held_state.take().unwrap_or_default();
                 if !eng.load_state(&held) {
                     r.event(ipc::Event { kind: "statefail".into(), ..ipc::Event::default() });
+                }
+                if let Some(ram) = p.held_ram.take() {
+                    p.put_ram(eng, &ram);
                 }
                 r.muted.set(false);
                 r.audio.borrow_mut().clear();

@@ -19,7 +19,7 @@ use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Query, Response, Router, get, post};
 use witty_format::{Package, WITTYPLAY};
 use wittyplay_core::folder::SafeDir;
-use wittyplay_stream::control::{MAX_SLOT, SlotMeta, slot_name};
+use wittyplay_stream::control::{MAX_SLOT, SlotMeta, slot_name, keep_battery};
 
 use super::AppState;
 use super::options::{game_layer, set_game_layer};
@@ -426,7 +426,7 @@ fn shots_of(f: &Read_) -> impl Iterator<Item = (&str, &Vec<u8>)> {
 }
 
 /// POST /games/{id}/mine/take?parts=saves,battery,shots,settings,layout,cheats,time: takes in the parts asked for.
-/// Saves already here are never written over; a battery save is kept beside the new one.
+/// Saves already here are never written over; the battery save replaced is listed with the saves.
 pub async fn do_take(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(String, String)], raw: &[u8]) -> Done {
     if only_looks(who) {
         return Err(Fail::new(403, "PLAY403", "a guest can only look"));
@@ -457,6 +457,10 @@ pub async fn do_take(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(St
         for (state, dest, _) in placing(&dir, &f) {
             let Some(dest) = dest else { continue };
             let Some(data) = f.files.get(&state.file) else { continue };
+            if dest == "auto" {
+                // Continue now opens this state, which brings an in-game save of its own with it.
+                keep_battery(&dir).map_err(io)?;
+            }
             put(&format!("{dest}.state"), data)?;
             let about = &state.meta;
             if about.core.is_empty() && about.name.is_empty() && about.at == 0 {
@@ -477,11 +481,7 @@ pub async fn do_take(app: &App, host: &HostClient, who: &Who, id: &str, q: &[(St
     if has("battery")
         && let Some(b) = f.battery.as_ref().and_then(|m| f.files.get(m)).filter(|b| !b.is_empty() && b.len() <= MAX_IMPORT_SRM)
     {
-        if let Ok(old) = folder.read("save.srm", MAX_IMPORT_SRM as u64)
-            && old != *b
-        {
-            let _ = folder.write("save.srm.bak", &old);
-        }
+        keep_battery(&dir).map_err(io)?;
         put("save.srm", b)?;
         taken.insert("battery", 1);
     }

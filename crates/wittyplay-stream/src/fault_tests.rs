@@ -362,3 +362,35 @@ async fn an_encoder_that_dies_is_replaced_and_then_avoided() {
         assert_eq!(bad, i == crate::encoder::ENCODER_LIVES, "after {i}: marked bad {bad}");
     }
 }
+
+/// A game left while it is still loading (another device started one) keeps the battery save: what there is to
+/// restore is sent before anything can tell the runner to quit.
+#[tokio::test]
+async fn leaving_while_loading_restores_before_quitting() {
+    let m = fake_manager("echoes-ram");
+    let o = fake_options("fake");
+    let save = std::path::PathBuf::from(&o.save_dir);
+    std::fs::write(save.join("save.srm"), b"my castle").unwrap();
+    let m2 = m.clone();
+    let first = tokio::spawn(async move { m2.start(o).await.map(|_| ()) });
+    while m.for_user(1).is_none() {
+        tokio::task::yield_now().await;
+    }
+    m.for_user(1).unwrap().stop().await;
+    let _ = first.await;
+    assert_eq!(std::fs::read(save.join("save.srm")).unwrap(), b"my castle");
+}
+
+/// Two devices starting at the same moment get one game, not two writing the same folder.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_starts_at_once_leave_one_game() {
+    let m = fake_manager("plain");
+    for _ in 0..5 {
+        let (a, b) = (m.clone(), m.clone());
+        let a = tokio::spawn(async move { a.start(fake_options("fake")).await.map(|_| ()) });
+        let b = tokio::spawn(async move { b.start(fake_options("fake")).await.map(|_| ()) });
+        let _ = (a.await, b.await);
+        assert_eq!(m.count(), 1, "games for one account");
+    }
+    m.stop_all().await;
+}
