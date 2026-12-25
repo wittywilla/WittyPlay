@@ -744,12 +744,15 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
   return (
     <>
       {kind === 'save' && (
-        <label className="wp-field wp-save-name">
+        <details className="wp-save-name">
+          <summary>Give it a name (optional)</summary>
+          <label className="wp-field">
           <span>Name</span>
           <input type="text" className="wp-input" value={name} maxLength={MAX_SAVE_NAME} onChange={(e) => setName(e.target.value)} autoComplete="off" spellCheck={false}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); list.current?.querySelector<HTMLElement>('.wp-slot:not([disabled])')?.focus() } }} />
-          <small className="wp-muted">Then choose a slot below. A save without a name is called by its slot.</small>
-        </label>
+          <small className="wp-muted">Then press a box below.</small>
+          </label>
+        </details>
       )}
       {armed && (
         <ConfirmPanel title={replaceQuestion(armed, schema)} text={`It was saved ${ago(armed.updatedAt).toLowerCase()}, and this save takes its place${named ? ` as “${named}”` : ''}.`} confirm="Replace" busy={busy}
@@ -764,11 +767,11 @@ export function SlotsPanel({ host, schema, itemId, kind, confirm, act, say, onDo
           const exact = s ? new Date(s.updatedAt * 1000).toLocaleString() : undefined
           const other = s?.core && core && s.core !== core
           const numbered = n >= 1 && n <= max
-          const cue = kind === 'load' ? 'Load' : s ? 'Save over' : 'Save here'
+          const cue = kind === 'load' ? 'Load' : s ? 'Replace' : 'Save here'
           return (
             <div key={n} className="wp-slot-wrap">
               <button type="button" className="wp-slot" data-slot={n} disabled={busy} onClick={() => void go(n)}
-                aria-label={`${kind === 'load' ? 'Load' : s ? 'Save over' : 'Save to'} ${title}${s && s.name ? `, slot ${n}` : ''}: ${when}`}>
+                aria-label={`${kind === 'load' ? 'Load' : s ? 'Replace' : 'Save to'} ${title}${s && s.name ? `, slot ${n}` : ''}: ${when}`}>
                 <span className="wp-slot-pic">
                   {s?.hasThumb ? <SlotThumb itemId={itemId} slot={n} version={s.updatedAt} /> : <span className={'wp-slot-empty' + (s ? '' : ' none')} />}
                   {numbered && <span className="wp-slot-num" aria-hidden="true">{n}</span>}
