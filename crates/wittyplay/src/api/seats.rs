@@ -213,6 +213,10 @@ pub fn do_move_seat(app: &App, who: &Who, sid: &str, user: &str, raw: &[u8]) -> 
         let status = if matches!(e, SeatErr::Nobody | SeatErr::NotHost) { 404 } else { 400 };
         return Err(Fail::new(status, if status == 404 { "PLAY404" } else { "PLAY400" }, e.text()));
     }
+    // It takes effect at once on every device that is connected.
+    for (person, seat) in app.play.seats.seating(s.id()) {
+        s.reseat(person, seat.map(|n| n as i32));
+    }
     let v = app.play.seats.view(s.id(), true);
     Ok((200, serde_json::to_value(v).unwrap_or(Value::Null)))
 }

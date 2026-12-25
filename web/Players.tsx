@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { JoinCode } from './JoinCode'
 
 type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
-type Seats = { host: { name: string; device?: string }; seats: { userId: number; name: string; seat: number }[] }
+type Seats = { host: { name: string; device?: string; seat?: number }; seats: { userId: number; name: string; seat: number }[] }
 type Friend = { id: number; name: string; state: string }
 
-const PLAYERS = [1, 2, 3, 4, 5, 6, 7]
+const PLAYERS = [0, 1, 2, 3, 4, 5, 6, 7]
 export const seatWords = (seat: number) => (seat < 0 ? 'Watching' : `Player ${seat + 1}`)
 
 export function Players({ request, sid, joined, me, say }: { request: Request; sid: string; joined: boolean; me: string; say: (words: string) => void }) {
@@ -26,25 +26,31 @@ export function Players({ request, sid, joined, me, say }: { request: Request; s
   useEffect(() => {
     if (!joined) void request<Friend[]>('GET', '/modules/wittyplay/games/online/friends').then((f) => setFriends(f.filter((x) => x.state !== 'offline')), () => {})
   }, [request, joined])
-  const move = (user: number, seat: number) => void request<Seats>('PUT', `${at}/seats/${user}`, { seat }).then(() => read(), (e) => say(e?.message || 'That seat could not be changed'))
+  const move = (user: number | 'me', seat: number) => void request<Seats>('PUT', `${at}/seats/${user}`, { seat }).then(() => read(), (e) => say(e?.message || 'That seat could not be changed'))
   const remove = (user: number | 'me') => void request('DELETE', `${at}/seats/${user}`).then(() => read(), (e) => say(e?.message || 'That could not be done'))
   const invite = (f: Friend) => void request('POST', `/modules/wittyplay/games/online/friends/${f.id}/invite`, {}).then(() => { setAsked((a) => [...a, f.id]); say(`${f.name} is asked to play`) }, (e) => say(e?.message || 'The invitation could not be sent'))
   const here = new Set(seats?.seats.map((s) => s.userId))
   const ask = friends.filter((f) => !here.has(f.id))
+  const pick = (user: number | 'me', seat: number, label: string) => (
+    <label><span className="wp-sr">{label}</span>
+      <select value={seat} onChange={(e) => move(user, Number(e.target.value))}>
+        {PLAYERS.map((p) => <option key={p} value={p}>Player {p + 1}</option>)}
+        <option value={-1}>Watching</option>
+      </select></label>
+  )
   return (
     <section className="wps-players" aria-label="Players">
       <h2>Who is playing</h2>
       <ul>
-        <li><b>Player 1</b><span dir="auto">{seats?.host.name || (joined ? '' : me)}</span><small>Started the game</small></li>
+        <li>
+          <b>{seatWords(seats?.host.seat ?? 0)}</b><span dir="auto">{seats?.host.name || (joined ? '' : me)}</span><small>Started the game</small>
+          {joined ? null : pick('me', seats?.host.seat ?? 0, 'Your seat')}
+        </li>
         {seats?.seats.map((s) => (
           <li key={s.userId}>
             <b>{seatWords(s.seat)}</b><span dir="auto">{s.name}</span>
             {joined ? null : <>
-              <label><span className="wp-sr">Seat of {s.name}</span>
-                <select value={s.seat} onChange={(e) => move(s.userId, Number(e.target.value))}>
-                  {PLAYERS.map((p) => <option key={p} value={p}>Player {p + 1}</option>)}
-                  <option value={-1}>Watching</option>
-                </select></label>
+              {pick(s.userId, s.seat, `Seat of ${s.name}`)}
               <button type="button" className="wp-btn" onClick={() => remove(s.userId)}>Remove</button>
             </>}
           </li>

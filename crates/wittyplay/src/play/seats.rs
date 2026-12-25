@@ -100,6 +100,8 @@ struct Table {
     code: String,
     code_expires: i64,
     holders: Vec<SeatHolder>,
+    /// The starter's player, or -1 when they only watch.
+    host_seat: i64,
     game: SeatGame,
     open: bool,
 }
@@ -142,6 +144,8 @@ pub struct SeatHost {
     /// The device that started the game.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub device: String,
+    /// The starter's player, or -1 when they only watch.
+    pub seat: i64,
     /// When it started, in seconds.
     #[serde(rename = "startedAt")]
     pub started_at: i64,
@@ -205,6 +209,7 @@ impl SeatBook {
             code: String::new(),
             code_expires: 0,
             holders: Vec::new(),
+            host_seat: 0,
             game,
             open: false,
         };
@@ -326,23 +331,49 @@ impl SeatBook {
         Ok(seat_locked(&mut g, sid, user, name, now))
     }
 
-    /// Moves someone who joined to another player, from 1, or to watching (-1). Only the host may, and a seat
-    /// someone else holds is swapped with theirs.
+    /// The starter gives anyone, themselves included, any player or a place to watch (-1). Whoever
+    /// had that player gets the one given up. The starter keeps the right to end the game wherever
+    /// they sit.
     pub fn assign(&self, sid: &str, host: i64, user: i64, seat: i64) -> Result<(), SeatErr> {
         let mut g = self.lock();
         let Some(t) = g.tables.get_mut(sid).filter(|t| t.host == host) else { return Err(SeatErr::NotHost) };
-        if seat == 0 || !(-1..SEATS_MAX).contains(&seat) {
+        if !(-1..SEATS_MAX).contains(&seat) {
             return Err(SeatErr::Number);
         }
-        let Some(at) = t.holders.iter().position(|h| h.user_id == user) else { return Err(SeatErr::Nobody) };
-        if seat > 0
-            && let Some(other) = t.holders.iter().position(|h| h.seat == seat)
-            && other != at
-        {
-            t.holders[other].seat = t.holders[at].seat;
+        let at = t.holders.iter().position(|h| h.user_id == user);
+        let old = match at {
+            Some(i) => t.holders[i].seat,
+            None if user == t.host => t.host_seat,
+            None => return Err(SeatErr::Nobody),
+        };
+        if seat >= 0 {
+            if t.host_seat == seat && user != t.host {
+                t.host_seat = old;
+            }
+            if let Some(other) = t.holders.iter().position(|h| h.seat == seat && h.user_id != user) {
+                t.holders[other].seat = old;
+            }
         }
-        t.holders[at].seat = seat;
+        match at {
+            Some(i) => t.holders[i].seat = seat,
+            None => t.host_seat = seat,
+        }
         Ok(())
+    }
+
+    /// The starter's player, or -1 when they only watch.
+    pub fn host_seat(&self, sid: &str) -> i64 {
+        self.lock().tables.get(sid).map_or(0, |t| t.host_seat)
+    }
+
+    /// Everybody in a game with the player each has, the starter first; `None` for the starter at
+    /// player 1, whose devices choose.
+    pub fn seating(&self, sid: &str) -> Vec<(i64, Option<i64>)> {
+        let g = self.lock();
+        let Some(t) = g.tables.get(sid) else { return Vec::new() };
+        let mut out = vec![(t.host, (t.host_seat != 0).then_some(t.host_seat))];
+        out.extend(t.holders.iter().map(|h| (h.user_id, Some(h.seat))));
+        out
     }
 
     /// Says whether someone joined a game with its code.
@@ -373,7 +404,7 @@ impl SeatBook {
         let g = self.lock();
         let t = g.tables.get(sid)?;
         let mut v = SeatView {
-            host: SeatHost { name: t.host_name.clone(), device: t.device.clone(), started_at: t.started / 1000 },
+            host: SeatHost { name: t.host_name.clone(), device: t.device.clone(), seat: t.host_seat, started_at: t.started / 1000 },
             seats: t.holders.clone(),
             code: String::new(),
             expires_at: 0,
@@ -396,7 +427,7 @@ fn seat_locked(g: &mut Inner, sid: &str, user: i64, name: &str, now: i64) -> Sea
     if let Some(h) = t.holders.iter().find(|h| h.user_id == user) {
         return SeatJoin { sid: sid.to_string(), seat: h.seat, host: false };
     }
-    let seat = (1..SEATS_MAX).find(|n| !t.holders.iter().any(|h| h.seat == *n)).unwrap_or(-1);
+    let seat = (0..SEATS_MAX).find(|n| *n != t.host_seat && !t.holders.iter().any(|h| h.seat == *n)).unwrap_or(-1);
     t.holders.push(SeatHolder { user_id: user, name: name.to_string(), seat, since: now / 1000 });
     SeatJoin { sid: sid.to_string(), seat, host: false }
 }
