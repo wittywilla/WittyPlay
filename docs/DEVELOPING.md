@@ -90,6 +90,8 @@ pages every app draws by itself.
 - **Paths** use `/` inside the scan and the store, and the system's own form wherever a person or the host sees them.
 - **Unsafe code** is denied for the workspace. The few crates that call a core, a graphics driver or the system's
   sandbox allow it for themselves, and every block says why it is sound.
+- **Cores put there by hand:** a core's download in `cores/downloaded/` of the module's data folder, under the name it has at the
+  source (`fceumm_libretro.so.zip`), is used instead of the network. It has to be the build `native.json` lists.
 - **Native code** (cores and emulators) is downloaded only from the pinned list in `native.json`, checked by hash, and
   runs only in the sandboxed runner. `scripts/pin-native.mjs` writes the list when a release is made.
 - **The games index** (`gameindex.rs`) keeps one compact row per game, shared by everyone. Who may see a game is asked

@@ -296,6 +296,32 @@ fn a_download_that_does_not_match_its_pin_is_thrown_away() {
     }
 }
 
+/// A download put there by hand is used without the source, and only when it is the one that is listed.
+#[test]
+fn a_core_put_there_by_hand_needs_no_download() {
+    if !can_download() {
+        return;
+    }
+    let (mut m, tmp) = installing(pin_for_here("fceumm", ""), b"core");
+    let source = m.fetch.take();
+    let folder = tmp.path().join("data").join(DOWNLOADED);
+    fs::create_dir_all(&folder).unwrap();
+    let file = folder.join(format!("{}.zip", file_name("fceumm")));
+    for other in [b"no archive".to_vec(), make_zip(vec![entry(&file_name("fceumm"), b"evil")])] {
+        fs::write(&file, other).unwrap();
+        assert!(m.install("fceumm", &no_cancel()).unwrap_err().0.contains("no way to download"), "another file isn't used");
+        assert!(!tmp.path().join("native").exists());
+    }
+    fs::write(&file, make_zip(vec![entry("../x", b"evil"), entry(&file_name("fceumm"), b"core")])).unwrap();
+    m.install("fceumm", &no_cancel()).unwrap();
+    assert_eq!(fs::read(tmp.path().join("native").join(file_name("fceumm"))).unwrap(), b"core");
+    assert!(file.exists(), "it stays for the next time");
+    // Where another file is there, the source still has its turn.
+    fs::write(&file, b"no archive").unwrap();
+    m.fetch = source;
+    m.install("fceumm", &no_cancel()).unwrap();
+}
+
 #[test]
 fn install_refuses_what_it_should_not_download() {
     let (m, _tmp) = installing(Builds::embedded(), b"core");
@@ -343,7 +369,7 @@ fn a_cancelled_download_stops() {
     let mut m = Manager::new(tempfile::tempdir().unwrap().path());
     m.fetch = Some(Arc::new(FakeFetch(Box::new(|req| Ok(answer(200, req.url, vec![0; 100]))))));
     let cancel = AtomicBool::new(true);
-    assert!(m.fetch_bytes("https://buildbot.libretro.com/x.zip", None, &cancel).unwrap_err().0.contains("cancelled"));
+    assert!(m.fetch_bytes("https://buildbot.libretro.com/x.zip", None, &cancel).unwrap_err().0.contains("canceled"));
 }
 
 #[test]
