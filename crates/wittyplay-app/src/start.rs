@@ -4,7 +4,10 @@
 //! The start page: the app's mark and name in the middle, and under it two groups. The games someone played last, and
 //! where games come from: a file, or folders. Side by side where the window is wide enough, and else one under the other.
 
-use crate::parts::{Draw, Kind, Press, Row, accent_words, letters, lower};
+use crate::{
+    parts::{Draw, Kind, Press, Row, accent_words, letters, lower},
+    world::Look,
+};
 use serde_json::Value;
 use witty_scene::{Access, Fill, Paint, Rect, Rgba, Role, Scene, TextStyle, Theme};
 use witty_shell::Viewport;
@@ -147,8 +150,48 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
     d.buttons(&[Press::new("lookups", "Look up pictures and details online").note(note).on(home.lookups)], false, (x, y, w))
 }
 
-/// The page.
-pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, text: &mut dyn witty_scene::TextMeasure) -> Scene {
+/// The lights of the world's ground, where the world has them.
+fn lights(scene: &mut Scene, (w, h): (f32, f32), glows: [Rgba; 3]) {
+    let size = w.max(h) * 0.9;
+    for (i, ((x, y), color)) in [(0.1, 0.05), (0.95, 0.35), (0.4, 1.05)].into_iter().zip(glows).enumerate() {
+        let rect = Rect::new(w * x - size / 2.0, h * y - size / 2.0, size, size);
+        let paint = Paint::Box { fill: Fill::Glow(color), radius: 0.0, border: None };
+        scene.push(&format!("start/light/{i}"), rect, None, paint);
+    }
+}
+
+/// Three cartridges on a shelf, drawn: the world's own things, before there are games to put on them.
+fn cartridges(d: &mut Draw<'_>, glows: [Rgba; 3], (x, y, w): (f32, f32, f32)) -> f32 {
+    let (s, t) = (d.size, d.theme);
+    let (wide, high, gap) = (s * 3.4, s * 4.0, s * 0.9);
+    let mut left = x + (w - wide * 3.0 - gap * 2.0) / 2.0;
+    for (i, body) in [glows[0], t.accent, glows[1]].into_iter().enumerate() {
+        let top = if i == 1 { y } else { y + s * 0.5 };
+        let part = |d: &mut Draw<'_>, name: &str, rect: Rect, fill: Rgba, radius: f32| {
+            d.push(&format!("cartridge/{i}/{name}"), rect, Paint::Box { fill: Fill::Solid(fill), radius, border: None });
+        };
+        part(d, "body", Rect::new(left, top, wide, high), body, s * 0.4);
+        for line in 0..3 {
+            let at = top + s * 0.3 + line as f32 * s * 0.28;
+            part(d, &format!("grip/{line}"), Rect::new(left + s * 0.5, at, wide - s, s * 0.12), t.background, s * 0.06);
+        }
+        part(d, "label", Rect::new(left + s * 0.35, top + s * 1.3, wide - s * 0.7, high - s * 1.7), t.card, s * 0.25);
+        part(d, "title", Rect::new(left + s * 0.7, top + s * 2.9, wide - s * 1.4, s * 0.22), t.text, s * 0.11);
+        left += wide + gap;
+    }
+    y + high + s * 1.25
+}
+
+/// The page. `over_games`: it was opened from the world, and leads back to it.
+pub fn scene(
+    v: &Viewport,
+    home: &Home,
+    look: &Look,
+    over_games: bool,
+    before: Option<&Scene>,
+    text: &mut dyn witty_scene::TextMeasure,
+) -> Scene {
+    let theme: &Theme = &look.colours;
     let s = letters(v);
     let mut scene = Scene::new("WittyPlay", v.size, theme);
     let (free_w, free_h) = (v.size.0 - v.insets.left - v.insets.right, v.size.1 - v.insets.top - v.insets.bottom);
@@ -161,12 +204,27 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     let w = if two { column * 2.0 + gutter } else { column };
     let x = v.insets.left + (free_w - w) / 2.0;
 
+    lights(&mut scene, v.size, look.glows);
     let mut d = Draw::new(&mut scene, text, theme, s, v.tv);
     d.scrolls("page", Rect::new(0.0, v.insets.top, v.size.0, free_h), before);
     let from = d.scene.nodes.len();
-    let y = lockup(&mut d, (x, v.insets.top + margin, w));
+    let mut y = v.insets.top + margin;
+    if first_start && free_h >= s * 40.0 {
+        y = cartridges(&mut d, look.glows, (x, y, w));
+    }
+    let y = lockup(&mut d, (x, y, w));
     let lead = "Play the games you have, on this computer. No account and no server.";
-    let y = d.heading(if first_start { "Welcome" } else { "Ready to play" }, lead, (x, y, w));
+    let title = match (over_games, first_start) {
+        (true, _) => "Games folders",
+        (false, true) => "Welcome",
+        (false, false) => "Ready to play",
+    };
+    let mut y = d.heading(title, lead, (x, y, w));
+    if over_games {
+        let narrow = w.min(s * 20.0);
+        let back = [Press::new("back", "Back to your games").kind(Kind::Main)];
+        y = d.buttons(&back, false, (x + (w - narrow) / 2.0, y, narrow)) + s * 0.5;
+    }
     let y = if home.closed.is_empty() { y } else { closed(&mut d, &home.closed, (x, y, w)) };
     // The first start: what to do, in three short lines. Gone as soon as there is a folder or a game played.
     let y = if first_start { welcome(&mut d, (x, y, w)) } else { y };
@@ -185,7 +243,9 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     let down = ((free_h - end) / 2.0).max(0.0);
     lower(d.scene, from, down);
     d.ends(end + down);
-    let first = if let Some(g) = home.recent.first() {
+    let first = if over_games {
+        "back".into()
+    } else if let Some(g) = home.recent.first() {
         format!("game/{}", g.id)
     } else if home.folders.is_empty() {
         "add".into()

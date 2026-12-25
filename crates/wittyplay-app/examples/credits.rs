@@ -11,7 +11,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let folder = std::env::args_os().nth(1).ok_or("give the folder to write to")?;
     let folder = Path::new(&folder);
     let manifest_path = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into();
-    let mut credits = Credits::collect(&Collect { manifest_path, ..Collect::default() })?;
+    let web_view = Some(concat!(env!("CARGO_MANIFEST_DIR"), "/web-view/Cargo.toml").into());
+    let mut credits = Credits::collect(&Collect { manifest_path, web_view, ..Collect::default() })?;
     let apache = credits.entries.iter().find(|e| e.license == "Apache-2.0" && e.text.contains("END OF TERMS AND CONDITIONS"));
     let apache = apache.ok_or("no crate has the Apache license's text")?.text.clone();
     // The letters and icons the app draws with aren't crates.

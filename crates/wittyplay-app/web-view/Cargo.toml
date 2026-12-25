@@ -1,0 +1,20 @@
+# libwitty_webview_gtk.so: the web view on Linux and FreeBSD, which the app opens with its first view. It is built with
+# the app, in one `cargo build`: the app refuses a library from another build.
+[package]
+name = "wittyplay-web-view"
+description = "The web view WittyPlay's app opens on Linux and FreeBSD"
+version = "0.10.0-alpha"
+edition = "2024"
+rust-version = "1.100"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/wittywilla/WittyPlay"
+publish = false
+
+[lib]
+name = "witty_webview_gtk"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+web-view = { package = "witty-webview-gtk", git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }

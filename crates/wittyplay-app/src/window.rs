@@ -11,6 +11,7 @@ use crate::{
     play::{self, Play, Want, Wish},
     start::{self, Folder, Home},
     work::{Done, Work, said},
+    world::{self, World},
 };
 use serde_json::{Value, json};
 use std::{
@@ -63,6 +64,12 @@ pub struct Window {
     problem: Option<String>,
     home: Home,
     trail: Vec<Entry>,
+    /// The games world, in a web view over the window.
+    world: World,
+    /// False once this computer can't show it: the app's own screens stay.
+    world_works: bool,
+    /// The colours the app's own screens share with the world.
+    wears: world::Look,
     count: u64,
     play: Option<Play>,
     /// Where to go when the open game has ended.
@@ -343,6 +350,9 @@ impl Window {
             problem,
             home: Home::default(),
             trail: vec![],
+            world: World::new(&waker),
+            world_works: true,
+            wears: world::look("", ""),
             count: 0,
             play: None,
             next: None,
@@ -395,11 +405,30 @@ impl Window {
         self.trail.last().is_none_or(|e| e.route == start::ROUTE)
     }
 
+    fn on_world(&self) -> bool {
+        self.trail.last().is_some_and(|e| e.route == world::ROUTE)
+    }
+
+    /// Where the app starts: in the world once there is a folder of games, and else on the first start's screen.
+    fn home_route(&self) -> &'static str {
+        if self.world_works && !self.home.folders.is_empty() { world::ROUTE } else { start::ROUTE }
+    }
+
+    /// The first start's screen gives way to the world once its folder has been looked through.
+    fn settle(&mut self) {
+        let first = self.trail.len() == 1 && self.on_start();
+        if first && self.home.scanning.is_none() && self.home_route() == world::ROUTE {
+            self.trail.clear();
+            self.enter(world::ROUTE);
+        }
+    }
+
     /// What the start page shows changed.
     fn renew_home(&mut self) {
         let (Some(core), Some(work)) = (&self.core, &self.work) else { return };
         let of = |f: witty_app::Folder| Folder { route: library(&f.path), path: from_home(&f.path), name: capitalized(&f.name) };
         self.home.folders = core.folders().into_iter().map(of).collect();
+        self.wears = world::chosen(core);
         work.recent(core);
         work.looks_up(core);
     }
@@ -419,13 +448,19 @@ impl Window {
             }
             return;
         }
+        // The world's way to the folders: they are shown over it, and Back returns to it.
+        let over = matches!(to, "/page/folders" | "app:libraries");
         let to = match to {
-            "/" | "/home" => start::ROUTE,
+            "/" | "/home" => self.home_route(),
+            "/page/folders" | "app:libraries" => start::ROUTE,
             "native:settings" | "native:moduleSettings" => "/settings",
             to => to,
         };
-        if to == start::ROUTE {
-            self.trail.clear();
+        let ours = to == start::ROUTE || to == world::ROUTE;
+        if ours {
+            if !(over && self.trail.iter().any(|e| e.route == world::ROUTE)) {
+                self.trail.clear();
+            }
             self.renew_home();
         } else if !layer && self.chrome.as_ref().is_some_and(|c| c.tabs().any(|tab| tab == to)) {
             // A place of the menu is one step from the start.
@@ -437,13 +472,13 @@ impl Window {
         if self.trail.len() >= DEEPEST {
             self.trail.remove(1);
         }
-        if self.trail.is_empty() && to != start::ROUTE {
-            self.enter(start::ROUTE);
+        if self.trail.is_empty() && !ours {
+            self.enter(self.home_route());
         }
         let under = if layer { self.trail.last().and_then(|e| e.place.clone()) } else { None };
         let id = self.enter(to);
         let (Some(core), Some(work)) = (self.core.clone(), &self.work) else { return };
-        if to != start::ROUTE {
+        if !ours {
             let (look, to) = (self.look(), to.to_owned());
             work.ask(async move {
                 let place = match under {
@@ -489,6 +524,9 @@ impl Window {
             "player" => {
                 let (Some(core), Some(work)) = (self.core.clone(), &self.work) else { return };
                 let Some(want) = Want::of(&view.params) else { return self.say("There is no such game.", true, ask) };
+                if self.on_world() {
+                    self.world.leave_for(&want.item);
+                }
                 self.count += 1;
                 self.play = Some(Play::new(self.count, want, core, work, self.waker.clone()));
             }
@@ -515,6 +553,7 @@ impl Window {
     /// Something changed in the app: what shows is asked for again now, and the rest when someone comes back to it.
     fn changed(&mut self) {
         self.trail.iter_mut().for_each(|e| e.old = true);
+        self.world.renew();
         self.art.renew();
         self.renew_home();
         self.freshen();
@@ -709,11 +748,15 @@ impl Window {
         if self.chrome.as_mut().is_some_and(Chrome::close_list) {
             return true;
         }
+        // The world goes back within itself, and hears the keys and controllers for that.
+        if self.on_world() {
+            return true;
+        }
         if self.trail.len() < 2 {
             return false;
         }
         self.trail.pop();
-        if self.on_start() {
+        if self.on_start() || self.on_world() {
             self.renew_home();
         }
         self.freshen();
@@ -752,11 +795,17 @@ impl Window {
 
     fn done(&mut self, done: Done, ask: &mut Ask) {
         match done {
+            Done::Door(Ok(door)) => self.world.serve(door),
+            Done::Door(Err(why)) => {
+                self.world_works = false;
+                self.say(why, true, ask);
+            }
             Done::Started(Err(why)) => self.problem = Some(why),
             Done::Started(Ok(core)) => {
                 self.look = core.look();
                 self.core = Some(core);
-                self.go(start::ROUTE, false, ask);
+                self.renew_home();
+                self.go("/", false, ask);
                 let waiting = std::mem::take(&mut self.waiting);
                 self.take(waiting, ask);
             }
@@ -817,6 +866,7 @@ impl Window {
                 self.home.scanning = running.then_some(found);
                 if !running {
                     self.changed();
+                    self.settle();
                 }
             }
             Happened::Changed | Happened::Settings => self.changed(),
@@ -958,6 +1008,36 @@ impl Window {
         scene
     }
 
+    /// The world over the window. What is said lies under it, as nothing can be drawn on top of a web view.
+    fn world_scene(&mut self, v: &Viewport, text: &mut Text) -> Scene {
+        let letters = parts::letters(v);
+        let ground = self.wears.colours.background;
+        let mut scene = Scene::new(crate::NAME, v.size, &self.wears.colours);
+        let band = if self.toast.is_some() { letters * 3.5 } else { 0.0 };
+        let area = witty_webview::Bounds {
+            x: v.insets.left,
+            y: v.insets.top,
+            width: (v.size.0 - v.insets.left - v.insets.right).max(1.0),
+            height: (v.size.1 - v.insets.top - v.insets.bottom - band).max(1.0),
+        };
+        if let Err(why) = self.world.show(area, ground) {
+            log::error!("The games world can't be shown: {why}");
+            self.world_works = false;
+            self.world.close();
+            self.trail.clear();
+            self.enter(start::ROUTE);
+            self.toast = Some((why, true, Instant::now() + SAID));
+            return self.scene(v, None, text);
+        }
+        if let Some((words, bad, _)) = &self.toast {
+            let style = witty_scene::TextStyle::new(letters, self.wears.colours.text).lines(2).centered();
+            let mut d = parts::Draw::new(&mut scene, text, &self.wears.colours, letters, v.tv);
+            let role = if *bad { witty_scene::Role::Alert } else { witty_scene::Role::Status };
+            d.words("said", words, style, role, (letters, area.y + area.height + letters * 0.5, v.size.0 - letters * 2.0));
+        }
+        scene
+    }
+
     /// The menu around the page, when there is one to see.
     fn frame(&self) -> Option<&Chrome> {
         self.chrome.as_ref().filter(|c| c.is_shown() && self.page().is_some())
@@ -1008,6 +1088,10 @@ fn encoded(words: &str) -> String {
 }
 
 impl App for Window {
+    fn attach(&mut self, window: witty_shell::RawWindowHandle) {
+        self.world.attach(window);
+    }
+
     fn scene(&mut self, v: &Viewport, before: Option<&Scene>, text: &mut Text) -> Scene {
         self.viewport = Some(*v);
         self.wear(v.comfort.light);
@@ -1017,12 +1101,18 @@ impl App for Window {
             }
         }
         let colours = self.colours.clone();
+        let in_world = self.problem.is_none() && self.play.is_none() && self.core.is_some() && self.on_world();
+        if !in_world {
+            self.world.hide();
+        }
         let mut scene = if let Some(problem) = &self.problem {
             parts::message(v, text, &colours, "WittyPlay can't start", problem)
         } else if let Some(play) = &mut self.play {
             play.scene(v, &colours, before, text)
+        } else if in_world {
+            return self.world_scene(v, text);
         } else if self.core.is_some() && self.on_start() {
-            start::scene(v, &self.home, &colours, before, text)
+            start::scene(v, &self.home, &self.wears, self.trail.len() > 1, before, text)
         } else {
             self.page_scene(v, before, text)
         };
@@ -1248,6 +1338,7 @@ impl App for Window {
 
     fn wake(&mut self, ask: &mut Ask) {
         let now = Instant::now();
+        self.world.pump(now);
         if self.toast.as_ref().is_some_and(|(.., until)| *until <= now) {
             self.toast = None;
             ask.refresh();
@@ -1280,10 +1371,13 @@ impl App for Window {
     fn alarm(&self) -> Option<Instant> {
         let page = self.page().and_then(Page::alarm);
         let play = self.play.as_ref().and_then(Play::alarm);
-        self.toast.as_ref().map(|(.., until)| *until).into_iter().chain(page).chain(play).min()
+        let world = self.world.due(Instant::now());
+        self.toast.as_ref().map(|(.., until)| *until).into_iter().chain(page).chain(play).chain(world).min()
     }
 
     fn closing(&mut self, g: &Geometry) {
+        // The web view goes before the window it is in.
+        self.world.close();
         let window = Some(Was { size: g.size, position: g.position, fullscreen: g.fullscreen });
         Kept { window }.save(&self.data);
         if let (Some(core), Some(work)) = (self.core.take(), &self.work) {

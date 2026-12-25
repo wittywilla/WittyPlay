@@ -79,6 +79,7 @@ export function World({ hello }: { hello: Hello }) {
   const [playing, setPlaying] = useState<PlayStart | null>(null)
   const [scene, setScene] = useState<{ item: number | null; console?: string }>({ item: null })
   const [full, setFull] = useState(!!document.fullscreenElement)
+  const app = hello.app === 'wittyplay' || hello.platform === 'wittyplay-app'
   const page = useRef<HTMLElement>(null)
   const way = useRef<'on' | 'back'>('on')
   const input = useInputKind()
@@ -90,7 +91,6 @@ export function World({ hello }: { hello: Hello }) {
   // The server's name keeps the colour its owner's app gives it, whatever the games look like.
   const accent = (hello.theme as { tokens?: Record<string, unknown> } | undefined)?.tokens?.accent
   const appAccent = accent ? { color: String(accent) } : undefined
-  const app = hello.app === 'wittyplay' || hello.platform === 'wittyplay-app'
   const lit = sectionOf(trail)
 
   // Where the reader stood on this page, kept for the way back.
@@ -98,7 +98,8 @@ export function World({ hello }: { hello: Hello }) {
     const key = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-key]')?.dataset.key
     return t.map((s, i) => (i === t.length - 1 ? { ...s, scroll: page.current?.scrollTop ?? 0, focus: key } : s))
   }, [])
-  const leave = useCallback(() => { void host().close() }, [])
+  // In the app of its own there is nothing to leave to: Back ends at Home.
+  const leave = useCallback(() => { if (!app) void host().close() }, [app])
   const go = useCallback((to: Place) => { way.current = 'on'; setTrail((t) => [...marked(t), to].slice(-24)) }, [marked])
   const section = useCallback((to: Place) => { way.current = 'on'; setTrail((t) => (to.at === 'home' ? [{ at: 'home' }] : [marked(t)[0]?.at === 'home' ? marked(t)[0] : { at: 'home' }, to])) }, [marked])
   // Back is one level up: the page before, from a section's own page to the dock, from the dock to Home, and from Home out.
@@ -153,7 +154,15 @@ export function World({ hello }: { hello: Hello }) {
   const consoles = useMemo(() => list ?? [], [list])
   const w = useMemo<WorldState>(() => ({
     place, go, section, back, leave, look, tv, app, consoles, admin: !!user?.isAdmin, name: user?.displayName || user?.name || 'You', server: server.name,
-    play: (s) => { way.current = 'back'; setTrail(marked); setPlaying(s) },
+    // The app of its own plays with its own player, which is faster than a picture sent to a page.
+    play: (s) => {
+      if (app) {
+        const params = { item: s.item, resume: !!s.resume, ...(s.slot && { slot: s.slot }), ...(s.safe && { safe: true }) }
+        void host().navigate({ view: 'player', params }).catch(() => toast('That game could not be started here.'))
+        return
+      }
+      way.current = 'back'; setTrail(marked); setPlaying(s)
+    },
     consoleOf: (id) => consoles.find((c) => c.id === id), focused: scene.item, ambient: (item, console) => setScene((s) => (s.item === item && s.console === console ? s : { item, console })), say: (t) => toast(t),
   }), [place, go, section, back, leave, look, tv, app, consoles, user, server.name, marked])
 
@@ -179,7 +188,7 @@ export function World({ hello }: { hello: Hello }) {
       default: return <Home />
     }
   }
-  const prompts: Prompt[] = [{ button: 'confirm', label: 'Choose' }, { button: 'back', label: trail.length > 1 ? 'Back' : 'Leave' }, { button: 'north', label: 'Search', key: input.kind === 'keyboard' ? '/' : undefined }, ...(input.kind === 'pad' ? [{ button: 'rb' as const, label: 'Next section' }] : [])]
+  const prompts: Prompt[] = [{ button: 'confirm', label: 'Choose' }, ...(app && trail.length === 1 ? [] : [{ button: 'back' as const, label: trail.length > 1 ? 'Back' : 'Leave' }]), { button: 'north', label: 'Search', key: input.kind === 'keyboard' ? '/' : undefined }, ...(input.kind === 'pad' ? [{ button: 'rb' as const, label: 'Next section' }] : [])]
   return (
     <WorldProvider value={w}>
       <div className={'world' + (tv ? ' on-tv' : '') + (app ? ' in-app' : '')}>

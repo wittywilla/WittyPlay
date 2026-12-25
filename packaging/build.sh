@@ -30,6 +30,9 @@ cd "$app"
 cargo build --locked --release
 cargo run --locked --release --example credits -- "$work/credits"
 cp "${CARGO_TARGET_DIR:-$app/target}/release/wittyplay-app$exe" "$out/"
+# The web view the games world is shown in, where it is a library of its own (Linux, FreeBSD).
+web=${CARGO_TARGET_DIR:-$app/target}/release/libwitty_webview_gtk.so
+[ ! -f "$web" ] || cp "$web" "$out/"
 rm -rf "${out:?}/modules" "${out:?}/credits"
 mkdir -p "$out/modules/wittyplay"
 mv "$work/credits" "$out/credits"
