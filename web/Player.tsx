@@ -999,8 +999,8 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
             )}
             {(panel === 'save' || panel === 'load') && (
               <>
-                <h2>Save states</h2>
-                <p className="wp-muted wp-sheet-sub">{panel === 'save' ? 'Choose a slot to save to' : 'Choose a save to load'}</p>
+                <h2>{panel === 'save' ? 'Save your game' : 'Load a save'}</h2>
+                <p className="wp-muted wp-sheet-sub">{panel === 'save' ? 'Press a box to keep your game there.' : 'Press a save to go back to that moment.'}</p>
                 <SlotsPanel host={host} schema={schema} itemId={host.itemId} kind={panel} confirm={values['states.confirm'] !== false} core={info?.core} say={say}
                   act={async (n, name) => { const s = sessionRef.current; if (s) await host.action(s.id, panel, n, undefined, panel === 'save' ? { name } : undefined) }} onDone={(closed) => setPanel(closed ? null : 'menu')} />
               </>
@@ -1135,7 +1135,7 @@ export function ControllersPage({ profiles, controls, controllers, consoles, con
   )
 }
 
-const panelTitle = (p: Panel, title: string) => ({ menu: title, quitUnsaved: 'Quit without saving?', settings: 'Picture and sound', restart: 'Restart the game?', more: 'More', save: 'Save states', load: 'Save states', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
+const panelTitle = (p: Panel, title: string) => ({ menu: title, quitUnsaved: 'Quit without saving?', settings: 'Picture and sound', restart: 'Restart the game?', more: 'More', save: 'Save your game', load: 'Load a save', controllers: 'Controllers', connection: 'Connection', touch: 'Touch controls', discs: 'Change disc', core: 'Core options', cheats: 'Cheats', patches: 'Patches', json: 'Custom settings file', ...GROUP_TITLES } as Record<string, string>)[p as string]
 
 // Every sheet over the game keeps its ways out in view, however far it scrolls: Back a level, and
 // × straight back to the game. Esc, a controller's B, Back and a tap outside do the same.

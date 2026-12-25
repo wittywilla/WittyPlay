@@ -696,3 +696,8 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wps-players select { font: inherit; color: inherit; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 0 var(--sp-3); }
 .wps-players option { color: var(--text); background: var(--bg-2); }
 .wps-friends { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* The name of a save is asked for only by who wants one. */
+details.wp-save-name summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+details.wp-save-name summary::before { content: '+'; font-weight: 700; }
+details.wp-save-name[open] summary::before { content: '−'; }
