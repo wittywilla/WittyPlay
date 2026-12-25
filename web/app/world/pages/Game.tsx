@@ -41,7 +41,7 @@ function Save({ g, s, first }: { g: Game; s: SaveSlot; first?: boolean }) {
 }
 
 /** The controllers in the room, in the order the game takes them. */
-function Players({ most }: { most: number }) {
+export function Players({ most }: { most: number }) {
   const [pads, setPads] = useState<{ index: number; id: string }[]>([])
   useEffect(() => {
     const see = () => { try { setPads([...navigator.getGamepads()].filter((p): p is Gamepad => !!p?.connected).map((p) => ({ index: p.index, id: p.id }))) } catch { setPads([]) } }

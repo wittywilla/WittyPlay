@@ -81,6 +81,11 @@
   "native": "native.json",
   "permissions": [
     {
+      "capability": "features.use",
+      "why": "Asks WittyRigs and WittyCouch, when they are installed, for the gaming PC games each person may play, to show them with the others.",
+      "optional": true
+    },
+    {
       "capability": "data",
       "why": "Keeps its database, save states, screenshots, unpacked games, picture caches and downloaded cores in a folder of its own."
     },
@@ -267,6 +272,10 @@
       "main": "wittyplay"
     }
   },
+  "uses": [
+    { "name": "games.sharedpcs", "range": ">=1.0.0 <2.0.0", "optional": true },
+    { "name": "games.ownpcs", "range": ">=1.0.0 <2.0.0", "optional": true }
+  ],
   "routes": "api.json",
   "settings": "settings.json",
   "ui": {

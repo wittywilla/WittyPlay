@@ -4974,6 +4974,64 @@
         }
       }
     },
+    "/games/pc": {
+      "get": {
+        "operationId": "getPcGames",
+        "summary": "The games on the gaming PCs this person may play, from the modules that stream them.",
+        "description": "The games on the gaming PCs this person may play, from the modules that stream them.",
+        "x-witty-auth": "user",
+        "x-witty-time-limit": "30s",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PcGames"}
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/games/pc/art/{id}": {
+      "get": {
+        "operationId": "getPcGameArt",
+        "summary": "The picture of a game on a person's own PC.",
+        "description": "The picture of a game on a person's own PC.",
+        "x-witty-auth": "user",
+        "x-witty-time-limit": "30s",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/games/setup/ask": {
       "post": {
         "operationId": "askForGamesSetup",
@@ -7683,6 +7741,58 @@
   },
   "components": {
     "schemas": {
+      "PcGames": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "pc": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "cover": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "running": {
+                  "type": "boolean"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "pcs": {
+            "type": "integer"
+          },
+          "have": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "Object": {
         "type": "object",
         "additionalProperties": true,
