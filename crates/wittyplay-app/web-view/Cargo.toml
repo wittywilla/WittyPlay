@@ -17,4 +17,4 @@ test = false
 doctest = false
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
-web-view = { package = "witty-webview-gtk", git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+web-view = { package = "witty-webview-gtk", git = "https://github.com/wittywilla/WittyMediaSDK", rev = "74e43e2ea7b41a06b059a3dd7ffc35225067928d" }

@@ -23,6 +23,7 @@ pub mod pins;
 pub mod profiles;
 pub mod satellaview;
 pub mod settings;
+pub mod terms;
 pub mod threeds;
 pub mod traits;
 pub(crate) mod util;

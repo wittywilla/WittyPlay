@@ -543,6 +543,9 @@ pub struct CoreNote {
     #[serde(skip_serializing_if = "str::is_empty")]
     pub strength: &'static str,
     pub about: &'static str,
+    /// What a person reads before it is downloaded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terms: Option<wittyplay_core::terms::Terms>,
     /// When the core won't start without one of these files of the owner's own and its traits don't
     /// already say so. Any one of them will do.
     #[serde(skip)]
@@ -604,7 +607,12 @@ const CORE_NOTES: &[NoteRow] = &[
 
 /// A core's line, or none for a core the table doesn't know, such as a custom one.
 pub fn core_note_for(id: &str) -> Option<CoreNote> {
-    CORE_NOTES.iter().find(|r| r.0 == id).map(|r| CoreNote { strength: r.1, about: r.2, bios: r.3 })
+    CORE_NOTES.iter().find(|r| r.0 == id).map(|r| CoreNote {
+        strength: r.1,
+        about: r.2,
+        terms: wittyplay_core::terms::core_terms(id),
+        bios: r.3,
+    })
 }
 
 /// Every core that has a note.

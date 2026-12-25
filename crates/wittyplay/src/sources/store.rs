@@ -16,7 +16,7 @@ use crate::api::library::photos::photos_on;
 use crate::consoles::ConsoleView;
 use crate::meta_sources::wikidata_on;
 use crate::web::Fail;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const STORE_CONSOLE_PAGE: &str = "/page/wittyplay-store-console";
 
@@ -270,12 +270,12 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
         "Not installed"
     };
     let mut out = vec![info.sub(format!("{}{extra}", sub.join(" "))).trailing(trailing).done()];
-    let install = cmd("wittyplay:core.install", &k.id);
+    let install = core_install(&k.id);
     if k.can_install {
         out.push(
-            item(format!("install-{}", k.id), "view", format!("Accept {} and install {}", non_empty(&[&k.license, "its license"]), k.name))
+            item(format!("install-{}", k.id), "view", format!("Download {}", k.name))
                 .icon("download")
-                .sub("Downloads it from buildbot.libretro.com, the libretro project's build server. It stays its authors' work, a separate program.")
+                .sub("Optional. You read who makes it and its license first.")
                 .action(install)
                 .done(),
         );
@@ -296,6 +296,15 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
         );
     }
     out
+}
+
+/// Downloads a core, after what it is and its licence have been read.
+pub(super) fn core_install(id: &str) -> Value {
+    let mut a = cmd("wittyplay:core.install", id);
+    if let Some(t) = wittyplay_core::terms::core_terms(id) {
+        a["confirm"] = json!(format!("{} Download it?", t.text));
+    }
+    a
 }
 
 /// A BIOS file a core needs and this server doesn't have, by name.

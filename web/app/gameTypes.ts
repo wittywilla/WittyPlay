@@ -5,6 +5,9 @@
 // app's api. The app's item types (Item, Library) stay the app's.
 import type { CoreSupport } from './pages/games/platforms'
 
+/** What a person reads before a core is downloaded: `text` is all of it, the rest are its parts. */
+export type Terms = { madeBy: string; source: string; license: string; forbids?: string; text: string }
+
 export type GameMetaStatus = {
   running: boolean; phase: string; total: number; pending: number; matched: number; byChecksum: number; pictures: number; withPoster: number; withDetails: number
   consoles: Record<string, { total: number; matched: number; byChecksum: number }>; paused: { source: string; until: number; why: string }[]; keysSet: boolean
@@ -34,7 +37,7 @@ export type GameConsole = {
   // Where each core on offer runs, how it draws there, and here: see pages/games/platforms.tsx.
   coreSupport?: Record<string, CoreSupport>
   // What each core on offer is good at beside the console's others.
-  coreAbout?: Record<string, { strength?: 'accuracy' | 'speed' | 'balanced'; about: string }>
+  coreAbout?: Record<string, { strength?: 'accuracy' | 'speed' | 'balanced'; about: string; terms?: Terms }>
   customCores?: GameCore[]; defaultCore?: string; shared?: string[]; padLike?: string; logoName?: string
   pad: { face: { id: number; label: string }[]; shoulder?: { id: number; label: string }[]; meta: { id: number; label: string }[]; sticks?: boolean; pointer?: boolean; art?: string }
   // Its era and years, how its games come, and what it can do.

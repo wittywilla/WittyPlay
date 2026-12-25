@@ -2,7 +2,8 @@
 // Copyright (C) 2026 WittyWilla and contributors
 // The consoles, each a drawn machine with its games and one plain state; and one console's own page.
 import { useEffect, useState } from 'react'
-import type { GameConsole } from '../../gameTypes'
+import type { GameConsole, Terms } from '../../gameTypes'
+import { ask as askFirst } from '../../host/ui/Overlay'
 import { api } from '../../api'
 import { getConsoles } from '../../pages/games/consoles'
 import { host } from '../../bridge'
@@ -11,11 +12,20 @@ import { Icon } from '../icons'
 import { Btn, ConsoleTile, count, Empty, Failed, forget, Head, M, signOf, stateOf, useWorld, Wait, years } from '../kit'
 import { Shelves } from './Games'
 
-type Offer = { id: string; name: string; license: string; size?: number; about?: string }
+type Offer = { id: string; name: string; license: string; size?: number; about?: string; terms?: Terms }
 export const offerOf = (c: GameConsole): Offer | undefined => {
   const can = c.cores.filter((k) => c.coreSupport?.[k.id]?.here.build !== false && c.coreSupport?.[k.id]?.here.draws !== 'none')
   const k = can.find((x) => x.id === (c.playsOn || c.defaultCore)) ?? can.find((x) => c.coreAbout?.[x.id]?.strength === 'balanced') ?? can[0]
-  return k && { id: k.id, name: k.name, license: k.license, about: c.coreAbout?.[k.id]?.about }
+  return k && { id: k.id, name: k.name, license: k.license, about: c.coreAbout?.[k.id]?.about, terms: c.coreAbout?.[k.id]?.terms }
+}
+
+/** Asks before a download, with who makes it, its license and what that forbids. Several are named together. */
+export function agree(offers: Offer[]): Promise<boolean> {
+  const [one] = offers
+  const body = offers.length === 1
+    ? one.terms?.text ?? `License: ${one.license || 'not stated'}. You download it for your own use.`
+    : `${offers.map((o) => `${o.name} (${o.license || 'license not stated'})`).join(', ')}. ${offers.map((o) => o.terms?.forbids && `${o.name}: ${o.terms.forbids}`).filter(Boolean).join(' ')} Their makers’ own work, straight from the libretro project. You download them for your own use. No games come with them: play only games of your own.`
+  return askFirst({ title: offers.length === 1 ? `Download ${one.name}?` : `Download ${offers.length} players?`, body, confirm: 'Download', cancel: 'Not now' })
 }
 
 /** What stands between a console and its games, said plainly, with the one button that puts it right. */
@@ -28,7 +38,7 @@ export function Fix({ c, onFixed, first, brief }: { c: GameConsole; onFixed: () 
   const offer = offerOf(c)
   if (s.tone === 'ok') return null
   const install = async () => {
-    if (!offer) return
+    if (!offer || !(await agree([offer]))) return
     setFailed(''); setAt({ received: 0, total: 0 })
     const watch = window.setInterval(() => { void api.get<{ installing: boolean; received: number; total: number }>(`${M}/gaming/cores/${offer.id}/install`).then((p) => { if (p.installing) setAt(p) }, () => {}) }, 700)
     try { await api.post(`${M}/gaming/cores/${offer.id}/install`); await getConsoles(true); forget(); w.say(`${c.short} is ready`); onFixed() }

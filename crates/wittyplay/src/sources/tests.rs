@@ -573,11 +573,13 @@ async fn emulator_rows_offer_what_can_be_done() {
     assert_eq!(ids(&one(2)), ["emulator-c", "cancel-c"]);
     assert_eq!(ids(&one(3)), ["emulator-d", "install-d"]);
     assert_eq!(ids(&one(4)), ["emulator-e", "get-e", "program-e", "find-e"]);
-    let install = &one(0)[1];
-    assert_eq!(
-        install["action"],
-        json!({"type": "command", "op": "wittyplay:emulator.install", "item": "a", "params": {"license": "GPL-3.0"}})
-    );
+    let action = one(0)[1]["action"].clone();
+    assert_eq!((&action["op"], &action["params"]), (&json!("wittyplay:emulator.install"), &json!({"license": "GPL-3.0"})));
+    // What it is and its license are read before any download, a first one or an update.
+    for asked in [&action["confirm"], &one(1)[1]["action"]["confirm"]] {
+        let asked = asked.as_str().unwrap();
+        assert!(asked.contains("License: GPL-3.0.") && asked.contains("your own use"), "{asked}");
+    }
     assert!(one(3)[0]["subtitle"].as_str().unwrap().ends_with("no space"));
 }
 

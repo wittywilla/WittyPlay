@@ -230,8 +230,9 @@ pub fn about(c: &Ctx<'_>, e: &CatalogEntry) -> Vec<Row> {
 /// What can be done with an emulator that isn't being installed now.
 fn install_rows(e: &CatalogEntry, row: &dyn Fn(&str, String) -> Item) -> Vec<Row> {
     let mut out = vec![];
-    let licence = if e.license.trim().is_empty() { "its license" } else { &e.license };
-    let install = cmd_with("wittyplay:emulator.install", &e.id, json!({"license": e.license}));
+    let mut install = cmd_with("wittyplay:emulator.install", &e.id, json!({"license": e.license}));
+    let terms = wittyplay_core::terms::emulator_terms(&e.name, &e.upstream, &e.license, e.non_commercial);
+    install["confirm"] = json!(format!("{} Download it?", terms.text));
     if let Some(m) = &e.manual {
         out.push(
             row("get", format!("Get {} from its own project", e.name))
@@ -257,7 +258,7 @@ fn install_rows(e: &CatalogEntry, row: &dyn Fn(&str, String) -> Item) -> Vec<Row
         );
     } else if e.installable && e.installed.is_none() {
         out.push(
-            row("install", format!("Accept {licence} and install {}", e.name))
+            row("install", format!("Download {}", e.name))
                 .icon("download")
                 .sub(format!(
                     "{}It is its authors' work, under its own license, and runs as a separate program. No games or BIOS files come with it.",
@@ -268,7 +269,7 @@ fn install_rows(e: &CatalogEntry, row: &dyn Fn(&str, String) -> Item) -> Vec<Row
         );
     } else if e.installable && e.update_available {
         out.push(
-            row("update", format!("Accept {licence} and update to {}", e.version))
+            row("update", format!("Update to {}", e.version))
                 .icon("download")
                 .sub(format!("{}Its settings and saves stay.", size_words(e.download_bytes)))
                 .action(install)

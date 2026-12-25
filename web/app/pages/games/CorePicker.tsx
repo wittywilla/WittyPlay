@@ -5,6 +5,7 @@ import { api } from '../../host/api'
 import { Spinner } from '../../host/components/common'
 import { getConsoles } from './consoles'
 import { IconCheck, IconInfo } from '../../host/icons'
+import type { Terms } from '../../gameTypes'
 import { toast } from '../../host/state'
 import { Sheet } from '../../host/ui/index'
 import { drawsWords, platformName, type CoreSupport } from './platforms'
@@ -18,7 +19,7 @@ import './corepicker.css'
 // answers 403 to anyone else.
 
 export type CoreChoice = {
-  id: string; name: string; license: string; nonCommercial?: boolean
+  id: string; name: string; license: string; terms?: Terms; nonCommercial?: boolean
   installed: boolean; source?: string; canInstall?: boolean; recommended?: boolean
   strength?: 'accuracy' | 'speed' | 'balanced'; about?: string
   support?: CoreSupport; bios?: { files: string[]; found: boolean }
@@ -278,10 +279,10 @@ export default function CorePicker({ scope, onClose, playing, onPicked }: {
                       </>
                     ) : (
                       <>
-                        <p>Install <b>{c.name}</b> and use it? It downloads from <b>buildbot.libretro.com</b>, the libretro project’s build server, and runs boxed in on this server whenever someone plays. License: {c.license}. It’s its authors’ work and stays a separate program.</p>
+                        <p>{c.terms?.text ?? `License: ${c.license || 'not stated'}. You download it for your own use.`} It runs boxed in on this server.</p>
                         <div className="cp-actions">
-                          <button type="button" className="btn ghost sm" onClick={() => setConfirm('')}>Cancel</button>
-                          <button type="button" className="btn primary sm" autoFocus onClick={() => void install(c)}>Install and use</button>
+                          <button type="button" className="btn ghost sm" onClick={() => setConfirm('')}>Not now</button>
+                          <button type="button" className="btn primary sm" autoFocus onClick={() => void install(c)}>Download</button>
                         </div>
                       </>
                     )}

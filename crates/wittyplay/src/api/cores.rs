@@ -280,6 +280,9 @@ pub struct CoreChoice {
     pub strength: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub about: String,
+    /// What a person reads before it is downloaded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terms: Option<wittyplay_core::terms::Terms>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub support: Option<CoreSupport>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -397,6 +400,7 @@ pub async fn core_choices(app: &App, host: &HostClient, console: &Console, item:
         if let Some(n) = core_note_for(&want.id) {
             c.strength = n.strength.to_string();
             c.about = n.about.to_string();
+            c.terms = n.terms;
         }
         c.support = Some(support);
         c.bios = core_bios(&want.id, &e.system);

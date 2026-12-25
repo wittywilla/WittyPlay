@@ -581,12 +581,12 @@
       {
         "id": "mupen64plus_next",
         "name": "Mupen64Plus-Next",
-        "license": "GPL-2.0"
+        "license": "GPL-2.0, with a part for non-commercial use only (old MAME license)"
       },
       {
         "id": "parallel_n64",
         "name": "ParaLLEl N64",
-        "license": "GPL-2.0"
+        "license": "GPL-2.0, with a part for non-commercial use only (old MAME license)"
       }
     ],
     "aliases": [
@@ -663,7 +663,7 @@
       {
         "id": "azahar",
         "name": "Azahar",
-        "license": "GPL-2.0-or-later"
+        "license": "GPL-3.0-or-later"
       },
       {
         "id": "panda3ds",
@@ -706,7 +706,7 @@
       {
         "id": "play",
         "name": "Play!",
-        "license": "MIT"
+        "license": "BSD-2-Clause"
       }
     ],
     "bios": [

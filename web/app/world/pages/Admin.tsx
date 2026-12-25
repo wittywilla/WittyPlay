@@ -9,7 +9,7 @@ import type { GameConsole } from '../../gameTypes'
 import { ConsoleArt, colours } from '../art'
 import { Icon } from '../icons'
 import { Btn, count, Empty, forget, Go, Head, M, Pick, signOf, stateOf, useAsk, useWorld, Wait } from '../kit'
-import { Fix, offerOf } from './Consoles'
+import { agree, Fix, offerOf } from './Consoles'
 import { usePcGames } from '../pc'
 import { StarterGames } from '../starter'
 
@@ -44,6 +44,7 @@ function Cores({ retry }: { retry: () => void }) {
   const needs = list.filter((c) => c.totalGames && stateOf(c).need === 'core' && offerOf(c))
   const [setting, setSetting] = useState('')
   const setUpAll = async () => {
+    if (!(await agree([...new Map(needs.map((c) => [offerOf(c)!.id, offerOf(c)!])).values()]))) return
     const not: string[] = []
     for (const c of needs) { setSetting(c.name); try { await api.post(`${M}/gaming/cores/${offerOf(c)!.id}/install`) } catch { not.push(c.short) } }
     setSetting('')
