@@ -104,7 +104,7 @@ pub fn core_terms(id: &str) -> Option<Terms> {
 pub fn emulator_terms(name: &str, project: &str, license: &str, non_commercial: bool) -> Terms {
     let forbids = if non_commercial { "It may not be sold or used for anything commercial." } else { "" };
     let made_by = if project.is_empty() { "its own project".to_string() } else { format!("its own project ({})", short(project)) };
-    terms(name, &made_by, project.into(), license, forbids, "It comes straight from there.")
+    terms(name, &made_by, project.into(), license, forbids, "It comes straight from its makers.")
 }
 
 fn terms(name: &str, made_by: &str, source: String, license: &str, forbids: &str, from: &str) -> Terms {
@@ -145,7 +145,7 @@ mod tests {
         let t = emulator_terms("Example", "https://www.example.org/", "MIT", false);
         assert_eq!(
             t.text,
-            "Example is made by its own project (example.org), not by WittyMediaServer. It comes straight from there. License: MIT. \
+            "Example is made by its own project (example.org), not by WittyMediaServer. It comes straight from its makers. License: MIT. \
              You download it for your own use. No games come with it: play only games of your own."
         );
         assert!(emulator_terms("Example", "", "", true).text.contains("isn't stated. It may not be sold"));

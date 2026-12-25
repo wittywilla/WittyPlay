@@ -300,7 +300,7 @@
   {
    "row": "PLAY-018",
    "key": "display.saturation",
-   "label": "Colour strength",
+   "label": "Color strength",
    "help": "",
    "caution": "",
    "default": 1.0,
@@ -344,7 +344,7 @@
     ],
     [
      "color",
-     "A colour"
+     "A color"
     ],
     [
      "image",
@@ -355,7 +355,7 @@
   {
    "row": "PLAY-021",
    "key": "display.bezelColor",
-   "label": "Colour",
+   "label": "Color",
    "help": "",
    "caution": "",
    "default": "#14161e",

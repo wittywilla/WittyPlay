@@ -631,6 +631,7 @@ async fn a_game_that_cannot_play_says_what_it_needs() {
     let page = w.open(&owner(), "/item/7");
     let need = row(&page, "This game needs one small download first");
     assert_eq!(need["action"]["op"], "wittyplay:core.install", "{need:?}");
+    assert!(need["action"]["confirm"].as_str().unwrap().contains("License: "), "its license is read first: {need:?}");
     assert!(titles(&page, "play").iter().all(|t| t != "Play" && t != "Resume"));
     let install = need["action"].clone();
     assert_eq!(w.press(&alex(), &install).await.unwrap_err().status, 403);
