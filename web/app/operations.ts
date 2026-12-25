@@ -182,6 +182,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["GET","/games/{id}/wittyplay","getGameSidecar"],
   ["PUT","/games/{id}/wittyplay","putGameSidecar"],
   ["GET","/games/{id}/wittyplay/picture","getGameSidecarPicture"],
+  ["GET","/games/{id}/own-art/{role}","getGameOwnArt"],
   ["GET","/games/{id}/wittyplay/download","downloadGameSidecar"],
   ["POST","/games/{id}/wittyplay/import","importGameSidecar"],
   ["POST","/games/{id}/wittyplay/writeout","writeoutGameSidecar"],
