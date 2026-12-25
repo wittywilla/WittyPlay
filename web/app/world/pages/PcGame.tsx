@@ -32,7 +32,7 @@ export function PcDetail({ id }: { id: string }) {
   return (
     <>
       <section className="w-game" data-block>
-        <div className="w-game-cover"><Shell console="pc" media="disc" style={w.look.pictures} src={cover} short="PC" tilt /></div>
+        <div className="w-game-cover"><Shell console="pc" media="disc" style={w.look.pictures} mark={g.title} src={cover} short="PC" tilt /></div>
         <div className="w-game-words">
           <h1 dir="auto">{g.title}</h1>
           <p className="w-hero-line">PC game · {onPc(pc)}</p>

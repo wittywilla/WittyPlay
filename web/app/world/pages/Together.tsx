@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 WittyWilla and contributors
 // Together: who is playing and joining them. Memories: the screenshots and saves of every game.
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { useUserPref } from '../../host/ui/userPrefs'
 import { api } from '../../api'
 import { useBinaryUrl } from '../../pictures'
 import { ask as askFirst, Dialog } from '../../host/ui/Overlay'
@@ -82,6 +83,7 @@ export function Memories() {
   const space = useAsk<{ used: number; limit: number }>('/games/memories/space')
   const [kind, setKind] = useState<'all' | 'shot' | 'clip' | 'save'>('all')
   const [open, setOpen] = useState<Memory | null>(null)
+  const [byGame, setByGame] = useUserPref('worldMemoriesByGame', false)
   if (error) return <><Head title="Memories" /><Failed what="Your memories" why={error} retry={retry} /></>
   if (!data) return <><Head title="Memories" /><Wait /></>
   const list = data.filter((m) => kind === 'all' || m.kind === kind)
@@ -106,14 +108,19 @@ export function Memories() {
     } catch { w.say('It could not be downloaded here.') }
   }
   const counts = (['shot', 'clip', 'save'] as const).map((k) => [data.filter((m) => m.kind === k && !m.of).length, WORD[k]] as const).filter(([n]) => n).map(([n, one]) => count(n, one)).join(', ')
+  // By game: each game under its own name, the one with the newest memory first.
+  const games = byGame ? [...list.reduce((m, x) => m.set(x.item, [...(m.get(x.item) ?? []), x]), new Map<number, Memory[]>()).values()] : [list]
   const disk = space.data?.used ? ` · screenshots and clips take ${megabytes(space.data.used)} of ${megabytes(space.data.limit)}` : ''
   return (
     <>
       <Head title="Memories" sub={counts ? `${counts}${disk}` : undefined} />
       {!data.length ? <Empty title="Nothing to look back on yet" text="A screenshot or clip you take in a game’s menu, and every place you save, shows here."><Btn kind="main" first onClick={() => w.section({ at: 'games' })}>Find a game</Btn></Empty> : <>
-        <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'clip', label: 'Clips' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /></div>
+        <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'clip', label: 'Clips' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /><Pick label="Order" hidden value={byGame ? 'game' : 'new'} options={[{ value: 'new', label: 'Newest' }, { value: 'game', label: 'By game' }]} onChange={(v) => void setByGame(v === 'game')} /></div>
         {!list.length && <p className="w-soft">None of these yet.</p>}
-        <div className="w-saves wide memories">{list.map((m, i) => <Picture key={keyFor(m)} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
+        {games.map((of, g) => <Fragment key={of[0]?.item ?? 0}>
+          {byGame && of[0] && <h2 className="w-sub" dir="auto">{of[0].title}</h2>}
+          <div className="w-saves wide memories">{of.map((m, i) => <Picture key={keyFor(m)} m={m} first={g === 0 && i === 0} open={() => setOpen(m)} />)}</div>
+        </Fragment>)}
       </>}
       {open && <Dialog title={open.called || open.title} size="wide" className="w-memory w-sheet" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Continue from here' : 'Play the game'}</Btn>{open.kind !== 'save' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}{!open.of && <Btn kind="quiet" className="w-away" icon="trash" onClick={() => void remove(open)}>Delete</Btn>}</>}>
         <Big m={open} />

@@ -13,7 +13,7 @@ function Small({ g }: { g?: Game }) {
   const w = useWorld()
   const [src] = usePicture(g?.id, 'poster', 480)
   const c = w.consoleOf(g?.console)
-  return <Shell console={g?.console || 'snes'} media={c?.media ?? 'cart'} style={w.look.pictures} src={src} short={c?.short ?? ''} />
+  return <Shell console={g?.console || 'snes'} media={c?.media ?? 'cart'} style={w.look.pictures} mark={g?.title} src={src} short={c?.short ?? ''} />
 }
 
 export function Look() {

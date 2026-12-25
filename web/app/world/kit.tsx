@@ -99,7 +99,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
   return (
     <button ref={ref} type="button" className={list ? 'w-line' : 'w-tile'} data-first={first || undefined} data-key={keyOf(g)} onFocus={() => w.ambient(g.pc ? null : g.id, g.console)}
       onClick={() => { if (w.look.sounds) blip('ok'); if (onPlay) playGame(w, g); else w.go(placeOf(g)) }}>
-      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={g.pc ? pcArt : art} short={short} />
+      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} mark={g.title} src={g.pc ? pcArt : art} short={short} />
       <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
