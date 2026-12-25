@@ -14,10 +14,11 @@ import { longWord, ConsoleArt, Shell, colours } from './art'
 import { Icon } from './icons'
 import { blip } from './sounds'
 import { type Look, lookNow, still } from './look'
+import { playPc, usePcCover, type PcGame } from './pc'
 
 export type At = 'home' | 'consoles' | 'console' | 'games' | 'game' | 'together' | 'memories' | 'search' | 'settings' | 'look' | 'admin' | 'help'
-export type Place = { at: At; console?: string; item?: number; genre?: string; sort?: string; title?: string; q?: string }
-export type Game = Item & { favourite?: boolean; plays?: number; lastPlayed?: number }
+export type Place = { at: At; pc?: string; console?: string; item?: number; genre?: string; sort?: string; title?: string; q?: string }
+export type Game = Item & { favourite?: boolean; plays?: number; lastPlayed?: number; pc?: PcGame }
 export type SaveSlot = { slot: number; updatedAt: number; size: number; hasThumb: boolean; core?: string; name?: string }
 export type HomeData = {
   hero: Game[]; continue: { item: Game; plays: number; lastPlayed: number; save?: { slot: number; updatedAt: number; hasThumb: boolean } }[]
@@ -92,19 +93,26 @@ export function Btn({ icon, children, onClick, kind = 'soft', big, first, disabl
 export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: string; first?: boolean; list?: boolean; onPlay?: boolean }) {
   const w = useWorld()
   const c = w.consoleOf(g.console)
-  const [src, ref] = usePicture(g.id, 'poster', w.look.size === 'l' ? 640 : 480, true)
+  const [art, ref] = usePicture(g.pc ? undefined : g.id, 'poster', w.look.size === 'l' ? 640 : 480, true)
+  const pcArt = usePcCover(g.pc)
   const short = c?.short ?? (g.console || '').toUpperCase()
   return (
-    <button ref={ref} type="button" className={list ? 'w-line' : 'w-tile'} data-first={first || undefined} data-key={`g${g.id}`} onFocus={() => w.ambient(g.id, g.console)}
-      onClick={() => { if (w.look.sounds) blip('ok'); if (onPlay) w.play({ item: g.id, resume: true }); else w.go({ at: 'game', item: g.id, title: g.title }) }}>
-      <Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={src} title={g.title} short={short} />
-      <span className="w-tile-words"><b dir="auto" className={longWord(g.title)}>{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
+    <button ref={ref} type="button" className={list ? 'w-line' : 'w-tile'} data-first={first || undefined} data-key={keyOf(g)} onFocus={() => w.ambient(g.pc ? null : g.id, g.console)}
+      onClick={() => { if (w.look.sounds) blip('ok'); if (onPlay) playGame(w, g); else w.go(placeOf(g)) }}>
+      <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} src={g.pc ? pcArt : art} title={g.title} short={short} />
+      <span className="w-tile-words"><b dir="auto" className={longWord(g.title)}>{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favorite"><Icon name="heart-on" /></span>}
     </button>
   )
 }
+
+export const keyOf = (g: Game) => (g.pc ? `p${g.pc.key}` : `g${g.id}`)
+/** Where a game's own page is. */
+export const placeOf = (g: Game): Place => (g.pc ? { at: 'game', pc: g.pc.key, title: g.title } : { at: 'game', item: g.id, title: g.title })
+export const playGame = (w: World, g: Game) => (g.pc ? playPc(g.pc) : w.play({ item: g.id, resume: true }))
+export const onPc = (g: PcGame) => (g.running ? `Running on ${g.pc}` : `On ${g.pc}`)
 
 /** Whether nothing here can be played yet: then it is said once at the top, not stamped on every game. */
 export const stuckIn = (consoles: GameConsole[]) => consoles.some((c) => c.totalGames) && !consoles.some((c) => c.totalGames && stateOf(c).tone === 'ok')

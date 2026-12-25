@@ -5029,6 +5029,12 @@
                     },
                     "pcs": {
                       "type": "integer"
+                    },
+                    "have": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   }
                 }

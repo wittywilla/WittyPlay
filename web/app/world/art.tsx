@@ -10,7 +10,7 @@ import type { Look } from './look'
 export const HUES: Record<string, string> = {
   nes: '#e8584f', snes: '#8f7cf2', gb: '#8fbd4a', gba: '#6f6cec', md: '#3591e6', sms: '#ee6a3e', gg: '#25aebd', ps1: '#8b98b4', pce: '#ee8f33', a2600: '#bd7e42', a7800: '#c65f43',
   lynx: '#dda32c', ws: '#38b69d', ngp: '#4f8ce9', vb: '#d6456a', n64: '#41ae61', nds: '#5fb4e4', '3ds': '#e4648f', ps2: '#5069d9', psp: '#64829a', dc: '#ef8146', gc: '#7b5ecc', wii: '#4ab7d9',
-  wiiu: '#36a1c5', ps3: '#747d90', xbox: '#5cb444', switch: '#ef5f5a', switch2: '#e2694f',
+  wiiu: '#36a1c5', ps3: '#747d90', xbox: '#5cb444', switch: '#ef5f5a', switch2: '#e2694f', pc: '#4f9ed8',
 }
 /** A console's colour: ours, or one made from its name for a console an administrator added. */
 export const hue = (id: string) => HUES[id] ?? `hsl(${[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)} 55% 55%)`

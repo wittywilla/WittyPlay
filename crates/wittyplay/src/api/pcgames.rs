@@ -46,15 +46,16 @@ async fn pc_games(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     let none = json!({});
     let ask = |i: usize| cx.host().call_feature(SOURCES[i].0, "list", &none);
     let (shared, own) = tokio::join!(ask(0), ask(1));
-    let (mut games, mut pcs) = (Vec::new(), 0);
+    let (mut games, mut pcs, mut have) = (Vec::new(), 0, Vec::new());
     for ((_, source), answer) in SOURCES.iter().zip([shared, own]) {
         if let Ok(answer) = answer {
             let (mut g, n) = take(source, &answer);
+            have.push(*source);
             games.append(&mut g);
             pcs += n;
         }
     }
-    Ok(reply(200, &json!({ "games": games, "pcs": pcs })))
+    Ok(reply(200, &json!({ "games": games, "pcs": pcs, "have": have })))
 }
 
 /// The picture of a game on a person's own PC (a shared PC's game has a library picture instead).

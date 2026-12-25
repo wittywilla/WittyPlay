@@ -18,6 +18,7 @@ import { Home } from './pages/Home'
 import { ConsolePage, Consoles } from './pages/Consoles'
 import { Games, Search } from './pages/Games'
 import { GameDetail } from './pages/Game'
+import { PcDetail } from './pages/PcGame'
 import { Help, Settings } from './pages/Settings'
 import { Look } from './pages/Look'
 import { Memories, Together } from './pages/Together'
@@ -137,7 +138,7 @@ export function World({ hello }: { hello: Hello }) {
     }
     put()
     return () => window.clearTimeout(timer)
-  }, [trail.length, place.at, place.item, place.console, playing]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [trail.length, place.at, place.item, place.pc, place.console, playing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const consoles = useMemo(() => list ?? [], [list])
   const w = useMemo<WorldState>(() => ({
@@ -157,7 +158,7 @@ export function World({ hello }: { hello: Hello }) {
       case 'consoles': return <Consoles error={consolesError} retry={retryConsoles} known={!!list} />
       case 'console': return <ConsolePage id={place.console!} />
       case 'games': return <Games />
-      case 'game': return <GameDetail id={place.item!} />
+      case 'game': return place.pc ? <PcDetail id={place.pc} /> : <GameDetail id={place.item!} />
       case 'together': return <Together />
       case 'memories': return <Memories />
       case 'search': return <Search />
@@ -184,7 +185,7 @@ export function World({ hello }: { hello: Hello }) {
           {app ? <button type="button" className="w-leave" onClick={() => void host().navigate({ page: 'folders' }).catch(() => {})}><Icon name="folder" /><span>Games folders</span></button>
             : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={own(p.color)}>{p.text}</em> : own(p.color) ? <bdi style={own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
         </div></header>
-        <main className={`w-page at-${place.at}`} id="w-page" ref={page} tabIndex={-1} key={`${place.at}-${place.item ?? ''}${place.console ?? ''}${place.genre ?? ''}`} data-way={way.current} aria-label={NAMES[place.at]}>
+        <main className={`w-page at-${place.at}`} id="w-page" ref={page} tabIndex={-1} key={`${place.at}-${place.pc ?? place.item ?? ''}${place.console ?? ''}${place.genre ?? ''}`} data-way={way.current} aria-label={NAMES[place.at]}>
           {crumb && <nav className="w-crumb" aria-label="Where you are"><button type="button" onClick={back}><Icon name="back" />{crumbName}</button></nav>}
           {body()}
         </main>

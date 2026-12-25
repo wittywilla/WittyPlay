@@ -10,6 +10,7 @@ import { ConsoleArt, colours } from '../art'
 import { Icon } from '../icons'
 import { Btn, count, Empty, forget, Go, Head, M, Pick, signOf, stateOf, useAsk, useWorld, Wait } from '../kit'
 import { Fix, offerOf } from './Consoles'
+import { usePcGames } from '../pc'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
 type Tab = 'consoles' | 'bios' | 'streaming'
@@ -31,6 +32,7 @@ export function Admin({ retry }: { retry: () => void }) {
 
 function Cores({ retry }: { retry: () => void }) {
   const w = useWorld()
+  const { have } = usePcGames()
   const [all, setAll] = useState(false)
   const [picking, setPicking] = useState<GameConsole | null>(null)
   const { data } = useAsk<GameConsole[]>('/games/consoles')
@@ -61,6 +63,7 @@ function Cores({ retry }: { retry: () => void }) {
         </section>) })}</div>
       {!all && list.some((c) => !c.totalGames) && <div className="w-acts w-mid"><Btn icon="plus" id="all-consoles" onClick={() => setAll(true)}>{`Show ${list.filter((c) => !c.totalGames).length} consoles without games`}</Btn></div>}
       {!w.app && <div className="w-panel w-narrow w-gos"><Go icon="chip" title="Cores of your own" text="Add one that isn’t in the list" onClick={page('wittyplay-custom')} /><Go icon="consoles" title="Separate emulators" text="For consoles no core plays" onClick={page('wittyplay-emulators')} /></div>}
+      {!w.app && have.length > 0 && <div className="w-panel w-narrow w-gos">{have.includes('shared') && <Go icon="consoles" title="Gaming PCs" text="Add, pair and wake the PCs everyone plays from" onClick={page('wittyrigs')} />}{have.includes('own') && <Go icon="settings" title="Game streaming" text="Who may add PCs of their own, and how they stream" onClick={page('wittycouch-settings')} />}</div>}
       {picking && <Suspense fallback={null}><CorePicker scope={{ kind: 'console', consoleId: picking.id, consoleShort: picking.short }} onClose={() => { setPicking(null); void getConsoles(true).then(again) }} /></Suspense>}
     </>
   )
