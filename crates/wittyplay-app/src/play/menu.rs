@@ -224,7 +224,7 @@ impl Play {
         match part {
             "leave" => return self.leave(true, work),
             "helps" => {
-                let go = if let Stage::Stopped { to, .. } = &self.stage { *to } else { "" };
+                let go = if let Stage::Stopped { to, .. } = &self.stage { to.clone() } else { String::new() };
                 return Wish { close: true, go, ..Wish::default() };
             }
             "again" | "safe" => {
