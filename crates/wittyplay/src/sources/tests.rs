@@ -793,3 +793,14 @@ async fn a_scan_shows_until_there_are_games() {
     w.app.scans.on_finished(&json!({"library": "1", "scan": "s"}));
     assert!(w.rows(&v, "wittyplay.library", json!({})).await.iter().all(|r| r["id"] != "gba"));
 }
+
+#[tokio::test]
+async fn series_shelves_and_what_a_person_keeps() {
+    let w = world().await;
+    let all = w.rows(&alex(), "wittyplay.library", json!({"show": "seriesList"})).await;
+    for series in all {
+        let games = w.rows(&alex(), "wittyplay.library", json!({"show": "ofSeries", "series": series["id"]})).await;
+        assert!(games.len() > 1, "a series shelf holds at least two games");
+    }
+    assert!(w.rows(&alex(), "wittyplay.library", json!({"show": "ofSeries"})).await.is_empty());
+}

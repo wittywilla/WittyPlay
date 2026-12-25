@@ -1952,7 +1952,8 @@
               "when": {
                 "admin": true
               }
-            }
+            },
+            "detail": true
           },
           "source": {
             "type": "wittyplay.library",
@@ -1967,11 +1968,37 @@
             "cardStyle": "case",
             "cardSize": "l",
             "seeAll": "never",
-            "title": "Favorites"
+            "title": "Favorites",
+            "detail": true
           },
           "source": {
             "type": "wittyplay.library",
             "show": "favourites",
+            "limit": 24
+          }
+        },
+        {
+          "id": "couch-series",
+          "component": "Shelf",
+          "props": {
+            "title": "{each}",
+            "cardStyle": "case",
+            "cardSize": "l",
+            "seeAll": "never",
+            "detail": true
+          },
+          "repeat": {
+            "over": "items",
+            "limit": 4,
+            "source": {
+              "type": "wittyplay.library",
+              "show": "seriesList"
+            }
+          },
+          "source": {
+            "type": "wittyplay.library",
+            "show": "ofSeries",
+            "series": "$each",
             "limit": 24
           }
         },
@@ -3542,6 +3569,14 @@
           },
           "when": {
             "admin": true
+          }
+        },
+        {
+          "id": "legal",
+          "component": "Notice",
+          "props": {
+            "tone": "info",
+            "text": "Add only games you own or that are free to share. WittyPlay comes with no games, BIOS files or keys. Console names belong to their owners and are used only to say what a game runs on."
           }
         }
       ],
@@ -6595,6 +6630,14 @@
               "label": "The game's series"
             },
             {
+              "value": "ofSeries",
+              "label": "One series"
+            },
+            {
+              "value": "seriesList",
+              "label": "The series with games"
+            },
+            {
               "value": "alike",
               "label": "Like the game"
             },
@@ -6603,6 +6646,13 @@
               "label": "What to do when no game's console is known"
             }
           ]
+        },
+        {
+          "name": "series",
+          "type": "string",
+          "label": "Series",
+          "help": "With ofSeries: the series' name ($each where the section repeats over the series).",
+          "maxLength": 100
         },
         {
           "name": "item",
