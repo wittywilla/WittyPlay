@@ -664,10 +664,10 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wp-portrait.wp-with-touch .wp-tap { top: calc(52% - 4rem); }
 .wp-editor-corner .wp-btn.primary { background: var(--accent); color: var(--accent-fg); }
 /* The code for a phone or another home, on the controllers' sheet. */
-.wps-join { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); padding: var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--control-line); } .wps-join > div { flex: 1 1 16rem; min-width: 0; } .wps-join p { margin: var(--sp-1) 0 0; font-size: var(--text-sm); line-height: 1.45; } .wps-join output { display: grid; justify-items: center; font-size: 2.4rem; font-weight: 850; letter-spacing: .18em; font-variant-numeric: tabular-nums; user-select: all; } .wps-join output small { font-size: var(--text-xs); font-weight: 600; letter-spacing: normal; }
+.wps-join { display: grid; justify-items: center; text-align: center; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--control-line); } .wps-join h2 { margin: 0; } .wps-join ol { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; counter-reset: join; text-align: start; } .wps-join li { display: flex; gap: var(--sp-2); align-items: baseline; counter-increment: join; line-height: 1.45; } .wps-join li::before { content: counter(join); flex: none; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-weight: 800; } .wps-join p { margin: 0; } .wps-join .wp-btn { min-height: max(var(--control-h), 2.75rem); } .wps-join output { display: grid; justify-items: center; font-size: clamp(4rem, 9vw, 8rem); line-height: 1.1; font-weight: 850; letter-spacing: .14em; padding-inline-start: .14em; font-variant-numeric: tabular-nums; user-select: all; } .wps-join output small { font-size: var(--text-sm); font-weight: 600; letter-spacing: normal; }
 .wp-editor-panel > label:has(input[type=checkbox]) { display: flex; align-items: center; gap: var(--sp-2); min-height: 2.75rem; } .wp-face-meta { font-weight: 800; }
 /* Read from the sofa: the code and its words large. */
-.wps-join.far output { font-size: 4.5rem; } .wps-join.far h2 { font-size: 1.6rem; } .wps-join.far p { font-size: 1.15rem; }
+.wps-join.far output { font-size: clamp(6rem, 13vw, 11rem); } .wps-join.far h2 { font-size: 1.8rem; } .wps-join.far li { font-size: 1.35rem; }
 /* With the options away, their buttons stand in the middle, clear of the game's controls and the two chips. */
 .wp-editor.tucked .wp-editor-corner { top: 34%; inset-inline: 0; justify-content: center; pointer-events: none; } .wp-editor.tucked .wp-editor-corner .wp-btn { pointer-events: auto; }
 .wsc-remote h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
@@ -721,6 +721,11 @@ details.wp-save-name[open] summary::before { content: '−'; }
   .wp-tap.wp-sound { top: max(var(--sp-2), env(safe-area-inset-top)); left: auto; transform: none; inset-inline-end: calc(var(--sp-16) + 3.25rem + env(safe-area-inset-right)); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
   .wp-sound svg { display: block; } .wp-sound span { display: none; }
 }
+/* A television or a computer: the sound button stands in the corner under the menu button, beside the picture and not on it. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .wp-tap.wp-sound { top: calc(max(var(--sp-2), env(safe-area-inset-top)) + 3.25rem); left: auto; transform: none; inset-inline-end: max(var(--sp-2), env(safe-area-inset-right)); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+  .wp-sound svg { display: block; } .wp-sound span { display: none; }
+}
 /* Read from a sofa: at 1080p a tile's second line is 25px, and the saves panel 29px with buttons 64 high. */
 html.tv-mode .wp-menu .wp-tile small { font-size: clamp(25px, 2.35vh, 50px); }
 html.tv-mode .wp-side .wp-menu:has(.wp-slots) { width: min(100%, max(46vw, 40rem)); }
@@ -729,3 +734,10 @@ html.tv-mode .wp-menu:has(.wp-slots) h2 { font-size: clamp(40px, 3.7vh, 80px); }
 html.tv-mode .wp-menu:has(.wp-slots) :is(.wp-slot-cue, .wp-btn) { min-height: 64px; }
 /* At this size the foot of the saves is the end of the list, not a bar over it, so it is never cut off. */
 html.tv-mode .wp-menu .wp-slots-foot { position: static; }
+
+/* A controller only (PadOnly.tsx): a bar with the player and Leave, and the pad over all the rest. */
+.wp-padonly > header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: max(var(--sp-2), env(safe-area-inset-top)) max(var(--sp-3), env(safe-area-inset-right)) var(--sp-2) max(var(--sp-3), env(safe-area-inset-left)); }
+.wp-padonly > header div { display: grid; min-width: 0; } .wp-padonly > header b { font-size: 1.6rem; line-height: 1.2; } .wp-padonly > header small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.wp-padonly .wp-btn { min-height: max(2.75rem, 44px); min-width: 5rem; }
+.wp-padonly-field { position: relative; flex: 1 1 auto; min-height: 0; }
+.wp-padonly-words { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--sp-3); padding: var(--sp-4); text-align: center; }

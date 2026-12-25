@@ -158,6 +158,9 @@ pub struct SeatView {
     pub host: SeatHost,
     /// Who joined.
     pub seats: Vec<SeatHolder>,
+    /// How many players the console takes; left out when that isn't known.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub players: i64,
     /// For the host, while it lasts.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub code: String,
@@ -407,6 +410,7 @@ impl SeatBook {
         let mut v = SeatView {
             host: SeatHost { name: t.host_name.clone(), device: t.device.clone(), seat: t.host_seat, started_at: t.started / 1000 },
             seats: t.holders.clone(),
+            players: t.game.players,
             code: String::new(),
             expires_at: 0,
         };

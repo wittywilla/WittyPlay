@@ -15,6 +15,7 @@ import type { Background, ControlsData, SaveControl } from '../../consoles'
 import type { ControllerData, Profile } from '../../mapping'
 import { type PlayStart, startQuery } from '../playStart'
 import { joinedGame } from '../shell/invites'
+import PadOnly from '../../PadOnly'
 import { stopPath } from '../../saves'
 import './games.css'
 
@@ -134,7 +135,9 @@ export function GamePage({ start, onClose, onSettings }: { start: PlayStart; onC
   if (opts.emulator && it) return <Suspense fallback={<Spinner />}><EmulatorPlay it={it} emulator={opts.emulator} onClose={host.close} /></Suspense>
   return (
     <>
-      <Suspense fallback={<Spinner />}><GamePlayer key={run} host={host} /></Suspense>
+      {opts.pad && host.joined
+        ? <PadOnly host={host} onPicture={() => setOpts((o) => ({ ...o, pad: false }))} />
+        : <Suspense fallback={<Spinner />}><GamePlayer key={run} host={host} /></Suspense>}
       {choosing && it && (
         <Suspense fallback={null}>
           <CorePicker scope={{ kind: 'game', itemId: it.id, title: it.title, consoleShort: consoleName(it.console || '') }} playing
