@@ -92,6 +92,7 @@ fn space(v: &Viewport) -> Space {
         reduce_transparency: v.comfort.reduce_transparency,
         bold_text: v.comfort.bold_text,
         letters: 0,
+        min_target: 0.0,
     }
 }
 

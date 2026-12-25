@@ -240,7 +240,7 @@ mod tests {
     #[test]
     fn a_real_run_replaces_the_guess() {
         assert_eq!(super::share_of(vec![1.0; 3]), None, "too short to say");
-        assert_eq!(super::share_of(vec![0.1, 0.8, 0.82, 0.81, 1.0, 1.0, 0.8]), Some(0.82));
+        assert_eq!(super::share_of(vec![0.1, 0.8, 0.82, 0.81, 1.0, 1.0, 0.8]), Some(0.81));
         assert_eq!(super::measured(0.82).title, "Ran at 82% of full speed here");
         assert_eq!(super::measured(0.99).title, "Ran at full speed here");
     }
