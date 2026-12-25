@@ -148,6 +148,7 @@ pub fn shape(it: &Item) -> Value {
         "playMode": "",
         "insertFx": "",
         "console": item_console(it),
+        "form": crate::sources::shape::form(&item_console(it)).unwrap_or("disc"),
         "titles": titles,
     })
 }

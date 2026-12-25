@@ -44,6 +44,7 @@ pub fn routes() -> Router<Arc<App>> {
     Router::new()
         .route("/games/{id}/wittyplay", get(get_one).put(put_one))
         .route("/games/{id}/wittyplay/picture", get(picture))
+        .route("/games/{id}/art/{role}", get(own_art))
         .route("/games/{id}/wittyplay/download", get(download))
         .route("/games/{id}/wittyplay/import", post(import))
         .route("/games/{id}/wittyplay/writeout", post(writeout))
@@ -162,6 +163,29 @@ pub async fn do_picture(app: &App, host: &HostClient, who: &Who, id: &str, name:
         (header::CONTENT_TYPE, image_type(b).unwrap_or("application/octet-stream")),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::CACHE_CONTROL, "no-store"),
+    ];
+    Ok((StatusCode::OK, h, b.clone()).into_response())
+}
+
+/// GET /games/{id}/art/{role}: the person's own picture of the game for one role (its disc or
+/// cartridge is `media`), for anyone who may see the game. 404 where there is none, and the
+/// asker draws its own.
+async fn own_art(State(app): AppState, cx: Cx, Path((id, role)): Path<(String, String)>) -> Result<Response, Problem> {
+    Ok(do_own_art(&app, cx.host(), &Who::of(&app, &cx)?, &id, &role).await.unwrap_or_else(IntoResponse::into_response))
+}
+
+pub async fn do_own_art(app: &App, host: &HostClient, _who: &Who, id: &str, role: &str) -> Result<Response, Fail> {
+    let none = || Fail::not_found("no such picture");
+    if !ARTWORK_ROLES.contains(&role) {
+        return Err(none());
+    }
+    let (_, shelf) = sidecar_game(app, host, id).await?;
+    let d = shelf.sidecar(host).await.and_then(Result::ok).ok_or_else(none)?;
+    let b = d.files.get(d.artwork.first(role)).filter(|b| image_type(b).is_some()).ok_or_else(none)?;
+    let h = [
+        (header::CONTENT_TYPE, image_type(b).unwrap_or("application/octet-stream")),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::CACHE_CONTROL, "private, max-age=300"),
     ];
     Ok((StatusCode::OK, h, b.clone()).into_response())
 }
