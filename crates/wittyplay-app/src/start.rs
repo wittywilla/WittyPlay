@@ -164,6 +164,8 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     let lead = "Play the games you have, on this computer. No account and no server.";
     let y = d.heading("Ready to play", lead, (x, y, w));
     let y = if home.closed.is_empty() { y } else { closed(&mut d, &home.closed, (x, y, w)) };
+    // The first start: what to do, in three short lines. Gone as soon as there is a folder or a game played.
+    let y = if home.recent.is_empty() && home.folders.is_empty() { welcome(&mut d, (x, y, w)) } else { y };
     // Someone new has no games to go on with: where games come from is first then.
     let new = home.recent.is_empty();
     let left = if new { sources(&mut d, home, (x, y, column)) } else { played(&mut d, home, (x, y, column)) };
@@ -184,6 +186,19 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     };
     scene.default_focus = Some(crate::parts::id(&first));
     scene
+}
+
+/// Three steps for someone who has never used it.
+fn welcome(d: &mut Draw<'_>, (x, mut y, w): (f32, f32, f32)) -> f32 {
+    let steps = [
+        "1. Add the folder where you keep your games.",
+        "2. Choose a game and press Play.",
+        "3. A controller works from here on: move with the stick, choose with the bottom button, go back with the right one.",
+    ];
+    for (i, words) in steps.into_iter().enumerate() {
+        y = d.help(&format!("welcome/{i}"), words, (x, y, w));
+    }
+    y + d.size
 }
 
 /// Why no game can start here, said before someone tries.
