@@ -164,6 +164,10 @@ mod tests {
         assert!(Pins::approved(&core, &sum).is_ok());
         assert!(Pins::approved(&core, &"0".repeat(64)).is_err());
         assert_eq!(std::fs::read(ok.from()).unwrap(), b"core");
+        // Windows lets nobody change the file while it's open.
+        #[cfg(windows)]
+        assert!(std::fs::write(&core, b"else").is_err());
+        drop(ok);
         std::fs::write(&core, b"else").unwrap();
         assert!(pins.open(&core).is_err(), "a changed file");
         let other = dir.path().join("b_libretro.so");
