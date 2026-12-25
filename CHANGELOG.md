@@ -10,6 +10,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 - **A game waits for a controller that runs out or drops out,** says whose it was, and carries on when it is back or another is picked up. You can also hand that player to a second controller, or play on without it.
 - **Controllers are easier to set up:** ready layouts for each console, a test mode where presses only light up the drawing, the drawing on phones too, and two alike controllers are told apart.
 - **A console's page and a game's page say how it will run here** before you press Play. A small computer starts with lighter settings by itself, unless you chose a performance profile, and the page says what was chosen. No console is called full speed until its games have been timed.
+- **The desktop app is easier to find your way in:** a first start is one welcome column, arrows and the stick move up and down within a column, switches show whether they are on, the game screen says how to open the menu, and recent games name their console.
 - **WittyPlay is an app too,** for Windows, macOS and Linux: play your own games with no server. Add a games folder or open
   one game's file, with a keyboard, a mouse, touch or controllers. Each game runs in a closed room there as well, and nothing is looked up online until you turn it on.
 - A games library with games of no known console no longer says it is empty, and the buttons above the games are quiet, with the lesser ones behind "More" on a phone.

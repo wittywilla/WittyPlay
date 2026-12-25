@@ -133,7 +133,9 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
         y = d.help("scanning", &words, (x, y, w));
     }
     let add = Press::new("add", if first { "Add a games folder" } else { "Add another folder" });
-    let add = if first { add.note("The app finds the games in it, and leaves the files as they are").kind(Kind::Main) } else { add };
+    // The system's own folder window doesn't listen to a controller.
+    let found = "The games in it are found, and the files stay as they are. Choosing it takes a mouse or keyboard.";
+    let add = if first { add.note(found).kind(Kind::Main) } else { add };
     let open = Press::new("open", "Open a game file");
     let open = if first { open.note("Play one file from anywhere, without adding it") } else { open };
     let y = d.buttons(&[add, open], !first, (x, y, w));
@@ -152,7 +154,9 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     let (free_w, free_h) = (v.size.0 - v.insets.left - v.insets.right, v.size.1 - v.insets.top - v.insets.bottom);
     let margin = if v.tv { s * 3.0 } else { s * 1.25 };
     let (room, gutter) = (free_w - margin * 2.0, s * 2.0);
-    let two = (room - gutter) / 2.0 >= s * NARROWEST;
+    // Someone with no games yet has one thing to do: one column, and no empty one beside it.
+    let first_start = home.recent.is_empty() && home.folders.is_empty();
+    let two = !first_start && (room - gutter) / 2.0 >= s * NARROWEST;
     let column = (s * WIDEST).min(if two { (room - gutter) / 2.0 } else { room });
     let w = if two { column * 2.0 + gutter } else { column };
     let x = v.insets.left + (free_w - w) / 2.0;
@@ -162,15 +166,19 @@ pub fn scene(v: &Viewport, home: &Home, theme: &Theme, before: Option<&Scene>, t
     let from = d.scene.nodes.len();
     let y = lockup(&mut d, (x, v.insets.top + margin, w));
     let lead = "Play the games you have, on this computer. No account and no server.";
-    let y = d.heading("Ready to play", lead, (x, y, w));
+    let y = d.heading(if first_start { "Welcome" } else { "Ready to play" }, lead, (x, y, w));
     let y = if home.closed.is_empty() { y } else { closed(&mut d, &home.closed, (x, y, w)) };
     // The first start: what to do, in three short lines. Gone as soon as there is a folder or a game played.
-    let y = if home.recent.is_empty() && home.folders.is_empty() { welcome(&mut d, (x, y, w)) } else { y };
+    let y = if first_start { welcome(&mut d, (x, y, w)) } else { y };
     // Someone new has no games to go on with: where games come from is first then.
     let new = home.recent.is_empty();
     let left = if new { sources(&mut d, home, (x, y, column)) } else { played(&mut d, home, (x, y, column)) };
     let (x2, y2) = if two { (x + column + gutter, y) } else { (x, left + s) };
-    let right = if new { played(&mut d, home, (x2, y2, column)) } else { sources(&mut d, home, (x2, y2, column)) };
+    let right = match (first_start, new) {
+        (true, _) => left,
+        (false, true) => played(&mut d, home, (x2, y2, column)),
+        (false, false) => sources(&mut d, home, (x2, y2, column)),
+    };
     let foot = [Press::new("settings", "Settings").kind(Kind::Quiet), Press::new("credits", "Open-source credits").kind(Kind::Quiet)];
     let narrow = w.min(s * 32.0);
     let end = d.buttons(&foot, true, (x + (w - narrow) / 2.0, left.max(right) + s * 0.5, narrow)) + margin - v.insets.top;
@@ -193,7 +201,7 @@ fn welcome(d: &mut Draw<'_>, (x, mut y, w): (f32, f32, f32)) -> f32 {
     let steps = [
         "1. Add the folder where you keep your games.",
         "2. Choose a game and press Play.",
-        "3. A controller works from here on: move with the stick, choose with the bottom button, go back with the right one.",
+        "3. With a controller: stick to move, bottom button to choose, right button to go back. Keys: arrows, Enter, Esc.",
     ];
     for (i, words) in steps.into_iter().enumerate() {
         y = d.help(&format!("welcome/{i}"), words, (x, y, w));
