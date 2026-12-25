@@ -53,7 +53,8 @@ fn fail(e: rusqlite::Error) -> Fail {
 /// What a person keeps about a game: nothing, when nothing was kept.
 pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> {
     let battery = app.save_dir(user, item).is_ok_and(|d| SafeDir::open(&d).is_ok_and(|d| d.has("save.srm")));
-    let mut m = GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, seconds: 0, cheats: vec![], has_battery: battery };
+    let mut m =
+        GamePersonal { favourite: false, note: String::new(), plays: 0, last_played: 0, seconds: 0, cheats: vec![], has_battery: battery };
     let row = app
         .db()?
         .lock()
@@ -61,7 +62,14 @@ pub fn game_meta(app: &App, user: i64, item: i64) -> Result<GamePersonal, Fail> 
             "SELECT favourite, note, plays, last_played, cheats, seconds FROM wittyplay_game_meta WHERE user_id = ? AND item_id = ?",
             params![user, item],
             |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, String>(4)?, r.get::<_, i64>(5)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, i64>(5)?,
+                ))
             },
         )
         .optional()

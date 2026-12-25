@@ -12,9 +12,9 @@ use crate::web::{Done, Fail, Who, done};
 use serde_json::json;
 use std::path::Path as FsPath;
 use std::sync::Arc;
-use witty::{Cx, Problem};
 use witty::host::HostClient;
 use witty::web::{IntoResponse, Path, Response, Router, StatusCode, get, header};
+use witty::{Cx, Problem};
 use wittyplay_core::folder::SafeDir;
 
 /// The routes.
@@ -80,7 +80,10 @@ pub async fn do_memories(app: &App, host: &HostClient, who: &Who) -> Done {
             }
         }
         for s in list_shots(&dir.join("shots")) {
-            all.push((s.taken, json!({"kind": "shot", "item": id, "title": it.title, "console": console, "at": s.taken, "name": s.name, "hasThumb": true})));
+            all.push((
+                s.taken,
+                json!({"kind": "shot", "item": id, "title": it.title, "console": console, "at": s.taken, "name": s.name, "hasThumb": true}),
+            ));
         }
     }
     all.sort_by_key(|(at, _)| std::cmp::Reverse(*at));

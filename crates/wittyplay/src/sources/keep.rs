@@ -283,14 +283,7 @@ pub fn links(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
             String::new(),
             format!("/page/wittyplay-together?of={id}"),
         ),
-        to(
-            "memories",
-            "Memories of it",
-            "Its saves and screenshots",
-            "photo",
-            String::new(),
-            format!("/page/wittyplay-memories?of={id}"),
-        ),
+        to("memories", "Memories of it", "Its saves and screenshots", "photo", String::new(), format!("/page/wittyplay-memories?of={id}")),
     ];
     if c.who.admin {
         out.push(to(

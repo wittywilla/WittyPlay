@@ -3769,6 +3769,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "witty-format"
+version = "0.10.0-alpha"
+source = "git+https://github.com/wittywilla/WittyMediaServer?rev=cb0d04847a90193d5ab28df29a909215b6e04db4#cb0d04847a90193d5ab28df29a909215b6e04db4"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "image",
+ "jiff",
+ "quick-xml",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "witty-host"
 version = "0.10.0-alpha"
 source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=cbdc437f3ee907e58416a2d7b861a1f91f88302f#cbdc437f3ee907e58416a2d7b861a1f91f88302f"
@@ -3914,6 +3930,7 @@ dependencies = [
  "ureq",
  "witty",
  "witty-api",
+ "witty-format",
  "witty-host",
  "witty-hostkit",
  "witty-manifest",

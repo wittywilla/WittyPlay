@@ -298,9 +298,12 @@ fn open(raw: &[u8]) -> Result<Read_, Fail> {
         return Err(bad("this file unpacks to too much"));
     }
     let doc = &p.doc;
-    let mine = doc.manifest.get("extensions").and_then(|e| e.get(MINE)).cloned().ok_or_else(|| {
-        bad("this .wittyplay describes a game, not someone's saves: an administrator adds it on the game's page")
-    })?;
+    let mine = doc
+        .manifest
+        .get("extensions")
+        .and_then(|e| e.get(MINE))
+        .cloned()
+        .ok_or_else(|| bad("this .wittyplay describes a game, not someone's saves: an administrator adds it on the game's page"))?;
     let mine: Mine = serde_json::from_value(mine).map_err(|_| bad("this file is damaged"))?;
     let text = |place: &str| doc.get(place).and_then(Value::as_str).unwrap_or_default().to_owned();
     let cheats = doc
