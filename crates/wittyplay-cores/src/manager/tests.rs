@@ -18,12 +18,20 @@ fn touch(dir: &Path, id: &str) {
     fs::write(dir.join(file_name(id)), b"x").unwrap();
 }
 
+/// `witty.json` names what the package carries, and this core isn't in it.
+fn core_is_never_packaged(id: &str) -> bool {
+    !include_str!("../../../../witty.json").contains(id)
+}
+
 #[test]
 fn no_non_commercial_core_offered() {
     for c in CONSOLES.iter() {
         for core in &c.cores {
             assert!(!consoles::is_non_commercial(&core.id), "{} is non-commercial and must not be offered", core.id);
-            assert!(!core.license.to_lowercase().contains("non"), "{} has licence {:?}", core.id, core.license);
+            // Two have a part with such terms. They come from their makers alone, and that is said before the download.
+            let part = wittyplay_core::terms::non_commercial_part(&core.id);
+            assert_eq!(core.license.to_lowercase().contains("non"), part, "{} has licence {:?}", core.id, core.license);
+            assert!(!part || core_is_never_packaged(&core.id), "{} is in the package", core.id);
             assert!(valid_id(&core.id), "{:?} is not a valid core name", core.id);
         }
     }
