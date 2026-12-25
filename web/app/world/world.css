@@ -273,3 +273,10 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .w-tile-words b.long { font-size: .8em; } :is(.world, .w-sheet) .w-shell .w-label b.long { font-size: .66em; }
 .world .w-hero .w-hero-text.w-setup { display: block; }
 .w-licences { max-height: min(24rem, calc(100dvh - 24rem)); min-height: 7rem; overflow: auto; }
+
+/* Your game file: what is in it, one row each. */
+.w-gamefile ul { list-style: none; margin: 0; padding: 0; }
+.w-gamefile li label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
+.w-gamefile li input { width: 24px; height: 24px; flex: none; accent-color: var(--w-accent, currentColor); }
+.w-gamefile li span { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.w-gamefile .w-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }

@@ -32,6 +32,7 @@ pub mod patches;
 pub mod performance;
 pub mod play;
 pub mod profiles;
+pub mod gamefile;
 pub mod saves;
 mod seats;
 pub(crate) mod server_pages;
@@ -114,6 +115,7 @@ fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
         .merge(shots::routes())
         .merge(games::routes())
         .merge(saves::routes())
+        .merge(gamefile::routes())
         .merge(seats::routes())
         .merge(online::routes())
         .merge(invites::routes())

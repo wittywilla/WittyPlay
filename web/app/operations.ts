@@ -206,4 +206,7 @@ export const OPERATIONS: readonly (readonly [method: string, path: string, opera
   ["PUT","/items/{id}","putGame"],
   ["GET","/items/{id}/artwork","listGameArtwork"],
   ["GET","/items/{id}/artwork/file","getGameArtworkFile"],
+  ["GET","/games/{id}/mine/file","exportGameFile"],
+  ["POST","/games/{id}/mine/look","lookAtGameFile"],
+  ["POST","/games/{id}/mine/take","takeGameFile"],
 ]

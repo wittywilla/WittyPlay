@@ -132,7 +132,7 @@ pub fn game_layer(app: &App, user: i64, console: &str, item: i64) -> Result<Laye
 }
 
 /// Replaces one level. An empty one takes no row.
-fn set_game_layer(app: &App, user: i64, console: &str, item: i64, l: &Layer) -> Result<(), Fail> {
+pub(super) fn set_game_layer(app: &App, user: i64, console: &str, item: i64, l: &Layer) -> Result<(), Fail> {
     let db = app.db()?;
     let c = db.lock();
     if l.is_empty() {

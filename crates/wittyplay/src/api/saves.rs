@@ -343,7 +343,7 @@ macro_rules! signed_in {
 }
 
 /// A failure as a response: a 503 asks to be tried again in 10 seconds.
-fn failed(f: Fail) -> Response {
+pub(super) fn failed(f: Fail) -> Response {
     let retry = f.status == 503;
     let mut r = f.into_response();
     if retry {
@@ -352,7 +352,7 @@ fn failed(f: Fail) -> Response {
     r
 }
 
-fn file_reply(b: Vec<u8>, name: &str) -> Response {
+pub(super) fn file_reply(b: Vec<u8>, name: &str) -> Response {
     (
         StatusCode::OK,
         [
