@@ -351,13 +351,18 @@ impl Session {
             let mut st = self.view();
             let theirs: Vec<_> = st.viewers.iter().filter(|v| v.hello.person == person).cloned().collect();
             for v in theirs {
-                v.fixed.store(seat.unwrap_or(FREE), Ordering::Release);
+                // Someone whose seat didn't change keeps their controllers as they arranged them.
+                let want = seat.unwrap_or(FREE);
+                if v.fixed.swap(want, Ordering::AcqRel) == want {
+                    continue;
+                }
                 let ports: Vec<i32> = match seat {
                     Some(n) if n < 0 => Vec::new(),
                     Some(n) => vec![n],
                     None => vec![0],
                 };
-                let (_, gone) = self.claim_seats_locked(&mut st, &v, Some(&ports), seat.is_some());
+                let (_, gone) = self.claim_seats_locked(&mut st, &v, Some(&ports), true);
+                v.any_seat.store(seat.is_none(), Ordering::Relaxed);
                 released.extend(gone);
             }
             released.retain(|&p| st.seat_of[p as usize].is_none());

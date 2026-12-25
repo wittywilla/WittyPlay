@@ -549,7 +549,7 @@ mod tests {
         // Two people: the starter hands Pat the first player and takes theirs, then takes it back.
         let v = do_move_seat(&app, &me, &sid, "9", &body(json!({"seat": 0}))).unwrap().1;
         assert!(v["host"]["seat"] == 3 && v["seats"][0]["seat"] == 0, "handing over the first player: {v}");
-        assert_eq!(app.play.seats.seating(&sid), [(me.id, Some(3)), (pat.id, Some(0))]);
+        assert_eq!(app.play.seats.seating(&sid), [(pat.id, Some(0)), (me.id, Some(3))]);
         assert_eq!(do_stop_play(&app, &pat, &sid, None).await.unwrap_err().status, 404, "player 1 ended someone else's game");
         let v = do_move_seat(&app, &me, &sid, "me", &body(json!({"seat": 0}))).unwrap().1;
         assert!(v["host"]["seat"] == 0 && v["seats"][0]["seat"] == 3, "taking it back: {v}");

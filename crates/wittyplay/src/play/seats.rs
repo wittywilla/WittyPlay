@@ -366,13 +366,14 @@ impl SeatBook {
         self.lock().tables.get(sid).map_or(0, |t| t.host_seat)
     }
 
-    /// Everybody in a game with the player each has, the starter first; `None` for the starter at
+    /// Everybody in a game with the player each has; `None` for the starter at
     /// player 1, whose devices choose.
     pub fn seating(&self, sid: &str) -> Vec<(i64, Option<i64>)> {
         let g = self.lock();
         let Some(t) = g.tables.get(sid) else { return Vec::new() };
-        let mut out = vec![(t.host, (t.host_seat != 0).then_some(t.host_seat))];
-        out.extend(t.holders.iter().map(|h| (h.user_id, Some(h.seat))));
+        // The starter last, so that player 1 is free by then when it goes back to them.
+        let mut out: Vec<_> = t.holders.iter().map(|h| (h.user_id, Some(h.seat))).collect();
+        out.push((t.host, (t.host_seat != 0).then_some(t.host_seat)));
         out
     }
 
