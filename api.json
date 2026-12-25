@@ -4987,56 +4987,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "games": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "pc": {
-                            "type": "string"
-                          },
-                          "state": {
-                            "type": "string"
-                          },
-                          "cover": {
-                            "type": "string"
-                          },
-                          "page": {
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "running": {
-                            "type": "boolean"
-                          },
-                          "params": {
-                            "type": "object",
-                            "additionalProperties": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "pcs": {
-                      "type": "integer"
-                    },
-                    "have": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/PcGames"
                 }
               }
             }
@@ -7712,7 +7663,7 @@
             }
           }
         },
-        "x-witty-max-body": 67108864,
+        "x-witty-max-body": 100663296,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -7727,8 +7678,7 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        },
-        "x-witty-max-body": 100663296
+        }
       }
     },
     "/games/{id}/mine/take": {
@@ -7770,7 +7720,7 @@
             }
           }
         },
-        "x-witty-max-body": 67108864,
+        "x-witty-max-body": 100663296,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -7785,8 +7735,7 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        },
-        "x-witty-max-body": 100663296
+        }
       }
     }
   },
@@ -9813,6 +9762,58 @@
         "required": [
           "sent"
         ]
+      },
+      "PcGames": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "pc": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "cover": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "running": {
+                  "type": "boolean"
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "pcs": {
+            "type": "integer"
+          },
+          "have": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "responses": {
