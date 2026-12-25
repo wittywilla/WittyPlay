@@ -191,7 +191,7 @@ export function GameDetail({ id }: { id: number }) {
           <div className="w-acts">
             {!stop && <Btn kind="main" big icon="play" id="play" first onClick={() => w.play({ item: id, resume: !!list.length && !fresh })}>{list.length && !fresh ? 'Continue' : 'Play'}</Btn>}
             {!!list.length && !stop && <Btn big id="fresh" onClick={() => w.play({ item: id, resume: fresh })}>{fresh ? 'Continue' : 'From the start'}</Btn>}
-            <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favourites' : 'Add to your favourites'} pressed={!!favourite} onClick={() => void heart()} />
+            <Btn big icon={favourite ? 'heart-on' : 'heart'} id="heart" label={favourite ? 'Take out of your favorites' : 'Add to your favorites'} pressed={!!favourite} onClick={() => void heart()} />
           </div>
           {g.overview && <p className="w-game-about" dir="auto">{g.overview}</p>}
         </div>

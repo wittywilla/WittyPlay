@@ -55,7 +55,7 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
         <p className="w-eyebrow">{w.admin ? 'One step before the first game' : 'Nearly there'}</p>
         <h1>{w.admin ? (needs.length ? `Get the free players for your ${count(needs.length, 'console')}` : 'Finish setting up your consoles') : `Ask ${name} to set up games`}</h1>
         <p className="w-hero-text w-setup" aria-live="polite">{at ? `Setting up ${at}…` : failed || (w.admin
-          ? (needs.length ? `A player is the small program that runs one console’s games. ${about ? `Together they take ${about}. ` : ''}You see each licence first.` : 'Your consoles need something this page can’t download for you. See what each one is missing.')
+          ? (needs.length ? `A player is the small program that runs one console’s games. ${about ? `Together they take ${about}. ` : ''}You see each license first.` : 'Your consoles need something this page can’t download for you. See what each one is missing.')
           : asked ? `Sent. ${who.data?.admin || 'They'} will see it in the server’s notifications.` : 'The games are here, but no console can play them yet.')}</p>
         <div className="w-acts">
           {w.admin
@@ -68,10 +68,10 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
       </div>
       {con && <div className="w-hero-screen"><ConsoleArt c={con} /></div>}
       {open && !reading && <Dialog title="Before you download" size="wide" onClose={() => setOpen(false)} actions={<><Btn kind="main" first icon="download" onClick={() => void run()}>Accept and set up</Btn><Btn onClick={() => setOpen(false)}>Not now</Btn></>}>
-        <p>{`These come from the libretro download server, once${about ? `, and take ${about}` : ''}. Each is free software: press one to read its licence.`}</p>
-        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><button type="button" data-key={'lic' + c.id} onClick={() => setReading(c)}><Icon name="chip" /><b>{c.name}</b><span>{o.name}</span><em>{o.license || 'Licence not stated'}</em></button></li> })}</ul>
+        <p>{`These come from the libretro download server, once${about ? `, and take ${about}` : ''}. Each is free software: press one to read its license.`}</p>
+        <ul className="w-licences">{needs.map((c) => { const o = offerOf(c)!; return <li key={c.id}><button type="button" data-key={'lic' + c.id} onClick={() => setReading(c)}><Icon name="chip" /><b>{c.name}</b><span>{o.name}</span><em>{o.license || 'License not stated'}</em></button></li> })}</ul>
       </Dialog>}
-      {open && reading && read && <Dialog title={`${read.name}: ${read.license || 'licence not stated'}`} size="wide" onClose={() => setReading(null)} actions={<Btn kind="main" first onClick={() => setReading(null)}>Back to the list</Btn>}>
+      {open && reading && read && <Dialog title={`${read.name}: ${read.license || 'license not stated'}`} size="wide" onClose={() => setReading(null)} actions={<Btn kind="main" first onClick={() => setReading(null)}>Back to the list</Btn>}>
         <pre className="w-licence-text" tabIndex={0}>{text}</pre>
       </Dialog>}
     </section>

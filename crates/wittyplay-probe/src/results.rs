@@ -169,7 +169,7 @@ pub fn report_lines(label: &str, g: &GameLine, r: &PageResults) -> Vec<String> {
     out.push(format!("  browser: {}", browser_line(&r.stats)));
     out.push(format!("  pixels: {} records against pixels: {}", go_map(&r.pixels), go_map(&r.mis)));
     let seen: Vec<String> = r.colours.seen.iter().map(|c| go_list(c)).collect();
-    out.push(format!("  colours, worst error out of 255: {} seen: [{}]", r.colours.error, seen.join(" ")));
+    out.push(format!("  colors, worst error out of 255: {} seen: [{}]", r.colours.error, seen.join(" ")));
     out.push(format!("  moved frames by {:.1} ms; waits for the display over time: {}", r.shifted, go_list(&r.waits)));
     if !r.recoveries.is_empty() {
         out.push(format!("  came back after a lost connection, ms: {} why: {}", go_list(&r.recoveries), go_map(&r.drop_why)));
@@ -254,7 +254,7 @@ mod tests {
         assert!(lines.iter().all(|l| !l.starts_with("  photon (pixels)")));
         assert!(lines.contains(&"  browser: decoder=\"hw\" jitterBufferMs=null lost=0".to_string()));
         assert!(lines.contains(&"  pixels: map[dark:0 read:99] records against pixels: map[0:98]".to_string()));
-        assert!(lines.contains(&"  colours, worst error out of 255: 3 seen: [[255 0 0]]".to_string()));
+        assert!(lines.contains(&"  colors, worst error out of 255: 3 seen: [[255 0 0]]".to_string()));
         assert!(lines.contains(&"  moved frames by 0.0 ms; waits for the display over time: [1 2.5]".to_string()));
         assert!(lines.iter().all(|l| !l.contains("came back")), "no recoveries, nothing said");
     }

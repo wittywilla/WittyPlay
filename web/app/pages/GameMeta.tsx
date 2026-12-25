@@ -96,7 +96,7 @@ export function GameSourcesSettings() {
                     <dl>
                       <dt>Sends</dt><dd>{s.sends}.</dd>
                       <dt>Limit</dt><dd>{s.limit}{s.allowance ? ` Used ${(s.used || 0).toLocaleString()} of ${s.allowance.toLocaleString()} ${s.period === 'day' ? 'today' : `this ${s.period}`}.` : ''}</dd>
-                      <dt>Licence</dt><dd>{s.license}.</dd>
+                      <dt>License</dt><dd>{s.license}.</dd>
                       <dt>Gives</dt><dd>{s.gives.join(', ')}.</dd>
                     </dl>
                     <WebLink href={s.site}>{s.name} website</WebLink>

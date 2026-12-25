@@ -112,7 +112,7 @@ fn plays(c: &Ctx<'_>, systems: &[String]) -> String {
 }
 
 fn badges(e: &CatalogEntry) -> Vec<&'static str> {
-    let all = [(e.experimental, "Experimental"), (e.non_commercial, "Non-commercial licence"), (e.needs_bios, "Needs a BIOS file")];
+    let all = [(e.experimental, "Experimental"), (e.non_commercial, "Non-commercial license"), (e.needs_bios, "Needs a BIOS file")];
     all.into_iter().filter(|(on, _)| *on).map(|(_, w)| w).collect()
 }
 
@@ -123,7 +123,7 @@ pub fn list(c: &Ctx<'_>, entries: &[CatalogEntry]) -> Vec<Row> {
         .map(|e| {
             item(format!("emulator-{}", e.id), "view", &e.name)
                 .icon("game")
-                .sub(format!("{} Licence: {}.", plays(c, &e.systems), known(&e.license)).trim())
+                .sub(format!("{} License: {}.", plays(c, &e.systems), known(&e.license)).trim())
                 .trailing(standing(e))
                 .badges(badges(e))
                 .action(nav(format!("{ONE}?item={}&name={}", e.id, query_escape(&e.name))))
@@ -210,7 +210,7 @@ pub fn about(c: &Ctx<'_>, e: &CatalogEntry) -> Vec<Row> {
         item(id, "view", title).icon("info").sub(sub).trailing("Opens a web page").action(json!({"type": "external", "url": url})).done()
     };
     if !e.license_url.is_empty() {
-        out.push(external("licence", &format!("Licence: {}", known(&e.license)), "Read it on its authors’ own page.", &e.license_url));
+        out.push(external("licence", &format!("License: {}", known(&e.license)), "Read it on its authors’ own page.", &e.license_url));
     }
     if !e.upstream.is_empty() {
         out.push(external("project", "Its project", "Its authors’ own page.", &e.upstream));
@@ -230,7 +230,7 @@ pub fn about(c: &Ctx<'_>, e: &CatalogEntry) -> Vec<Row> {
 /// What can be done with an emulator that isn't being installed now.
 fn install_rows(e: &CatalogEntry, row: &dyn Fn(&str, String) -> Item) -> Vec<Row> {
     let mut out = vec![];
-    let licence = if e.license.trim().is_empty() { "its licence" } else { &e.license };
+    let licence = if e.license.trim().is_empty() { "its license" } else { &e.license };
     let install = cmd_with("wittyplay:emulator.install", &e.id, json!({"license": e.license}));
     if let Some(m) = &e.manual {
         out.push(
@@ -260,7 +260,7 @@ fn install_rows(e: &CatalogEntry, row: &dyn Fn(&str, String) -> Item) -> Vec<Row
             row("install", format!("Accept {licence} and install {}", e.name))
                 .icon("download")
                 .sub(format!(
-                    "{}It is its authors' work, under its own licence, and runs as a separate program. No games or BIOS files come with it.",
+                    "{}It is its authors' work, under its own license, and runs as a separate program. No games or BIOS files come with it.",
                     size_words(e.download_bytes)
                 ))
                 .action(install)

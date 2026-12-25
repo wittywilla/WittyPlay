@@ -258,7 +258,7 @@ fn play_game(c: &Config, j: &Job, r: &mut CheckResult) {
             r.reason = "no frames at all".into();
         } else if r.max_colors <= 1 {
             r.outcome = OUTCOME_BLANK.into();
-            r.reason = "every picture was a single colour".into();
+            r.reason = "every picture was a single color".into();
         } else if r.changes <= 1 {
             r.outcome = OUTCOME_FROZEN.into();
             r.reason = "the picture never changed".into();

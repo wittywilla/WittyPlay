@@ -563,7 +563,7 @@ const CORE_NOTES: &[NoteRow] = &[
     ("mesen-s", "accuracy", "Very accurate, and the one that plays Satellaview games (with BS-X.bin).", &[]),
     ("bsnes", "accuracy", "Today's bsnes, the reference for accuracy, and the heaviest on the processor.", &[]),
     ("gambatte", "accuracy", "Very accurate, and light.", &[]),
-    ("sameboy", "accuracy", "The most accurate, with Super Game Boy borders and colours.", &[]),
+    ("sameboy", "accuracy", "The most accurate, with Super Game Boy borders and colors.", &[]),
     ("mgba", "balanced", "Accurate and fast, with the most features.", &[]),
     ("gearboy", "speed", "Light and fast, with good compatibility.", &[]),
     ("vba_next", "speed", "Fast, for slower servers, and less accurate.", &[]),

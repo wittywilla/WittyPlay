@@ -13,7 +13,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let manifest_path = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into();
     let mut credits = Credits::collect(&Collect { manifest_path, ..Collect::default() })?;
     let apache = credits.entries.iter().find(|e| e.license == "Apache-2.0" && e.text.contains("END OF TERMS AND CONDITIONS"));
-    let apache = apache.ok_or("no crate has the Apache licence's text")?.text.clone();
+    let apache = apache.ok_or("no crate has the Apache license's text")?.text.clone();
     // The letters and icons the app draws with aren't crates.
     let (inter, noto) = (witty_screens_assets::INTER_LICENCE, witty_screens_assets::NOTO_LICENCE);
     for (name, version, license, source, text) in [
@@ -48,7 +48,7 @@ fn page(entries: &[Entry]) -> String {
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>WittyPlay: open-source credits</title>\n\
          <style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}\
          summary{padding:.4rem 0;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n</head>\n<body>\n<main>\n\
-         <h1>Open-source credits</h1>\n<p>WittyPlay is made with the work of others. Each opens to its licence.</p>\n",
+         <h1>Open-source credits</h1>\n<p>WittyPlay is made with the work of others. Each opens to its license.</p>\n",
     );
     for (kind, title) in [(Kind::Native, "Letters, icons and native parts"), (Kind::Crate, "Rust crates")] {
         if !entries.iter().any(|e| e.kind == kind) {

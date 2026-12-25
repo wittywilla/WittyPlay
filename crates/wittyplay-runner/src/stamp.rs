@@ -130,7 +130,7 @@ mod tests {
         let (cw, ch) = stamp_cell(w, h);
         for (i, c) in STAMP_COLOURS.iter().enumerate() {
             let at = (ch * w + i * 2 * cw) * 4;
-            assert_eq!(&frame[at..at + 4], &[c[2], c[1], c[0], 0xff], "colour {i}");
+            assert_eq!(&frame[at..at + 4], &[c[2], c[1], c[0], 0xff], "color {i}");
         }
     }
 }

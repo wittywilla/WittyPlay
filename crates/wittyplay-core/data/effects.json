@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "The picture's effects, in the order they are done, on one frame the size of the game (sw by sh game pixels) drawn into a picture of pw by ph screen pixels. u is the place in the picture, 0 to 1 from its top left corner; g is the same place in the game's frame after cropping; c is the colour, 0 to 1 a channel; l is c's brightness, 0.299 r + 0.587 g + 0.114 b, taken once after glow. v is the setting's value and the other names are the step's numbers. A step whose value is its 'off' is left out.",
+  "about": "The picture's effects, in the order they are done, on one frame the size of the game (sw by sh game pixels) drawn into a picture of pw by ph screen pixels. u is the place in the picture, 0 to 1 from its top left corner; g is the same place in the game's frame after cropping; c is the color, 0 to 1 a channel; l is c's brightness, 0.299 r + 0.587 g + 0.114 b, taken once after glow. v is the setting's value and the other names are the step's numbers. A step whose value is its 'off' is left out.",
   "steps": [
     { "id": "curve", "setting": "display.curve", "off": 0, "numbers": { "bend": 0.18 }, "does": "k = 2u - 1; u = k * (1 + k.yx * k.yx * v * bend) / 2 + 1/2; outside 0 to 1 is black" },
     { "id": "crop", "settings": ["display.cropX", "display.cropY"], "off": 0, "numbers": {}, "does": "g = v/100 + u * (1 - 2v/100), across with cropX and down with cropY" },

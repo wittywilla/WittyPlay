@@ -1547,7 +1547,7 @@
     {
       "key": "instance0.firmware.favouriteColour",
       "kind": "number",
-      "label": "Favourite colour",
+      "label": "Favorite color",
       "default": 0,
       "step": 1,
       "scope": "user",

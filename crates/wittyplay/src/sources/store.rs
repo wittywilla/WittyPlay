@@ -172,7 +172,7 @@ async fn store_console_rows(c: &Ctx<'_>, id: &str) -> Vec<Row> {
         if k.source == "custom" && !v.console.cores.iter().any(|l| l.id == k.id) {
             out.push(
                 item(format!("core-{}", k.id), "view", &k.name)
-                    .sub(format!("A custom core: third-party, unverified. Licence: {}.", non_empty(&[&k.license, "not known"])))
+                    .sub(format!("A custom core: third-party, unverified. License: {}.", non_empty(&[&k.license, "not known"])))
                     .trailing("Ready")
                     .icon("plug")
                     .badges(["Custom"])
@@ -220,7 +220,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     if !k.about.is_empty() {
         sub.push(k.about.clone());
     }
-    sub.push(format!("Licence: {}.", non_empty(&[&k.license, "not known"])));
+    sub.push(format!("License: {}.", non_empty(&[&k.license, "not known"])));
     if let Some(f) = bios_missing(k) {
         sub.push(format!("Needs your own BIOS file, such as {f}."));
     }
@@ -254,7 +254,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
     let install = cmd("wittyplay:core.install", &k.id);
     if k.can_install {
         out.push(
-            item(format!("install-{}", k.id), "view", format!("Accept {} and install {}", non_empty(&[&k.license, "its licence"]), k.name))
+            item(format!("install-{}", k.id), "view", format!("Accept {} and install {}", non_empty(&[&k.license, "its license"]), k.name))
                 .icon("download")
                 .sub("Downloads it from buildbot.libretro.com, the libretro project's build server. It stays its authors' work, a separate program.")
                 .action(install)
@@ -264,7 +264,7 @@ fn core_rows(c: &Ctx<'_>, k: &CoreChoice, can_download: bool) -> Vec<Row> {
         out.push(
             item(format!("update-{}", k.id), "view", format!("Update {}", k.name))
                 .icon("download")
-                .sub(format!("Downloads the newest build again, under the same licence ({}).", non_empty(&[&k.license, "its own"])))
+                .sub(format!("Downloads the newest build again, under the same license ({}).", non_empty(&[&k.license, "its own"])))
                 .action(install)
                 .done(),
         );
@@ -521,7 +521,7 @@ async fn console_photo_rows(c: &Ctx<'_>) -> Vec<Row> {
         item("console-photos", "view", "Download console photos from Wikimedia")
             .icon("photo")
             .trailing(trailing)
-            .sub("Each console's hardware, credited with its author and licence.")
+            .sub("Each console's hardware, credited with its author and license.")
             .control(switch("", on))
             .action(action)
             .done(),

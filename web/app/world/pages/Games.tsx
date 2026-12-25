@@ -114,7 +114,7 @@ export function Shelves({ console: c, genre, first, children }: { console?: stri
   return (
     <>
       <div className="w-tools one" data-block>
-        <Btn kind="soft" icon={fav ? 'heart-on' : 'heart'} id="only-fav" pressed={fav} onClick={() => setFav(!fav)}>Favourites</Btn>
+        <Btn kind="soft" icon={fav ? 'heart-on' : 'heart'} id="only-fav" pressed={fav} onClick={() => setFav(!fav)}>Favorites</Btn>
         <div className="w-tools-mid">{children}</div>
         <Btn kind="soft" icon="sort" id="sort" label={`Sort and view. Now ${SORTS.find((o) => o.value === sort)?.label}`} onClick={() => setOpen(true)}>{SORTS.find((o) => o.value === sort)?.label}</Btn>
       </div>
@@ -123,7 +123,7 @@ export function Shelves({ console: c, genre, first, children }: { console?: stri
         <Pick label="Shown as" value={look.layout} options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
         {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size of the covers" value={look.size} options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} onChange={(size) => setLook({ size })} />}
       </Sheet>}
-      {error ? <Failed what="These games" why={error} retry={retry} /> : waiting ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favourites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>
+      {error ? <Failed what="These games" why={error} retry={retry} /> : waiting ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favorites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>
         : <Covers items={items} total={total} next={next} first={first} layout={look.layout} size={look.size} />}
     </>
   )

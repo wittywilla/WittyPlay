@@ -53,7 +53,7 @@ const CONSOLE_PHOTO_RETRY_SECS: i64 = 7 * 24 * 3600;
 
 /// What an administrator is told before opting in: what is fetched, from where, and under which
 /// licences. Every app shows these same words beside the switch.
-pub const CONSOLE_PHOTO_NOTICE: &str = "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and licence. Turning it off deletes them.";
+pub const CONSOLE_PHOTO_NOTICE: &str = "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and license. Turning it off deletes them.";
 
 /// Finds a console's picture; a fake in tests.
 pub trait PhotoSource: Send + Sync {

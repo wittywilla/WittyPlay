@@ -136,7 +136,7 @@
     },
     {
       "capability": "tasks",
-      "why": "Shows finding out about games and converting their files in the server's Tasks, where they can be cancelled."
+      "why": "Shows finding out about games and converting their files in the server's Tasks, where they can be canceled."
     },
     {
       "capability": "sessions",

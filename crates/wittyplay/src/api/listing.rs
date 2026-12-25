@@ -64,7 +64,7 @@ impl Sort {
             "added" => Sort::Added,
             "played" => Sort::Played,
             "favourites" => Sort::Favourites,
-            _ => return Err(Fail::bad("sort is title, released, rating, added, played or favourites")),
+            _ => return Err(Fail::bad("sort is title, released, rating, added, played or favorites")),
         })
     }
 }
@@ -568,7 +568,7 @@ mod tests {
                 moth,
                 game(14, "apple quest", ("nes", "1"), None, 400, None, &[]),
                 game(20, "Zed", ("gb", "2"), Some(2001), 50, Some(7.0), &[]),
-                Item { id: "9".into(), library: "1".into(), kind: "movie".into(), title: "A film".into(), ..Default::default() },
+                Item { id: "9".into(), library: "1".into(), kind: "movie".into(), title: "A movie".into(), ..Default::default() },
             ];
             Fake { who, module: false, lists: Default::default(), store: Arc::new(Mutex::new(store)) }
         }
@@ -613,7 +613,7 @@ mod tests {
             if !kid {
                 libraries.push(l("2", "More games", "games"));
             }
-            libraries.push(l("3", "Films", "movies"));
+            libraries.push(l("3", "Movies", "movies"));
             Ok(Libraries { libraries })
         }
     }
@@ -794,7 +794,7 @@ mod tests {
         assert_eq!(w.refused(&alex(), "offset=-1").await.status, 400);
         assert_eq!(w.refused(&alex(), "decade=old").await.status, 400);
         assert_eq!(w.refused(&alex(), "library=99").await.status, 404);
-        assert_eq!(w.refused(&alex(), "library=3").await.status, 404, "films are not a games library");
+        assert_eq!(w.refused(&alex(), "library=3").await.status, 404, "movies are not a games library");
     }
 
     /// A Kids profile sees what the host shows it: not game 12, not library 2, and asking for that library is 404.

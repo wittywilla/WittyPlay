@@ -197,7 +197,7 @@ pub(crate) mod tests {
         assert!(a.is_cancelled() && !b.is_cancelled());
         tasks.on_cancelled(&json!({"id": "t3"}));
         let _c = tasks.start(&host, "Three", c.clone()).await;
-        assert!(c.is_cancelled(), "a task cancelled before its id was known went on");
+        assert!(c.is_cancelled(), "a task canceled before its id was known went on");
     }
 
     /// Work goes on when the server makes no row for it.

@@ -588,7 +588,7 @@ mod tests {
             Ok(Libraries {
                 libraries: vec![
                     Library { id: "1".into(), name: "Games".into(), kind: "games".into(), ..Default::default() },
-                    Library { id: "2".into(), name: "Films".into(), kind: "movies".into(), ..Default::default() },
+                    Library { id: "2".into(), name: "Movies".into(), kind: "movies".into(), ..Default::default() },
                     Library { id: "3".into(), name: "More games".into(), kind: "games".into(), ..Default::default() },
                 ],
             })

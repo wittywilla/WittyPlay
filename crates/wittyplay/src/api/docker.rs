@@ -216,14 +216,14 @@ pub async fn do_install(app: &App, who: &Who, id: &str, raw: &[u8]) -> Done {
     let b: B = serde_json::from_slice(&raw[..raw.len().min(4 << 10)]).unwrap_or_default();
     if b.license != e.license {
         let sent: String = b.license.chars().take(80).collect();
-        tracing::warn!(cat = "emulators", emulator = id, licence = %e.license, sent = %sent, "an emulator's licence wasn't the one shown");
+        tracing::warn!(cat = "emulators", emulator = id, licence = %e.license, sent = %sent, "an emulator's license wasn't the one shown");
         return Err(word(
             "license",
             400,
-            format!("{} is under its own licence, {}. Confirm you've seen it to install.", e.name, e.license),
+            format!("{} is under its own license, {}. Confirm you've seen it to install.", e.name, e.license),
         ));
     }
-    tracing::info!(cat = "emulators", emulator = id, licence = %e.license, by = who.id, audit = "yes", "emulator licence accepted");
+    tracing::info!(cat = "emulators", emulator = id, licence = %e.license, by = who.id, audit = "yes", "emulator license accepted");
     // Know which machine the download is for before choosing it.
     let _ = d.runtime().await;
     match d.install(id) {

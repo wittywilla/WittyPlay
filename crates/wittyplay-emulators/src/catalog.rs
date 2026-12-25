@@ -529,7 +529,7 @@ impl Manifest {
                 return Err(bad("listed twice".into()));
             }
             if e.name.is_empty() || e.license.is_empty() || e.systems.is_empty() {
-                return Err(bad("needs a name, a licence and at least one console".into()));
+                return Err(bad("needs a name, a license and at least one console".into()));
             }
             if e.version != PLACEHOLDER && !VALID_VERSION.is_match(&e.version) {
                 return Err(bad(format!("the version {:?} can't be a folder name", e.version)));
@@ -553,7 +553,7 @@ impl Manifest {
                 return Err(bad(format!("the image digest must be sha256:<64 hex> or {PLACEHOLDER}")));
             }
             if !e.license_url.is_empty() && !https_with_host(&e.license_url) {
-                return Err(bad("the licence address must be https".into()));
+                return Err(bad("the license address must be https".into()));
             }
             if e.players < 0 || e.players > 4 || e.requires.memory_mb < 0 || e.requires.cpus < 0.0 {
                 return Err(bad("players is 0 to 4, and requirements can't be negative".into()));

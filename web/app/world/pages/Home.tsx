@@ -97,7 +97,7 @@ export function Home() {
       {played.length > 2 ? <Row title="Recently played">{tiles}</Row> : fresh}
       {!!consoles.length && <Row title="Your consoles" kind="consoles" all={{ label: 'All consoles', go: () => w.section({ at: 'consoles' }) }}>{consoles.map((c) => <ConsoleTile key={c.id} c={c} small />)}</Row>}
       {played.length > 2 && fresh}
-      {!!data.favourites.length && <Row title="Your favourites">{data.favourites.map((g) => <GameTile key={g.id} g={{ ...g, favourite: true }} />)}</Row>}
+      {!!data.favourites.length && <Row title="Your favorites">{data.favourites.map((g) => <GameTile key={g.id} g={{ ...g, favourite: true }} />)}</Row>}
       {classics.length > 4 && <Row title="Classics">{classics.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
       {data.shelves.filter((s) => s.items.length > 3 && !/Utility|Demo/.test(s.name)).slice(0, 2).map((s) => <Row key={s.name} title={s.name} all={{ label: `All ${s.count}`, go: () => w.go({ at: 'games', genre: s.kind === 'genre' ? s.name : undefined, title: s.name }) }}>{s.items.map((g) => <GameTile key={g.id} g={g} />)}</Row>)}
       </div>

@@ -253,12 +253,12 @@ pub static SETTINGS: LazyLock<Vec<Setting>> = LazyLock::new(|| {
     Setting::new("display.lcdGrid", GROUP_DISPLAY, "LCD grid", KIND_SLIDER, json!(0.0)).section("Screen effects").help("The gaps between pixels on a handheld's screen.").range(0.0, 1.0, 0.05).shader(),
     Setting::new("display.blend", GROUP_DISPLAY, "Frame blend", KIND_SLIDER, json!(0.0)).section("Screen effects").help("Mixes each picture with the last, as a slow LCD did. Handheld games that flicker sprites on purpose look right with it.").range(0.0, 0.8, 0.05).shader(),
     Setting::new("display.flicker", GROUP_DISPLAY, "Tube flicker", KIND_SLIDER, json!(0.0)).section("Screen effects").caution("This makes the picture flicker. Leave it off if flashing or flickering light affects you. It stays off when your device asks for reduced motion.").range(0.0, 1.0, 0.05).shader().motion(),
-    Setting::new("display.brightness", GROUP_DISPLAY, "Brightness", KIND_SLIDER, json!(1.0)).section("Colour").range(0.5, 1.5, 0.01),
-    Setting::new("display.contrast", GROUP_DISPLAY, "Contrast", KIND_SLIDER, json!(1.0)).section("Colour").range(0.5, 1.5, 0.01),
-    Setting::new("display.saturation", GROUP_DISPLAY, "Colour strength", KIND_SLIDER, json!(1.0)).section("Colour").range(0.0, 2.0, 0.01),
-    Setting::new("display.gamma", GROUP_DISPLAY, "Gamma", KIND_SLIDER, json!(1.0)).section("Colour").range(0.5, 2.0, 0.01).shader(),
-    Setting::new("display.bezel", GROUP_DISPLAY, "Around the picture", KIND_CHOICE, json!("none")).section("Around the picture").choices(&["none", "Black", "color", "A colour", "image", "An image of yours"]),
-    Setting::new("display.bezelColor", GROUP_DISPLAY, "Colour", KIND_COLOR, json!("#14161e")).section("Around the picture"),
+    Setting::new("display.brightness", GROUP_DISPLAY, "Brightness", KIND_SLIDER, json!(1.0)).section("Color").range(0.5, 1.5, 0.01),
+    Setting::new("display.contrast", GROUP_DISPLAY, "Contrast", KIND_SLIDER, json!(1.0)).section("Color").range(0.5, 1.5, 0.01),
+    Setting::new("display.saturation", GROUP_DISPLAY, "Color strength", KIND_SLIDER, json!(1.0)).section("Color").range(0.0, 2.0, 0.01),
+    Setting::new("display.gamma", GROUP_DISPLAY, "Gamma", KIND_SLIDER, json!(1.0)).section("Color").range(0.5, 2.0, 0.01).shader(),
+    Setting::new("display.bezel", GROUP_DISPLAY, "Around the picture", KIND_CHOICE, json!("none")).section("Around the picture").choices(&["none", "Black", "color", "A color", "image", "An image of yours"]),
+    Setting::new("display.bezelColor", GROUP_DISPLAY, "Color", KIND_COLOR, json!("#14161e")).section("Around the picture"),
     Setting::new("display.bezelImage", GROUP_DISPLAY, "Image", KIND_BEZEL, json!(0.0)).section("Around the picture"),
     Setting::new("display.bezelInset", GROUP_DISPLAY, "Picture size inside it", KIND_SLIDER, json!(0.0)).section("Around the picture").help("Makes room for what's around the picture.").range(0.0, 45.0, 1.0).unit("%"),
     Setting::new("display.crosshair", GROUP_DISPLAY, "Crosshair over the game", KIND_TOGGLE, json!(true)).section("Pointer").help("Shows where the mouse is over games you point at. Turn it off for games that draw their own pointer."),
@@ -441,7 +441,7 @@ pub fn clean_value(s: &Setting, v: &Value) -> Result<Value, String> {
         }
         KIND_COLOR => match v {
             Value::String(t) if COLOR_RE.is_match(t) => Ok(v.clone()),
-            _ => Err("must be a colour like \"#102030\"".into()),
+            _ => Err("must be a color like \"#102030\"".into()),
         },
         KIND_BEZEL => match v.as_f64() {
             Some(f) if v.is_number() && (0.0..=9007199254740992.0).contains(&f) && f == f.trunc() => Ok(json!(f)),

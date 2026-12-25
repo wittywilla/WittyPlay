@@ -102,7 +102,7 @@ impl fmt::Display for Error {
             Error::Archive(a) => f.write_str(a.msg),
             Error::NoGame => f.write_str("this archive holds no game for this console"),
             Error::WorkerGone => write!(f, "{} (its reader stopped)", ERR_DAMAGED.msg),
-            Error::Cancelled => f.write_str("the operation was cancelled"),
+            Error::Cancelled => f.write_str("the operation was canceled"),
             Error::Message(m) => f.write_str(m),
         }
     }
