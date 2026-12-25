@@ -76,6 +76,66 @@
         "macos-x64": ["bundled/macos-x64/support/LRPS2.zip"],
         "macos-arm64": ["bundled/macos-arm64/support/LRPS2.zip"]
       }
+    },
+    {
+      "name": "Gambatte libretro core (starter)",
+      "version": "5ab5012",
+      "license": "GPL-2.0-only",
+      "source": "https://github.com/libretro/gambatte-libretro/archive/5ab5012179b54dd2f8c142f324d3e714c98cecac.tar.gz",
+      "text": "licenses/starter/gambatte.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/starter/index.json", "bundled/linux-x64/starter/core/", "bundled/linux-x64/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/linux-x64/starter/licenses/gambatte.txt"],
+        "linux-arm64": ["bundled/linux-arm64/starter/index.json", "bundled/linux-arm64/starter/core/", "bundled/linux-arm64/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/linux-arm64/starter/licenses/gambatte.txt"],
+        "linux-armv7": ["bundled/linux-armv7/starter/index.json", "bundled/linux-armv7/starter/core/", "bundled/linux-armv7/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/linux-armv7/starter/licenses/gambatte.txt"],
+        "windows-x64": ["bundled/windows-x64/starter/index.json", "bundled/windows-x64/starter/core/", "bundled/windows-x64/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/windows-x64/starter/licenses/gambatte.txt"],
+        "macos-x64": ["bundled/macos-x64/starter/index.json", "bundled/macos-x64/starter/core/", "bundled/macos-x64/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/macos-x64/starter/licenses/gambatte.txt"],
+        "macos-arm64": ["bundled/macos-arm64/starter/index.json", "bundled/macos-arm64/starter/core/", "bundled/macos-arm64/starter/sources/gambatte-libretro-5ab5012.tar.gz", "bundled/macos-arm64/starter/licenses/gambatte.txt"]
+      }
+    },
+    {
+      "name": "Libbet and the Magic Floor (starter game)",
+      "version": "0.08",
+      "license": "Zlib",
+      "source": "https://github.com/pinobatch/libbet/archive/46a765a2c01701bffb8c0b7dd6e4be3a6b193090.tar.gz",
+      "text": "licenses/starter/libbet.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-x64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-x64/starter/licenses/libbet.txt"],
+        "linux-arm64": ["bundled/linux-arm64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/linux-arm64/starter/licenses/libbet.txt"],
+        "linux-armv7": ["bundled/linux-armv7/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/linux-armv7/starter/sources/libbet-0.08.tar.gz", "bundled/linux-armv7/starter/licenses/libbet.txt"],
+        "windows-x64": ["bundled/windows-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/windows-x64/starter/sources/libbet-0.08.tar.gz", "bundled/windows-x64/starter/licenses/libbet.txt"],
+        "macos-x64": ["bundled/macos-x64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/macos-x64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-x64/starter/licenses/libbet.txt"],
+        "macos-arm64": ["bundled/macos-arm64/starter/games/Libbet_and_the_Magic_Floor.gb", "bundled/macos-arm64/starter/sources/libbet-0.08.tar.gz", "bundled/macos-arm64/starter/licenses/libbet.txt"]
+      }
+    },
+    {
+      "name": "µCity (starter game)",
+      "version": "1.3",
+      "license": "GPL-3.0-or-later AND CC-BY-SA-4.0 AND BSD-2-Clause",
+      "source": "https://github.com/AntonioND/ucity/archive/d1880a2a112d7c26f16c0fc06a15b6c32fdc9137.tar.gz",
+      "text": "licenses/starter/ucity.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/starter/games/uCity.gbc", "bundled/linux-x64/starter/sources/ucity-1.3.tar.gz", "bundled/linux-x64/starter/licenses/ucity.txt"],
+        "linux-arm64": ["bundled/linux-arm64/starter/games/uCity.gbc", "bundled/linux-arm64/starter/sources/ucity-1.3.tar.gz", "bundled/linux-arm64/starter/licenses/ucity.txt"],
+        "linux-armv7": ["bundled/linux-armv7/starter/games/uCity.gbc", "bundled/linux-armv7/starter/sources/ucity-1.3.tar.gz", "bundled/linux-armv7/starter/licenses/ucity.txt"],
+        "windows-x64": ["bundled/windows-x64/starter/games/uCity.gbc", "bundled/windows-x64/starter/sources/ucity-1.3.tar.gz", "bundled/windows-x64/starter/licenses/ucity.txt"],
+        "macos-x64": ["bundled/macos-x64/starter/games/uCity.gbc", "bundled/macos-x64/starter/sources/ucity-1.3.tar.gz", "bundled/macos-x64/starter/licenses/ucity.txt"],
+        "macos-arm64": ["bundled/macos-arm64/starter/games/uCity.gbc", "bundled/macos-arm64/starter/sources/ucity-1.3.tar.gz", "bundled/macos-arm64/starter/licenses/ucity.txt"]
+      }
+    },
+    {
+      "name": "Big2Small (starter game)",
+      "version": "1.0.0",
+      "license": "GPL-3.0-or-later",
+      "source": "https://github.com/mdsteele/big2small/archive/20cdeb0f9e7ebb24454f74c5e354476cca6de2ac.tar.gz",
+      "text": "licenses/starter/big2small.txt",
+      "files": {
+        "linux-x64": ["bundled/linux-x64/starter/games/Big2Small.gb", "bundled/linux-x64/starter/sources/big2small-1.0.0.tar.gz", "bundled/linux-x64/starter/licenses/big2small.txt"],
+        "linux-arm64": ["bundled/linux-arm64/starter/games/Big2Small.gb", "bundled/linux-arm64/starter/sources/big2small-1.0.0.tar.gz", "bundled/linux-arm64/starter/licenses/big2small.txt"],
+        "linux-armv7": ["bundled/linux-armv7/starter/games/Big2Small.gb", "bundled/linux-armv7/starter/sources/big2small-1.0.0.tar.gz", "bundled/linux-armv7/starter/licenses/big2small.txt"],
+        "windows-x64": ["bundled/windows-x64/starter/games/Big2Small.gb", "bundled/windows-x64/starter/sources/big2small-1.0.0.tar.gz", "bundled/windows-x64/starter/licenses/big2small.txt"],
+        "macos-x64": ["bundled/macos-x64/starter/games/Big2Small.gb", "bundled/macos-x64/starter/sources/big2small-1.0.0.tar.gz", "bundled/macos-x64/starter/licenses/big2small.txt"],
+        "macos-arm64": ["bundled/macos-arm64/starter/games/Big2Small.gb", "bundled/macos-arm64/starter/sources/big2small-1.0.0.tar.gz", "bundled/macos-arm64/starter/licenses/big2small.txt"]
+      }
     }
   ],
   "native": "native.json",
@@ -99,7 +159,7 @@
     },
     {
       "capability": "library.files.write",
-      "why": "Puts a game an administrator uploads into the games library they chose for that, never over a file that is there.",
+      "why": "Puts a game an administrator uploads into the games library they chose for that, or the starter games into a library of their own, never over a file that is there.",
       "optional": true
     },
     {
@@ -234,7 +294,7 @@
     },
     {
       "capability": "native.run",
-      "why": "Runs the libretro cores and standalone emulators an administrator downloads, each from native.json's list of builds by hash, only in the game runner's closed room."
+      "why": "Runs the libretro cores and standalone emulators an administrator downloads or adds from the package, each from native.json's list of builds by hash, only in the game runner's closed room."
     }
   ],
   "rooms": {

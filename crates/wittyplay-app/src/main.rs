@@ -13,6 +13,7 @@ mod logs;
 mod parts;
 mod play;
 mod start;
+mod starter;
 mod window;
 mod work;
 mod world;

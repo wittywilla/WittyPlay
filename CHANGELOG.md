@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **Something to play right away:** the app’s first start offers “Play something now”, and on a server an administrator can add the same three free games from the set-up step. They are Libbet and the Magic Floor, µCity and Big2Small, played by Gambatte, which the package builds from its source. Nothing is added until you ask, and you can remove them.
 - **The headset's consoles show your own disc, cartridge and box pictures** from a game's `.wittyplay`: the server now passes them on.
 - **A game waits for a controller that runs out or drops out,** says whose it was, and carries on when it is back or another is picked up. You can also hand that player to a second controller, or play on without it.
 - **Controllers are easier to set up:** ready layouts for each console, a test mode where presses only light up the drawing, the drawing on phones too, and two alike controllers are told apart.

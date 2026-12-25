@@ -370,8 +370,14 @@ impl Manager {
         let key = download_key(&self.dir, id);
         DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).insert(key.clone(), d.clone());
         let _live = InProgress { key, d: d.clone() };
-        let body = self.fetch_bytes(&url, Some(&d), cancel)?;
-        let lib = extract_one(&body, &file_name(id)).map_err(|e| Error(format!("unpacking {id}: {e}")))?;
+        // A core the package was built with is taken from it, and nothing is downloaded.
+        let (lib, url) = match self.packaged_core(id)? {
+            Some(lib) => (lib, "the package".to_owned()),
+            None => {
+                let body = self.fetch_bytes(&url, Some(&d), cancel)?;
+                (extract_one(&body, &file_name(id)).map_err(|e| Error(format!("unpacking {id}: {e}")))?, url)
+            }
+        };
         let sum = hex(&Sha256::digest(&lib));
         if (!pin.sha256.is_empty() && !pin.sha256.eq_ignore_ascii_case(&sum))
             || (pin.size != 0 && pin.size != lib.len() as u64)
@@ -408,6 +414,16 @@ impl Manager {
         .map_err(|e| Error(e.to_string()))?;
         write_file(&data.join(format!("{id}.core.json")), &rec, 0o644)?;
         Ok(self.find(id))
+    }
+
+    /// The package's own build of a core, when it has one: `starter/core/`, beside the support files' folder.
+    fn packaged_core(&self, id: &str) -> Result<Option<Vec<u8>>> {
+        let Some(folder) = self.packaged.as_deref().and_then(Path::parent) else { return Ok(None) };
+        match fs::read(folder.join("starter/core").join(file_name(id))) {
+            Ok(b) => Ok(Some(b)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// The package's copy of a support file, when it has one.

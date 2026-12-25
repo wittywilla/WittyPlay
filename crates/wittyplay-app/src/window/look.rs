@@ -216,3 +216,29 @@ fn screens() {
     s.app.closing(&Geometry { size: (1280.0, 800.0), position: None, fullscreen: false });
     drop(std::fs::remove_dir_all(work));
 }
+
+/// "Play something now" with the games and the core a package has: a game starts and draws, and they can be removed
+/// again without the offer coming back.
+#[test]
+#[ignore = "needs a packaged module with the starter core"]
+fn starter_games() {
+    let module = std::env::var("WITTYPLAY_STARTER_MODULE").expect("the module folder of a packaging/build.sh build");
+    let work = std::env::temp_dir().join(format!("wittyplay-starter-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&work);
+    let data = work.join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    let app = Window::new(PathBuf::from(module), data.clone(), Waker::new(|| {}));
+    let mut s = Seen { app, text: Text::default(), out: work.clone() };
+    s.until("the offer is there", |a| a.home.starter == crate::starter::Starter::Offered);
+    s.press("starter");
+    s.plays();
+    assert!(s.app.play.as_ref().is_some_and(|p| p.title().contains("Libbet")), "{:?}", s.app.play.as_ref().map(Play::title));
+    s.press("quit");
+    s.until("the game is over", |a| a.play.is_none());
+    s.go("/");
+    s.until("they are here", |a| a.home.starter == crate::starter::Starter::Added);
+    s.press("starter-remove");
+    s.until("they are gone", |a| a.home.starter == crate::starter::Starter::No && a.home.folders.is_empty());
+    assert!(!crate::starter::folder(&data).exists());
+    drop(std::fs::remove_dir_all(work));
+}

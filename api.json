@@ -4247,6 +4247,59 @@
         }
       }
     },
+    "/gaming/starter": {
+      "get": {
+        "operationId": "getStarterGames",
+        "summary": "The starter games that come with the package, and whether they were added.",
+        "x-witty-auth": "admin",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addStarterGames",
+        "summary": "Adds the starter games to a library of their own, with the core that plays them.",
+        "x-witty-auth": "admin",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeStarterGames",
+        "summary": "Takes the starter games and their library away.",
+        "x-witty-auth": "admin",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/gaming/unpacked": {
       "delete": {
         "operationId": "clearUnpacked",

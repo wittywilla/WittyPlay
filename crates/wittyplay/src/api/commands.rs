@@ -127,6 +127,8 @@ pub const NAMES: &[&str] = &[
     "file.writeout",
     "convert.start",
     "convert.stop",
+    "starter.add",
+    "starter.remove",
 ];
 
 /// How long `game.play` waits for a game to be unpacked before it says how far that has got: well inside the time the
@@ -159,6 +161,8 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
         return Err(f);
     }
     match name {
+        "starter.add" => refreshed(super::starter::do_add(app, host, who).await),
+        "starter.remove" => refreshed(super::starter::do_remove(app, host, who).await),
         "core.install" => refreshed(cores::do_install(app, host, who, item(r)?).await),
         "core.remove" => refreshed(cores::do_remove(app, host, who, item(r)?).await),
         "console.core" => {

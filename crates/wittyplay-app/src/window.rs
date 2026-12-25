@@ -10,6 +10,7 @@ use crate::{
     parts,
     play::{self, Play, Want, Wish},
     start::{self, Folder, Home},
+    starter,
     work::{Done, Work, said},
     world::{self, World},
 };
@@ -59,6 +60,8 @@ pub struct Window {
     work: Option<Work>,
     core: Option<Core>,
     data: PathBuf,
+    /// The module's folder, which has the starter games.
+    module: PathBuf,
     waker: Waker,
     /// The app can't go on: why.
     problem: Option<String>,
@@ -338,7 +341,7 @@ const BACK: &str = "back";
 impl Window {
     /// The app. The module starts on another thread while the window opens.
     pub fn new(module: PathBuf, data: PathBuf, waker: Waker) -> Self {
-        let work = Work::new(module, data.clone(), waker.clone());
+        let work = Work::new(module.clone(), data.clone(), waker.clone());
         let problem = work.as_ref().err().map(|e| format!("The app can't start its threads: {e}"));
         let theme = Arc::new(screens::Theme::named("default").expect("the app comes with its themes"));
         let fullscreen = Kept::load(&data).window.is_some_and(|w| w.fullscreen);
@@ -347,6 +350,7 @@ impl Window {
             work: work.ok(),
             core: None,
             data,
+            module,
             waker,
             problem,
             home: Home::default(),
@@ -427,6 +431,10 @@ impl Window {
     /// What the start page shows changed.
     fn renew_home(&mut self) {
         let (Some(core), Some(work)) = (&self.core, &self.work) else { return };
+        let ours = starter::folder(&self.data);
+        let all = core.folders();
+        let added = all.iter().any(|f| f.path == ours);
+        self.home.starter = starter::state(&self.module, &self.data, added, all.len() > usize::from(added));
         let of = |f: witty_app::Folder| Folder { route: library(&f.path), path: from_home(&f.path), name: capitalized(&f.name) };
         self.home.folders = core.folders().into_iter().map(of).collect();
         self.wears = world::chosen(core);
@@ -822,6 +830,18 @@ impl Window {
             }
             Done::Answer(id, done) => self.answered(id, *done, ask),
             Done::Recent(games) => self.home.recent = games,
+            Done::Starter(how) => {
+                self.changed();
+                match how {
+                    Ok(to) if to.is_empty() => {
+                        // With no folder left there is no world to go back to.
+                        self.go(if self.home.folders.is_empty() { start::ROUTE } else { "/" }, false, ask);
+                        self.say("The starter games were removed.", false, ask);
+                    }
+                    Ok(to) => self.go(&to, false, ask),
+                    Err(why) => self.say(why, true, ask),
+                }
+            }
             Done::Lookups(on, why) => {
                 self.home.lookups = on;
                 if let Some(why) = why {
@@ -1053,6 +1073,19 @@ impl Window {
             "open" => self.choose_file(ask),
             "add" => self.choose_folder(ask),
             "settings" => self.go("/settings", false, ask),
+            "starter" => {
+                if let (Some(core), Some(work)) = (self.core.clone(), &self.work) {
+                    let adds = starter::add(core, self.module.clone(), self.data.clone());
+                    work.ask(async move { Done::Starter(adds.await) });
+                    self.say("Getting the games ready…", false, ask);
+                }
+            }
+            "starter-remove" => {
+                if let (Some(core), Some(work)) = (self.core.clone(), &self.work) {
+                    let takes = starter::remove(core, self.module.clone(), self.data.clone());
+                    work.ask(async move { Done::Starter(takes.await.map(|()| String::new())) });
+                }
+            }
             "lookups" => {
                 if let (Some(core), Some(work)) = (&self.core, &self.work) {
                     work.look_up(core, !self.home.lookups);

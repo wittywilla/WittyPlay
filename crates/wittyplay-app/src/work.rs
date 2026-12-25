@@ -44,6 +44,8 @@ pub enum Done {
     Again(u64, Result<(), String>),
     /// What a page answered.
     Answer(u64, Box<witty_app::Done>),
+    /// The starter games were added (the place to go) or removed (nothing), or why not.
+    Starter(Result<String, String>),
     /// The games played last.
     Recent(Vec<Game>),
     /// Whether games are looked up online now, or why that couldn't be changed.
