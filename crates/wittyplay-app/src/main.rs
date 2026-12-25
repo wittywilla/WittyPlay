@@ -12,6 +12,7 @@ mod kept;
 mod logs;
 mod parts;
 mod play;
+mod snapshot;
 mod start;
 mod starter;
 mod window;
@@ -68,6 +69,13 @@ fn main() {
     };
     if let Err(e) = std::fs::create_dir_all(&data) {
         fails(&format!("The app can't keep its things in {}: {e}", data.display()));
+    }
+    if let Some(to) = std::env::var_os(snapshot::FRAME) {
+        logs::keep(&data);
+        if let Err(e) = snapshot::take(Path::new(&to), module(), data, witty_shell::arguments()) {
+            fails(&e);
+        }
+        return;
     }
     let given: Vec<String> = witty_shell::arguments().iter().map(|p| witty_shell::address(p)).collect();
     if witty_shell::handed_over(&data, &given, witty_shell::opened) {
