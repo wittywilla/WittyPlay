@@ -63,7 +63,7 @@ impl Sort {
             "rating" => Sort::Rating,
             "added" => Sort::Added,
             "played" => Sort::Played,
-            "favourites" => Sort::Favourites,
+            "favorites" => Sort::Favourites,
             _ => return Err(Fail::bad("sort is title, released, rating, added, played or favorites")),
         })
     }
@@ -728,7 +728,7 @@ mod tests {
     #[tokio::test]
     async fn sort_favourites_puts_favourites_first() {
         let w = world().await;
-        assert_eq!(w.ids(&alex(), "sort=favourites").await, [7, 20, 14, 12, 13]);
+        assert_eq!(w.ids(&alex(), "sort=favorites").await, [7, 20, 14, 12, 13]);
         assert_eq!(w.ids(&alex(), "favourite=1").await, [7, 20]);
         assert!(w.ids(&person(3, "adult"), "favourite=1").await.is_empty());
     }
