@@ -1148,7 +1148,7 @@
     "/games/memories": {
       "get": {
         "operationId": "listGameMemories",
-        "summary": "This person's kept screenshots and saves in every game, newest first.",
+        "summary": "This person's screenshots, clips and saves, and what others show the house, newest first.",
         "x-witty-auth": "user",
         "responses": {
           "200": {
@@ -1170,7 +1170,7 @@
     "/games/{id}/shots/{name}": {
       "get": {
         "operationId": "getGameShot",
-        "summary": "A kept screenshot.",
+        "summary": "A kept screenshot or clip.",
         "description": "The server checks the person may see the game before the call reaches the module.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
@@ -1189,6 +1189,15 @@
             "in": "path",
             "required": true,
             "description": "The name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "of",
+            "in": "query",
+            "required": false,
+            "description": "Whose it is, for one another person shows the house.",
             "schema": {
               "type": "string"
             }
@@ -1213,7 +1222,7 @@
       },
       "delete": {
         "operationId": "deleteGameShot",
-        "summary": "Deletes a kept screenshot.",
+        "summary": "Deletes a kept screenshot or clip.",
         "description": "The server checks the person may see the game before the call reaches the module.",
         "x-witty-auth": "user",
         "x-witty-item": "id",
@@ -1237,6 +1246,67 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeGameMemory",
+        "summary": "Names a screenshot or clip, or shows it to the house.",
+        "description": "The server checks the person may see the game before the call reaches the module.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "shared": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-witty-max-body": 4096,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -4986,7 +5056,9 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/PcGames"}
+                "schema": {
+                  "$ref": "#/components/schemas/PcGames"
+                }
               }
             }
           },
@@ -7661,7 +7733,7 @@
             }
           }
         },
-        "x-witty-max-body": 67108864,
+        "x-witty-max-body": 100663296,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -7676,8 +7748,7 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        },
-        "x-witty-max-body": 100663296
+        }
       }
     },
     "/games/{id}/mine/take": {
@@ -7719,7 +7790,7 @@
             }
           }
         },
-        "x-witty-max-body": 67108864,
+        "x-witty-max-body": 100663296,
         "responses": {
           "200": {
             "description": "The answer.",
@@ -7734,8 +7805,76 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
+        }
+      }
+    },
+    "/games/{id}/clips": {
+      "post": {
+        "operationId": "keepGameClip",
+        "summary": "Keeps a short clip of the game in the person's memories.",
+        "description": "The server checks the person may see the game before the call reaches the module. The body is the recording itself.",
+        "x-witty-auth": "user",
+        "x-witty-item": "id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
         },
-        "x-witty-max-body": 100663296
+        "x-witty-max-body": 33554432,
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/games/memories/space": {
+      "get": {
+        "operationId": "getMemorySpace",
+        "summary": "What this person's screenshots and clips take on the disk, and the limit.",
+        "x-witty-auth": "user",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
       }
     }
   },

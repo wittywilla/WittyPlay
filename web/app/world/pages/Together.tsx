@@ -8,7 +8,7 @@ import { ask as askFirst, Dialog } from '../../host/ui/Overlay'
 import { host } from '../../bridge'
 import { binaryUrl } from '../../api'
 import { Icon } from '../icons'
-import { Btn, count, Empty, Failed, GameTile, Head, M, Pick, readyFirst, Row, useAsk, usePicture, useWorld, Wait, when, type HomeData } from '../kit'
+import { Btn, count, Empty, Failed, GameTile, Head, M, OnOff, Pick, readyFirst, Row, useAsk, usePicture, useWorld, Wait, when, type HomeData } from '../kit'
 import { useInputKind } from '../../../prompts'
 
 type Friend = { id: number; name: string; state: 'playing' | 'online' | 'away' | 'offline'; game?: string; item?: number }
@@ -61,39 +61,73 @@ export function Together() {
   )
 }
 
-type Memory = { kind: 'save' | 'shot'; item: number; title: string; console?: string; at: number; name: string; slot?: number; hasThumb: boolean }
-const pathOf = (m: Memory) => (m.kind === 'shot' ? `${M}/games/${m.item}/shots/${encodeURIComponent(m.name)}` : m.hasThumb ? `${M}/games/${m.item}/saves/${m.slot}/thumb` : null)
+type Memory = { kind: 'save' | 'shot' | 'clip'; item: number; title: string; console?: string; at: number; name: string; slot?: number; hasThumb: boolean; called?: string; shared?: boolean; size?: number; of?: number; by?: string }
+const fileOf = (m: Memory) => `${M}/games/${m.item}/shots/${encodeURIComponent(m.name)}`
+const pathOf = (m: Memory) => (m.kind === 'shot' ? `${fileOf(m)}${m.of ? `?of=${m.of}` : ''}` : m.kind === 'save' && m.hasThumb ? `${M}/games/${m.item}/saves/${m.slot}/thumb` : null)
+const keyFor = (m: Memory) => `m${m.of ?? ''}${m.item}${m.kind}${m.name}${m.slot ?? ''}`
+const WORD = { shot: 'screenshot', clip: 'clip', save: 'save' } as const
+const megabytes = (n: number) => `${n && n < 1e6 ? 1 : Math.round(n / (1 << 20))} MB`
 
 function Picture({ m, open, first }: { m: Memory; open: () => void; first?: boolean }) {
   const shot = useBinaryUrl(pathOf(m), m.at)
   const [cover] = usePicture(pathOf(m) ? undefined : m.item, 'poster', 480)
   const [bad, setBad] = useState('')
   const src = [shot, cover].find((u) => u && u !== bad)
-  return <button type="button" className="w-save" data-first={first || undefined} data-key={`m${m.item}${m.kind}${m.name}${m.slot ?? ''}`} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" onError={() => setBad(src)} /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}{m.kind === 'save' && <em className="w-badge"><Icon name="save" />Save</em>}</span><b dir="auto">{m.title}</b><small>{when(m.at)}</small></button>
+  return <button type="button" className="w-save" data-first={first || undefined} data-key={keyFor(m)} onClick={open}><span className="w-save-screen">{src ? <img src={src} alt="" onError={() => setBad(src)} /> : <Icon name={m.kind === 'save' ? 'save' : 'memories'} />}{m.kind === 'save' && <em className="w-badge"><Icon name="save" />Save</em>}{m.kind === 'clip' && <em className="w-badge"><Icon name="play" />Clip</em>}</span><b dir="auto">{m.called || m.title}</b><small>{m.by ? `From ${m.by} · ` : ''}{when(m.at)}</small></button>
 }
 
 export function Memories() {
   const w = useWorld()
   const { data, error, retry } = useAsk<Memory[]>('/games/memories')
-  const [kind, setKind] = useState<'all' | 'shot' | 'save'>('all')
+  const space = useAsk<{ used: number; limit: number }>('/games/memories/space')
+  const [kind, setKind] = useState<'all' | 'shot' | 'clip' | 'save'>('all')
   const [open, setOpen] = useState<Memory | null>(null)
   if (error) return <><Head title="Memories" /><Failed what="Your memories" why={error} retry={retry} /></>
   if (!data) return <><Head title="Memories" /><Wait /></>
   const list = data.filter((m) => kind === 'all' || m.kind === kind)
-  const remove = async (m: Memory) => {
-    if (!await askFirst({ title: m.kind === 'shot' ? 'Delete this screenshot?' : 'Delete this save?', body: 'It is gone for good.', confirm: 'Delete', danger: true })) return
-    try { await api.del(m.kind === 'shot' ? `${M}/games/${m.item}/shots/${encodeURIComponent(m.name)}` : `${M}/games/${m.item}/saves/${m.slot}`); setOpen(null); retry() } catch { w.say('It could not be deleted. Try again.') }
+  const change = async (m: Memory, body: { title?: string; shared?: boolean }) => {
+    try {
+      await api.patch(fileOf(m), body)
+      setOpen({ ...m, ...(body.title !== undefined && { called: body.title }), ...(body.shared !== undefined && { shared: body.shared }) })
+      retry()
+    } catch { w.say('That could not be kept. Try again.') }
   }
-  const keep = async (m: Memory) => { try { const b = await (await fetch(await binaryUrl(pathOf(m)!, m.at))).blob(); await host().save({ name: `${m.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').slice(0, 80) || 'Screenshot'}.png`, type: 'image/png', data: b }) } catch { w.say('It could not be downloaded here.') } }
+  const remove = async (m: Memory) => {
+    if (!await askFirst({ title: `Delete this ${WORD[m.kind]}?`, body: 'It is gone for good.', confirm: 'Delete', danger: true })) return
+    try { await api.del(m.kind === 'save' ? `${M}/games/${m.item}/saves/${m.slot}` : fileOf(m)); setOpen(null); retry(); space.retry() } catch { w.say('It could not be deleted. Try again.') }
+  }
+  const keep = async (m: Memory) => {
+    try {
+      const path = m.kind === 'clip' ? `${fileOf(m)}${m.of ? `?of=${m.of}` : ''}` : pathOf(m)!
+      const b = await (await fetch(await binaryUrl(path, m.at))).blob()
+      const ext = m.name.split('.').pop() || 'png'
+      const type = ext === 'png' ? 'image/png' : `video/${ext}`
+      await host().save({ name: `${(m.called || m.title).replace(/[^\p{L}\p{N} ._-]+/gu, '').slice(0, 80) || 'Memory'}.${ext}`, type, data: b })
+    } catch { w.say('It could not be downloaded here.') }
+  }
+  const counts = (['shot', 'clip', 'save'] as const).map((k) => [data.filter((m) => m.kind === k && !m.of).length, WORD[k]] as const).filter(([n]) => n).map(([n, one]) => count(n, one)).join(', ')
+  const disk = space.data?.used ? ` · screenshots and clips take ${megabytes(space.data.used)} of ${megabytes(space.data.limit)}` : ''
   return (
     <>
-      <Head title="Memories" sub={data.length ? (['shot', 'save'] as const).map((k) => [data.filter((m) => m.kind === k).length, k === 'shot' ? 'screenshot' : 'save'] as const).filter(([n]) => n).map(([n, one]) => count(n, one)).join(' and ') + ' you made · automatic saves stay on each game’s page' : undefined} />
-      {!data.length ? <Empty title="Nothing to look back on yet" text="A screenshot you take in a game’s menu, and every place you save, shows here with its picture."><Btn kind="main" first onClick={() => w.section({ at: 'games' })}>Find a game</Btn></Empty> : <>
-        <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /></div>
-        <div className="w-saves wide memories">{list.map((m, i) => <Picture key={`${m.item}${m.kind}${m.name}${m.slot}`} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
+      <Head title="Memories" sub={counts ? `${counts}${disk}` : undefined} />
+      {!data.length ? <Empty title="Nothing to look back on yet" text="A screenshot or clip you take in a game’s menu, and every place you save, shows here."><Btn kind="main" first onClick={() => w.section({ at: 'games' })}>Find a game</Btn></Empty> : <>
+        <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'clip', label: 'Clips' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /></div>
+        {!list.length && <p className="w-soft">None of these yet.</p>}
+        <div className="w-saves wide memories">{list.map((m, i) => <Picture key={keyFor(m)} m={m} first={i === 0} open={() => setOpen(m)} />)}</div>
       </>}
-      {open && <Dialog title={open.title} size="wide" className="w-memory" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Continue from here' : 'Play the game'}</Btn>{open.kind === 'shot' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}<Btn kind="quiet" className="w-away" icon="trash" onClick={() => void remove(open)}>Delete</Btn></>}><Big m={open} /></Dialog>}
+      {open && <Dialog title={open.called || open.title} size="wide" className="w-memory" onClose={() => setOpen(null)} actions={<><Btn kind="main" icon="play" onClick={() => w.play(open.kind === 'save' ? { item: open.item, slot: open.slot } : { item: open.item, resume: true })}>{open.kind === 'save' ? 'Continue from here' : 'Play the game'}</Btn>{open.kind !== 'save' && <Btn icon="download" onClick={() => void keep(open)}>Download</Btn>}{!open.of && <Btn kind="quiet" className="w-away" icon="trash" onClick={() => void remove(open)}>Delete</Btn>}</>}>
+        <Big m={open} />
+        {open.of ? <p className="w-soft">{open.title}, from {open.by || 'someone in the house'}.</p> : open.kind !== 'save' && <div className="w-mine" key={keyFor(open)}>
+          <label><span>Name</span><input dir="auto" maxLength={80} defaultValue={open.called} placeholder={open.title} onBlur={(e) => { const v = e.target.value.trim(); if (v !== (open.called ?? '')) void change(open, { title: v }) }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></label>
+          <OnOff label="Show it to everyone in the house" help="Others who may play this game can look at it. Only you can delete it." on={!!open.shared} onChange={(on) => void change(open, { shared: on })} />
+        </div>}
+      </Dialog>}
     </>
   )
 }
-function Big({ m }: { m: Memory }) { const src = useBinaryUrl(pathOf(m), m.at); return src ? <img className="w-big" src={src} alt={`${m.title}, ${when(m.at)}`} /> : <p className="w-soft">{m.kind === 'save' ? 'This save has no picture.' : 'Loading…'}</p> }
+function Big({ m }: { m: Memory }) {
+  const src = useBinaryUrl(m.kind === 'clip' ? `${fileOf(m)}${m.of ? `?of=${m.of}` : ''}` : pathOf(m), m.at)
+  if (!src) return <p className="w-soft">{m.kind === 'save' && !m.hasThumb ? 'This save has no picture.' : 'Loading…'}</p>
+  // A clip waits to be asked, and starts silent.
+  return m.kind === 'clip' ? <video className="w-big" src={src} controls muted playsInline /> : <img className="w-big" src={src} alt={`${m.title}, ${when(m.at)}`} />
+}

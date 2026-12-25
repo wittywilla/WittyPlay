@@ -280,3 +280,5 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .w-gamefile li input { width: 24px; height: 24px; flex: none; accent-color: var(--w-accent, currentColor); }
 .w-gamefile li span { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .w-gamefile .w-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+
+.w-mine { display: grid; gap: .8rem; margin-top: 1rem; } .w-mine label { display: grid; gap: .3rem; } .w-mine input { min-height: 44px; min-width: 0; padding: 0 .8rem; border-radius: .7rem; border: 1px solid var(--line); background: var(--field); color: var(--text); font: inherit; }
