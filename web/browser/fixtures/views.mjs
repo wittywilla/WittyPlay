@@ -11,6 +11,8 @@ const routes = {
   listGameConsoles: CONSOLES,
   listGames: { items: GAMES, total: GAMES.length },
   getGame: GAMES[0],
+  getGamesHome: { hero: GAMES.slice(0, 1), continue: [], recent: GAMES, favourites: [], mostPlayed: [], shelves: [] },
+  getPcGames: { games: [], pcs: 0 },
   listGamesPlaying: {},
   listOnlineInvites: { invites: [] },
   listGameProfiles: [],

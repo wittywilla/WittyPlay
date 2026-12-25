@@ -42,7 +42,7 @@ scenario('every source is listed with what it costs, sends and gives, and how th
   const ss = await row(page, 'ScreenScraper')
   assert.match(ss, /Sends\s*Game names and console names\./)
   assert.match(ss, /Used 12 of 1,000 today/)
-  assert.match(ss, /Licence\s*A made-up licence\./)
+  assert.match(ss, /License\s*A made-up licence\./)
   assert.match(ss, /Gives\s*cover, description\./)
   await page.see('2 still to look up.')
   await page.see('By exact file')

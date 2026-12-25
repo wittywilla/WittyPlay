@@ -194,7 +194,7 @@ scenario('a save state is saved from the game menu, from its own file route', pl
   assert.deepEqual([file.name, file.operationId, file.text], ['Before the boss.wpstate', 'exportGameSave', 'made-up state'])
 })
 
-scenario('a recorded clip is saved as a video file', playing({ live: true }), async (page) => {
+scenario('a recorded clip is kept in Memories as a video', playing({ live: true, routes: { keepGameClip: { ok: true } } }), async (page) => {
   await started(page)
   await menu(page)
   await page.click('button', /^More/)
@@ -206,9 +206,9 @@ scenario('a recorded clip is saved as a video file', playing({ live: true }), as
   // The menu opens where it was left, or at its first page.
   if (!(await page.all('button', /^Stop the clip/)).length) await page.click('button', /^More/)
   await page.click('button', /^Stop the clip/)
-  const file = await page.savedFile()
-  assert.deepEqual([file.name, file.operationId], ['Test game 1 clip.webm', undefined])
-  assert.match(file.type, /^video\/webm$/)
-  assert.ok(file.bytes > 100, `${file.bytes} bytes`)
-  await page.see('Clip saved')
+  const kept = await page.called('keepGameClip')
+  assert.deepEqual(kept.path, { id: '301' })
+  assert.match(kept.body.file.type, /^video\/webm/)
+  assert.ok(kept.body.file.size > 100, `${kept.body.file.size} bytes`)
+  await page.see('Clip kept in Memories')
 })
