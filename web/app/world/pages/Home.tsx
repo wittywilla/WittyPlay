@@ -19,7 +19,7 @@ function Continue({ c }: { c: HomeData['continue'][number] }) {
   useEffect(() => { w.ambient(g.id, g.console) }, [g.id]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="w-hero" aria-label="Continue" data-block>
-      <div className="w-hero-cover"><Shell console={g.console || ''} media={con?.media} style={w.look.pictures} src={cover} short={con?.short ?? ''} tilt /></div>
+      <div className="w-hero-cover"><Shell console={g.console || ''} media={con?.media} style={w.look.pictures} mark={g.title} src={cover} short={con?.short ?? ''} tilt /></div>
       <div className="w-hero-words">
         <p className="w-eyebrow">{c.save ? 'Pick up where you left off' : 'Play again'}</p>
         <h1 dir="auto">{g.title}</h1>
@@ -39,7 +39,7 @@ function ContinuePc({ g }: { g: Game }) {
   useEffect(() => { w.ambient(null, 'pc') }, [pc.key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="w-hero" aria-label="Continue" data-block>
-      <div className="w-hero-cover"><Shell console="pc" media="disc" style={w.look.pictures} src={cover} short="PC" tilt /></div>
+      <div className="w-hero-cover"><Shell console="pc" media="disc" style={w.look.pictures} mark={g.title} src={cover} short="PC" tilt /></div>
       <div className="w-hero-words">
         <p className="w-eyebrow">{pc.running ? 'Running now' : 'Play again'}</p>
         <h1 dir="auto">{g.title}</h1>
@@ -61,7 +61,7 @@ function Begin({ g, total }: { g: Game; total: number }) {
   const n = w.consoles.filter((c) => c.totalGames).length
   return (
     <section className="w-hero" aria-label="Start here" data-block>
-      <div className="w-hero-cover"><Shell console={g.console || ''} media={g.pc ? 'disc' : con?.media} style={w.look.pictures} src={cover} short={g.pc ? 'PC' : con?.short ?? ''} tilt /></div>
+      <div className="w-hero-cover"><Shell console={g.console || ''} media={g.pc ? 'disc' : con?.media} style={w.look.pictures} mark={g.title} src={cover} short={g.pc ? 'PC' : con?.short ?? ''} tilt /></div>
       <div className="w-hero-words">
         <p className="w-eyebrow">Ready to play</p>
         <h1 dir="auto">{g.title}</h1>

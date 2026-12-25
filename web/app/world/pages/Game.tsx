@@ -179,7 +179,7 @@ export function GameDetail({ id }: { id: number }) {
   return (
     <>
       <section className="w-game" data-block>
-        <div className="w-game-cover"><Shell console={g.console || ''} media={c?.media} style={w.look.pictures} src={cover} short={c?.short ?? ''} tilt /></div>
+        <div className="w-game-cover"><Shell console={g.console || ''} media={c?.media} style={w.look.pictures} mark={g.title} src={cover} short={c?.short ?? ''} tilt /></div>
         <div className="w-game-words">
           <h1 dir="auto">{g.title}</h1>
           <p className="w-hero-line">{facts.join(' · ')}</p>

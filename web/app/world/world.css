@@ -67,6 +67,7 @@ html[data-mode="light"] .world { --lift: 0 10px 26px rgb(20 33 58 / .18); --card
 :is(.world, .w-sheet) .w-btn.main { background: var(--accent); color: var(--on-accent); } :is(.world, .w-sheet) .w-btn.main:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); } :is(.world, .w-sheet) .w-btn.soft { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); } :is(.world, .w-sheet) .w-btn.danger { background: color-mix(in srgb, var(--danger) 18%, var(--surface-raised)); }
 :is(.world, .w-sheet) .w-btn.soft[aria-pressed="true"] { color: var(--accent); } :is(.world, .w-sheet) .w-btn:is(.soft, .danger):focus-visible { box-shadow: var(--ring); } :is(.world, .w-sheet) .w-btn:active:not(:disabled) { transform: scale(.97); }
 :is(.world, .w-sheet) .w-link { color: var(--accent); font-weight: 800; text-decoration: underline; min-height: max(2.75rem, 44px); }
+.w-fix p .w-link { display: flex; align-items: center; width: max-content; max-width: 100%; }
 .w-spin { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: w-spin .8s linear infinite; } @keyframes w-spin { to { transform: rotate(1turn); } }
 .w-wait { display: flex; align-items: center; justify-content: center; gap: .8rem; padding: 3rem 0; color: var(--text-muted); }
 .w-empty { display: grid; justify-items: center; gap: .7rem; text-align: center; padding: 2.4rem 0; } .w-empty .w-machine { width: 11rem; } .w-empty > .w-icon { width: 3.4rem; height: 3.4rem; color: var(--accent); } .w-empty p { max-width: 32rem; color: var(--text-muted); } .w-empty .w-acts { margin-top: .6rem; }
@@ -281,3 +282,5 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .w-gamefile .w-row { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
 
 .w-mine { display: grid; gap: .8rem; margin-top: 1rem; } .w-mine label { display: grid; gap: .3rem; } .w-mine input { min-height: 44px; min-width: 0; padding: 0 .8rem; border-radius: .7rem; border: 2px solid var(--text-muted); background: transparent; color: var(--text); font: inherit; } .w-memory .w-big { max-height: 42vh; }
+.w-label-drawn i { position: absolute; inset: 0 0 24%; display: grid; place-content: center; font-style: normal; font-weight: 900; font-size: 34cqw; line-height: 1; color: #ffffffd9; text-shadow: 0 2px 8px #0006; }
+.w-line .w-label-drawn i { display: none; }
