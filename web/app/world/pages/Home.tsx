@@ -9,7 +9,7 @@ import { ConsoleArt, Shell } from '../art'
 import { Icon } from '../icons'
 import { SetUp } from './SetUp'
 import { playPc, usePcCover, usePcGames } from '../pc'
-import { Btn, inviting, stuckIn, ConsoleTile, count, Empty, Failed, GameTile, keyOf, M, nameOf, NoGames, onPc, placeOf, playGame, readyFirst, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
+import { Btn, Waiting, inviting, stuckIn, ConsoleTile, count, Empty, Failed, GameTile, keyOf, M, nameOf, NoGames, onPc, placeOf, playGame, readyFirst, Row, stateOf, useAsk, usePicture, useWorld, WaitRow, when, type Game, type HomeData } from '../kit'
 
 function Continue({ c }: { c: HomeData['continue'][number] }) {
   const w = useWorld()
@@ -132,6 +132,7 @@ export function Home() {
       {window.matchMedia?.('(pointer: coarse)').matches && <Btn kind="soft" big icon="together" id="join-code" className="w-join-code" onClick={() => w.section({ at: 'together' })}>Join with a code</Btn>}
       {stuck ? <SetUp g={start} consoles={consoles} /> : pcFirst ? <ContinuePc g={pcLast} /> : last ? <Continue c={last} /> : <Begin g={start} total={total} />}
       {!seen && !stuck && <Welcome done={() => void setSeen(1)} />}
+      {!stuck && <Waiting />}
       <div className="w-rows">
       {played.length > 2 ? <Row title="Recently played">{tiles}</Row> : fresh}
       {!!consoles.length && <Row title="Your consoles" kind="consoles" all={{ label: 'All consoles', go: () => w.section({ at: 'consoles' }) }}>{consoles.map((c) => <ConsoleTile key={c.id} c={c} small />)}</Row>}

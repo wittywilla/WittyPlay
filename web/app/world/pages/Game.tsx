@@ -90,6 +90,7 @@ function HowTo({ console: c }: { console: string }) {
   // A pad's own letters differ from the console's, so its bottom button is shown as that pad prints it.
   const swap = family === 'nintendo'
   const glyph = (id: number) => { const b = PRESSES[id]; return swap && b === 'confirm' ? 'back' : swap && b === 'back' ? 'confirm' : swap && b === 'west' ? 'west' : b }
+  if (!pad && input.kind !== 'remote' && window.matchMedia('(pointer: coarse)').matches) return <p className="w-soft">Press Play and the console’s buttons appear on this screen: {['Move', ...buttons.map((t) => t.label)].join(', ')}. The menu button at the top saves and quits.</p>
   return (
     <div className="w-howto">
       <svg viewBox={`0 0 ${ART_W} ${ART_H}`} aria-hidden="true">
@@ -202,7 +203,7 @@ export function GameDetail({ id }: { id: number }) {
           {list.length ? <div className="w-saves">{list.slice(0, 6).map((s) => <Save key={s.slot} g={g} s={s} />)}</div> : <p className="w-soft">Your place is kept when you leave the game. It shows here with a picture, and you can go on from it.</p>}
         </section>
         <section className="w-panel" data-block><header><h2>Who is playing</h2></header><Players most={meta.data?.players || c?.capabilities?.input.ports || 1} /></section>
-        <section className="w-panel" data-block><header><h2>What the buttons do</h2><Btn kind="quiet" id="buttons" onClick={() => w.go({ at: 'settings', q: 'controllers', console: g.console })}>Change</Btn></header>{g.console && <HowTo console={g.console} />}</section>
+        <section className="w-panel" data-block><header><h2>How to play</h2><Btn kind="quiet" id="buttons" onClick={() => w.go({ at: 'settings', q: 'controllers', console: g.console })}>Change</Btn></header>{g.console && <HowTo console={g.console} />}</section>
         <section className="w-panel" data-block><header><h2>More</h2></header><div className="w-gos">{more.filter((m) => m.show !== false).map((m) => <Go key={m.id} icon={m.icon} title={m.title} text={m.text} onClick={() => setOpen(m.id)} />)}</div>{!!about.length && <dl className="w-facts">{about.map(([k, v]) => <div key={k}><dt>{k}</dt><dd dir="auto">{v}</dd></div>)}</dl>}</section>
       </div>
       {open && open !== 'core' && (

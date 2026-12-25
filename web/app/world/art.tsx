@@ -113,9 +113,6 @@ export function ConsoleArt({ c, className }: { c: Pick<GameConsole, 'id' | 'medi
 export const longWord = (title: string) => (title.split(/\s+/).some((w) => w.length > 11) ? 'long' : undefined)
 
 /** The shell a game stands in: cartridge, card, disc case or box, around its picture. */
-/** Up to two first letters of a name's words. */
-const initials = (name: string) => name.split(/\s+/).map((w) => [...w].find((c) => /[\p{L}\p{N}]/u.test(c)) ?? '').filter(Boolean).slice(0, 2).join('').toUpperCase()
-
 export function Shell({ console: c, media, style, src, short, mark, tilt }: { console: string; media?: string; style: Look['pictures']; src: string; short: string; mark?: string; tilt?: boolean }) {
   // The server gives a picture it can't serve as an error: the drawn label is shown then.
   const [bad, setBad] = useState('')
@@ -129,7 +126,7 @@ export function Shell({ console: c, media, style, src, short, mark, tilt }: { co
         {(kind === 'cart' || kind === 'pocket') && <span className="w-ridges" />}
         {(kind === 'disc' || kind === 'box') && <span className="w-spine"><span>{short}</span></span>}
         <span className={`w-label${src && land === src ? ' land' : ''}`}>
-          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 0.95) setLand(src) }} onError={() => setBad(src)} /> : <span className="w-label-drawn">{mark && <i aria-hidden="true">{initials(mark)}</i>}<b>{short}</b></span>}
+          {src && bad !== src ? <img src={src} alt="" draggable={false} decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > i.naturalHeight * 0.95) setLand(src) }} onError={() => setBad(src)} /> : <span className="w-label-drawn"><b dir="auto" className={longWord(mark ?? '')}>{mark ?? short}</b><small>{mark ? short : ''}</small></span>}
         </span>
       </span>
     </span>
