@@ -587,13 +587,17 @@ mod tests {
         b.join(&code, 2, "Ann").unwrap();
         b.join(&code, 3, "Sam").unwrap();
         assert_eq!(b.assign("s1", 2, 3, 1).unwrap_err(), SeatErr::NotHost);
-        assert_eq!(b.assign("s1", 1, 3, 0).unwrap_err(), SeatErr::Number);
         assert_eq!(b.assign("s1", 1, 3, 8).unwrap_err(), SeatErr::Number);
         assert_eq!(b.assign("s1", 1, 9, 3).unwrap_err(), SeatErr::Nobody);
         b.assign("s1", 1, 3, 1).unwrap();
         assert_eq!((b.seat_of("s1", 3), b.seat_of("s1", 2)), (Some(1), Some(2)), "swapped");
         b.assign("s1", 1, 2, -1).unwrap();
         assert_eq!(b.seat_of("s1", 2), Some(-1));
+        // The first player too: the starter gets the one given up, and takes it back the same way.
+        b.assign("s1", 1, 3, 0).unwrap();
+        assert_eq!((b.seat_of("s1", 3), b.host_seat("s1")), (Some(0), 1));
+        b.assign("s1", 1, 1, -1).unwrap();
+        assert_eq!(b.host_seat("s1"), -1, "the starter may watch");
     }
 
     /// Open rooms and invites seat people with no code; a room not open refuses.
