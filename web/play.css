@@ -96,7 +96,9 @@
 .wps h2 { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
 .wps h3 { margin: 0; font-size: var(--text-lg); font-weight: 650; }
 .wps-head { display: flex; align-items: center; gap: var(--sp-3); }
-.wps-head { position: sticky; top: 0; z-index: 3; margin-top: calc(-1 * var(--sp-4)); padding-block: var(--sp-4) var(--sp-2); background: var(--bg); }
+.wps-head { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 3; margin-top: calc(-1 * var(--sp-4)); padding-block: var(--sp-4) var(--sp-2); background: var(--bg); }
+/* The page scrolls, never its parts: a squashed part spills under the heading and past the key hints. */
+.wps > .wsc-body { flex: none; }
 /* Opened from the server's Settings menu (Controllers), the page is drawn inside Settings, beside its menu (WittyMediaServer
    #763): a column of that page, not a layer over the whole window, and its heading stays in its place. */
 .wps-title { flex: 1; min-width: 0; margin: 0; font-size: var(--page-title); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
