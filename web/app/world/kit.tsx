@@ -27,7 +27,7 @@ export type HomeData = {
 export type World = {
   place: Place; go: (to: Place) => void; section: (to: Place) => void; back: () => void; leave: () => void; play: (s: PlayStart) => void
   look: Look; admin: boolean; name: string; server: string; app: boolean; tv: boolean; consoles: GameConsole[]; consoleOf: (id?: string) => GameConsole | undefined
-  ambient: (item: number | null, console?: string) => void; say: (t: string) => void
+  focused: number | null; ambient: (item: number | null, console?: string) => void; say: (t: string) => void
 }
 const Ctx = createContext<World>(null!)
 export const WorldProvider = Ctx.Provider
@@ -103,6 +103,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
       <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
+      {!list && !g.pc && !!g.plays && !(c && stateOf(c).tone !== 'ok') && <span className="w-ribbon">In progress</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favorite"><Icon name="heart-on" /></span>}
     </button>
   )

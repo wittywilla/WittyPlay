@@ -106,8 +106,21 @@ export function Covers({ items, total, next, first, layout, size }: { items: Gam
   )
 }
 
+/** On a television: what the focused game is, without opening it. Its room is kept, so nothing jumps. */
+function Preview({ items }: { items: Game[] }) {
+  const w = useWorld()
+  const g = items.find((x) => x.id === w.focused)
+  const { data } = useAsk<{ overview?: string }>(g && !g.pc ? `/items/${g.id}` : null)
+  return (
+    <div className="w-preview-tv" aria-hidden="true">
+      {g && <><b dir="auto">{g.title}</b><small>{[w.consoleOf(g.console)?.name, g.year, g.genres?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</small>{data?.overview && <p dir="auto">{data.overview}</p>}</>}
+    </div>
+  )
+}
+
 /** The games of a console, or of a kind, or all of them, the way this person likes to see them. */
 export function Shelves({ console: c, genre, first, pc = [], pcOnly, children }: { console?: string; genre?: string; first?: boolean; pc?: Game[]; pcOnly?: boolean; children?: ReactNode }) {
+  const w = useWorld()
   const [look, setLook] = useLook()
   const [sort, setSort] = useUserPref('worldSort', 'title')
   const [fav, setFav] = useState(false)
@@ -140,7 +153,7 @@ export function Shelves({ console: c, genre, first, pc = [], pcOnly, children }:
         {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size of the covers" value={look.size} options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} onChange={(size) => setLook({ size })} />}
       </Sheet>}
       {error && !pcOnly ? <Failed what="These games" why={error} retry={retry} /> : waiting && !pcOnly ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favorites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>
-        : <Covers items={items} total={total} next={next} first={first} layout={look.layout} size={look.size} />}
+        : <>{w.tv && look.layout !== 'flow' && <Preview items={items} />}<Covers items={items} total={total} next={next} first={first} layout={look.layout} size={look.size} /></>}
     </>
   )
 }
