@@ -51,6 +51,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's fixed
 
+- A performance profile's lighter picture is now used by games, not only its other settings.
 - **Someone who joined a game keeps the player they were given.** On a WebSocket their app could name another.
 - **Turning on custom cores needs your password.** It was meant to, and wasn't checked.
 - **Refreshing a library that is still being refreshed no longer starts again from the first game.** It says how far it has got.
