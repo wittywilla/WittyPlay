@@ -438,12 +438,24 @@ fn setup_rows(c: &Ctx<'_>) -> Vec<Row> {
 /// end saying how far it has got. Nothing for what isn't a games library or a game WittyPlay knows.
 async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let library = c.ask.int("library");
+    // Off: nothing is looked up, so there is no progress to tell of.
+    let off = !crate::online::online_on(&*c.app.db()?);
+    let off_row = || {
+        item("refresh", "view", "Online lookups")
+            .icon("history")
+            .trailing("Off")
+            .sub("Nothing sent. Turn on in Settings.")
+            .done()
+    };
     if library <= 0 {
         let id = c.ask.int("item");
         if id <= 0 {
             return Ok(vec![]);
         }
         let Some(words) = game_refresh_words(c.app, id)? else { return Ok(vec![]) };
+        if off {
+            return Ok(vec![off_row()]);
+        }
         return Ok(vec![
             item("refresh", "view", "Refresh game details")
                 .icon("history")
@@ -462,6 +474,9 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
         .done();
     if games == 0 {
         return Ok(vec![check]);
+    }
+    if off {
+        return Ok(vec![check, off_row()]);
     }
     Ok(vec![
         check,
