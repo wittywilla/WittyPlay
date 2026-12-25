@@ -118,7 +118,7 @@ export function Memories() {
         <div className="w-tools"><Pick label="Show" hidden value={kind} options={[{ value: 'all', label: 'Everything' }, { value: 'shot', label: 'Screenshots' }, { value: 'clip', label: 'Clips' }, { value: 'save', label: 'Saves' }]} onChange={setKind} /><Pick label="Order" hidden value={byGame ? 'game' : 'new'} options={[{ value: 'new', label: 'Newest' }, { value: 'game', label: 'By game' }]} onChange={(v) => void setByGame(v === 'game')} /></div>
         {!list.length && <p className="w-soft">None of these yet.</p>}
         {games.map((of, g) => <Fragment key={of[0]?.item ?? 0}>
-          {byGame && of[0] && <h2 className="w-sub" dir="auto">{of[0].title}</h2>}
+          {byGame && of[0] && <h2 className="w-sub" dir="auto" style={{ marginTop: 24 }}>{of[0].title}</h2>}
           <div className="w-saves wide memories">{of.map((m, i) => <Picture key={keyFor(m)} m={m} first={g === 0 && i === 0} open={() => setOpen(m)} />)}</div>
         </Fragment>)}
       </>}
