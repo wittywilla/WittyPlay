@@ -12,17 +12,25 @@ import { M, useAsk, type Game } from './kit'
 export type PcGame = { key: string; source: 'shared' | 'own'; id: string; title: string; pc: string; state: string; running: boolean; cover?: string; page: string; params: Record<string, string> }
 type Answer = { games: Omit<PcGame, 'key'>[]; pcs: number; have?: string[] }
 const PLAYED = 'worldPcPlayed'
+const LIKED = 'worldPcFavorites'
 
 /** A PC game as a game of the world. Its number is below zero, so it is never one of the library's. */
-const asGame = (g: PcGame, n: number, played: Record<string, number>): Game =>
-  ({ id: -1 - n, pc: g, title: g.title, sortTitle: g.title, console: 'pc', year: null, genres: [], favourite: false, lastPlayed: played[g.key] ?? 0 }) as unknown as Game
+const asGame = (g: PcGame, n: number, played: Record<string, number>, liked: string[]): Game =>
+  ({ id: -1 - n, pc: g, title: g.title, sortTitle: g.title, console: 'pc', year: null, genres: [], favourite: liked.includes(g.key), lastPlayed: played[g.key] ?? 0 }) as unknown as Game
 
 export function usePcGames() {
   const { data, error, retry } = useAsk<Answer>('/games/pc')
   const [played] = useUserPref<Record<string, number>>(PLAYED, {})
-  const games = useMemo(() => (data?.games ?? []).map((g, n) => asGame({ ...g, key: `${g.source}:${g.id}` }, n, played)), [data, played])
+  const [liked] = useUserPref<string[]>(LIKED, [])
+  const games = useMemo(() => (data?.games ?? []).map((g, n) => asGame({ ...g, key: `${g.source}:${g.id}` }, n, played, liked)), [data, played, liked])
   // An answer that never came is the same as no PC: the world carries on without them.
   return { games, have: data?.have ?? [], waiting: !data && !error, retry }
+}
+
+/** Puts a PC game among this person's favorites, or takes it out. They are this person's choice, like the library's. */
+export function likePc(key: string, on: boolean) {
+  const rest = getUserPref<string[]>(LIKED, []).filter((k) => k !== key)
+  void setUserPref(LIKED, on ? [key, ...rest].slice(0, 200) : rest)
 }
 
 /** Opens a PC game in its module's own player, and remembers it as played. */

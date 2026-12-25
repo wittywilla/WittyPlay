@@ -117,7 +117,7 @@ export function Shelves({ console: c, genre, first, pc = [], pcOnly, children }:
   const { next, waiting, error, retry } = library
   // The PCs' games stand among the others: by name or by when they were played, as far as the others have arrived;
   // for the orders that only a library knows, after them.
-  const extra = fav ? [] : pc
+  const extra = useMemo(() => (fav ? pc.filter((g) => g.favourite) : pc), [fav, pc])
   const items = useMemo(() => {
     if (pcOnly) return [...extra].sort(sort === 'played' ? (a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0) : byTitle)
     if (!extra.length) return library.items
