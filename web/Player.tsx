@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SELECT, START, type ControlsData, type SaveControl } from './consoles'
 import { DisplayEngine } from './display'
 import { HOLD_ACTIONS, Hotkeys, type HotAction } from './hotkeys'
-import { deviceId, InputManager, onTV, padSupport } from './input'
+import { deviceId, InputManager, onTV, padSupport, type LostPad } from './input'
 import { useGameRemote } from './app/host/remote/pageTargets'
 import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 import LighterOffer from './LighterOffer'
@@ -14,6 +14,7 @@ import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
 import { BatteryChips, useBatteries, useLowBatteryNotice } from './BatteryChips'
 import { isLow } from './battery'
+import { LostPadNotice } from './LostPad'
 import { ConfirmPanel, MenuFrame, Tile, TileGrid, TileGroup } from './QuickMenu'
 import { LoadingScreen, ProblemScreen, type LoadStage } from './Screens'
 import { explain, type ProblemData } from './words'
@@ -228,6 +229,11 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
     return () => clearTimeout(t)
   }, [batteryNote])
   const lowBatteries = batteries.filter(isLow)
+  const batteryRef = useRef(batteries)
+  batteryRef.current = batteries
+  // Controllers that were being played with and are gone: the game waits for them (LostPad.tsx).
+  const [lost, setLost] = useState<(LostPad & { battery?: number })[]>([])
+  const waiting = lost.length > 0
 
   // A person's settings, or defaults in safe mode: that's its point.
   const settings = useSettings(host, useMemo(() => ({ item: host.itemId }), [host.itemId]), say)
@@ -413,7 +419,12 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       }
     }
     input.onChange()
+    input.onLost = (p) => {
+      const battery = batteryRef.current.find((b) => b.id === `pad-${p.index}`)?.level
+      setLost((l) => [...l.filter((x) => x.port !== p.port), { ...p, battery }])
+    }
     return () => {
+      input.onLost = undefined
       cancelled = true
       closing.current = true
       window.clearTimeout(reconnectNote.current)
@@ -430,9 +441,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const noGameRef = useRef(true)
   useEffect(() => {
     if (padName && padName !== lastPads.current) say(padName)
-    else if (!padName && lastPads.current) say('Controller disconnected')
+    else if (!padName && lastPads.current && !waiting) say('Controller disconnected')
     lastPads.current = padName
-  }, [padName, say])
+  }, [padName, say]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const leaveThen = useCallback((done: () => void, save = true) => {
     closing.current = true
@@ -477,8 +488,22 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   // setting. Pausing by hand leaves the controls alone, so that a frame can be stepped
   // with buttons held.
   const paused = panel !== null
-  const pausedNow = paused || frozen || tabHidden
-  useEffect(() => { input.setEnabled(!paused && !tabHidden) }, [paused, tabHidden, input])
+  const pausedNow = paused || frozen || tabHidden || waiting
+  useEffect(() => { input.setEnabled(!paused && !tabHidden && !waiting) }, [paused, tabHidden, waiting, input])
+  // Back, or taken over: someone is on that player again. A moment later, so that the press which woke it has ended.
+  useEffect(() => {
+    if (!waiting) return
+    const iv = window.setInterval(() => {
+      const here = new Set(input.listPads().map((p) => p.port))
+      setLost((l) => (l.some((x) => here.has(x.port)) ? l.filter((x) => !here.has(x.port)) : l))
+    }, 700)
+    return () => window.clearInterval(iv)
+  }, [waiting, input])
+  const wasWaiting = useRef(false)
+  useEffect(() => {
+    if (wasWaiting.current && !waiting && !panel) root.current?.focus({ preventScroll: true })
+    wasWaiting.current = waiting
+  }, [waiting, panel])
   useEffect(() => {
     const s = sessionRef.current
     if (s && transport) void host.action(s.id, 'pause', undefined, pausedNow).catch(() => {})
@@ -902,6 +927,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         </div>
       )}
 
+      {waiting && !paused && !noGame && <LostPadNotice lost={lost} others={input.listPads().filter((p) => !lost.some((x) => x.port === p.port))}
+        onUse={(index, port) => { input.setPadPort(index, port); input.forgetLost(); setLost((l) => l.filter((x) => x.port !== port)) }}
+        onWithout={() => { input.forgetLost(); setLost([]) }} onMenu={() => setPanel('menu')} />}
       {!paused && lowBatteries.length > 0 && <div className="wp-batt-alert"><BatteryChips readings={lowBatteries} /></div>}
       <div className="wp-sr" role="status" aria-live="polite">{batteryNote}</div>
 

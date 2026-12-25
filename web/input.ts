@@ -61,7 +61,11 @@ type PadSlot = {
   standing: Standing; style: string; raw: boolean
   map: PadMap; profile: Profile | null; compiled: Compiled; reading: Reading; lastStamp: number
   stickX: number; stickY: number // the stick that moves an aimed pointer, kept from the game
+  used: boolean // it has been played with here, so losing it is worth stopping the game for
 }
+
+/** A controller that was being played with and is gone. */
+export type LostPad = { index: number; name: string; port: number }
 
 type Motors = { strong: number; weak: number; timer: number; until: [number, number] }
 
@@ -75,6 +79,9 @@ export class InputManager {
   onActivity?: () => void // a state went out
   onMenu?: () => void // the menu combination was pressed
   onFrame?: () => void // pads were read; for lighting up a picture
+  onLost?: (pad: LostPad) => void // a controller that was in use dropped out or ran out
+  // Where each lost controller sat, so that the one that comes back, or takes over, gets that player.
+  private away = new Map<number, string>() // player -> the lost controller's model
   private send: (msg: Uint8Array) => void = () => {}
   private controls: ControlsData
   private known: ControllerData | null
@@ -333,11 +340,19 @@ export class InputManager {
     this.flush(true)
   }
 
+  // What a controller is called; a second one of the same name gets a number, to tell them apart.
+  private nameOf(s: PadSlot): string {
+    const plain = (x: PadSlot) => (x.standing === 'known' || !parseModel(x.id).hasIds ? knownPad(this.known, x.model)?.name : '') || parseModel(x.id).name
+    const name = plain(s)
+    const before = [...this.slots.values()].filter((o) => o.index < s.index && plain(o) === name).length
+    return before ? `${name} (${before + 1})` : name
+  }
+
   listPads(): PadInfo[] {
-    return this.rawPads().map((p) => {
-      const s = this.slot(p)
+    const here = this.rawPads().map((p) => ({ p, s: this.slot(p) })) // every one seated before any is named
+    return here.map(({ p, s }) => {
       return {
-        index: p.index, id: p.id, name: s.standing === 'known' || !parseModel(p.id).hasIds ? (knownPad(this.known, s.model)?.name || parseModel(p.id).name) : parseModel(p.id).name, model: s.model,
+        index: p.index, id: p.id, name: this.nameOf(s), model: s.model,
         standard: p.mapping === 'standard', standing: s.standing, style: s.style, port: s.port, raw: s.raw,
         rumble: !!((p as any).vibrationActuator || (p as any).hapticActuators?.length), profile: s.profile, hasMap: !!s.profile,
       }
@@ -350,7 +365,7 @@ export class InputManager {
     const cur = this.slots.get(p.index)
     if (cur) {
       if (cur.id === p.id) return cur
-      this.slots.delete(p.index) // another pad has taken its place
+      this.lose(cur) // another pad has taken its place
     }
     const model = parseModel(p.id).key
     let nth = 0
@@ -358,11 +373,15 @@ export class InputManager {
     const seat = model + '#' + nth
     const used = new Set([...this.slots.values()].map((x) => x.port))
     let port = this.seats[seat]
+    // A player left without a controller is filled first: by the same one coming back, or whichever is picked up.
+    const free = [...this.away.keys()].filter((x) => !used.has(x)).sort((a, b) => a - b)
+    const back = free.find((x) => this.away.get(x) === model) ?? free[0]
+    if (back !== undefined) { port = back; this.away.delete(back) }
     if (port === undefined || used.has(port) || port < 0 || port >= MAX_PLAYERS) {
       port = 0
       while (used.has(port) && port < MAX_PLAYERS - 1) port++
     }
-    const s = { seat, index: p.index, id: p.id, model, port, reading: newReading(), lastStamp: -1, stickX: 0, stickY: 0 } as PadSlot
+    const s = { seat, index: p.index, id: p.id, model, port, reading: newReading(), lastStamp: -1, stickX: 0, stickY: 0, used: false } as PadSlot
     this.bind(s, p)
     this.slots.set(p.index, s)
     this.onChange?.()
@@ -509,6 +528,8 @@ export class InputManager {
         readPad(s.compiled, p, now, s.reading)
         this.takeAimStick(s)
         changed = true
+        // Any press or a stick pushed, whether or not this game has a use for it.
+        if (!s.used && (p.buttons.some((x) => x.pressed) || p.axes.slice(0, 4).some((x) => Math.abs(x) > 0.6))) s.used = true
       }
       if (!this.capturing && menuHeld(s.compiled, p)) menu = true
     }
@@ -527,9 +548,20 @@ export class InputManager {
     const here = new Set<number>()
     for (const p of pads) if (p && p.connected !== false) here.add(p.index)
     let gone = false
-    for (const k of [...this.slots.keys()]) if (!here.has(k)) { this.slots.delete(k); gone = true }
+    for (const [k, s] of [...this.slots]) if (!here.has(k)) { this.lose(s); gone = true }
     if (gone) this.onChange?.()
   }
+
+  private lose(s: PadSlot) {
+    const name = this.nameOf(s)
+    this.slots.delete(s.index)
+    if (!s.used) return
+    this.away.set(s.port, s.model)
+    this.onLost?.({ index: s.index, name, port: s.port })
+  }
+
+  /** The game goes on without the controller that was lost. */
+  forgetLost() { this.away.clear() }
 
   // Puts every player's state together, and sends what's changed. Allocates nothing
   // unless a state has to go out.

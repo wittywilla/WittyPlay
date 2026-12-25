@@ -13,6 +13,7 @@ import { PadPicture, type Callout } from './padart'
 import { KeyGlyph, PhysGlyph, StickGlyph, physName } from './padglyph'
 import { useBinaryUrl } from './app/pictures'
 import { saveData } from './app/host/download'
+import { readyLayouts, readyNow } from './presets'
 import { PromptBar } from './prompts'
 import { familyOf, type PadFamily } from './words'
 import './studio.css'
@@ -187,11 +188,28 @@ export function ControllerStudio(props: Props) {
     ...(!isKeys ? [['sticks', 'Sticks and triggers'] as [Section, string]] : []),
     ...(!isKeys && data.pad.aim ? [['pointer', 'Pointer'] as [Section, string]] : []),
     ...(!isKeys ? [['vibration', 'Vibration'] as [Section, string]] : []),
-    ...(props.onProfiles ? [] : [['players', 'Players'], ...(remote ? [] : [['profiles', 'Profiles']]), ['background', 'Background']] as [Section, string][]),
+    ['players', 'Players'],
+    ...(props.onProfiles ? [] : [...(remote ? [] : [['profiles', 'Profiles']]), ['background', 'Background']] as [Section, string][]),
   ]
   const [section, setSection] = useState<Section>('buttons')
   useEffect(() => { if (!sections.some(([s]) => s === section)) setSection('buttons') }) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { root.current?.querySelector<HTMLElement>('.wsc-device[aria-pressed=true]')?.focus({ preventScroll: true }) }, [])
+  const cards = useRef(new Map<number, HTMLElement>())
+  useEffect(() => {
+    if (!pads.length) return
+    let raf = 0
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      let list: readonly (Gamepad | null)[] = []
+      try { list = navigator.getGamepads?.() || [] } catch { /* blocked */ }
+      for (const [i, el] of cards.current) {
+        const p = list[i]
+        el.toggleAttribute('data-on', !!p && (p.buttons.some((b) => b.pressed || b.value > 0.5) || p.axes.slice(0, 4).some((a) => Math.abs(a) > 0.6)))
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [pads.length])
 
   return (
     <div ref={root} className="wps wsc" role="dialog" aria-label="Controllers">
@@ -202,7 +220,7 @@ export function ControllerStudio(props: Props) {
 
       <nav className="wsc-devices" aria-label="Which controller">
         {pads.map((p) => (
-          <button key={p.index + p.id} type="button" className="wsc-device" aria-pressed={device === p.index} onClick={() => setDevice(p.index)}>
+          <button key={p.index + p.id} ref={(el) => { if (el) cards.current.set(p.index, el); else cards.current.delete(p.index) }} type="button" className="wsc-device" aria-pressed={device === p.index} onClick={() => setDevice(p.index)}>
             <DeviceIcon kind="pad" />
             <span className="wsc-device-text"><b>{p.name}</b><small>Player {p.port + 1}{p.profile ? ` · ${p.profile.name}` : ''}</small></span>
           </button>
@@ -217,6 +235,7 @@ export function ControllerStudio(props: Props) {
         )}
       </nav>
       {pads.length === 0 && <p className="wsc-nopad" role="status">{noPadWords()}</p>}
+      {pads.length > 1 && <p className="wp-muted wsc-which">Press a trigger on a controller to see which one it is: its card here lights up.</p>}
       {props.consolePicker}
 
       <div className="wsc-body">
@@ -295,7 +314,7 @@ function useEditor(props: Props, device: Device, pads: PadInfo[], say: (t: strin
   useEffect(() => () => { clearTimeout(timer.current); flushSave() }, [flushSave])
 
   const fresh = useCallback((): Partial<Profile> => ({
-    name: `${isKeys ? 'Keyboard' : pad?.name || 'Controller'} · ${consoleName}`.slice(0, 60), kind: isKeys ? 'keyboard' : 'gamepad', controller: isKeys ? 'keyboard' : model, controllerName: pad?.name,
+    name: `${isKeys ? 'Keyboard' : pad?.name.replace(/ \(\d+\)$/, '') || 'Controller'} · ${consoleName}`.slice(0, 60), kind: isKeys ? 'keyboard' : 'gamepad', controller: isKeys ? 'keyboard' : model, controllerName: pad?.name,
     console: consoleId, raw: !isKeys && rawPad, active: true, map: !isKeys && rawPad ? defaults : {}, keys: {}, options: {},
   }), [isKeys, pad, consoleName, model, consoleId, rawPad, defaults])
 
@@ -606,6 +625,32 @@ function ButtonsSection({ ed, props, say, goSticks }: { ed: Editor; props: Props
   }
 
   const showPicture = !isKeys && !!pad && !rawPad
+  // Trying the buttons out: the controller then does nothing on this screen but light the picture, so that no press
+  // leaves the page. Holding any button, Esc, or ten quiet seconds ends it.
+  const [testing, setTesting] = useState(false)
+  useEffect(() => { if (!showPicture || listening !== null) setTesting(false) }, [showPicture, listening])
+  useEffect(() => {
+    if (!testing || typeof device !== 'number') return
+    let since = 0, last = performance.now()
+    input.setCapturing(true)
+    const iv = window.setInterval(() => {
+      let p: Gamepad | null = null
+      try { p = navigator.getGamepads?.()[device] ?? null } catch { /* blocked */ }
+      const now = performance.now(), down = !!p?.buttons.some((b) => b.pressed)
+      if (down) { last = now; since ||= now } else since = 0
+      if (!p || (since && now - since > 2000) || now - last > 10000) setTesting(false)
+    }, 50)
+    const esc = (e: KeyboardEvent) => { if (['Escape', 'GoBack', 'BrowserBack', 'Back', 'XF86Back'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); setTesting(false) } }
+    window.addEventListener('keydown', esc, true)
+    return () => { clearInterval(iv); window.removeEventListener('keydown', esc, true); input.setCapturing(false) }
+  }, [testing, device, input])
+  const ready = readyLayouts(props.consoleName, targets, defaults, family)
+  const readyId = readyNow(ready, targets, defaults, map)
+  const applyReady = (r: (typeof ready)[number]) => {
+    setListening(null); setWalk([])
+    if (readyId !== r.id) void ed.change((p) => ({ ...p, map: { ...r.map } }))
+    say(`${r.name}: in use`)
+  }
   const turboable = (t: Target) => t.id < 16 && (t.group === 'face' || t.group === 'shoulder')
   const anyTurbo = !!options.turbo?.length
   const toggleTurbo = (id: number) => {
@@ -616,11 +661,24 @@ function ButtonsSection({ ed, props, say, goSticks }: { ed: Editor; props: Props
 
   return (
     <div className="wsc-buttons">
+      {!isKeys && pad && !rawPad && ready.length > 1 && (
+        <Card title="Ready layouts">
+          <div className="wsc-ready" role="radiogroup" aria-label="Ready layouts">
+            {ready.map((r) => (
+              <button key={r.id} type="button" role="radio" aria-checked={readyId === r.id} onClick={() => applyReady(r)}><b>{r.name}</b><small>{r.about}</small></button>
+            ))}
+          </div>
+        </Card>
+      )}
       {showPicture && (
         <Card className="wsc-picture-card">
           <PadPicture family={family} extraButton={ed.extraButton} device={typeof device === 'number' ? device : null} describe={describeCallout} picking={picking?.key ?? null}
             onPick={(c) => { if (c.stick !== undefined) goSticks(); else setPicking(c) }} />
-          <p className="wp-muted wsc-caption">Choose a button to change what it does. Press buttons on your controller to see them light up.</p>
+          <p className="wp-muted wsc-caption">To change a button, press Change beside it below, then the button on your controller. Whatever you press lights up.</p>
+          <div className="wsc-test">
+            <button type="button" className={'wp-btn' + (testing ? ' primary' : '')} aria-pressed={testing} onClick={() => setTesting((t) => !t)}>{testing ? 'Stop testing' : 'Test the buttons'}</button>
+            {testing && <p className="wps-listen" role="status">Press anything: it only lights up. Hold a button for two seconds to finish.</p>}
+          </div>
         </Card>
       )}
       {!isKeys && !pad && <Card><p className="wps-para">{noPadWords()}</p></Card>}
