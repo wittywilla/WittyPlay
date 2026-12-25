@@ -101,7 +101,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
       <span className="w-tile-words"><b dir="auto" className={longWord(g.title)}>{g.title}</b><small>{sub ?? [short, g.year].filter(Boolean).join(' · ')}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
       {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
-      {g.favourite && <span className="w-fav" role="img" aria-label="Favourite"><Icon name="heart-on" /></span>}
+      {g.favourite && <span className="w-fav" role="img" aria-label="Favorite"><Icon name="heart-on" /></span>}
     </button>
   )
 }

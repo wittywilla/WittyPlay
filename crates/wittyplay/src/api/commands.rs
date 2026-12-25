@@ -263,7 +263,7 @@ pub async fn run(app: &App, host: &HostClient, module: &HostClient, who: &Who, n
             let game = visible_game(host, number(r)?).await?;
             let on = on(r, "on");
             set_game_meta_column(app, who.id, game.id, "favourite", &i64::from(on))?;
-            Ok(Answer::refresh().with_message(if on { "Added to your favourites" } else { "Taken out of your favourites" }, "success"))
+            Ok(Answer::refresh().with_message(if on { "Added to your favorites" } else { "Taken out of your favorites" }, "success"))
         }
         "game.version" => {
             let body = json!({"entry": text(r, "entry")});

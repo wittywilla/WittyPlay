@@ -276,6 +276,7 @@ pub fn note_game_started(
     device: &str,
     game: crate::play::seats::SeatGame,
 ) {
+    crate::weak::watch(app.clone(), sess.clone(), game.console.clone());
     app.play.seats.started(sess.id(), host, host_name, device, game);
     let (app, sess) = (app.clone(), sess.clone());
     tokio::spawn(async move {

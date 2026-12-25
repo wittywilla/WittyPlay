@@ -12,7 +12,7 @@ pub enum Error {
     )]
     Placeholder,
     /// The emulator's licence forbids commercial use.
-    #[error("this emulator's licence forbids commercial use, so WittyPlay doesn't offer it for download")]
+    #[error("this emulator's license forbids commercial use, so WittyPlay doesn't offer it for download")]
     NonCommercial,
     /// There's no download for the platform.
     #[error("there's no download of this emulator for this platform; its container image may still run it")]
@@ -58,7 +58,7 @@ pub enum Error {
         source: Box<Error>,
     },
     /// The install was cancelled.
-    #[error("the install was cancelled")]
+    #[error("the install was canceled")]
     Cancelled,
     /// An error from the settings files.
     #[error("{0}")]

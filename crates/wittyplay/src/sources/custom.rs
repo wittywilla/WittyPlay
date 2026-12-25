@@ -67,7 +67,7 @@ fn licence_words(licence: &str, source: &str, non_commercial: bool) -> String {
         _ => "",
     };
     let what = if licence.is_empty() { "not known" } else { licence };
-    format!("Licence: {what}{whose}.{}", if non_commercial { " Non-commercial use only." } else { "" })
+    format!("License: {what}{whose}.{}", if non_commercial { " Non-commercial use only." } else { "" })
 }
 
 // ---------------------------------------------------------------- the list
@@ -184,7 +184,7 @@ fn one_core(v: &Value, k: &Value) -> Vec<Row> {
         let field = |key: &str, value: &str, most: usize, hint: &str| json!({"type": "field", "name": key, "value": value, "maxLength": most, "placeholder": hint});
         out.push(item("name", "view", "Name").control(field("name", word(k, "name"), 120, "Its name")).action(set("name")).done());
         out.push(
-            item("license", "view", "Licence")
+            item("license", "view", "License")
                 .sub(licence_words(word(k, "license"), word(k, "licenseSource"), k["nonCommercial"] == json!(true)))
                 .control(field(
                     "license",
@@ -360,7 +360,7 @@ fn staged(c: &Ctx<'_>) -> Vec<Row> {
         out.push(item("id", "view", "Name on this server").sub("Small letters, numbers, dashes and underscores.").control(own).done());
     }
     out.push(
-        item("license", "view", "Licence").sub("Fill this in if you know better than it says.").control(field("license", "", 200)).done(),
+        item("license", "view", "License").sub("Fill this in if you know better than it says.").control(field("license", "", 200)).done(),
     );
     out.push(
         item("ack", "view", "I understand this runs as code on this server")

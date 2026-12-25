@@ -134,9 +134,9 @@ async fn play_rows(c: &Ctx<'_>, game: &Game) -> Result<Vec<Row>, Fail> {
     }
     let favourite = game_meta(c.app, c.who.id, game.id)?.favourite;
     out.push(
-        item("favourite", "view", "Favourite")
+        item("favourite", "view", "Favorite")
             .icon("star")
-            .sub("Favourites have a row of their own in the library.")
+            .sub("Favorites have a row of their own in the library.")
             .control(switch("", favourite))
             .action(cmd_with("wittyplay:game.favourite", game.id.to_string(), json!({"on": !favourite})))
             .done(),

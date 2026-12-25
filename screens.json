@@ -1907,7 +1907,7 @@
       "title": "Home",
       "icon": "home",
       "scope": "wittyplay",
-      "description": "The first page of the games: what you were playing, the consoles, what is new and your favourites.",
+      "description": "The first page of the games: what you were playing, the consoles, what is new and your favorites.",
       "sections": [
         {
           "id": "couch-playing",
@@ -1967,7 +1967,7 @@
             "cardStyle": "case",
             "cardSize": "l",
             "seeAll": "never",
-            "title": "Favourites"
+            "title": "Favorites"
           },
           "source": {
             "type": "wittyplay.library",
@@ -2378,7 +2378,7 @@
       "kind": "library",
       "title": "{library}",
       "icon": "game",
-      "description": "A games library: what you were playing, its consoles, what is new, your favourites, a shelf for each console, and every game with search, filters and orders.",
+      "description": "A games library: what you were playing, its consoles, what is new, your favorites, a shelf for each console, and every game with search, filters and orders.",
       "match": {
         "libraryKind": "games"
       },
@@ -2465,7 +2465,7 @@
                     "cardStyle": "case",
                     "maxItems": 12,
                     "seeAll": "never",
-                    "title": "Favourites"
+                    "title": "Favorites"
                   },
                   "source": {
                     "type": "wittyplay.library",
@@ -3375,7 +3375,7 @@
               "props": {
                 "icon": "settings",
                 "native": "settings",
-                "subtitle": "Theme, colours and background",
+                "subtitle": "Theme, colors and background",
                 "title": "How it looks, and all options"
               }
             }
@@ -3522,7 +3522,7 @@
           "id": "photos-notice",
           "component": "Notice",
           "props": {
-            "text": "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and licence. Turning it off deletes them.",
+            "text": "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and license. Turning it off deletes them.",
             "title": "Console photos from Wikimedia",
             "tone": "info"
           },
@@ -3950,7 +3950,7 @@
       "kind": "custom",
       "title": "{title}",
       "icon": "game",
-      "description": "For administrators: one standalone emulator: install, update or remove it, its licence and its firmware. Opened with ?item=<emulator>&name=<its name>.",
+      "description": "For administrators: one standalone emulator: install, update or remove it, its license and its firmware. Opened with ?item=<emulator>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
         {
@@ -4427,7 +4427,7 @@
       "kind": "custom",
       "title": "{title}",
       "icon": "plug",
-      "description": "For administrators: one custom core: how it has done, its name and licence, its consoles, its older versions and removing it. Opened with ?item=<core>&name=<its name>.",
+      "description": "For administrators: one custom core: how it has done, its name and license, its consoles, its older versions and removing it. Opened with ?item=<core>&name=<its name>.",
       "scope": "wittyplay",
       "sections": [
         {
@@ -4772,7 +4772,7 @@
               "props": {
                 "icon": "settings",
                 "native": "settings",
-                "subtitle": "Theme, colour for buttons, background and everything else",
+                "subtitle": "Theme, color for buttons, background and everything else",
                 "title": "How it looks, and all options"
               }
             }
@@ -4808,7 +4808,7 @@
           "id": "photos-notice",
           "component": "Notice",
           "props": {
-            "text": "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and licence. Turning it off deletes them.",
+            "text": "Off until you turn it on. Then this server sends each console's name to Wikidata (www.wikidata.org) and downloads one photo of its hardware from Wikimedia Commons (commons.wikimedia.org), once, for the Consoles page. Only freely licensed photos are used (Creative Commons or public domain), each shown with its author and license. Turning it off deletes them.",
             "title": "Console photos from Wikimedia",
             "tone": "info"
           },
@@ -6532,7 +6532,7 @@
     {
       "type": "wittyplay.library",
       "label": "Games",
-      "description": "The games of one library ($library) or of every one: all of them, one console's, or a row (being played, new, favourite, most played, made for two, a game's series, games like one), following the page's search, filters and order when filterable. With no choice, the consoles that have games, each with how many, its era, its years and what its games came on, opening its page. While a scan goes on, consoles show with how many it has found so far.",
+      "description": "The games of one library ($library) or of every one: all of them, one console's, or a row (being played, new, favorite, most played, made for two, a game's series, games like one), following the page's search, filters and order when filterable. With no choice, the consoles that have games, each with how many, its era, its years and what its games came on, opening its page. While a scan goes on, consoles show with how many it has found so far.",
       "icon": "game",
       "category": "",
       "params": [
@@ -6580,7 +6580,7 @@
             },
             {
               "value": "favourites",
-              "label": "Favourites"
+              "label": "Favorites"
             },
             {
               "value": "played",
@@ -6636,7 +6636,7 @@
     {
       "type": "wittyplay.game",
       "label": "Play a game",
-      "description": "What this profile can do with a game now: play it, resume or start over, start it with default settings, make it a favourite; or what it needs first (a core, which an administrator installs here, a BIOS file, a graphics card), and how far getting it ready has got.",
+      "description": "What this profile can do with a game now: play it, resume or start over, start it with default settings, make it a favorite; or what it needs first (a core, which an administrator installs here, a BIOS file, a graphics card), and how far getting it ready has got.",
       "icon": "play",
       "category": "",
       "params": [
@@ -7151,7 +7151,7 @@
     {
       "type": "wittyplay.storeConsoles",
       "label": "Cores & emulators: consoles",
-      "description": "For an administrator: a row for each console, whether it plays here and on what, opening its own rows. With a console: the core it plays on (a choice), each of its cores to install (its licence accepted), update or remove, with a download's progress, and its BIOS files. Nothing for anyone else.",
+      "description": "For an administrator: a row for each console, whether it plays here and on what, opening its own rows. With a console: the core it plays on (a choice), each of its cores to install (its license accepted), update or remove, with a download's progress, and its BIOS files. Nothing for anyone else.",
       "icon": "disc",
       "category": "",
       "params": [
@@ -7173,7 +7173,7 @@
     {
       "type": "wittyplay.storeEmulators",
       "label": "Cores & emulators: standalone emulators",
-      "description": "For an administrator: each standalone emulator, its consoles, licence and firmware, and rows to accept its licence and install it, update it, stop a download or remove it. Nothing for anyone else.",
+      "description": "For an administrator: each standalone emulator, its consoles, license and firmware, and rows to accept its license and install it, update it, stop a download or remove it. Nothing for anyone else.",
       "icon": "devices",
       "category": "",
       "yields": [
@@ -7774,13 +7774,13 @@
     },
     {
       "op": "wittyplay:emulator.install",
-      "label": "Accept the licence and install",
-      "description": "Cores & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the licence the row named, which must be the emulator's.",
+      "label": "Accept the license and install",
+      "description": "Cores & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the license the row named, which must be the emulator's.",
       "params": [
         {
           "name": "license",
           "type": "string",
-          "label": "Licence accepted",
+          "label": "License accepted",
           "required": true
         }
       ]
@@ -7828,7 +7828,7 @@
     {
       "op": "wittyplay:consolePhotos.on",
       "label": "Turn on console photos",
-      "description": "Administrators: opts in to photos of each console's hardware from Wikimedia Commons, having been shown what is fetched, from where, and the licences."
+      "description": "Administrators: opts in to photos of each console's hardware from Wikimedia Commons, having been shown what is fetched, from where, and the licenses."
     },
     {
       "op": "wittyplay:consolePhotos.off",
@@ -7994,13 +7994,13 @@
     },
     {
       "op": "wittyplay:game.favourite",
-      "label": "Favourite",
-      "description": "Makes a game (item: its ID) one of this profile's favourites, or with params.on false takes it out of them.",
+      "label": "Favorite",
+      "description": "Makes a game (item: its ID) one of this profile's favorites, or with params.on false takes it out of them.",
       "params": [
         {
           "name": "on",
           "type": "bool",
-          "label": "A favourite"
+          "label": "A favorite"
         }
       ]
     },
@@ -8631,7 +8631,7 @@
         {
           "name": "license",
           "type": "string",
-          "label": "Licence"
+          "label": "License"
         }
       ]
     },

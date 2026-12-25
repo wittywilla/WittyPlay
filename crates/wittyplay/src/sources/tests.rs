@@ -563,7 +563,7 @@ async fn emulator_rows_offer_what_can_be_done() {
     let ids = |rows: &[super::Row]| -> Vec<String> { rows.iter().map(|r| r["id"].as_str().unwrap_or("").into()).collect() };
     let rows = list(&c, &all);
     assert_eq!(ids(&rows), ["emulator-a", "emulator-b", "emulator-c", "emulator-d", "emulator-e", "host", "programs"]);
-    assert_eq!(rows[0]["subtitle"], "Plays SNES, NES. Licence: GPL-3.0.");
+    assert_eq!(rows[0]["subtitle"], "Plays SNES, NES. License: GPL-3.0.");
     let ends: Vec<&str> = rows[..5].iter().map(|r| r["trailing"].as_str().unwrap()).collect();
     assert_eq!(ends, ["Not installed", "Update to 2.0", "50%", "Didn't install", "Add it yourself"]);
 

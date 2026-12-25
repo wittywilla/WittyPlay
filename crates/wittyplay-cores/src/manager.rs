@@ -522,7 +522,7 @@ struct Counting<'a> {
 impl Read for Counting<'_> {
     fn read(&mut self, p: &mut [u8]) -> io::Result<usize> {
         if self.cancel.load(Ordering::Relaxed) {
-            return Err(io::Error::other("the download was cancelled"));
+            return Err(io::Error::other("the download was canceled"));
         }
         let n = self.r.read(p)?;
         if let Some(d) = self.d {

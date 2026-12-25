@@ -38,7 +38,7 @@ pub const BRAND_LOGO_WARNING: &[&str] = &[
     "They are downloaded from Wikimedia Commons for personal, non-commercial display on this server only: console logos by themselves, a game studio's only when you choose one.",
     "This server and WittyPlay are not endorsed by, sponsored by or affiliated with any of the owners.",
     "You are responsible for how they are used here.",
-    "Each logo's source and licence is recorded and shown in the credits. You can remove every downloaded logo at any time.",
+    "Each logo's source and license is recorded and shown in the credits. You can remove every downloaded logo at any time.",
 ];
 
 /// GET /games/brand-logos: whether WittyPlay shows console logos and, when it does, each console's

@@ -276,7 +276,7 @@ impl Docker {
             match res {
                 Err(_) if cancel.is_cancelled() => {
                     (j.state, j.error) = ("cancelled".into(), String::new());
-                    tracing::info!(cat = "emulators", emulator = %idc, version = %ec.version, audit = "yes", "emulator install cancelled");
+                    tracing::info!(cat = "emulators", emulator = %idc, version = %ec.version, audit = "yes", "emulator install canceled");
                 }
                 Err(EmuError::Hash { expected, got }) => {
                     j.state = "failed".into();
