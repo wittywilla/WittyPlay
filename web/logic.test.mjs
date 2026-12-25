@@ -4,7 +4,7 @@
 // (Node 22 needs --experimental-strip-types.)
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { computeLayout } from './layout.ts'
+import { computeLayout, sideRoom } from './layout.ts'
 import { Hotkeys } from './hotkeys.ts'
 import { ago, explain, familyOf } from './words.ts'
 import { rateOf } from './refresh.ts'
@@ -345,4 +345,11 @@ test('a moving picture that keeps stopping short is noticed, a still screen is n
   assert.equal(run((t) => smooth(t) && t % 2000 < 1700), true) // 300 ms lost every two seconds
   assert.equal(run((t) => t % 250 === 0), false) // a still screen, repeated
   assert.equal(run((t) => (t < 3000 ? smooth(t) : t % 250 === 0)), false) // a menu after play
+})
+
+test('held wide, the side bars are as wide as the outermost buttons reach, middle ones aside', () => {
+  const buttons = [{ x: 80, w: 150 }, { x: 790, w: 70 }, { x: 422, w: 84 }]
+  assert.equal(sideRoom(buttons, 844, 390), 159)
+  assert.equal(sideRoom(buttons, 390, 844), 0)
+  assert.equal(sideRoom([{ x: 422, w: 84 }], 844, 390), 0)
 })

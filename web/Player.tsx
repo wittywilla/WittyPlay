@@ -8,7 +8,7 @@ import { deviceId, InputManager, onTV, padSupport } from './input'
 import { useGameRemote } from './app/host/remote/pageTargets'
 import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
 import { atHome, Hitches, order, otherThan } from './choose'
-import { computeLayout } from './layout'
+import { computeLayout, sideRoom } from './layout'
 import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
 import { BatteryChips, useBatteries, useLowBatteryNotice } from './BatteryChips'
@@ -25,7 +25,7 @@ import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation, useShape } from './TouchControls'
 import { JoinCode } from './JoinCode'
 import { useInputKind } from './prompts'
-import { placed } from './touch'
+import { placed, boxOf, layoutFor, unitOf } from './touch'
 import { Motion } from './motion'
 import { make, plan, TRANSPORT_LABELS, whenShown, type AudioBuffer_, type Hello, type LatencyMode, type Mode, type PlayEvent, type Signal, type StreamInfo, type Transport, type TransportKind } from './transport'
 import { measureRefresh, screenNow } from './refresh'
@@ -75,6 +75,15 @@ const PARENT: Partial<Record<NonNullable<Panel>, NonNullable<Panel>>> = { displa
 const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT[p] || 'menu')
 // Where Esc, a controller's B and Back go from each: up a level, the touch editor as its Cancel.
 const upFrom = (p: NonNullable<Panel>): Panel => (p === 'touch' ? 'menu' : parentOf(p))
+
+/** Where the touch buttons of a layout are on a screen of this size, and how wide. */
+function buttonsAt(data: ControlsData, shape: ReturnType<typeof useShape>, r: { w: number; h: number }) {
+  const layout = layoutFor(data, shape), unit = unitOf(r)
+  return data.controls.flatMap((c) => {
+    const p = layout[c.key]
+    return p && !p.hidden ? [{ x: p.x * r.w, w: boxOf(c, p.size, unit).w }] : []
+  })
+}
 
 const FIRST_KEY = 'wp.stream-first'
 const SETTLE_MS = 4000
@@ -492,11 +501,20 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const turns = (personTurns - coreTurns + 8) % 4 // a core's are anticlockwise; a person's are clockwise
   turnsRef.current = turns
   const bezel = String(values['display.bezel'] || 'none')
-  const layout = useMemo(() => computeLayout({
-    areaW: area.w, areaH: area.h, srcW: info?.width || 256, srcH: info?.height || 224, aspect: info?.aspect || 0,
-    mode: String(values['display.aspect'] || 'original'), custom: Number(values['display.aspectCustom'] || 0), integer: values['display.integer'] === true,
-    cropX: Number(values['display.cropX'] || 0), cropY: Number(values['display.cropY'] || 0), turns, inset: bezel === 'none' ? 0 : Number(values['display.bezelInset'] || 0),
-  }), [area, info?.width, info?.height, info?.aspect, values, turns, bezel])
+  // Held wide with touch buttons, the picture gives up a little so that the buttons sit beside it.
+  // Never more than a quarter of its height: on a narrow screen they lie over it as before.
+  const touchRoom = touchOn && (!padName || touchOverPad) && controls ? sideRoom(buttonsAt(controls, shape, area), area.w, area.h) : 0
+  const layout = useMemo(() => {
+    const fit = (areaW: number) => computeLayout({
+      areaW, areaH: area.h, srcW: info?.width || 256, srcH: info?.height || 224, aspect: info?.aspect || 0,
+      mode: String(values['display.aspect'] || 'original'), custom: Number(values['display.aspectCustom'] || 0), integer: values['display.integer'] === true,
+      cropX: Number(values['display.cropX'] || 0), cropY: Number(values['display.cropY'] || 0), turns, inset: bezel === 'none' ? 0 : Number(values['display.bezelInset'] || 0),
+    })
+    const whole = fit(area.w)
+    if (!touchRoom) return whole
+    const beside = fit(area.w - 2 * touchRoom)
+    return beside.boxH >= whole.boxH * 0.75 ? beside : whole
+  }, [area, info?.width, info?.height, info?.aspect, values, turns, bezel, touchRoom])
   useEffect(() => {
     if (!pic.current) return
     const e = new DisplayEngine(pic.current)

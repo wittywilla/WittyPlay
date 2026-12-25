@@ -41,6 +41,22 @@ function shapeOf(i: LayoutInput): number {
   return (whole * keepW) / keepH
 }
 
+/**
+ * How much to keep free on each side of a phone held wide so that no button lies over the
+ * picture: as far as the outermost buttons reach in. Buttons near the middle (Start and Select
+ * between the thumbs) are meant to lie over it and don't count. `buttons` are centres and
+ * widths in pixels.
+ */
+export function sideRoom(buttons: { x: number; w: number }[], areaW: number, areaH: number): number {
+  if (areaW <= areaH) return 0
+  let room = 0
+  for (const b of buttons) {
+    const reach = (b.x < areaW / 2 ? b.x : areaW - b.x) + b.w / 2
+    if (reach < areaW * 0.35) room = Math.max(room, reach)
+  }
+  return room && Math.ceil(room + 4)
+}
+
 export function computeLayout(i: LayoutInput): Layout {
   const roomW = Math.max(1, i.areaW * (1 - i.inset / 100)), roomH = Math.max(1, i.areaH * (1 - i.inset / 100))
   const sideways = (i.turns & 1) === 1
