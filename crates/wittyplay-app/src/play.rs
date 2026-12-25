@@ -19,6 +19,7 @@ use hands::{Hot, Shortcuts, State, Way};
 use line::{Frame, Heard, Newest, Say};
 use menu::Menu;
 use serde_json::{Value, json};
+pub use sound::SILENT;
 use sound::Sound;
 use std::{
     collections::{BTreeMap, BTreeSet},

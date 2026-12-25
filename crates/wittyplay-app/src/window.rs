@@ -1123,6 +1123,19 @@ fn encoded(words: &str) -> String {
     witty_api::rt::escape(words).to_string()
 }
 
+/// What [`crate::snapshot`] waits for.
+impl Window {
+    /// Whether the starter games can be added.
+    pub fn offers_starter(&self) -> bool {
+        self.core.is_some() && self.home.starter == starter::Starter::Offered
+    }
+
+    /// Whether a game is on the screen.
+    pub fn is_playing(&self) -> bool {
+        self.play.as_ref().is_some_and(Play::takes_hands)
+    }
+}
+
 impl App for Window {
     fn attach(&mut self, window: witty_shell::RawWindowHandle) {
         self.world.attach(window);
