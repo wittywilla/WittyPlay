@@ -701,3 +701,8 @@ html.tv-mode .wp-slider input { height: 48px; }
 details.wp-save-name summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 details.wp-save-name summary::before { content: '+'; font-weight: 700; }
 details.wp-save-name[open] summary::before { content: '−'; }
+
+/* The offer of lighter settings: a bar at the foot, over the game. */
+.wp-lighter { position: absolute; z-index: 30; inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom)); margin-inline: auto; max-width: 640px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 14px; border-radius: 16px; background: rgb(20 22 30 / .96); color: #fff; text-align: center; }
+.wp-lighter p { flex-basis: 100%; margin: 0; }
+.wp-lighter .wp-btn { min-height: 44px; }

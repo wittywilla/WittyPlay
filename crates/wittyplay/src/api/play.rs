@@ -271,7 +271,15 @@ pub async fn do_play_action(app: &App, who: &Who, sid: &str, raw: &[u8]) -> Done
 /// GET /play/{sid}/stats: the game's numbers: frames, bitrate, speed.
 pub fn do_play_stats(app: &App, who: &Who, sid: &str) -> Done {
     let s = session(app, who, sid).ok_or_else(|| Fail::not_found("not found"))?;
-    Ok((200, serde_json::to_value(s.stats()).unwrap_or(Value::Null)))
+    let stats = s.stats();
+    // How close to full speed it runs, for the offer of lighter settings. Nothing while paused or at another speed.
+    let fps = s.info().fps;
+    let share = (!stats.paused && fps > 0.0 && stats.game_fps > 0.0 && (stats.speed - 1.0).abs() < 0.01).then(|| stats.game_fps / fps);
+    let mut v = serde_json::to_value(stats).unwrap_or(Value::Null);
+    if let (Some(o), Some(share)) = (v.as_object_mut(), share) {
+        o.insert("share".into(), serde_json::json!(share));
+    }
+    Ok((200, v))
 }
 
 /// A file name for a download: the game's title, made safe, and what it is.

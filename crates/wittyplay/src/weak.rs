@@ -98,6 +98,50 @@ pub struct Timing {
 /// Every core that has been timed.
 pub const TIMINGS: &[Timing] = &[];
 
+/// How much of full speed a game reached below which it counts as too slow.
+pub const TOO_SLOW: f64 = 0.92;
+
+/// What the last real run of a console's game reached on this computer, as a share of full speed.
+fn measured_key(console: &str) -> String {
+    format!("speed.{console}")
+}
+
+/// The share of full speed from the samples of one run: the middle one, so a loading screen or a pause
+/// doesn't count. `None` for a run too short to say.
+pub fn share_of(mut samples: Vec<f64>) -> Option<f64> {
+    if samples.len() < 6 {
+        return None;
+    }
+    samples.sort_by(f64::total_cmp);
+    Some(samples[samples.len() / 2].clamp(0.0, 1.0))
+}
+
+/// Watches a running game and keeps how close to full speed it ran, per console, when it ends.
+pub fn watch(app: std::sync::Arc<App>, sess: std::sync::Arc<wittyplay_stream::Session>, console: String) {
+    tokio::spawn(async move {
+        let mut samples = Vec::new();
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(5));
+        let mut seen = 0u32;
+        loop {
+            tokio::select! {
+                _ = sess.done() => break,
+                _ = tick.tick() => {}
+            }
+            seen += 1;
+            let (s, fps) = (sess.stats(), sess.info().fps);
+            // The first moments are loading. Fast forward and slow motion say nothing about the computer.
+            if seen > 3 && !s.paused && s.game_fps > 0.0 && fps > 0.0 && (s.speed - 1.0).abs() < 0.01 && samples.len() < 2000 {
+                samples.push(s.game_fps / fps);
+            }
+        }
+        if let Some(share) = share_of(samples)
+            && let Err(e) = app.set_config(&measured_key(&console), Some(&share))
+        {
+            tracing::warn!(cat = "games", console = %console, error = %e.message, "the speed of the run was not kept");
+        }
+    });
+}
+
 /// What is said about a console's speed here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -109,13 +153,11 @@ pub enum Verdict {
 }
 
 impl Verdict {
-    /// Its few words.
+    /// Its few words, before any game of the console has run here: never surer than it is.
     pub fn title(self) -> &'static str {
         match self {
-            Verdict::RunsWell => "Runs well here",
-            Verdict::NeedsLighter => "Needs lighter settings here",
-            Verdict::MayBeSlow => "May be slow here",
-            Verdict::NotMeasured => "Speed not measured",
+            Verdict::RunsWell | Verdict::NotMeasured => "This computer should manage this",
+            Verdict::NeedsLighter | Verdict::MayBeSlow => "This computer may be too slow",
         }
     }
 }
@@ -142,14 +184,33 @@ pub fn verdict(timings: &[Timing], core: &str, heavy: bool, sharper: bool, softw
 #[derive(Debug, Clone, Serialize)]
 pub struct Speed {
     pub verdict: Verdict,
-    pub title: &'static str,
+    pub title: String,
     pub text: String,
+}
+
+/// What a real run says, in place of the guess.
+fn measured(share: f64) -> Speed {
+    let percent = (share * 100.0).round() as i64;
+    let (verdict, title, text) = if share >= TOO_SLOW {
+        (Verdict::RunsWell, "Ran at full speed here".to_string(), "The last game of this console kept up on this computer.".to_string())
+    } else {
+        (
+            Verdict::MayBeSlow,
+            format!("Ran at {percent}% of full speed here"),
+            "The last game of this console was too slow on this computer. While playing you are offered lighter settings.".to_string(),
+        )
+    };
+    Speed { verdict, title, text }
 }
 
 /// What to say about a console that starts on `core`.
 pub fn speed(app: &App, console: &Console, core: &str, software: bool) -> Speed {
     let core = if core.is_empty() { console.cores.first().map_or("", |c| c.id.as_str()) } else { core };
-    say(&console.id, core, software, machine(), &chosen_profile(app), profile(app).id)
+    let said = say(&console.id, core, software, machine(), &chosen_profile(app), profile(app).id);
+    match app.config::<f64>(&measured_key(&console.id)).ok().flatten() {
+        Some(share) => measured(share),
+        None => said,
+    }
 }
 
 fn say(console: &str, core: &str, software: bool, m: Machine, chosen: &str, in_use: &str) -> Speed {
@@ -171,11 +232,19 @@ fn say(console: &str, core: &str, software: bool, m: Machine, chosen: &str, in_u
             text.push_str(&format!(" The settings are {}, as chosen for this server.", p.label));
         }
     }
-    Speed { verdict: v, title: v.title(), text }
+    Speed { verdict: v, title: v.title().to_string(), text }
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_real_run_replaces_the_guess() {
+        assert_eq!(super::share_of(vec![1.0; 3]), None, "too short to say");
+        assert_eq!(super::share_of(vec![0.1, 0.8, 0.82, 0.81, 1.0, 1.0, 0.8]), Some(0.82));
+        assert_eq!(super::measured(0.82).title, "Ran at 82% of full speed here");
+        assert_eq!(super::measured(0.99).title, "Ran at full speed here");
+    }
+
     use super::*;
 
     const WEAK: Machine = Machine { threads: 2, speed: 1.0 };
