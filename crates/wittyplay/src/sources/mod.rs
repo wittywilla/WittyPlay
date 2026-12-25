@@ -27,7 +27,7 @@ pub mod options;
 mod page_tests;
 pub mod profiles;
 pub mod review;
-mod shape;
+pub(crate) mod shape;
 pub mod store;
 #[cfg(test)]
 mod tests;
