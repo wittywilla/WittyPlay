@@ -37,6 +37,9 @@ pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
         let rows = if consoles(c, &library).await?.is_empty() { unsorted(c, &library).await? } else { vec![] };
         return Ok(super::page(rows, c.ask.offset, c.ask.limit));
     }
+    if show == "seriesList" {
+        return Ok(super::page(series_list(c, &library).await?, c.ask.offset, c.ask.limit));
+    }
     if !console.is_empty() && wittyplay_core::consoles::by_id(&console).is_none() {
         return Ok(SourceAnswer::default());
     }
@@ -48,6 +51,13 @@ pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
         "favourites" => (ask.favourite, ask.sort) = (true, Sort::Favourites),
         "played" => (ask.played, ask.sort) = (true, Sort::Played),
         "two" => (ask.players, ask.sort) = (Some(2), Sort::Rating),
+        "ofSeries" => {
+            let series = c.ask.str("series");
+            if series.is_empty() {
+                return Ok(SourceAnswer::default());
+            }
+            (ask.series, ask.sort, ask.turned) = (series.to_lowercase(), Sort::Released, true);
+        }
         "series" => {
             // the other games of the series of the game a page is about, in the order they came out
             let id = c.ask.int("item");
@@ -75,6 +85,31 @@ pub async fn library(c: &Ctx<'_>) -> Result<SourceAnswer, Fail> {
     answer(c, &library, &ask, |g| named(in_library(c, g), g)).await
 }
 
+/// The series with at least two games this person may see, the biggest first: what the series shelves are
+/// repeated over. Each row's ID is the series' name.
+async fn series_list(c: &Ctx<'_>, library: &str) -> Result<Vec<Row>, Fail> {
+    let one = Some(library).filter(|l| !l.is_empty());
+    let mut all = vec![];
+    for lib in listing::libraries_of(c.app, c.host, c.module, one).await? {
+        all.extend(crate::gameindex::lights(c.app, lib, SERIES_READ)?);
+    }
+    if c.who.limited {
+        let ids: Vec<i64> = all.iter().map(|l| l.id).collect();
+        let ok = crate::gameindex::visible(c.host, &ids).await?;
+        all.retain(|l| ok.contains(&l.id));
+    }
+    let mut found: std::collections::BTreeMap<&str, usize> = Default::default();
+    for name in all.iter().flat_map(|l| &l.collections) {
+        *found.entry(name).or_default() += 1;
+    }
+    let mut most: Vec<(&str, usize)> = found.into_iter().filter(|(_, n)| *n > 1).collect();
+    most.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    Ok(most.into_iter().take(4).map(|(name, n)| super::item(name, "collection", name).count(n as i64).done()).collect())
+}
+
+/// The most games of one library looked through for series.
+const SERIES_READ: usize = 5000;
+
 /// A game's row with its console's name under its title, before whatever it already says there.
 pub fn with_console(c: &Ctx<'_>, mut row: Row, console: &str) -> Row {
     if console.is_empty() {
@@ -97,6 +132,11 @@ fn in_library(c: &Ctx<'_>, g: &Value) -> Row {
     }
     let id = g["id"].as_i64().unwrap_or(0);
     let saved = opening_of(c, g["console"].as_str().unwrap_or(""), id, auto_save(&saves_of(c, id)).is_some());
+    // what this person keeps, on the cover: a star for a favorite, a ribbon for a game they started
+    let kept: Vec<&str> = [(g["favourite"] == true, "★"), (g["plays"].as_i64().unwrap_or(0) > 0, "In progress")].into_iter().filter_map(|(on, word)| on.then_some(word)).collect();
+    if !kept.is_empty() {
+        it = it.badges(kept);
+    }
     it.actions(game_actions(id, saved)).done()
 }
 
