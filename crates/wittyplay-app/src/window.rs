@@ -735,7 +735,7 @@ impl Window {
             self.play = None;
             ask.title(crate::NAME);
             self.changed();
-            let next = self.next.take().or_else(|| Some(wish.go.to_owned()).filter(|to| !to.is_empty()));
+            let next = self.next.take().or_else(|| Some(wish.go.clone()).filter(|to| !to.is_empty()));
             if let Some(to) = next {
                 self.go(&to, false, ask);
             }

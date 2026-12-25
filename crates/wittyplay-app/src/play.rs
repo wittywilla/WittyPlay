@@ -90,7 +90,7 @@ pub enum Step {
 /// Why a game can't start, and the place in the app that helps, when one does.
 pub struct Cannot {
     why: String,
-    to: &'static str,
+    to: String,
 }
 
 /// What a running game comes with.
@@ -120,7 +120,7 @@ pub struct Wish {
     /// The player closes now.
     pub close: bool,
     /// Where the app goes then.
-    pub go: &'static str,
+    pub go: String,
     pub rumbles: Vec<Rumble>,
 }
 
@@ -138,7 +138,7 @@ enum Stage {
     Stopped {
         title: String,
         why: String,
-        to: &'static str,
+        to: String,
     },
     Leaving,
 }
@@ -204,15 +204,31 @@ pub struct Play {
     drawn: (bool, bool),
 }
 
+/// Why nothing plays it, for someone who has never heard of a core.
+fn needs_core(why: &str) -> String {
+    format!("{why} A core is the part that runs these games. It doesn't come with WittyPlay: install one (a download), then press Play.")
+}
+
+/// Where the console's cores are installed; all consoles when the module didn't say which.
+fn core_page(check: &serde_json::Value) -> String {
+    let Some(console) = check["console"].as_str().filter(|c| c.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) else {
+        return "/page/wittyplay-store".into();
+    };
+    let name = witty_api::rt::escape(check["consoleName"].as_str().unwrap_or(console)).to_string();
+    format!("/page/wittyplay-store-console?item={console}&name={name}")
+}
+
 async fn start(app: &App, want: &Want, tell: &Tell, number: u64) -> Result<Ready, Cannot> {
     let game = format!("/games/{}", want.item);
-    let cannot = |r: Refused| Cannot { why: r.words, to: "" };
+    let cannot = |r: Refused| Cannot { why: r.words, to: String::new() };
     // The module says in words why a game can't be played here, before anything is unpacked.
     let check = call(app, "GET", &format!("{game}/check"), None).await.map_err(cannot)?;
     if check["ready"] == false {
         let why = check["message"].as_str().filter(|w| !w.is_empty()).unwrap_or("WittyPlay doesn't know which console this file is for.");
-        let to = if check["reason"] == "core" { "/page/wittyplay-store" } else { "" };
-        return Err(Cannot { why: why.into(), to });
+        if check["reason"] != "core" {
+            return Err(Cannot { why: why.into(), to: String::new() });
+        }
+        return Err(Cannot { why: needs_core(why), to: core_page(&check) });
     }
     loop {
         let now = call(app, "POST", &format!("{game}/prepare"), Some(json!({}))).await.map_err(cannot)?;
@@ -227,7 +243,7 @@ async fn start(app: &App, want: &Want, tell: &Tell, number: u64) -> Result<Ready
     let values = call(app, "GET", &settings, None).await.map(|v| Values::of(&v)).unwrap_or_default();
     let body = json!({"resume": want.resume && want.slot.is_none(), "client": "native", "device": "This computer", "safeMode": want.safe});
     let session = call(app, "POST", &format!("{game}/play"), Some(body)).await.map_err(cannot)?;
-    let session: Session = serde_json::from_value(session).map_err(|e| Cannot { why: e.to_string(), to: "" })?;
+    let session: Session = serde_json::from_value(session).map_err(|e| Cannot { why: e.to_string(), to: String::new() })?;
     let address = format!("/consoles/{}/controls?device=desktop&game={}", session.console, want.item);
     let controls = match call(app, "GET", &address, None).await {
         Ok(v) => serde_json::from_value(v).unwrap_or_else(|e| {
@@ -391,7 +407,7 @@ impl Play {
                 self.tries += 1;
                 if self.tries > TRIES {
                     let why = if why.is_empty() { "It ended without saying why.".to_owned() } else { why };
-                    self.stage = Stage::Stopped { title: "The game stopped".into(), why, to: "" };
+                    self.stage = Stage::Stopped { title: "The game stopped".into(), why, to: String::new() };
                 } else {
                     self.stage = Stage::Coming("Getting back to the game…", None);
                     self.join(work);
@@ -456,7 +472,7 @@ impl Play {
                 self.line = None;
                 self.menu = None;
                 self.stage =
-                    Stage::Stopped { title: "The game ended".into(), why: words.unwrap_or("It stopped by itself.").into(), to: "" };
+                    Stage::Stopped { title: "The game ended".into(), why: words.unwrap_or("It stopped by itself.").into(), to: String::new() };
             }
             _ => {}
         }
@@ -1013,7 +1029,7 @@ impl Play {
                     all.push(Press::new("again", "Try again").kind(Kind::Main));
                     all.push(Press::new("safe", "Try with usual settings").note("No cheats, no patches, and none of your changes"));
                 } else {
-                    all.push(Press::new("helps", "See what can play it").kind(Kind::Main));
+                    all.push(Press::new("helps", "Choose what to install").kind(Kind::Main));
                 }
                 all.push(Press::new("leave", "Back"));
                 y
