@@ -22,7 +22,7 @@ import { Fix } from './Consoles'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
 type Check = { ready: boolean; reason?: string; message?: string; notice?: string; core?: { id: string; name: string }; alternative?: { id: string; name: string } }
-type Meta = { players?: number; developer?: string; publisher?: string; released?: string; franchise?: string }
+type Meta = { players?: number; developer?: string; publisher?: string; released?: string; franchise?: string; matchSource?: string }
 type Versions = { versions: { id: number; label: string; current?: boolean }[] }
 type Kept = { favourite: boolean; note: string; plays: number; lastPlayed: number; seconds?: number }
 type Achievements = { state: string; message?: string; achievements: { id: number; title: string; description: string; points: number; badge?: string }[] }
@@ -166,7 +166,7 @@ export function GameDetail({ id }: { id: number }) {
     try { await api.put(`${M}/games/${id}/meta`, { favourite: next }); forget('/games/home'); forget('/games?') } catch { mine.retry(); w.say('That could not be kept. Try again.') }
   }
   const facts = [c && nameOf(c), g.year, g.genres?.slice(0, 2).join(', '), meta.data?.players ? (meta.data.players > 1 ? `1 to ${meta.data.players} players` : '1 player') : ''].filter(Boolean)
-  const about: [string, ReactNode][] = ([['Made by', meta.data?.developer || g.studio], ['Published by', meta.data?.publisher !== meta.data?.developer ? meta.data?.publisher : ''], ['Series', meta.data?.franchise], ['Rated', g.contentRating], ['Plays with', check.data?.core?.name]] as [string, string | undefined][]).filter(([, v]) => v) as [string, ReactNode][]
+  const about: [string, ReactNode][] = ([['Made by', meta.data?.developer || g.studio], ['Published by', meta.data?.publisher !== meta.data?.developer ? meta.data?.publisher : ''], ['Series', meta.data?.franchise], ['Details and pictures from', meta.data?.matchSource && meta.data.matchSource !== 'manual' ? meta.data.matchSource : ''], ['Rated', g.contentRating], ['Plays with', check.data?.core?.name]] as [string, string | undefined][]).filter(([, v]) => v) as [string, ReactNode][]
   const more: { id: Exclude<Open, null>; icon: string; title: string; text: string; show?: boolean }[] = [
     { id: 'versions', icon: 'copy', title: 'Versions', text: count(versions.data?.versions.length ?? 0, 'version'), show: (versions.data?.versions.length ?? 0) > 1 },
     { id: 'options', icon: 'settings', title: 'How it plays', text: 'Picture, sound, speed, shortcuts' },

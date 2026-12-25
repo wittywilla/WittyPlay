@@ -3,6 +3,7 @@
 // Many games at once: a cover flow, a shelf, a grid or a list, in three sizes, asked for a page at a time so a very large
 // collection opens as fast as a small one. And looking for one by name.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { colours } from '../art'
 import { api } from '../../api'
 import { useUserPref } from '../../host/ui/userPrefs'
 import { Sheet } from '../../host/ui/Overlay'
@@ -96,8 +97,31 @@ function FlowCover({ g, i, off }: { g: Game; i: number; off: number }) {
   )
 }
 
+/** Side by side as on a shelf at home, spines out. In A to Z order a card stands before each new letter. */
+function Spines({ items, first }: { items: Game[]; first?: boolean }) {
+  const w = useWorld()
+  const byName = items.every((g, i) => !i || items[i - 1].title.localeCompare(g.title) <= 0)
+  const letter = (g: Game) => (/^\P{L}*\p{N}/u.test(g.title) ? '#' : g.title.match(/\p{L}/u)?.[0] ?? '#').toLocaleUpperCase()
+  return (
+    <div className="w-spines">{items.map((g, i) => {
+      const c = w.consoleOf(g.console)
+      const facts = [g.title, c?.name, g.favourite ? 'favorite' : '', g.plays ? 'in progress' : ''].filter(Boolean).join(', ')
+      return (
+        <span className="w-slot" key={keyOf(g)}>
+          {byName && (!i || letter(items[i - 1]) !== letter(g)) && <span className="w-letter" aria-hidden="true">{letter(g)}</span>}
+          <button type="button" className="w-book" style={colours(g.console || '')} aria-label={facts} data-first={(first && !i) || undefined} data-key={`g${keyOf(g)}`} onFocus={() => w.ambient(g.id, g.console)}
+            onClick={() => w.go(placeOf(g))}>
+            <i aria-hidden="true">{g.favourite ? '★' : g.plays ? '▶' : ''}</i><b dir="auto">{g.title}</b><small>{c?.short}</small>
+          </button>
+        </span>
+      )
+    })}</div>
+  )
+}
+
 export function Covers({ items, total, next, first, layout, size }: { items: Game[]; total: number; next: () => void; first?: boolean; layout: Look['layout']; size: Look['size'] }) {
   if (layout === 'flow') return <Flow items={items} total={total} next={next} />
+  if (layout === 'spines') return <><Spines items={items} first={first} /><Foot on={items.length < total} next={next} /></>
   return (
     <>
       <div className={layout === 'list' ? 'w-list' : `w-grid${layout === 'shelf' ? ' shelves' : ''}`} data-size={size}>{items.map((g, i) => <GameTile key={keyOf(g)} g={g} list={layout === 'list'} first={first && i === 0} />)}</div>
@@ -149,7 +173,7 @@ export function Shelves({ console: c, genre, first, pc = [], pcOnly, children }:
       </div>
       {open && <Sheet title="Sort and view" onClose={() => setOpen(false)} className="w-sheet">
         <Pick label="Order" value={sort} options={SORTS} onChange={(v) => void setSort(v)} />
-        <Pick label="Shown as" value={look.layout} options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
+        <Pick label="Shown as" value={look.layout} options={[{ value: 'flow', label: 'Flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'spines', label: 'Spines' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout) => setLook({ layout })} />
         {(look.layout === 'grid' || look.layout === 'shelf') && <Pick label="Size of the covers" value={look.size} options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} onChange={(size) => setLook({ size })} />}
       </Sheet>}
       {error && !pcOnly ? <Failed what="These games" why={error} retry={retry} /> : waiting && !pcOnly ? <WaitRow /> : !items.length ? <Empty title={fav ? 'No favorites yet' : 'No games here'} text={fav ? 'Open a game and press the heart. It is then easy to find again.' : 'Nothing here fits what was asked for.'}>{fav && <Btn kind="main" onClick={() => setFav(false)}>Show all games</Btn>}</Empty>

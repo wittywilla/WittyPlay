@@ -289,3 +289,9 @@ html:has(.world.on-tv) :is(.world, .w-sheet, .modal) :is(small, .w-dock button, 
 .w-preview-tv { position: sticky; top: 0; z-index: 3; min-height: 6.2rem; margin-bottom: .8rem; padding: .6rem 1rem; border-radius: var(--r); background: var(--surface); box-shadow: 0 -2rem 0 var(--surface); display: grid; align-content: start; gap: .2rem; } .w-preview-tv b { font-size: 1.5rem; } .w-preview-tv p { margin: 0; max-width: 60ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--text-muted); }
 .w-legal { font-size: .92rem; margin: .8rem 0; }
 .w-need.quiet { padding: 0; width: 1.75rem; justify-content: center; opacity: .9; }
+.w-spines { display: flex; flex-wrap: wrap; gap: .3rem; align-items: stretch; }
+:is(.world, .w-sheet) .w-book { writing-mode: vertical-rl; display: flex; align-items: center; gap: .5rem; width: 3.2rem; height: 18rem; padding: .5rem 0; border: 0; border-radius: .35rem; background: linear-gradient(90deg, #0006, #fff2 40%, #0004), var(--c); color: #fff; text-shadow: 0 1px 2px #000; }
+.w-book b { flex: 1; min-block-size: 0; overflow: hidden; line-height: 1.15; font-size: .85rem; overflow-wrap: anywhere; } .w-book small { flex: none; white-space: nowrap; font-size: .7rem; opacity: .9; } .w-book i { font-style: normal; min-block-size: 1rem; }
+:is(.world, .w-sheet) .w-book:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.w-letter { align-self: stretch; display: grid; place-items: end center; width: 2rem; padding-bottom: .5rem; border-bottom: 4px solid var(--accent); font-weight: 800; font-size: 1.2rem; }
+.w-slot { display: flex; gap: .3rem; }

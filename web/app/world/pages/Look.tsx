@@ -39,7 +39,7 @@ export function Look() {
           <section className="w-panel w-picks" data-block><header><h2>Background and pictures</h2></header>
             <Pick label="Background" value={look.background} options={[{ value: 'still', label: 'Still' }, { value: 'moving', label: 'Moving' }, { value: 'game', label: 'The game’s colors' }]} onChange={(background: Choice['background']) => set({ background })} />
             <Pick label="Games stand in" value={look.pictures} options={[{ value: 'case', label: 'Their cartridge' }, { value: 'box', label: 'A box' }, { value: 'plain', label: 'Just the picture' }]} onChange={(pictures: Choice['pictures']) => set({ pictures })} />
-            <Pick label="Many games as" value={look.layout} options={[{ value: 'flow', label: 'Cover flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout: Choice['layout']) => set({ layout })} />
+            <Pick label="Many games as" value={look.layout} options={[{ value: 'flow', label: 'Cover flow' }, { value: 'shelf', label: 'Shelf' }, { value: 'spines', label: 'Spines' }, { value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }]} onChange={(layout: Choice['layout']) => set({ layout })} />
             <Pick label="Size" value={look.size} options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} onChange={(size: Choice['size']) => set({ size })} />
           </section>
           <section className="w-panel w-picks" data-block><header><h2>Letters and sound</h2></header>
