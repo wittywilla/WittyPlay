@@ -283,7 +283,12 @@ class WebRTCTransport implements Transport {
   }
 
   needsUnmute() { return this.muted && !this.userMuted }
-  unmute() { this.muted = false; this.element.muted = this.userMuted; void this.element.play().catch(() => {}) }
+  unmute() {
+    this.muted = false
+    this.element.muted = this.userMuted
+    // Refused sound stops the picture too: keep the picture, silent.
+    void this.element.play().catch(() => { this.muted = true; this.element.muted = true; void this.element.play().catch(() => {}) })
+  }
   setVolume(volume: number, muted: boolean) {
     this.userMuted = muted
     this.element.volume = Math.max(0, Math.min(1, volume))

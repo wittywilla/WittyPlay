@@ -745,7 +745,12 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   // The first press of any button is the tap the browser wants before it lets sound out.
   useEffect(() => {
     if (!needsTap) return
-    const on = () => { transport?.unmute(); setNeedsTap(false) }
+    const on = () => {
+      // A pad's button and the Escape key are no tap to the browser: unmuting on those would be refused.
+      if (navigator.userActivation && !navigator.userActivation.isActive) return
+      transport?.unmute()
+      setNeedsTap(false)
+    }
     window.addEventListener('pointerup', on)
     window.addEventListener('keydown', on)
     return () => { window.removeEventListener('pointerup', on); window.removeEventListener('keydown', on) }

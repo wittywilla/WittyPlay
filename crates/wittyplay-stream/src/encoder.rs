@@ -65,9 +65,9 @@ impl TailWriter {
 }
 
 /// How many frames an encoder keeps before it gives the first of them back. Apple's gives nothing
-/// for the newest five or so until more come, so one that's fed one at a time never says another word.
+/// for the newest eight or nine until more come, so one that's fed one at a time never says another word.
 fn held_back(name: &str) -> usize {
-    if name.ends_with("_videotoolbox") { 5 } else { 0 }
+    if name.ends_with("_videotoolbox") { 10 } else { 0 }
 }
 
 /// One FFmpeg process turning raw frames into encoded ones.
@@ -279,12 +279,20 @@ impl Session {
                 add(&mut out, n);
             }
         }
-        for n in &cfg.hw_encoders {
+        // Apple's coder keeps eight or nine frames before it gives the first back, 150 ms at 60 a second,
+        // and a picture the processor draws costs it next to nothing to encode: it goes to libx264 first.
+        let slow = |n: &String| n.ends_with("_videotoolbox");
+        for n in cfg.hw_encoders.iter().filter(|n| !slow(n)) {
             if !out.contains(n) {
                 add(&mut out, n);
             }
         }
         add(&mut out, "libx264");
+        for n in cfg.hw_encoders.iter().filter(|n| slow(n)) {
+            if !out.contains(n) {
+                add(&mut out, n);
+            }
+        }
         add(&mut out, "libopenh264");
         out
     }
@@ -938,11 +946,11 @@ fn slots<'a>(st: &'a mut ViewState, codec: &str) -> (&'a mut Option<Arc<VideoEnc
 mod held_tests {
     use super::*;
 
-    // Apple's coder says nothing about a frame until five more are behind it: fed one at a time it went
+    // Apple's coder says nothing about a frame until eight or nine more are behind it: fed one at a time it went
     // silent, was taken for stuck and killed, three times over.
     #[tokio::test]
     async fn an_encoder_that_holds_frames_back_is_given_more() {
-        for (name, holds) in [("h264_videotoolbox", 5), ("libx264", 0)] {
+        for (name, holds) in [("h264_videotoolbox", 10), ("libx264", 0)] {
             let e = VideoEncoder::bare(name, "h264");
             e.got.store(true, Ordering::Release);
             for _ in 0..holds {
