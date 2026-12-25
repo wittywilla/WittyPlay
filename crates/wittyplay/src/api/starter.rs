@@ -107,7 +107,7 @@ pub async fn do_add(app: &App, host: &HostClient, who: &Who) -> Done {
     let engine = app.engine()?;
     let mut kept = added(app).unwrap_or_default();
     let console = by_id("gb").ok_or_else(none)?;
-    if engine.cores.for_console(console, "").is_none() {
+    if engine.cores.for_console(&console, "").is_none() {
         let (status, said) = super::cores::do_install(app, host, who, &pack.core).await?;
         if status != 200 {
             return Ok((status, said));
