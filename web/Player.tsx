@@ -895,7 +895,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       {touchShown && transport && !paused && <button type="button" className="wp-touch-hide" aria-label="Hide touch controls" title="Hide touch controls" onClick={() => { setTouchOverPad(false); toggleTouch() }}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 6c5 0 8.7 3.6 10 6-.6 1.100-1.600 2.500-3 3.700l-1.400-1.400c1-.8 1.800-1.700 2.200-2.300C18.500 10.100 15.700 8 12 8c-.7 0-1.300.1-1.900.2L8.500 6.600C9.600 6.200 10.800 6 12 6zM3.700 2.300l18 18-1.400 1.400-3.100-3.100c-1.500.8-3.200 1.400-5.200 1.400-5 0-8.700-3.600-10-6 .7-1.300 2-3 3.800-4.300L2.300 3.700zM7.200 8.900C5.900 9.800 4.900 11 4.300 12c1.200 1.900 4 4 7.700 4 1.400 0 2.700-.3 3.800-.8l-1.800-1.800a3 3 0 01-4-4z" /></svg></button>}
 
       {info && !host.joined && !paused && <LighterOffer request={host.request} sid={info.id} console={host.consoleId} say={say} />}
-      {needsTap && !paused && <button type="button" className="wp-tap" onClick={tap}>Tap for sound</button>}
+      {needsTap && !paused && <button type="button" className="wp-tap wp-sound" onClick={tap} aria-label="Tap for sound" title="Tap for sound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4z" /></svg><span>Tap for sound</span></button>}
       {askMotion && !needsTap && !paused && <button type="button" className="wp-tap" onClick={() => { void motion.ask().then((ok) => { if (!ok) say('This browser won’t say how the device moves, so the game can’t feel it.') }) }}>Let the game feel movement</button>}
 
       {!noGame && !paused && <button type="button" className={'wp-menu-btn' + (padName ? ' faint' : '')} onClick={() => setPanel('menu')} aria-label="Game menu" style={placed(controls.saved.layouts[shape]?.menu)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" /></svg></button>}
@@ -965,7 +965,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                   <Tile id="resume" icon="play" label="Resume" primary glyph="back" onClick={() => setPanel(null)} />
                   <Tile id="save" icon="save" label="Save" sub="Choose a slot" onClick={() => setPanel('save')} />
                   <Tile id="load" icon="load" label="Load" sub="Choose a save" onClick={() => setPanel('load')} />
-                  {remoteOnly ? <Tile id="start" icon="play" label="Press Start" sub="Or Fast forward on your remote" onClick={() => press(START)} /> : rewindTile}
+                  {remoteOnly ? <Tile id="start" icon="play" label="Press Start" sub="Remote: Fast forward" onClick={() => press(START)} /> : rewindTile}
                   <Tile id="ff" icon="ff" label="Fast forward" sub="Until you open the menu" onClick={() => { setPanel(null); window.setTimeout(() => setFastForward(true), 50) }} />
                   <Tile id="shot" icon="camera" label="Screenshot" sub="Kept in Memories" onClick={() => { setPanel(null); window.setTimeout(() => void screenshot(), 120) }} />
                   <Tile id="pads" icon="pad" label="Controllers" sub={remoteOnly ? 'Or use your phone' : 'Who plays, and buttons'} onClick={() => setPanel('controllers')} />
