@@ -222,7 +222,7 @@
     {
       "key": "display.brightness",
       "group": "display",
-      "section": "Colour",
+      "section": "Color",
       "label": "Brightness",
       "kind": "slider",
       "default": 1.0,
@@ -233,7 +233,7 @@
     {
       "key": "display.contrast",
       "group": "display",
-      "section": "Colour",
+      "section": "Color",
       "label": "Contrast",
       "kind": "slider",
       "default": 1.0,
@@ -244,8 +244,8 @@
     {
       "key": "display.saturation",
       "group": "display",
-      "section": "Colour",
-      "label": "Colour strength",
+      "section": "Color",
+      "label": "Color strength",
       "kind": "slider",
       "default": 1.0,
       "max": 2.0,
@@ -254,7 +254,7 @@
     {
       "key": "display.gamma",
       "group": "display",
-      "section": "Colour",
+      "section": "Color",
       "label": "Gamma",
       "kind": "slider",
       "default": 1.0,
@@ -277,7 +277,7 @@
         },
         {
           "value": "color",
-          "label": "A colour"
+          "label": "A color"
         },
         {
           "value": "image",
@@ -289,7 +289,7 @@
       "key": "display.bezelColor",
       "group": "display",
       "section": "Around the picture",
-      "label": "Colour",
+      "label": "Color",
       "kind": "color",
       "default": "#14161e"
     },
