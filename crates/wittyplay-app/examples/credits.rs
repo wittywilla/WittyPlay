@@ -37,6 +37,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             offer: None,
         });
     }
+    // The starter games and their core, which the package has beside the module (starter.json, scripts/starter.mjs).
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let starter: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("starter.json"))?)?;
+    let games = starter["games"].as_array().into_iter().flatten();
+    for part in std::iter::once(&starter["core"]).chain(games) {
+        let words = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_owned();
+        let id = words(&part["id"]);
+        credits.add(Native {
+            name: words(&part["title"]).is_empty().then(|| words(&part["name"])).unwrap_or_else(|| words(&part["title"])),
+            version: words(&part["version"]),
+            license: words(&part["license"]),
+            source: words(&part["source"]["url"]),
+            text: std::fs::read_to_string(root.join("licenses/starter").join(format!("{id}.txt")))?,
+            offer: Some(format!(
+                "Its exact source is in this app, in modules/wittyplay/bundled/<system>/starter/sources/{}.",
+                words(&part["source"]["file"])
+            )),
+        });
+    }
     credits.sort();
     let report = credits.check(&Policy::default());
     let missing: Vec<String> = report.problems.iter().filter(|p| p.why == Why::NoText).map(ToString::to_string).collect();

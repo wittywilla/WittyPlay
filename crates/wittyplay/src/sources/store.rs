@@ -28,6 +28,7 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
             if console.is_empty() { store_consoles(c).await } else { store_console_rows(c, &console).await }
         }
         "wittyplay.setup" => setup_rows(c),
+        "wittyplay.starter" => starter_rows(c),
         "wittyplay.refresh" => refresh_rows(c).await?,
         "wittyplay.consolePhotos" => console_photo_rows(c).await,
         "wittyplay.onlineLookups" => online_rows(c),
@@ -35,6 +36,24 @@ pub async fn rows(c: &Ctx<'_>, name: &str) -> Result<Vec<Row>, Fail> {
         "wittyplay.serverFacts" => server_facts(c).await?,
         _ => vec![],
     })
+}
+
+/// The starter games that come with the package: one row that adds them, or takes them away again.
+fn starter_rows(c: &Ctx<'_>) -> Vec<Row> {
+    let Some(pack) = crate::api::starter::pack(c.app).filter(|_| c.who.admin) else { return vec![] };
+    let names = pack.games.iter().map(|g| format!("{} ({})", g.title, g.license)).collect::<Vec<_>>().join(", ");
+    let row = if crate::api::starter::added(c.app).is_some() {
+        item("starter", "view", "Remove the starter games")
+            .icon("game")
+            .sub("Takes away their library and what was added with them. Your own games stay.")
+            .action(cmd_confirm("wittyplay:starter.remove", String::new(), "Remove the starter games? Your own games stay."))
+    } else {
+        item("starter", "view", "Add starter games")
+            .icon("game")
+            .sub(format!("Something to play right away, in a library of its own: {names}. Free to share, credited in this package."))
+            .action(cmd("wittyplay:starter.add", ""))
+    };
+    vec![row.done()]
 }
 
 // ---------------------------------------------------------------- the store: consoles
@@ -440,13 +459,8 @@ async fn refresh_rows(c: &Ctx<'_>) -> Result<Vec<Row>, Fail> {
     let library = c.ask.int("library");
     // Off: nothing is looked up, so there is no progress to tell of.
     let off = !crate::online::online_on(&*c.app.db()?);
-    let off_row = || {
-        item("refresh", "view", "Online lookups")
-            .icon("history")
-            .trailing("Off")
-            .sub("Nothing sent. Turn on in Settings.")
-            .done()
-    };
+    let off_row =
+        || item("refresh", "view", "Online lookups").icon("history").trailing("Off").sub("Nothing sent. Turn on in Settings.").done();
     if library <= 0 {
         let id = c.ask.int("item");
         if id <= 0 {

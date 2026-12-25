@@ -6,7 +6,8 @@
   "author": "WittyWilla (https://github.com/wittywilla)",
   "type": "module",
   "scripts": {
-    "build": "node scripts/fetch-support.mjs && node scripts/build.mjs",
+    "build": "node scripts/fetch-support.mjs && node scripts/starter.mjs && node scripts/build.mjs",
+    "starter": "node scripts/starter.mjs",
     "support": "node scripts/fetch-support.mjs",
     "ops": "node scripts/gen-ops.mjs",
     "pretest": "npm run build",

@@ -23,11 +23,16 @@ Third-party components:
 - The support files of the PPSSPP, Dolphin and LRPS2 cores, unmodified, in the
   packages (not in this repository). Their licences are in licenses/; each
   package's CREDITS.md lists them.
+- In the packages (not in this repository), for the starter games: the Gambatte libretro
+  core (GPL-2.0), built from its source unchanged, and the games Libbet and the Magic
+  Floor (zlib), µCity (GPL-3.0-or-later; graphics and music CC BY-SA 4.0) and Big2Small
+  (GPL-3.0-or-later). Each is pinned in starter.json; its license is in licenses/starter/
+  and in the package, and the exact source is beside it in the package (starter/sources/).
 - The libretro API (MIT): constants and struct layouts are written from the
   public API definition. No libretro code is included.
 
-Libretro cores, standalone emulators, ROMs, BIOS files, firmware and keys are not
-part of WittyPlay. Cores and emulators are separate files with their own licences, and
+Apart from the starter games and their core above, libretro cores, standalone emulators,
+ROMs, BIOS files, firmware and keys are not part of WittyPlay. Cores and emulators are separate files with their own licences, and
 run only as separate processes.
 
 Console names belong to their owners and only describe which games a core can run.

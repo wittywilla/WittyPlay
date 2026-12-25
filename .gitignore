@@ -10,3 +10,5 @@ release/
 /.witty
 # The support files the package bundles, put there by scripts/fetch-support.mjs.
 /bundled/
+# Downloads of the starter games and the core's source, scripts/starter.mjs.
+/.starter-cache/

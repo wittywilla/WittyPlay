@@ -19,6 +19,9 @@ witty check --strict            the manifests, contract and screens
 
 - `npm run build` also puts three cores' support files in `bundled/`. Their publisher rebuilds them under the same name, so
   the ones `builds.json` pins may be gone from the net: `WITTYPLAY_SUPPORT_DIR=<folder>` takes them from a folder.
+- It also fetches the starter games (`starter.json`) into `bundled/`. With `WITTYPLAY_STARTER_CORE=1`, or in CI, it builds
+  their core from source (a C++ compiler; clang on Windows) and writes that file's hash into `native.json`, which the
+  module is then built with. `packaging/build.sh` does this and puts `native.json` back; by hand, don't commit the change.
 - `tests/snapshots` in `wittyplay-core` holds the tables whose exact answers matter (buttons, core options, settings).
   After a change that is meant, run `WITTYPLAY_BLESS=1 cargo test -p wittyplay-core --test snapshots` and read the diff.
 - Tests that need a real graphics card, core or games folder are ignored unless their variables are set

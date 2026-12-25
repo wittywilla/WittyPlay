@@ -6,6 +6,7 @@
 
 use crate::{
     parts::{Draw, Kind, Press, Row, accent_words, letters, lower},
+    starter::Starter,
     world::Look,
 };
 use serde_json::Value;
@@ -55,6 +56,8 @@ pub struct Home {
     pub lookups: bool,
     /// Why no game can start on this computer, when none can.
     pub closed: String,
+    /// The games that come with the app.
+    pub starter: Starter,
 }
 
 /// The games of an answer of the module's.
@@ -135,10 +138,11 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
         };
         y = d.help("scanning", &words, (x, y, w));
     }
+    let offered = home.starter == Starter::Offered;
     let add = Press::new("add", if first { "Add a games folder" } else { "Add another folder" });
     // The system's own folder window doesn't listen to a controller.
     let found = "The games in it are found, and the files stay as they are. Choosing it takes a mouse or keyboard.";
-    let add = if first { add.note(found).kind(Kind::Main) } else { add };
+    let add = if first { add.note(found).kind(if offered { Kind::Plain } else { Kind::Main }) } else { add };
     let open = Press::new("open", "Open a game file");
     let open = if first { open.note("Play one file from anywhere, without adding it") } else { open };
     let y = d.buttons(&[add, open], !first, (x, y, w));
@@ -146,6 +150,11 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
         "On: the services that know games are asked by name"
     } else {
         "Off: the names of your games stay on this computer"
+    };
+    let y = if home.starter == Starter::Added {
+        d.buttons(&[Press::new("starter-remove", "Remove the starter games").kind(Kind::Quiet)], false, (x, y, w))
+    } else {
+        y
     };
     d.buttons(&[Press::new("lookups", "Look up pictures and details online").note(note).on(home.lookups)], false, (x, y, w))
 }
@@ -226,8 +235,18 @@ pub fn scene(
         y = d.buttons(&back, false, (x + (w - narrow) / 2.0, y, narrow)) + s * 0.5;
     }
     let y = if home.closed.is_empty() { y } else { closed(&mut d, &home.closed, (x, y, w)) };
+    // With no games of their own yet, the ones that come with the app are the first thing to press.
+    let offered = home.starter == Starter::Offered;
+    let y = if offered {
+        let narrow = w.min(s * 22.0);
+        let note = "Free games that come with the app, no folder needed";
+        let play = [Press::new("starter", "Play something now").note(note).kind(Kind::Main)];
+        d.buttons(&play, false, (x + (w - narrow) / 2.0, y, narrow)) + s * 0.5
+    } else {
+        y
+    };
     // The first start: what to do, in three short lines. Gone as soon as there is a folder or a game played.
-    let y = if first_start { welcome(&mut d, (x, y, w)) } else { y };
+    let y = if first_start { welcome(&mut d, offered, (x, y, w)) } else { y };
     // Someone new has no games to go on with: where games come from is first then.
     let new = home.recent.is_empty();
     let left = if new { sources(&mut d, home, (x, y, column)) } else { played(&mut d, home, (x, y, column)) };
@@ -245,6 +264,8 @@ pub fn scene(
     d.ends(end + down);
     let first = if over_games {
         "back".into()
+    } else if offered {
+        "starter".into()
     } else if let Some(g) = home.recent.first() {
         format!("game/{}", g.id)
     } else if home.folders.is_empty() {
@@ -257,9 +278,13 @@ pub fn scene(
 }
 
 /// Three steps for someone who has never used it.
-fn welcome(d: &mut Draw<'_>, (x, mut y, w): (f32, f32, f32)) -> f32 {
+fn welcome(d: &mut Draw<'_>, offered: bool, (x, mut y, w): (f32, f32, f32)) -> f32 {
     let steps = [
-        "1. Add the folder where you keep your games.",
+        if offered {
+            "1. Have your own games? Add the folder where you keep them."
+        } else {
+            "1. Add the folder where you keep your games."
+        },
         "2. Choose a game and press Play.",
         "3. With a controller: stick to move, bottom button to choose, right button to go back. Keys: arrows, Enter, Esc.",
     ];

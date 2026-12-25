@@ -4746,6 +4746,20 @@
           }
         },
         {
+          "id": "starter",
+          "component": "List",
+          "props": {
+            "focusable": true,
+            "title": "No games yet?"
+          },
+          "source": {
+            "type": "wittyplay.starter"
+          },
+          "when": {
+            "admin": true
+          }
+        },
+        {
           "id": "online-notice",
           "component": "Notice",
           "props": {
@@ -7243,6 +7257,18 @@
       ]
     },
     {
+      "type": "wittyplay.starter",
+      "label": "Starter games",
+      "description": "For an administrator: adds the free games that come with WittyPlay, with the core that plays them, or takes them away again. Nothing for anyone else, or where the package has none.",
+      "icon": "game",
+      "category": "",
+      "yields": [
+        "view"
+      ],
+      "cardStyle": "tile",
+      "paged": false
+    },
+    {
       "type": "wittyplay.setup",
       "label": "Finishing the first-run step",
       "description": "For an administrator: rows to finish WittyPlay's first-run step or put it off, which tell the server to stop showing \"Finish setting up WittyPlay\". Nothing for anyone else.",
@@ -7874,6 +7900,16 @@
       "op": "wittyplay:game.refresh",
       "label": "Refresh game details",
       "description": "Administrators: looks one game (item: its ID) up again from the start, as for a library."
+    },
+    {
+      "op": "wittyplay:starter.add",
+      "label": "Add starter games",
+      "description": "Administrators: adds the free games that come with WittyPlay to a library of their own, with the core that plays them."
+    },
+    {
+      "op": "wittyplay:starter.remove",
+      "label": "Remove the starter games",
+      "description": "Administrators: takes the starter games and their library away again."
     },
     {
       "op": "wittyplay:consolePhotos.on",

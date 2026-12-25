@@ -17,6 +17,7 @@ pub mod cores;
 pub(crate) mod custom;
 pub mod docker;
 pub mod emulators;
+pub mod gamefile;
 pub mod games;
 pub mod gaming;
 mod gaming_settings;
@@ -33,13 +34,13 @@ mod pcgames;
 pub mod performance;
 pub mod play;
 pub mod profiles;
-pub mod gamefile;
 pub mod saves;
 mod seats;
 pub(crate) mod server_pages;
 mod setup;
 pub mod shots;
 pub(crate) mod sidecar;
+pub mod starter;
 
 use crate::app::App;
 use crate::sources::games_off;
@@ -108,6 +109,7 @@ fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
         .merge(consoles::routes())
         .merge(console_art::routes())
         .merge(cores::routes())
+        .merge(starter::routes())
         .merge(custom::routes())
         .merge(performance::routes())
         .merge(gaming::routes())

@@ -11,6 +11,7 @@ import { Icon } from '../icons'
 import { Btn, count, Empty, forget, Go, Head, M, Pick, signOf, stateOf, useAsk, useWorld, Wait } from '../kit'
 import { Fix, offerOf } from './Consoles'
 import { usePcGames } from '../pc'
+import { StarterGames } from '../starter'
 
 const CorePicker = lazy(() => import('../../pages/games/CorePicker'))
 type Tab = 'consoles' | 'bios' | 'streaming'
@@ -26,6 +27,7 @@ export function Admin({ retry }: { retry: () => void }) {
       <Head title="Games on this server" sub="For everyone who plays here" />
       <div className="w-tools w-tabs"><Pick label="Part" hidden value={tab} options={[{ value: 'consoles', label: 'Consoles' }, { value: 'bios', label: 'BIOS files' }, { value: 'streaming', label: 'Limits' }]} onChange={setTab} /></div>
       {tab === 'consoles' ? <Cores retry={retry} /> : tab === 'bios' ? <Bios /> : <Streaming />}
+      <div className="w-acts"><StarterGames added /></div>
     </>
   )
 }

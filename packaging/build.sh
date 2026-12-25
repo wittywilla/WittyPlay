@@ -6,6 +6,7 @@
 #   <output>/credits/              what the app itself is made with, and the licences
 # WITTYPLAY_SUPPORT_DIR=<folder> has the support files some cores need; only one that isn't there is asked of the net. Either
 # way they must be the ones builds.json pins, or the build stops.
+# It builds the starter core from source (a C++ compiler; clang on Windows) and fetches the starter games.
 # It needs Rust, Node.js 26 and unzip, and nothing on the computer the app is for. WITTY=<program> uses that `witty`
 # instead of building the SDK's. The programs that know the consoles don't come with the app: the person picks them.
 set -euo pipefail
@@ -16,7 +17,10 @@ cd "$(dirname "$0")/.."
 root=$PWD
 app=$root/crates/wittyplay-app
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# The starter core is built here and named in native.json, which is put back as it was when this ends.
+cp native.json "$work/native.json"
+trap 'cp "$work/native.json" "$root/native.json"; rm -rf "$work"' EXIT
+export WITTYPLAY_STARTER_CORE=1
 sdk=$(sed -n 's/^witty-app = .*rev = "\([0-9a-f]*\)".*/\1/p' "$app/Cargo.toml")
 from=$(sed -n 's/^witty-app = .*git = "\([^"]*\)".*/\1/p' "$app/Cargo.toml")
 exe=; [ "${OS:-}" != Windows_NT ] || exe=.exe
