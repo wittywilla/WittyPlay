@@ -118,8 +118,11 @@ impl Play {
     /// Draws the menu that is open.
     pub(super) fn menu_scene(&self, d: &mut Draw<'_>, v: &Viewport, before: Option<&Scene>) {
         let (s, area) = (d.size, self.area);
-        let veil = Paint::Box { fill: Fill::Solid(Rgba([0, 0, 0, 150])), radius: 0.0, border: None };
+        // The world's ground over the game, which still shows through.
+        let Rgba([r, g, b, _]) = d.theme.background;
+        let veil = Paint::Box { fill: Fill::Solid(Rgba([r, g, b, 205])), radius: 0.0, border: None };
         d.push("veil", Rect::new(0.0, 0.0, v.size.0, v.size.1), veil);
+        crate::start::lights(d.scene, v.size, self.lights);
         let page = self.menu.clone().unwrap_or(Menu::Main);
         let edge = s * 1.25;
         let most = if page == Menu::Main { 48.0 } else { 34.0 };

@@ -1111,7 +1111,10 @@ impl App for Window {
         let mut scene = if let Some(problem) = &self.problem {
             parts::message(v, text, &colours, "WittyPlay can't start", problem)
         } else if let Some(play) = &mut self.play {
-            play.scene(v, &self.wears.colours, before, text)
+            {
+                play.lights = self.wears.glows;
+                play.scene(v, &self.wears.colours, before, text)
+            }
         } else if in_world {
             return self.world_scene(v, text);
         } else if self.core.is_some() && self.on_start() {

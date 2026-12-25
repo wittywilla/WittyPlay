@@ -154,6 +154,8 @@ struct Pad {
 pub struct Play {
     /// Which of the games opened since the app started: what came for another is old.
     pub number: u64,
+    /// The lights of the world's ground, behind the menu.
+    pub lights: [Rgba; 3],
     want: Want,
     tell: Tell,
     app: App,
@@ -299,6 +301,7 @@ impl Play {
             button: Rect::default(),
             pointed: Some(now),
             menu: None,
+            lights: [Rgba::default(); 3],
             claims: false,
             saves: vec![],
             paused: false,

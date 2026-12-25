@@ -151,7 +151,7 @@ fn sources(d: &mut Draw<'_>, home: &Home, (x, y, w): (f32, f32, f32)) -> f32 {
 }
 
 /// The lights of the world's ground, where the world has them.
-fn lights(scene: &mut Scene, (w, h): (f32, f32), glows: [Rgba; 3]) {
+pub(crate) fn lights(scene: &mut Scene, (w, h): (f32, f32), glows: [Rgba; 3]) {
     let size = w.max(h) * 0.9;
     for (i, ((x, y), color)) in [(0.1, 0.05), (0.95, 0.35), (0.4, 1.05)].into_iter().zip(glows).enumerate() {
         let rect = Rect::new(w * x - size / 2.0, h * y - size / 2.0, size, size);
