@@ -570,6 +570,17 @@
         "later": "Settings, Game metadata"
       }
     ],
+    "actions": [
+      {
+        "id": "couch",
+        "label": "Couch mode",
+        "on": "library",
+        "libraryKinds": ["games"],
+        "run": {
+          "page": "wittyplay-couch"
+        }
+      }
+    ],
     "menus": [
       {
         "menu": "admin",
