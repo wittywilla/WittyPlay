@@ -208,6 +208,10 @@
       "why": "Asks the server whether a person may start a game now, as a play session, and ends it when the game ends."
     },
     {
+      "capability": "notify",
+      "why": "Tells the administrators that someone is waiting for games to be set up, when that person asks, once an hour at most."
+    },
+    {
       "capability": "audit",
       "why": "Records in the server's log who installed, approved or removed a core, a custom console or an emulator."
     },

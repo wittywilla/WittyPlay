@@ -8,6 +8,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 ### What's new
 
 - **Every core and emulator is an optional download, and you see what it is first:** who makes it, its license, what that forbids, and that it is for your own use. The two Nintendo 64 cores say that a part of them is for non-commercial use only.
+- **Asking an administrator to set up games works:** the note reaches them. It was refused before.
 - **Cores without internet:** WittyPlay takes a core's download from the `cores/downloaded` folder in its data, when it is the build this version lists. The list has the builds of December 25.
 - **A game’s page on a phone or tablet tells more:** its console and era, where you left off with a picture, the files a console still needs, how you play it, and who to credit for its details.
 - **Opening a game never shows an empty screen:** it says what it is doing, says so when it is taking long, and has a way back.
