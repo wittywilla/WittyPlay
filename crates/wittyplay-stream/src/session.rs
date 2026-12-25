@@ -321,11 +321,15 @@ impl Manager {
         let (s, n) = loop {
             // Two devices starting at once would both get past the stop in `start`, and two games would write one
             // folder. So it's looked at again in the same step that adds this one.
-            let mut sessions = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(other) = sessions.values().find(|s| s.opt.user_id == opt.user_id).cloned() {
-                drop(sessions);
+            let other =
+                self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner()).values().find(|s| s.opt.user_id == opt.user_id).cloned();
+            if let Some(other) = other {
                 other.stop().await;
                 tokio::task::yield_now().await; // one that failed to load is taken off the list a moment later
+                continue;
+            }
+            let mut sessions = self.inner.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            if sessions.values().any(|s| s.opt.user_id == opt.user_id) {
                 continue;
             }
             if sessions.len() >= cfg.max_sessions {
