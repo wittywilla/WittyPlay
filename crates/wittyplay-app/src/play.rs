@@ -371,7 +371,8 @@ impl Play {
                 self.frame = self.newest.lock().unwrap_or_else(PoisonError::into_inner).clone();
                 if matches!(self.stage, Stage::Coming(..)) {
                     self.stage = Stage::Playing;
-                    (self.tries, self.pointed) = (0, Some(Instant::now()));
+                    // Longer at first than after the mouse moved: it is how someone learns where the menu is.
+                    (self.tries, self.pointed) = (0, Some(Instant::now() + POINTED));
                     self.sent.clear();
                     if let Some(slot) = self.want.slot.take() {
                         self.act(json!({"type": "load", "slot": slot}), After::Say("Your save is loaded."), work);
@@ -962,11 +963,18 @@ impl Play {
                     self.pad_scene(&mut d);
                 }
                 if self.menu_button() {
-                    let (w, h) = (size * 5.0, size * 2.4);
+                    // Someone with keys or a controller is told how to open it: the button is for a pointer.
+                    let how = (!self.touch_shown()).then_some("Esc, or Start + Select");
+                    let (w, h) = if how.is_some() { (size * 13.0, size * 3.4) } else { (size * 5.0, size * 2.4) };
                     self.button = Rect::new(self.area.x + (self.area.w - w) / 2.0, self.area.y + size * 0.6, w, h);
                     let paint = Paint::Box { fill: Fill::Solid(Rgba([0, 0, 0, 170])), radius: h / 2.0, border: Some((1.0, WHITE)) };
                     d.push("menu", self.button, paint).access = Some(Access::new(Role::Button, "Menu"));
-                    let words = Rect::new(self.button.x, self.button.y + size * 0.55, w, size * 1.4);
+                    if let Some(how) = how {
+                        let under = Rect::new(self.button.x, self.button.y + size * 1.85, w, size * 1.2);
+                        let style = TextStyle::new(size * 0.75, WHITE).centered();
+                        d.push("menu/how", under, Paint::Text { text: how.into(), style });
+                    }
+                    let words = Rect::new(self.button.x, self.button.y + size * 0.45, w, size * 1.4);
                     let style = TextStyle::new(size * 0.9, WHITE).bold().centered();
                     d.push("menu/words", words, Paint::Text { text: "Menu".into(), style });
                 }

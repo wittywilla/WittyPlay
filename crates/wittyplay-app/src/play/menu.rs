@@ -148,7 +148,12 @@ impl Play {
                 d.buttons(&out, true, (at.0, y1.max(y2) + s * 0.5, inner))
             }
             Menu::Save => {
-                let mut y = d.heading("Save", "Pick a save to put a new one in its place.", at);
+                let lead = if self.saves.iter().any(|s| SLOTS.contains(&s.slot)) {
+                    "Make a new one, or pick a save to put a new one in its place."
+                } else {
+                    "A save keeps this very moment, so you can come back to it."
+                };
+                let mut y = d.heading("Save", lead, at);
                 if let Some(slot) = self.free_slot() {
                     first = format!("into/{slot}");
                     y = d.buttons(&[Press::new(&*first, "New save").kind(Kind::Main)], false, (at.0, y, inner));

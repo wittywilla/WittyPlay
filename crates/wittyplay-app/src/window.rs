@@ -12,7 +12,7 @@ use crate::{
     start::{self, Folder, Home},
     work::{Done, Work, said},
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -106,6 +106,22 @@ fn opposite(d: Direction) -> Option<Direction> {
     }
 }
 
+/// Where an arrow or a stick goes on a screen the app draws itself. Up and down keep to the column, and leave it only at
+/// its end. Left and right go to the other column even where nothing is level with where focus is.
+fn own_next(scene: &Scene, from: NodeId, direction: Direction) -> Option<NodeId> {
+    let here = scene.on_screen(scene.node(from)?).0;
+    let in_column = |node: &witty_scene::Node| {
+        let there = scene.on_screen(node).0;
+        here.right().min(there.right()) - here.x.max(there.x) > 0.0
+    };
+    let near = |strays, column: bool| witty_scene::spatial::nearest(scene, from, direction, strays, |n| !column || in_column(n));
+    match direction {
+        Direction::Up | Direction::Down => near(false, true).or_else(|| near(false, false)).or(Some(from)),
+        Direction::Left | Direction::Right => near(false, false).or_else(|| near(true, false)).or(Some(from)),
+        Direction::Next | Direction::Previous => None,
+    }
+}
+
 fn is_dark(theme: &screens::Theme) -> bool {
     let [r, g, b, _] = theme.colour("bg").parts().map(u32::from);
     r * 3 + g * 6 + b < 1280
@@ -113,6 +129,35 @@ fn is_dark(theme: &screens::Theme) -> bool {
 
 fn is_bad(tone: &str) -> bool {
     matches!(tone, "danger" | "error" | "warning")
+}
+
+/// With a capital first letter, as a heading has.
+fn capitalized(name: &str) -> String {
+    let mut letters = name.chars();
+    letters.next().map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
+}
+
+/// A folder's library is headed by the folder's name, which a disk often has in small letters.
+fn headed(node: &mut Node, name: &str) {
+    for words in node.props.values_mut() {
+        if let Value::String(words) = words
+            && words.to_lowercase() == name.to_lowercase()
+        {
+            name.clone_into(words);
+        }
+    }
+    if !matches!(node.component.as_str(), "Shelf" | "Grid" | "Card") {
+        node.children.iter_mut().for_each(|n| headed(n, name));
+    }
+}
+
+/// A path as people read it: their own folder is `~`.
+fn from_home(path: &Path) -> String {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+    match home.as_deref().filter(|h| h.parent().is_some()).and_then(|h| path.strip_prefix(h).ok()) {
+        Some(rest) if !rest.as_os_str().is_empty() => Path::new("~").join(rest).display().to_string(),
+        _ => path.display().to_string(),
+    }
 }
 
 /// The place of a folder's library.
@@ -133,7 +178,14 @@ fn needs_people(node: &Node) -> bool {
 
 /// The module's words for a server, as they are where there is none.
 fn worded(words: &mut String) {
-    for (theirs, ours) in [("WittyPlay Online", "Games"), ("this server", "this computer"), ("This server", "This computer")] {
+    for (theirs, ours) in [
+        ("WittyPlay Online", "Games"),
+        ("this server", "this computer"),
+        ("This server", "This computer"),
+        ("The server has", "This computer has"),
+        ("the server’s", "this computer’s"),
+        ("on any device", "later"),
+    ] {
         if words.contains(theirs) {
             *words = words.replace(theirs, ours);
         }
@@ -163,12 +215,18 @@ fn alone(mut document: Document) -> Document {
         }
     }
     fn within(node: &mut Node) {
-        // A card's words are a game's own.
+        // A card's words are a game's own. What a list says while it is empty is the module's.
         if !matches!(node.component.as_str(), "Shelf" | "Grid" | "Card") {
             let mut props = Value::Object(std::mem::take(&mut node.props));
             reword(&mut props);
             if let Value::Object(props) = props {
                 node.props = props;
+            }
+        } else {
+            for name in ["emptyText", "emptyHint"] {
+                if let Some(Value::String(words)) = node.props.get_mut(name) {
+                    worded(words);
+                }
             }
         }
         node.children.retain(|n| !needs_people(n));
@@ -176,7 +234,71 @@ fn alone(mut document: Document) -> Document {
     }
     worded(&mut document.page.title);
     within(&mut document.root);
+    buttons_up(&mut document.root);
     document
+}
+
+/// The node with this ID.
+fn node_named<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
+    if node.id == id {
+        return Some(node);
+    }
+    node.children.iter_mut().find_map(|child| node_named(child, id))
+}
+
+/// Takes away a node that has nothing left in it.
+fn without_empty(node: &mut Node, id: &str) {
+    node.children.retain(|c| c.id != id || !c.children.is_empty());
+    node.children.iter_mut().for_each(|c| without_empty(c, id));
+}
+
+/// A game's page with its buttons under its title, as a film's page has them: Play, Favorite, and the other ways to
+/// start behind More. The module sends them as rows of a list. Sharing is for a server's people, so it goes.
+fn buttons_up(root: &mut Node) {
+    let Some(list) = node_named(root, "play").filter(|n| n.component == "List") else { return };
+    let row = |name: &str, list: &Node| list.children.iter().position(|c| c.id.strip_prefix("play:") == Some(name));
+    let button = |id: &str, label: &str, icon: &str, action: Value| json!({"id": id, "label": label, "icon": icon, "action": action});
+    let Some(play) = row("play", list) else { return };
+    let play = list.children.remove(play);
+    let Some(action) = play.action.as_deref().and_then(|a| serde_json::to_value(a).ok()) else { return };
+    let mut first = button("play", play.props.text("title"), "play", action);
+    first["primary"] = true.into();
+    let mut buttons = vec![first];
+    let mut taken = |name: &str| row(name, list).map(|at| list.children.remove(at));
+    if let Some(row) = taken("favourite")
+        && let Some(action) = row.action.as_deref().and_then(|a| serde_json::to_value(a).ok())
+    {
+        let mut favorite = button("favourite", "Favorite", "star", action);
+        favorite["pressed"] = row.props.get("control").and_then(|c| c["value"].as_bool()).unwrap_or_default().into();
+        buttons.push(favorite);
+    }
+    let after = buttons.len();
+    for other in play.props.get("actions").and_then(Value::as_array).into_iter().flatten() {
+        let words = |k: &str| other[k].as_str().unwrap_or_default();
+        buttons.push(button(words("id"), words("label"), "play", other["action"].clone()));
+    }
+    if let Some(row) = taken("defaults")
+        && let Some(action) = row.action.as_deref().and_then(|a| serde_json::to_value(a).ok())
+    {
+        buttons.push(button("defaults", row.props.text("title"), "shield", action));
+    }
+    // Where someone left off is said above the buttons, as it was under Play.
+    let left = play.props.text("subtitle").to_owned();
+    without_empty(root, "play");
+    let Some(header) = header_of(root) else { return };
+    if !left.is_empty() {
+        header.props.insert("tagline".into(), left.into());
+    }
+    header.props.insert("menuAfter".into(), after.into());
+    header.props.insert("actions".into(), buttons.into());
+}
+
+/// The page's header.
+fn header_of(node: &mut Node) -> Option<&mut Node> {
+    if node.component == "DetailHeader" {
+        return Some(node);
+    }
+    node.children.iter_mut().find_map(header_of)
 }
 
 /// The part of the button that goes back, on a page with no menu around it.
@@ -252,7 +374,7 @@ impl Window {
     /// What the start page shows changed.
     fn renew_home(&mut self) {
         let (Some(core), Some(work)) = (&self.core, &self.work) else { return };
-        let of = |f: witty_app::Folder| Folder { route: library(&f.path), path: f.path.display().to_string(), name: f.name };
+        let of = |f: witty_app::Folder| Folder { route: library(&f.path), path: from_home(&f.path), name: capitalized(&f.name) };
         self.home.folders = core.folders().into_iter().map(of).collect();
         work.recent(core);
         work.looks_up(core);
@@ -742,8 +864,14 @@ impl Window {
             work.ask(async move { Done::Again(id, place.fit(&look).await.map_err(|p| said(&p))) });
         }
         if std::mem::take(&mut e.stale)
-            && let Some(document) = e.place.as_ref().and_then(Place::document).map(alone)
+            && let Some(mut document) = e.place.as_ref().and_then(Place::document).map(alone)
         {
+            if let Some(folder) = self.home.folders.iter().find(|f| f.route == e.route) {
+                headed(&mut document.root, &folder.name);
+                if document.page.title.to_lowercase() == folder.name.to_lowercase() {
+                    document.page.title.clone_from(&folder.name);
+                }
+            }
             match &mut e.page {
                 Some(page) => page.replace(document, text),
                 none => {
@@ -871,6 +999,10 @@ impl App for Window {
     }
 
     fn next(&self, scene: &Scene, from: NodeId, direction: Direction) -> Option<NodeId> {
+        // The app's own screens stand in two columns: up and down stay in the one they are in.
+        if self.play.is_some() || (self.core.is_some() && self.on_start()) {
+            return own_next(scene, from, direction);
+        }
         let page = self.page().filter(|p| !p.is_asking())?;
         let place = |id: NodeId| scene.node(id).map(|node| scene.on_screen(node).0).unwrap_or_default();
         let Some(chrome) = self.frame() else {

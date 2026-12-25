@@ -270,7 +270,15 @@ impl Work {
         let app = app.clone();
         self.ask(async move {
             match call(&app, "GET", "/games/recent?limit=6", None).await {
-                Ok(v) => Done::Recent(start::games(&v)),
+                Ok(v) => {
+                    let mut games = start::games(&v);
+                    for g in games.iter_mut().filter(|g| g.console.is_empty()) {
+                        if let Ok(check) = call(&app, "GET", &format!("/games/{}/check", g.id), None).await {
+                            g.console = check["consoleName"].as_str().unwrap_or_default().to_owned();
+                        }
+                    }
+                    Done::Recent(games)
+                }
                 Err(r) => {
                     log::warn!("The games played last aren't there: {}", r.words);
                     Done::Recent(vec![])

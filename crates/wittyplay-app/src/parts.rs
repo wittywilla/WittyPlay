@@ -188,18 +188,36 @@ impl<'a> Draw<'a> {
     /// How high a button has to be at this width.
     pub fn button_height(&mut self, press: &Press, w: f32) -> f32 {
         let (one, two) = self.styles(press);
-        let room = w - self.size * 1.2;
+        let room = w - self.size * 1.2 - self.switch_room(press);
         (self.tall(&press.title, &one, room) + self.tall(&press.note, &two, room) + self.size * 0.9).max(self.size * 2.75)
+    }
+
+    /// What a switch's knob takes of the button's width.
+    fn switch_room(&self, press: &Press) -> f32 {
+        if press.on.is_some() { self.size * 2.6 } else { 0.0 }
+    }
+
+    /// The knob at the end of a switch, so on and off are seen and not only read.
+    fn knob(&mut self, part: &str, on: bool, rect: Rect) {
+        let t = self.theme;
+        let (w, h) = (self.size * 2.0, self.size * 1.1);
+        let track = Rect::new(rect.right() - self.size * 0.6 - w, rect.y + (rect.h - h) / 2.0, w, h);
+        let fill = if on { t.accent } else { t.border };
+        self.push(&format!("{part}/track"), track, Paint::Box { fill: Fill::Solid(fill), radius: h / 2.0, border: None });
+        let d = h - self.size * 0.3;
+        let x = if on { track.right() - d - self.size * 0.15 } else { track.x + self.size * 0.15 };
+        let ink = if on { t.on_accent } else { t.text };
+        let paint = Paint::Box { fill: Fill::Solid(ink), radius: d / 2.0, border: None };
+        self.push(&format!("{part}/thumb"), Rect::new(x, track.y + self.size * 0.15, d, d), paint);
     }
 
     /// A button.
     pub fn button(&mut self, press: &Press, rect: Rect) {
         let t = self.theme;
-        let on = press.on == Some(true);
         let (fill, line) = match press.kind {
             Kind::Main => (t.accent, None),
             Kind::Quiet => (Rgba([0; 4]), None),
-            _ => (t.card, Some(if on { (2.0, t.accent) } else { (1.0, t.border) })),
+            _ => (t.card, Some((1.0, t.border))),
         };
         let corner = t.button_radius(rect.h.min(self.size * 2.75), self.far);
         let mut access = Access::new(if press.on.is_some() { Role::Switch } else { Role::Button }, &*press.title);
@@ -211,7 +229,10 @@ impl<'a> Draw<'a> {
         }
         self.pressable(&press.part, rect, Paint::Box { fill: Fill::Solid(fill), radius: corner, border: line }, access, corner);
         let (one, two) = self.styles(press);
-        let (x, w) = (rect.x + self.size * 0.6, rect.w - self.size * 1.2);
+        let (x, w) = (rect.x + self.size * 0.6, rect.w - self.size * 1.2 - self.switch_room(press));
+        if let Some(on) = press.on {
+            self.knob(&press.part, on, rect);
+        }
         let (a, b) = (self.tall(&press.title, &one, w), self.tall(&press.note, &two, w));
         let y = rect.y + (rect.h - a - b) / 2.0;
         self.push(&format!("{}/title", press.part), Rect::new(x, y, w, a), Paint::Text { text: press.title.clone(), style: one });
@@ -228,7 +249,7 @@ impl<'a> Draw<'a> {
         while let Some(first) = rest.first() {
             let short = |d: &mut Self, p: &Press| {
                 let style = d.styles(p).0;
-                d.text.measure(&p.title, &style, 10_000.0).width <= half - d.size * 1.2
+                d.text.measure(&p.title, &style, 10_000.0).width <= half - d.size * 1.2 - d.switch_room(p)
             };
             let two = pairs && rest.len() > 1 && short(self, first) && short(self, &rest[1]);
             let (row, after) = rest.split_at(if two { 2 } else { 1 });
