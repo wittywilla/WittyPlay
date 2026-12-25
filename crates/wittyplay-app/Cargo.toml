@@ -34,26 +34,26 @@ serde_json = "1"
 sys-locale = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
 wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "gles", "dx12"] }
-witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-app = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-page = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-webview = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
+witty-api = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-app = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-host = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-page = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-webview = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
 zune-core = "0.5"
 zune-jpeg = "0.5"
 
 # The system's web view for the games world. On Linux and FreeBSD it is the library of `web-view/`, opened when it is
 # first needed.
 [target.'cfg(not(any(target_os = "linux", target_os = "freebsd")))'.dependencies]
-witty-webview-system = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
+witty-webview-system = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
 
 [dev-dependencies]
-witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
-witty-screens-assets = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
+witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
+witty-screens-assets = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "0f6f470e2ce4384408df48b0422cb89e74b264ba" }
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -330,6 +330,10 @@
     "main": {
       "kind": "rust",
       "main": "wittyplay"
+    },
+    "wittyplay-game-runner": {
+      "kind": "rust",
+      "loadsLibraries": true
     }
   },
   "uses": [

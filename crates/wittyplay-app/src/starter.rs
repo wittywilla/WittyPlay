@@ -85,16 +85,15 @@ pub async fn add(app: App, module: PathBuf, data: PathBuf) -> Result<String, Str
     Ok(format!("/library/{library}"))
 }
 
-/// Takes them away: the folder, the copies and the core.
+/// Takes them away: the folder and the copies. The core stays, so that the person's own games play without a download.
 pub async fn remove(app: App, module: PathBuf, data: PathBuf) -> Result<(), String> {
     std::fs::write(removed(&data), b"").map_err(|e| format!("That can't be kept: {e}"))?;
     let to = folder(&data);
     app.remove_folder(&to)?;
-    if let Some((core, files)) = index(&module) {
+    if let Some((_, files)) = index(&module) {
         // Only the copies the app made; anything else someone put in the folder stays.
         files.iter().for_each(|f| _ = std::fs::remove_file(to.join(f)));
         _ = std::fs::remove_dir(&to);
-        call(&app, "DELETE", &format!("/gaming/cores/{core}"), None).await.map_err(|r| r.words)?;
     }
     Ok(())
 }

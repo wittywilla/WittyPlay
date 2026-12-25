@@ -194,7 +194,7 @@ export function NoGames() {
     : null
   return (
     <div className="w-alone"><Empty title="No games here yet" text={steps ? 'Three steps to your first game:' : `Ask the person who runs ${w.server || 'this server'} to add some. They appear here by themselves.`} extra={steps && <ol className="w-steps">{steps.map((t) => <li key={t}>{t}</li>)}</ol>}>
-      {!w.app && w.admin && <StarterGames added={false} />}
+      <StarterGames added={false} />
       {w.app ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'folders' }).catch(() => w.say('That page could not be opened here.'))}>Choose a folder</Btn>
         : w.admin ? <Btn kind="main" first icon="folder" onClick={() => void host().navigate({ page: 'app:libraries' }).catch(() => w.say(`Open Settings, then Libraries, in ${server}.`))}>Add a games folder</Btn>
         : <Btn kind="main" first icon="exit" onClick={w.leave}>{`Back to ${server}`}</Btn>}

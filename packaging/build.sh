@@ -44,18 +44,13 @@ cd "$root"
 
 # The SDK's own tool packs the module as a server gets it: checked, and with the licences of all it is made with.
 if [ -z "${WITTY:-}" ]; then
-	cargo install --locked --git "$from" --rev "$sdk" --root "$work/tools" witty-cli
+	# Built in a folder of its own: a shared one can hand it parts an older pin left behind.
+	cargo install --locked --git "$from" --rev "$sdk" --root "$work/tools" --target-dir "$work/tools-target" witty-cli
 	WITTY="$work/tools/bin/witty$exe"
 fi
 "$WITTY" -C "$root" pack --out "$work/packages"
 unzip -q "$work/packages"/wittyplay-*.wmod -d "$out/modules/wittyplay"
 chmod +x "$out/modules/wittyplay"/bin/*/*
-# `witty pack` builds the program that runs a game as a static one on Linux, which can't load a core at all, so one
-# that can takes its place.
-if [ "$(uname -s)" = Linux ]; then
-	cargo build --locked --release -p wittyplay-runner
-	cp "${CARGO_TARGET_DIR:-$root/target}/release/wittyplay-game-runner" "$out/modules/wittyplay"/bin/*/
-fi
 cp LICENSE NOTICE "$out/"
 sed -n 's/^version = "\(.*\)"/\1/p' "$app/Cargo.toml" | head -1 > "$out/version"
 echo "$out"

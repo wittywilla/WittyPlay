@@ -11,6 +11,7 @@ use crate::web::{Done, Fail, Who, done};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use witty::host::{HostClient, LibraryNew, PutLibraryFileParams};
 use witty::web::{Response, Router, State, get};
 use witty::{Cx, Problem};
@@ -18,6 +19,8 @@ use wittyplay_core::consoles::by_id;
 
 /// Where the settings keep what was added.
 const KEPT: &str = "starter";
+/// Set once the package's core has been put in place.
+const PLACED: &str = "starterCore";
 /// What the library made for the games is called.
 pub const LIBRARY: &str = "Starter games";
 
@@ -98,6 +101,34 @@ async fn add(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
 async fn remove(State(app): AppState, cx: Cx) -> Result<Response, Problem> {
     let who = Who::of(&app, &cx)?;
     Ok(done(do_remove(&app, cx.host(), &who).await))
+}
+
+/// Puts the package's own core in place when nothing here plays its console, so that console is ready from the start
+/// with nothing to download or choose. Once only: an administrator who takes the core away keeps it away. A host that
+/// won't place it for this caller is asked again the next time.
+pub async fn ready(app: &App, host: &HostClient) {
+    static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _one = ONE.lock().await;
+    let (Some(pack), Ok(engine), Some(console)) = (pack(app), app.engine(), by_id("gb")) else { return };
+    if app.config::<bool>(PLACED).ok().flatten().is_some() || engine.cores.for_console(&console, "").is_some() {
+        return;
+    }
+    engine.native.set(host);
+    let (cores, core) = (engine.clone(), pack.core.clone());
+    let placed = tokio::task::spawn_blocking(move || cores.cores.install(&core, &AtomicBool::new(false))).await;
+    match placed.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| e.to_string())) {
+        Ok(_) => {
+            // Windows' Smart App Control wouldn't let an unsigned core load: none is better than one that fails.
+            let file = engine.cores.dir.join(format!("{}_libretro.dll", pack.core));
+            if cfg!(windows) && wittyplay_appcontrol::check_install(&file, "this core", "").is_err() {
+                let _ = engine.cores.remove(&pack.core);
+            }
+            if let Err(e) = app.set_config(PLACED, Some(&true)) {
+                tracing::warn!(cat = "games", "{e:?}");
+            }
+        }
+        Err(e) => tracing::info!(cat = "games", "the package's core isn't in place yet: {e}"),
+    }
 }
 
 /// Adds the games to a library of their own, and the core that plays them when none here does.

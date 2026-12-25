@@ -118,6 +118,7 @@ async fn main() -> std::process::ExitCode {
                 {
                     tracing::warn!(cat = "games", "{why}");
                 }
+                let module_host_for_core = module_host.clone();
                 // The details worker, and what the host says about native code, asked once now so
                 // what lists approved cores knows.
                 let w = worker::Worker::new(app.clone(), module_host, tokio::runtime::Handle::current(), net::shared(), None);
@@ -125,6 +126,7 @@ async fn main() -> std::process::ExitCode {
                     w.kick();
                 }
                 let _ = custom::custom_allowed(&app, &host).await;
+                api::starter::ready(&app, &module_host_for_core).await;
                 api::library::regions::use_orders(&app, &host).await;
                 meta_sources::use_wikidata(&app, &host).await;
                 bios::look_in_folder(&app, &host).await;
