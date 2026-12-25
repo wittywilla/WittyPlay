@@ -435,7 +435,7 @@ async fn a_core_replaced_at_its_source_is_not_installed_and_one_that_is_here_is_
         }
         let (s, v) = do_install(&app, &host, &admin(), "fceumm").await.unwrap();
         let said = v["error"].as_str().unwrap();
-        assert!(s == 502 && said.contains("no longer the one that was checked; nothing was installed"), "{v}");
+        assert!(s == 502 && said.contains("can't be installed now. It changed at its source, and the new version hasn't been checked yet."), "{v}");
         assert_eq!((v["alternative"]["id"] == "nestopia", said.contains("already here")), (here, here), "{v}");
         assert!(app.engine().unwrap().cores.find("fceumm").is_none(), "nothing was installed");
     }
