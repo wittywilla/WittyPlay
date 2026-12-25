@@ -319,3 +319,10 @@ fn no_page_draws_a_bar_of_its_own() {
         assert!(std::iter::once(p).chain(variants).all(|v| v.get("regions").is_none()), "{}", p["id"]);
     }
 }
+
+/// The server passes on only declared routes: the headset's racks ask for these pictures.
+#[test]
+fn a_persons_own_pictures_of_a_game_are_declared_for_players() {
+    let route = &docs().api["paths"]["/games/{id}/own-art/{role}"]["get"];
+    assert_eq!((route["x-witty-auth"].as_str(), route["x-witty-item"].as_str()), (Some("user"), Some("id")));
+}
