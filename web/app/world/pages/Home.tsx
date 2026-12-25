@@ -139,7 +139,7 @@ export function Home() {
       {played.length > 2 && fresh}
       {(!!data.favourites.length || pc.some((g) => g.favourite)) && <Row title="Your favorites">{[...data.favourites.map((g) => ({ ...g, favourite: true })), ...pc.filter((g) => g.favourite)].map((g) => <GameTile key={keyOf(g)} g={g} />)}</Row>}
       {classics.length > 4 && <Row title="Classics">{classics.map((g) => <GameTile key={g.id} g={g} />)}</Row>}
-      {data.shelves.filter((s) => s.items.length > 3 && !/Utility|Demo/.test(s.name)).slice(0, 2).map((s) => <Row key={s.name} title={s.name} all={{ label: `All ${s.count}`, go: () => w.go({ at: 'games', genre: s.kind === 'genre' ? s.name : undefined, title: s.name }) }}>{s.items.map((g) => <GameTile key={g.id} g={g} />)}</Row>)}
+      {[...data.shelves.filter((s) => s.kind === 'genre' && s.items.length > 3 && !/Utility|Demo/.test(s.name)).slice(0, 2), ...data.shelves.filter((s) => s.kind === 'series' && s.items.length > 1).slice(0, 2)].map((s) => <Row key={s.name} title={s.name} all={{ label: `All ${s.count}`, go: () => w.go({ at: 'games', genre: s.kind === 'genre' ? s.name : undefined, title: s.name }) }}>{s.items.map((g) => <GameTile key={g.id} g={g} />)}</Row>)}
       </div>
       <div className="w-end" aria-hidden="true"><ConsoleArt c={{ id: 'gb', media: 'pocket' }} /><ConsoleArt c={{ id: 'snes', media: 'cart' }} /><ConsoleArt c={{ id: 'dc', media: 'disc' }} /></div>
     </>

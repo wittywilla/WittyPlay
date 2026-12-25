@@ -11,7 +11,7 @@ import list from './themes.json'
 export type Theme = (typeof list.themes)[number]
 export type Look = {
   theme: string; accent: string; background: 'still' | 'moving' | 'game'; pictures: 'case' | 'box' | 'plain'
-  layout: 'flow' | 'shelf' | 'grid' | 'list'; size: 's' | 'm' | 'l'; type: 'round' | 'plain' | 'block'; sounds: boolean
+  layout: 'flow' | 'shelf' | 'spines' | 'grid' | 'list'; size: 's' | 'm' | 'l'; type: 'round' | 'plain' | 'block'; sounds: boolean
 }
 export const THEMES: Theme[] = list.themes
 export const ACCENTS: string[] = list.accents
