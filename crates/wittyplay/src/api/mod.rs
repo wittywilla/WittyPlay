@@ -29,6 +29,7 @@ mod manage;
 pub mod online;
 pub mod options;
 pub mod patches;
+mod pcgames;
 pub mod performance;
 pub mod play;
 pub mod profiles;
@@ -131,6 +132,7 @@ fn router_for(app: Arc<App>, limits: LimitsOf) -> Router {
         .merge(options::routes())
         .merge(patches::routes())
         .merge(setup::routes())
+        .merge(pcgames::routes())
         .merge(library::routes())
         .merge(listing::routes())
         .merge(convert::routes())
