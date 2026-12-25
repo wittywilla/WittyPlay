@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { Shell } from '../art'
 import { Icon } from '../icons'
 import { Btn, Empty, onPc, useWorld, Wait } from '../kit'
-import { playPc, usePcCover, usePcGames } from '../pc'
+import { likePc, playPc, usePcCover, usePcGames } from '../pc'
 import { Players } from './Game'
 
 /** What the PC's state means for playing: nothing to say, a note, or that it can't be played yet. */
@@ -41,6 +41,7 @@ export function PcDetail({ id }: { id: string }) {
           <div className="w-acts">
             {stop ? <Btn kind="main" big first id="play" onClick={retry}>Check again</Btn>
               : <Btn kind="main" big first icon="play" id="play" onClick={() => playPc(pc)}>{pc.running ? 'Continue' : 'Play'}</Btn>}
+            <Btn big icon={g.favourite ? 'heart-on' : 'heart'} id="heart" label={g.favourite ? 'Take out of your favorites' : 'Add to your favorites'} pressed={!!g.favourite} onClick={() => likePc(pc.key, !g.favourite)} />
           </div>
         </div>
       </section>
