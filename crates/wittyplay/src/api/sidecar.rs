@@ -181,7 +181,7 @@ pub async fn do_own_art(app: &App, host: &HostClient, _who: &Who, id: &str, role
     }
     let (_, shelf) = sidecar_game(app, host, id).await?;
     let d = shelf.sidecar(host).await.and_then(Result::ok).ok_or_else(none)?;
-    let b = d.files.get(d.artwork.first(role)).filter(|b| image_type(b).is_some()).ok_or_else(none)?;
+    let b = d.game.as_ref().and_then(|g| d.files.get(g.artwork.first(role))).filter(|b| image_type(b).is_some()).ok_or_else(none)?;
     let h = [
         (header::CONTENT_TYPE, image_type(b).unwrap_or("application/octet-stream")),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
