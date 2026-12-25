@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **Cores without internet:** WittyPlay takes a core's download from the `cores/downloaded` folder in its data, when it is the build this version lists. The list has the builds of December 25.
 - **A game’s page on a phone or tablet tells more:** its console and era, where you left off with a picture, the files a console still needs, how you play it, and who to credit for its details.
 - **Opening a game never shows an empty screen:** it says what it is doing, says so when it is taking long, and has a way back.
 - **Something to play right away:** the app’s first start offers “Play something now”, and on a server an administrator can add the same three free games from the set-up step. They are Libbet and the Magic Floor, µCity and Big2Small, played by Gambatte, which the package builds from its source. Nothing is added until you ask, and you can remove them.

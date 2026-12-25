@@ -128,6 +128,10 @@ impl Manager {
 /// new build of every core under the same address, so this comes to every pin in time.
 pub const CHANGED_AT_SOURCE: &str = "The file at the source is no longer the one that was checked; nothing was installed.";
 
+/// The folder in the module's data where downloads can be put by hand, under the names they have at the source: for a
+/// server with no internet, and for the very builds a release lists once the source has newer ones.
+pub const DOWNLOADED: &str = "downloaded";
+
 const DOWNLOAD_HOST: &str = "buildbot.libretro.com";
 const MAX_DOWNLOAD: u64 = 256 << 20;
 /// How long a core download may take.
@@ -370,9 +374,13 @@ impl Manager {
         let key = download_key(&self.dir, id);
         DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).insert(key.clone(), d.clone());
         let _live = InProgress { key, d: d.clone() };
-        // A core the package was built with is taken from it, and nothing is downloaded.
-        let (lib, url) = match self.packaged_core(id)? {
-            Some(lib) => (lib, "the package".to_owned()),
+        // A core the package was built with, or one put there by hand, is used, and nothing is downloaded.
+        let ready = match self.packaged_core(id)? {
+            Some(lib) => Some((lib, "the package".to_owned())),
+            None => self.put_by_hand(id, &listed.sha256).map(|lib| (lib, format!("the {DOWNLOADED} folder"))),
+        };
+        let (lib, url) = match ready {
+            Some(ready) => ready,
             None => {
                 let body = self.fetch_bytes(&url, Some(&d), cancel)?;
                 (extract_one(&body, &file_name(id)).map_err(|e| Error(format!("unpacking {id}: {e}")))?, url)
@@ -424,6 +432,15 @@ impl Manager {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
+    }
+
+    /// The core out of a download put into [`DOWNLOADED`] by hand, when it is the one this release lists. Any other is
+    /// left alone, as if it weren't there.
+    fn put_by_hand(&self, id: &str, sha256: &str) -> Option<Vec<u8>> {
+        let file = fs::File::open(self.data_dir().join(DOWNLOADED).join(format!("{}.zip", file_name(id)))).ok()?;
+        let mut body = Vec::new();
+        file.take(MAX_DOWNLOAD + 1).read_to_end(&mut body).ok().filter(|n| *n as u64 <= MAX_DOWNLOAD)?;
+        extract_one(&body, &file_name(id)).ok().filter(|lib| hex(&Sha256::digest(lib)).eq_ignore_ascii_case(sha256))
     }
 
     /// The package's copy of a support file, when it has one.
