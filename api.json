@@ -1293,15 +1293,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string"
-                  },
-                  "shared": {
-                    "type": "boolean"
-                  }
-                }
+                "$ref": "#/components/schemas/MemoryChange"
               }
             }
           }
@@ -9953,6 +9945,17 @@
         "required": [
           "sent"
         ]
+      },
+      "MemoryChange": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "responses": {
