@@ -72,11 +72,8 @@ pub fn machine() -> Machine {
     }
     *HERE.get_or_init(|| {
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-        let speed = if cfg!(debug_assertions) {
-            1.0
-        } else {
-            (0..3).map(|_| probe()).min().map_or(1.0, |t| REFERENCE_MICROS / t.max(1) as f64)
-        };
+        let speed =
+            if cfg!(debug_assertions) { 1.0 } else { (0..3).map(|_| probe()).min().map_or(1.0, |t| REFERENCE_MICROS / t.max(1) as f64) };
         Machine { threads, speed }
     })
 }
