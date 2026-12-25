@@ -7,6 +7,7 @@ import { HOLD_ACTIONS, Hotkeys, type HotAction } from './hotkeys'
 import { deviceId, InputManager, onTV, padSupport } from './input'
 import { useGameRemote } from './app/host/remote/pageTargets'
 import { forDevice, getUserPref, setUserPref } from './app/host/ui/userPrefs'
+import { atHome, Hitches, order, otherThan } from './choose'
 import { computeLayout } from './layout'
 import type { ControllerData } from './mapping'
 import { Osd } from './Osd'
@@ -75,6 +76,8 @@ const parentOf = (p: NonNullable<Panel>): Panel => (p === 'menu' ? null : PARENT
 // Where Esc, a controller's B and Back go from each: up a level, the touch editor as its Cancel.
 const upFrom = (p: NonNullable<Panel>): Panel => (p === 'touch' ? 'menu' : parentOf(p))
 
+const FIRST_KEY = 'wp.stream-first'
+const SETTLE_MS = 4000
 const MODE_KEY = 'player.mode'
 const TOUCH_KEY = 'player.touch'
 const LEVEL_KEY = 'player.level'
@@ -274,7 +277,9 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
       hello: (): Hello => ({ v: 2, app: 'WittyPlay web', device: deviceId(), seats: input.ports(), display: screenNow(), latency: (valuesRef.current['emulation.latency'] as string) || 'auto' }),
     }
     let last = ''
-    for (const kind of plan(m, (s.modes || []).map((x) => x.id))) {
+    let ways = plan(m, (s.modes || []).map((x) => x.id))
+    if (m === 'auto') ways = order(ways, atHome(window.location.hostname), getUserPref<TransportKind | ''>(forDevice(FIRST_KEY), ''))
+    for (const kind of ways) {
       if (skip.has(kind)) continue
       if (stale()) return
       if (!recovering) {
@@ -723,6 +728,30 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
   const up = () => setPanel((p) => (p ? parentOf(p) : p))
 
   const press = (id: number) => { setPanel(null); setTimeout(() => input.pulse(id), 150) }
+
+  // Left to itself, the game changes to the other way of connecting when the picture keeps
+  // hitching, once, and this device starts there next time.
+  const changed = useRef(false)
+  useEffect(() => {
+    if (!transport || mode !== 'auto' || pausedNow || changed.current) return
+    const watch = new Hitches()
+    const from = performance.now() + SETTLE_MS
+    const timer = window.setInterval(() => {
+      const now = performance.now()
+      if (now < from || document.hidden) { watch.reset(); return }
+      if (!watch.add(now, transport.shown())) return
+      window.clearInterval(timer)
+      const s = sessionRef.current
+      if (!s) return
+      const other = otherThan(transport.kind, plan('auto', (s.modes || []).map((x) => x.id)))
+      if (!other) return
+      changed.current = true
+      host.report?.('warn', `The picture kept hitching over ${transport.kind}; trying ${other}`)
+      void setUserPref(forDevice(FIRST_KEY), other)
+      void connect(s, 'auto', new Set(), 1)
+    }, 50)
+    return () => window.clearInterval(timer)
+  }, [transport, mode, pausedNow, host, connect])
 
   const setMode = (m: Mode) => {
     setModeState(m)

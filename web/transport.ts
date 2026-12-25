@@ -50,6 +50,8 @@ export interface Transport {
   send(msg: Uint8Array): void
   close(): void
   stats(): Promise<Stats>
+  /** How many pictures have been shown so far. */
+  shown(): number
   // True when the browser refused to start sound without a tap.
   needsUnmute(): boolean
   unmute(): void
@@ -282,6 +284,7 @@ class WebRTCTransport implements Transport {
     }
   }
 
+  shown() { return this.frames?.count() ?? 0 }
   needsUnmute() { return this.muted && !this.userMuted }
   unmute() {
     this.muted = false
@@ -496,6 +499,7 @@ class DirectTransport implements Transport {
   // There's no buffer here to choose the size of.
   setLatency(_mode: LatencyMode) {}
 
+  shown() { return this.video.framesDrawn }
   needsUnmute() { return this.muted && !this.userMuted }
   unmute() { this.muted = false; this.sound.muted = this.userMuted; void this.sound.play().catch(() => {}) }
   setVolume(volume: number, muted: boolean) {
@@ -611,6 +615,7 @@ class WSTransport implements Transport {
   private decoder: any = null
   private sound = new Sound()
   private frames = 0
+  private total = 0
   private bytes = 0
   private statT = performance.now()
   private ts = 0
@@ -674,6 +679,7 @@ class WSTransport implements Transport {
         }
         f.close()
         this.frames++
+        this.total++
         this.first?.()
         this.first = null
       },
@@ -761,11 +767,13 @@ class WSTransport implements Transport {
         this.meter.shown({ seq, presented: now, displayAt: now })
       }
       this.frames++
+      this.total++
       this.first?.()
       this.first = null
     }).catch(() => {}).finally(() => { this.drawing = false })
   }
 
+  shown() { return this.total }
   needsUnmute() { return this.sound.needsUnmute() }
   unmute() { this.sound.unmute() }
   setVolume(volume: number, muted: boolean) { this.sound.setVolume(volume, muted) }
