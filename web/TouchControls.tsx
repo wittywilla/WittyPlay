@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUserPref } from './app/host/ui/userPrefs'
 import { colours } from './app/world/art'
 import { DOWN, LEFT, RIGHT, UP, type Control, type ControlsData, type Layout, type Orientation, type SavedLayout, type Shape, type Spot } from './consoles'
-import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick, unitOf, boxOf, oneHanded, type Hand } from './touch'
+import { clamp, isStick, layoutFor, orientationOf, placed, shapeFor, onStick as fingerOnStick, touchMask, touchStick, unitOf, boxOf, oneHanded, shownOpacity, type Hand } from './touch'
 
 // The on-screen controller, and the editor that rearranges it. Fingers are tracked
 // on the whole area rather than on each button, so sliding from one button to the
@@ -136,14 +136,14 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
       onStick(s.x, s.y)
     }
     if (m !== lastMask.current) {
-      if (tick && m & ~lastMask.current) navigator.vibrate?.(8) // a press, not a release
+      if (tick && m & ~lastMask.current) navigator.vibrate?.(12) // a press, not a release
       lastMask.current = m
       setMask(m)
       onMask(m)
     }
   }, [controls, layout, onMask, onStick, hasStick, tick])
-  // Held upright nothing lies over the picture, so the buttons are solid.
-  const tall = shape.endsWith('-portrait')
+  const tall = orientationOf(shape) === 'portrait'
+  const usual = data.defaults.touch[orientationOf(shape)]
 
   useEffect(() => () => { onMask(0); onStick(0, 0) }, [onMask, onStick])
 
@@ -181,7 +181,7 @@ export function TouchControls({ data, shape, onMask, onStick, onPoint }: { data:
         if (!p || p.hidden) return null
         const px = p.size * unit, box = boxOf(c, p.size, unit)
         return (
-          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: tall ? 1 : p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 16) : c.kind === 'shoulder' ? Math.max(px * 0.38, 18) : px * 0.38 }}>
+          <div key={c.key} className={'wp-ctl wp-ctl-' + c.kind} style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: shownOpacity(p.opacity, usual[c.key]?.opacity, tall), fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 16) : c.kind === 'shoulder' ? Math.max(px * 0.38, 18) : px * 0.38 }}>
             <ControlFace c={c} active={c.kind !== 'dpad' && c.kind !== 'stick' && !!(mask & (1 << c.id))} mask={c.kind === 'dpad' ? mask : undefined} knob={isStick(c) ? knob : undefined} />
           </div>
         )
@@ -301,7 +301,7 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
           const px = p.size * unit, box = boxOf(c, p.size, unit)
           return (
             <button key={c.key} type="button" className={'wp-ctl wp-ctl-' + c.kind + ' wp-ctl-edit' + (sel === c.key ? ' selected' : '') + (p.hidden ? ' hidden' : '')}
-              style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: p.hidden ? 0.25 : p.opacity, fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 13) : px * 0.38 }}
+              style={{ left: p.x * size.w - box.w / 2, top: p.y * size.h - box.h / 2, width: box.w, height: box.h, opacity: p.hidden ? 0.25 : shownOpacity(p.opacity, data.defaults.touch[orientation][c.key]?.opacity, orientation === 'portrait'), fontSize: c.kind === 'meta' ? Math.max(px * 0.26, 13) : px * 0.38 }}
               aria-label={`${c.label}: press to pick up, then move with the arrow keys`} aria-pressed={sel === c.key && grabbed}
               onPointerDown={(e) => startDrag(e, c.key)} onFocus={() => { setSel(c.key); setGrabbed(false) }} onKeyDown={nudge}>
               <ControlFace c={c} active={false} />
@@ -342,7 +342,7 @@ export function TouchEditor({ data, shape, onSave, onClose }: { data: ControlsDa
             </label>
           ))}
         </fieldset>
-        <label className="wp-editor-all wp-editor-tick"><input type="checkbox" checked={!!tick} onChange={(e) => void setTick(e.target.checked ? 1 : 0)} /> Tick when a button is pressed</label>
+        {'vibrate' in navigator && <label className="wp-editor-all wp-editor-tick"><input type="checkbox" checked={!!tick} onChange={(e) => void setTick(e.target.checked ? 1 : 0)} /> Vibrate when a button is pressed</label>}
         <label className="wp-editor-all">All controls’ size
           <input type="range" min={0.6} max={1.5} step={0.05} defaultValue={1} onPointerDown={() => { scaleFrom.current = layout }} onFocus={() => { scaleFrom.current = layout }} onChange={(e) => {
             const v = Number(e.target.value)
