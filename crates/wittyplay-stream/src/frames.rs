@@ -162,7 +162,7 @@ pub fn encoder_args(name: &str, bps: i64, gop: i64) -> EncoderArgs {
             s(&["-rc_mode", "CBR", "-b:v", &b, "-maxrate", &b, "-bufsize", &vbv, "-bf", "0", "-profile:v", "constrained_baseline"])
         }
         "h264_videotoolbox" => {
-            s(&["-realtime", "1", "-prio_speed", "1", "-b:v", &b, "-bf", "0", "-profile:v", "baseline", "-allow_sw", "1"])
+            s(&["-realtime", "1", "-prio_speed", "1", "-b:v", &b, "-bf", "0", "-profile:v", "baseline", "-allow_sw", "1", "-flags", "+low_delay"])
         }
         // Sliced threads, a few at most: frame threads hold back a frame per thread, which came to a
         // quarter of a second on a machine with many cores.
