@@ -47,6 +47,7 @@ mod stderr_log;
 mod tasks;
 #[cfg(test)]
 mod testhost;
+mod weak;
 mod web;
 mod worker;
 #[cfg(test)]

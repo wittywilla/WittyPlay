@@ -21,6 +21,8 @@ export type GameConsole = {
   reason?: 'unavailable' | 'core' | 'gpu' | 'emulator'; message?: string; gpuMissing?: string
   // Standalone emulators set up to play it here, and the one Play starts when no core plays it.
   standaloneEmulators?: { id: string; name: string; version: string; ready: boolean; why?: string }[]; standalone?: string
+  // How fast its games can be expected to run on this server, and what the server chose for it.
+  speed?: { verdict: 'runs-well' | 'needs-lighter' | 'may-be-slow' | 'not-measured'; title: string; text: string }
   totalGames?: number
   // The games library its games open in (the one kept for it, else the one with the most of them): see libraryFor.
   library?: number

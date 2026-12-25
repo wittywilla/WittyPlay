@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **A console's page and a game's page say how it will run here** before you press Play. A small computer starts with lighter settings by itself, unless you chose a performance profile, and the page says what was chosen. No console is called full speed until its games have been timed.
 - **WittyPlay is an app too,** for Windows, macOS and Linux: play your own games with no server. Add a games folder or open
   one game's file, with a keyboard, a mouse, touch or controllers. Each game runs in a closed room there as well, and nothing is looked up online until you turn it on.
 - A games library with games of no known console no longer says it is empty, and the buttons above the games are quiet, with the lesser ones behind "More" on a phone.
@@ -50,6 +51,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's fixed
 
+- A performance profile's lighter picture is now used by games, not only its other settings.
 - **Someone who joined a game keeps the player they were given.** On a WebSocket their app could name another.
 - **Turning on custom cores needs your password.** It was meant to, and wasn't checked.
 - **Refreshing a library that is still being refreshed no longer starts again from the first game.** It says how far it has got.

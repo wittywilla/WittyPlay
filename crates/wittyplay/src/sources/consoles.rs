@@ -156,6 +156,10 @@ pub async fn links(c: &Ctx<'_>) -> Vec<Row> {
             .done(),
     ];
     out.extend(emulator_options(c, &id, 0).await);
+    if let (true, _) = crate::consoles::console_standing(c.app, &console, &[]) {
+        let said = crate::weak::speed(c.app, &console, "", false);
+        out.insert(0, item("speed", "view", said.title).icon("info").sub(&said.text).done());
+    }
     if c.who.admin {
         out.push(
             item("defaults", "view", "What everyone starts with on it")

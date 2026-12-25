@@ -743,6 +743,9 @@ pub struct ConsoleView {
     /// The one Play starts when no core plays it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub standalone: String,
+    /// How fast its games can be expected to run here, when a core plays them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed: Option<crate::weak::Speed>,
 }
 
 impl ConsoleView {
@@ -920,6 +923,9 @@ pub async fn console_views(app: &App, host: &HostClient) -> Vec<ConsoleView> {
         let own = offers.get(&c.id).map(Vec::as_slice).unwrap_or(&[]);
         if v.ready || (c.cores.is_empty() && !none_made) || !own.is_empty() {
             v.apply_standalone(own);
+        }
+        if v.ready && v.standalone.is_empty() && c.id != TEST_CONSOLE {
+            v.speed = Some(crate::weak::speed(app, c, &v.plays_on, v.software));
         }
         if !v.ready && v.reason.is_empty() {
             if !v.console.unavailable.is_empty() {

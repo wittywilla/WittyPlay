@@ -193,6 +193,11 @@ fn getting_ready(st: &wittyplay_archive::Status, again: Value) -> Row {
 /// What is worth knowing before playing: what draws it, and how many can play.
 fn notes(c: &Ctx<'_>, game: &Game, check: &Value) -> Result<Vec<Row>, Fail> {
     let mut out = vec![];
+    if let Some(console) = wittyplay_core::consoles::by_id(&game.console) {
+        let core = check["core"]["id"].as_str().unwrap_or("");
+        let said = crate::weak::speed(c.app, &console, core, check["software"] == json!(true));
+        out.push(item("speed", "view", said.title).icon("info").sub(&said.text).done());
+    }
     if check["software"] == json!(true) {
         let words = check["notice"].as_str().unwrap_or("");
         out.push(item("draws", "view", "Drawn by the server’s processor").icon("info").sub(words).done());

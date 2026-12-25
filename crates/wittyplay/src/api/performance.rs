@@ -29,7 +29,7 @@ pub fn routes() -> Router<Arc<App>> {
 
 /// The module's own value that holds the chosen profile.
 pub const CFG_PROFILE: &str = "gamingProfile";
-/// What no profile chosen means: how games started before profiles.
+/// What no profile chosen means on a computer that isn't weak.
 pub const DEFAULT_PROFILE: &str = "balanced";
 
 /// One standard: who it's for and the settings it fills in.
@@ -128,9 +128,12 @@ pub fn chosen_profile(app: &App) -> String {
     app.config::<String>(CFG_PROFILE).ok().flatten().unwrap_or_default()
 }
 
-/// The profile in use: the one chosen, or balanced.
+/// The profile in use: the one chosen; else a lighter one on a weak computer, or balanced.
 pub fn profile(app: &App) -> Profile {
-    profile_by_id(&chosen_profile(app)).or_else(|| profile_by_id(DEFAULT_PROFILE)).expect("the default profile exists")
+    profile_by_id(&chosen_profile(app))
+        .or_else(|| crate::weak::auto_profile(crate::weak::machine()).and_then(profile_by_id))
+        .or_else(|| profile_by_id(DEFAULT_PROFILE))
+        .expect("the default profile exists")
 }
 
 /// What `settings.json` gives a setting a profile fills in when nobody has set it. The server
