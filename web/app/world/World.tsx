@@ -28,9 +28,16 @@ import { useAppliedLook } from './look'
 
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
 
-type Part = { text: string; accent?: boolean; color?: string }
+type Part = { text: string; accent?: boolean; color?: string; gradient?: unknown }
 /** A part's own colour, when the owner gave it one. */
-const own = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? { color: c } : undefined)
+const HEX = /^#[0-9a-f]{6}$/i
+const own = (c?: string) => (c && HEX.test(c) ? { color: c } : undefined)
+/** A part the owner gave a run of colours: drawn whole through the letters, or not at all if it isn't one. */
+const run = (g: unknown) => {
+  const { stops, angle } = (g ?? {}) as { stops?: unknown; angle?: unknown }
+  if (!Array.isArray(stops) || stops.length < 2 || !stops.every((c) => typeof c === 'string' && HEX.test(c))) return undefined
+  return { backgroundImage: `linear-gradient(${Number.isFinite(angle) ? Number(angle) : 90}deg, ${stops.join(', ')})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', WebkitTextFillColor: 'transparent' }
+}
 /** The server's name as its owner coloured it, or plain. */
 const serverOf = (h: Hello): { name: string; parts: Part[] } => {
   const s = h.server as { name?: string; parts?: Part[] } | undefined
@@ -186,7 +193,7 @@ export function World({ hello }: { hello: Hello }) {
           <span className="w-top-small"><Btn kind="quiet" icon="search" label="Search" onClick={() => section({ at: 'search' })} /></span>
           <span className="w-top-more">{!tv && document.fullscreenEnabled && <Btn kind="quiet" icon="full" label={full ? 'Leave full screen' : 'Full screen'} onClick={fullscreen} />}</span>
           {app ? <button type="button" className="w-leave" onClick={() => void host().navigate({ page: 'folders' }).catch(() => {})}><Icon name="folder" /><span>Games folders</span></button>
-            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={own(p.color) ?? appAccent}>{p.text}</em> : own(p.color) ? <bdi style={own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
+            : <button type="button" className="w-leave" onClick={leave} aria-label={`Back to ${server.name || 'your server'}`}><Icon name="exit" /><span><i>Back to </i>{server.parts.length ? server.parts.map((p, i) => <Fragment key={i}>{p.accent ? <em style={run(p.gradient) ?? own(p.color) ?? appAccent}>{p.text}</em> : run(p.gradient) || own(p.color) ? <bdi style={run(p.gradient) ?? own(p.color)}>{p.text}</bdi> : p.text}</Fragment>) : 'your server'}</span></button>}
         </div></header>
         <main className={`w-page at-${place.at}`} id="w-page" ref={page} tabIndex={-1} key={`${place.at}-${place.pc ?? place.item ?? ''}${place.console ?? ''}${place.genre ?? ''}`} data-way={way.current} aria-label={NAMES[place.at]}>
           {crumb && <nav className="w-crumb" aria-label="Where you are"><button type="button" onClick={back}><Icon name="back" />{crumbName}</button></nav>}
