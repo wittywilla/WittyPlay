@@ -685,3 +685,14 @@ html.tv-mode .wp-slider input { height: 48px; }
 .wp-touch .wp-face.on { transform: scale(.94); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 70%, #fff); }
 .wp-editor-tick { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .wp-touch .wp-face.on { transform: none; } }
+
+/* Who is playing, in the controllers panel. */
+.wps-players { display: grid; gap: var(--sp-3); min-width: 0; }
+.wps-players ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.wps-players li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-height: var(--target); }
+.wps-players li b { min-width: 6rem; }
+.wps-players li > span { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.wps-players select, .wps-players .wp-btn { min-height: var(--target); }
+.wps-players select { font: inherit; color: inherit; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 0 var(--sp-3); }
+.wps-players option { color: var(--text); background: var(--bg-2); }
+.wps-friends { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

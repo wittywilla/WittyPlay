@@ -23,7 +23,7 @@ import { saveData } from './app/host/download'
 import { ControllerStudio, type PortChoice, type ProfileHost } from './Studio'
 import { ConsoleChips } from './Panels'
 import { TouchControls, TouchEditor, useOrientation, useShape } from './TouchControls'
-import { JoinCode } from './JoinCode'
+import { Players } from './Players'
 import { useInputKind } from './prompts'
 import { placed, boxOf, layoutFor, unitOf } from './touch'
 import { Motion } from './motion'
@@ -909,7 +909,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
         onSave={(l) => saveControl({ kind: 'layout', key: shape, data: l })} />}
 
       {panel === 'controllers' && <ControllerStudio host={host.profiles} data={controls} known={known} input={input} consoleName={host.consoleName} gameId={host.itemId} gameTitle={host.title}
-        devices={info?.devices} consolePicker={host.joined || !sessionRef.current ? undefined : <JoinCode get={() => host.request<{ code: string }>('POST', `/modules/wittyplay/play/${sessionRef.current!.id}/invite`)} />} refresh={refreshControls} onTouch={tv ? undefined : () => setPanel('touch')} onClose={() => setPanel('menu')}
+        devices={info?.devices} consolePicker={!sessionRef.current ? undefined : <Players request={host.request.bind(host)} sid={sessionRef.current.id} joined={!!host.joined} me="You" say={say} />} refresh={refreshControls} onTouch={tv ? undefined : () => setPanel('touch')} onClose={() => setPanel('menu')}
         setDevice={async (port, device) => {
           const s = sessionRef.current
           if (!s) return
@@ -935,7 +935,7 @@ function Playing({ host, initial, known }: { host: PlayHost; initial: ControlsDa
                     if (!rewindOn) { settings.set('person', 'emulation.rewind', true); say('Rewind is on. It can go back to about now, and no further.'); setPanel(null); return }
                     setPanel(null)
                     window.setTimeout(() => { setRewinding(true); setRewindHeld(true); act('rewind', undefined, true).catch((e) => { setRewinding(false); setRewindHeld(false); say(e?.message || 'Rewind isn’t available') }) }, 80)
-                  }} />}                  <Tile id="pads" icon="pad" label="Controllers" sub={padName ? 'Connected' : remoteOnly ? 'Or use your phone' : 'Buttons and players'} onClick={() => setPanel('controllers')} />
+                  }} />}                  <Tile id="pads" icon="pad" label="Controllers" sub={remoteOnly ? 'Or use your phone' : 'Who plays, and buttons'} onClick={() => setPanel('controllers')} />
                   <Tile id="settings" icon="picture" label="Picture and sound" onClick={() => setPanel('settings')} />
                   <Tile id="reset" icon="reset" label="Restart" sub="From the title screen" onClick={() => setPanel('restart')} />
                   <Tile id="more" icon="more" label="More" sub="Speed, cheats, pictures" onClick={() => setPanel('more')} />

@@ -39,7 +39,7 @@ export function Together() {
       <Head title="Together" sub="On one sofa, or each at home" />
       {received.map((i) => <section key={i.id} className="w-fix good"><Icon name="together" /><div><b>{i.fromName || i.from || 'A friend'} asks you to play</b><p>{i.title || i.game}</p></div><Btn kind="main" onClick={() => w.play({ item: Number(i.itemId ?? i.item), invite: i.id })}>Join</Btn><Btn kind="quiet" onClick={() => void api.del(`${M}/games/online/invites/${encodeURIComponent(i.id)}`).then(invites.retry, invites.retry)}>Not now</Btn></section>)}
       <div className="w-two level">
-        <section className="w-panel w-way" data-block><Icon name="together" /><h2>From another home</h2>
+        <section className="w-panel w-way" data-block><Icon name="together" /><h2>Join with a code</h2>
           <p className="w-soft">Someone who is playing finds a code in the game’s menu, under Controllers. Type it here to join them.</p>
           <form className="w-code" onSubmit={(e) => { e.preventDefault(); void join() }}><input data-first={input.kind !== 'remote' || undefined} aria-label="Code" placeholder="Code" autoComplete="off" autoCapitalize="characters" maxLength={16} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /><Btn kind="main" busy={joining} disabled={!code.trim()} onClick={() => void join()}>Join</Btn></form>
         </section>
