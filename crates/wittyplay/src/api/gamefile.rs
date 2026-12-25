@@ -184,7 +184,7 @@ fn open(raw: &[u8]) -> Result<Read_, Fail> {
     let (mut manifest, mut files, mut total) = (None, BTreeMap::new(), 0usize);
     for i in 0..z.len() {
         let mut f = z.by_index(i).map_err(|_| bad("this file is damaged"))?;
-        let name = f.name().to_string();
+        let Ok(name) = f.name().map(|n| n.into_owned()) else { continue };
         let known = name == MANIFEST
             || name == "mine/save.srm"
             || slots().any(|(_, s)| ["state", "json", "png"].iter().any(|x| name == format!("mine/saves/{s}.{x}")))

@@ -56,6 +56,7 @@ sha1.workspace = true
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 # The one TLS provider is ring (no aws-lc): it is installed in `net::Net::new`.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "query", "ws"] }
@@ -73,7 +74,6 @@ witty-manifest.workspace = true
 # The server's own page renderer: the pages are tested as an app is sent them.
 witty-screens.workspace = true
 wittyplay-gameid = { path = "../wittyplay-gameid", features = ["fixture"] }
-zip = { version = "9", default-features = false, features = ["deflate"] }
 http = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 tempfile.workspace = true
