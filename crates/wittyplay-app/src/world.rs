@@ -6,7 +6,7 @@
 //! The web view lies over the window; the app's own screens are drawn when it is away.
 
 use serde_json::Value;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use witty_app::{App, Door};
 use witty_scene::{Rgba, Theme};
 use witty_shell::{RawWindowHandle, Waker};
@@ -16,6 +16,8 @@ use witty_webview::{Bounds, Host};
 pub const ROUTE: &str = "/world";
 /// The name the view is open under.
 const KEY: &str = "world";
+/// How long after opening a view it is placed once more.
+const AGAIN: Duration = Duration::from_millis(400);
 
 /// The themes, one list with the web view's own.
 const THEMES: &str = include_str!("../../../web/app/world/themes.json");
@@ -89,11 +91,15 @@ pub struct World {
     stale: bool,
     /// The game whose page it opens on next.
     at: Option<String>,
+    area: Option<Bounds>,
+    /// When a view just opened is placed once more.
+    again: Option<Instant>,
 }
 
 impl World {
     pub fn new(waker: &Waker) -> Self {
-        Self { host: host(waker), door: None, attached: false, open: false, shown: false, stale: false, at: None }
+        let host = host(waker);
+        Self { host, door: None, attached: false, open: false, shown: false, stale: false, at: None, area: None, again: None }
     }
 
     pub fn attach(&mut self, window: RawWindowHandle) {
@@ -141,7 +147,10 @@ impl World {
             // The door knows a web view by its one-time address: the sign-in is not used.
             self.host.open_page(KEY, server, path, "wittyplay", (r, g, b, a), saved)?;
             (self.open, self.stale) = (true, false);
+            // A view opened after the first may keep the size it was made with until it is placed again.
+            self.again = Some(Instant::now() + AGAIN);
         }
+        self.area = Some(area);
         self.host.place(KEY, Some(area));
         if !std::mem::replace(&mut self.shown, true) {
             self.host.focus(KEY, true);
@@ -166,10 +175,19 @@ impl World {
     /// Lets the web view do its work. The world's own keys are its own, so what it says needs nothing done.
     pub fn pump(&mut self, now: Instant) {
         drop(self.host.pump(now));
+        if self.shown
+            && self.again.is_some_and(|at| at <= now)
+            && let Some(area) = self.area
+        {
+            // Another size and back: the same one over again would be passed by.
+            self.host.place(KEY, Some(Bounds { height: area.height - 1.0, ..area }));
+            self.host.place(KEY, Some(area));
+            self.again = None;
+        }
     }
 
     pub fn due(&self, now: Instant) -> Option<Instant> {
-        self.host.due(now)
+        self.host.due(now).into_iter().chain(self.again.filter(|_| self.shown)).min()
     }
 }
 

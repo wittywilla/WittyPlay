@@ -1014,6 +1014,8 @@ impl Window {
         let letters = parts::letters(v);
         let ground = self.wears.colours.background;
         let mut scene = Scene::new(crate::NAME, v.size, &self.wears.colours);
+        let paint = Paint::Box { fill: Fill::Solid(ground), radius: 0.0, border: None };
+        scene.push("world/ground", Rect::new(0.0, 0.0, v.size.0, v.size.1), None, paint);
         let band = if self.toast.is_some() { letters * 3.5 } else { 0.0 };
         let area = witty_webview::Bounds {
             x: v.insets.left,
@@ -1109,7 +1111,7 @@ impl App for Window {
         let mut scene = if let Some(problem) = &self.problem {
             parts::message(v, text, &colours, "WittyPlay can't start", problem)
         } else if let Some(play) = &mut self.play {
-            play.scene(v, &colours, before, text)
+            play.scene(v, &self.wears.colours, before, text)
         } else if in_world {
             return self.world_scene(v, text);
         } else if self.core.is_some() && self.on_start() {
