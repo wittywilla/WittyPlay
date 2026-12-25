@@ -8,7 +8,7 @@ import { useUserPref } from '../../host/ui/userPrefs'
 import { Sheet } from '../../host/ui/Overlay'
 import { Shell } from '../art'
 import { Icon } from '../icons'
-import { stuckIn, Btn, count, Empty, Failed, GameTile, Head, keyOf, M, NoGames, onPc, Pick, placeOf, playGame, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
+import { stuckIn, Waiting, Btn, count, Empty, Failed, GameTile, Head, keyOf, M, NoGames, onPc, Pick, placeOf, playGame, readyFirst, useAsk, usePicture, useWorld, Wait, WaitRow, type Game, type HomeData } from '../kit'
 import { byTitle, usePcCover, usePcGames } from '../pc'
 import { useLook, type Look } from '../look'
 
@@ -172,6 +172,7 @@ export function Games() {
     <>
       <Head title={now || 'All games'} sub={now ? 'One kind of game' : all ? count(all, 'game') : undefined} />
       {stuckIn(w.consoles) && <section className="w-fix"><Icon name="info" /><div><b>None of these can be played yet</b></div><Btn id="how-to-play" kind="soft" onClick={() => w.section({ at: 'home' })}>See what to do</Btn></section>}
+      <Waiting />
       <Shelves genre={now} first pc={now ? [] : pc} pcOnly={!now && pcOnly}>{(kinds.length > 1 || pc.length > 0) && !now && <div className="w-chips" role="group" aria-label="Kinds" data-scrolls>{pc.length > 0 && <button type="button" data-key="kpc" aria-pressed={pcOnly} onClick={() => setPcOnly(!pcOnly)}>PC games<small>{pc.length}</small></button>}{kinds.map((k) => <button key={k.name} type="button" data-key={'k' + k.name} onClick={() => w.go({ at: 'games', genre: k.name, title: k.name })}>{k.name}<small>{k.count}</small></button>)}</div>}</Shelves>
     </>
   )

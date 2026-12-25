@@ -102,7 +102,7 @@ export function GameTile({ g, sub, first, list, onPlay }: { g: Game; sub?: strin
       <Shell console={g.console || ''} media={g.pc ? 'disc' : c?.media} style={w.look.pictures} mark={g.title} src={g.pc ? pcArt : art} short={short} />
       <span className="w-tile-words"><b dir="auto">{g.title}</b><small>{sub ?? (g.pc ? onPc(g.pc) : [short, g.year].filter(Boolean).join(' · '))}</small></span>
       {list && <span className="w-line-end">{g.genres?.slice(0, 2).join(', ')}</span>}
-      {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need"><Icon name={signOf(stateOf(c))} />Not ready</span>}
+      {!list && !stuckIn(w.consoles) && c && stateOf(c).tone !== 'ok' && <span className="w-need quiet" role="img" aria-label="Not ready"><Icon name={signOf(stateOf(c))} /></span>}
       {!list && !g.pc && !!g.plays && !(c && stateOf(c).tone !== 'ok') && <span className="w-ribbon">In progress</span>}
       {g.favourite && <span className="w-fav" role="img" aria-label="Favorite"><Icon name="heart-on" /></span>}
     </button>
@@ -132,6 +132,14 @@ export function stateOf(c: GameConsole): { word: string; tone: 'ok' | 'warn' | '
   if (c.reason === 'emulator') return { word: 'Needs setting up', tone: 'warn', need: 'emulator' }
   if (c.reason === 'unavailable' || c.unavailable) return { word: 'Can’t play here', tone: 'off' }
   return { word: 'Needs a download', tone: 'warn', need: 'core' }
+}
+/** One line for all the games that wait for a download, with one button: better than a warning on every card. */
+export function Waiting() {
+  const w = useWorld()
+  const waiting = w.consoles.filter((c) => c.totalGames && stateOf(c).need === 'core').sort((a, b) => (b.totalGames ?? 0) - (a.totalGames ?? 0))
+  const n = waiting.reduce((sum, c) => sum + (c.totalGames ?? 0), 0)
+  if (!n || stuckIn(w.consoles)) return null
+  return <section className="w-fix" data-block><Icon name="download" /><div><b>{n === 1 ? '1 game needs a small download' : `${n} games need a small download`}</b></div><Btn id="waiting-setup" kind="soft" onClick={() => w.go({ at: 'console', console: waiting[0].id, title: waiting[0].name })}>{w.admin ? 'Set up' : 'What is missing'}</Btn></section>
 }
 /** The name people say: the whole one where it is short, else the letters everybody knows it by. */
 export const nameOf = (c: GameConsole) => (c.name.length <= 18 ? c.name : c.short)
