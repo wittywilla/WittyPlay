@@ -18,7 +18,9 @@ pub enum Error {
     #[error("there's no download of this emulator for this platform; its container image may still run it")]
     NoArtifact,
     /// The download's hash isn't the pinned one.
-    #[error("the download doesn't match the hash it was pinned to: expected {expected}, got {got}")]
+    #[error(
+        "This emulator changed at its source, and the new version hasn't been checked yet. Nothing was installed. Try again after the next update of WittyPlay."
+    )]
     Hash {
         /// The pinned hash.
         expected: String,

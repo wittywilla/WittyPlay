@@ -126,7 +126,8 @@ impl Manager {
 
 /// What an install ends with when the source sent another file than the one this release lists. The build server puts a
 /// new build of every core under the same address, so this comes to every pin in time.
-pub const CHANGED_AT_SOURCE: &str = "The file at the source is no longer the one that was checked; nothing was installed.";
+pub const CHANGED_AT_SOURCE: &str =
+    "It changed at its source, and the new version hasn't been checked yet. Try again after the next update of WittyPlay.";
 
 /// The folder in the module's data where downloads can be put by hand, under the names they have at the source: for a
 /// server with no internet, and for the very builds a release lists once the source has newer ones.
