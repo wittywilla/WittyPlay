@@ -46,6 +46,9 @@ let quick = false
 export function focusOn(e: HTMLElement | null | undefined, smooth = !quick && !still()) {
   if (!e) return
   e.focus({ preventScroll: true })
+  // A view inside another window (the app's) can hold the keys without counting as focused, and then no focus style shows.
+  document.querySelector('.w-nav')?.classList.remove('w-nav')
+  if (!document.hasFocus()) e.classList.add('w-nav')
   const row = e.closest<HTMLElement>('[data-scrolls]')
   const behavior: ScrollBehavior = smooth ? 'smooth' : 'instant'
   if (row) { const a = row.getBoundingClientRect(), b = e.getBoundingClientRect(); row.scrollBy({ left: (b.left + b.right) / 2 - (a.left + a.right) / 2, behavior }) }

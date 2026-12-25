@@ -15,6 +15,7 @@ mod play;
 mod start;
 mod window;
 mod work;
+mod world;
 
 use std::path::{Path, PathBuf};
 
@@ -40,7 +41,27 @@ fn fails(words: &str) -> ! {
     std::process::exit(1);
 }
 
+/// A web view can only lie inside the window where windows can place their own parts, which Wayland keeps from them:
+/// there the app runs through its X11 bridge, and the games world is in the window.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+fn in_one_window() {
+    use std::os::unix::process::CommandExt;
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+    if !set("WAYLAND_DISPLAY") || !set("DISPLAY") {
+        return;
+    }
+    let Ok(program) = std::env::current_exe() else { return };
+    let error = std::process::Command::new(program)
+        .args(std::env::args_os().skip(1))
+        .env_remove("WAYLAND_DISPLAY")
+        .env("GDK_BACKEND", "x11")
+        .exec();
+    eprintln!("The app stays as it is: {error}");
+}
+
 fn main() {
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    in_one_window();
     let Some(data) = witty_app::paths::data(ID, NAME) else {
         fails("The system doesn't say where your files are, so the app can't keep anything.");
     };

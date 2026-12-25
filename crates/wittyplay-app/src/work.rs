@@ -24,7 +24,7 @@ use std::{
 };
 use tokio::runtime::Runtime;
 use witty_api::Problem;
-use witty_app::{App, Event, Place, Setup};
+use witty_app::{App, Door, Event, Place, Setup};
 use witty_shell::Waker;
 
 /// The most that is read of an answer of the module's.
@@ -34,6 +34,8 @@ const LONGEST: usize = 16 << 20;
 pub enum Done {
     /// The module runs, or can't. Why not is in words.
     Started(Result<App, String>),
+    /// The module's views have an address, or why they can't. It comes before [`Done::Started`].
+    Door(Result<Door, String>),
     /// Something happened in the app.
     Happened(Event),
     /// A page is there, for the entry of the trail with this number.
@@ -202,6 +204,12 @@ impl Work {
                 }
             };
             let mut events = app.events();
+            let door = Door::open(&app, |url| {
+                if let Err(e) = open::that_detached(url) {
+                    log::warn!("The link couldn't be opened: {e}");
+                }
+            });
+            tell(Done::Door(door.await.map_err(|e| format!("The games world can't be shown: {e}"))));
             tell(Done::Started(Ok(app.clone())));
             tell(Done::Lookups(online, None));
             for note in app.notes() {

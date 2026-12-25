@@ -12,6 +12,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let folder = Path::new(&folder);
     let manifest_path = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into();
     let mut credits = Credits::collect(&Collect { manifest_path, ..Collect::default() })?;
+    // The web view's library is built beside the app, not into it: what it is made with is credited all the same.
+    let manifest_path = concat!(env!("CARGO_MANIFEST_DIR"), "/web-view/Cargo.toml").into();
+    for e in Credits::collect(&Collect { manifest_path, ..Collect::default() })?.entries {
+        if !credits.entries.iter().any(|have| have.name == e.name && have.version == e.version) {
+            credits.entries.push(e);
+        }
+    }
     let apache = credits.entries.iter().find(|e| e.license == "Apache-2.0" && e.text.contains("END OF TERMS AND CONDITIONS"));
     let apache = apache.ok_or("no crate has the Apache license's text")?.text.clone();
     // The letters and icons the app draws with aren't crates.

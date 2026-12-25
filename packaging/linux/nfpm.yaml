@@ -24,8 +24,8 @@ scripts:
 # Everything else comes with the app. These are what every desktop has already.
 overrides:
   deb:
-    depends: [libudev1, libasound2 | libasound2t64, xdg-utils]
+    depends: [libudev1, libasound2 | libasound2t64, xdg-utils, libwebkit2gtk-4.1-0]
   rpm:
-    depends: [systemd-libs, alsa-lib, xdg-utils]
+    depends: [systemd-libs, alsa-lib, xdg-utils, webkit2gtk4.1]
   archlinux:
-    depends: [systemd-libs, alsa-lib, xdg-utils]
+    depends: [systemd-libs, alsa-lib, xdg-utils, webkit2gtk-4.1]

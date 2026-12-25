@@ -1,5 +1,7 @@
 # The standalone app is a workspace of its own: it needs the SDK's window and drawing crates, which the module doesn't.
 [workspace]
+members = ["web-view"]
+default-members = [".", "web-view"]
 
 [package]
 name = "wittyplay-app"
@@ -38,8 +40,14 @@ witty-paint = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc
 witty-scene = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
 witty-screens = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
 witty-shell = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
+witty-webview = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
 zune-core = "0.5"
 zune-jpeg = "0.5"
+
+# The system's web view for the games world. On Linux and FreeBSD it is the library of `web-view/`, opened when it is
+# first needed.
+[target.'cfg(not(any(target_os = "linux", target_os = "freebsd")))'.dependencies]
+witty-webview-system = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
 
 [dev-dependencies]
 witty-credits = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
