@@ -50,7 +50,7 @@ export function SetUp({ g, consoles }: { g?: Game; consoles: GameConsole[] }) {
   const name = who.data?.admin || `the person who runs ${w.server || 'this server'}`
   return (
     <section className="w-hero" aria-label="Set up games" data-block>
-      {g && <div className="w-hero-cover"><Shell console={g.console || ''} media={con?.media} style={w.look.pictures} src={cover} title={g.title} short={con?.short ?? ''} tilt /></div>}
+      {g && <div className="w-hero-cover"><Shell console={g.console || ''} media={con?.media} style={w.look.pictures} src={cover} short={con?.short ?? ''} tilt /></div>}
       <div className="w-hero-words">
         <p className="w-eyebrow">{w.admin ? 'One step before the first game' : 'Nearly there'}</p>
         <h1>{w.admin ? (needs.length ? `Get the free players for your ${count(needs.length, 'console')}` : 'Finish setting up your consoles') : `Ask ${name} to set up games`}</h1>
