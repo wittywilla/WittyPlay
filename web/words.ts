@@ -53,3 +53,9 @@ export function ago(unixSeconds: number, now = Date.now(), locale?: string): str
   if (a < 86400 * 30) return rtf.format(Math.round(d / 86400), 'day')
   return new Date(unixSeconds * 1000).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
+
+// Which controller is gone, in words. battery is its last level, 0 to 1, where the browser gave one.
+export function lostWords(port: number, name: string, battery?: number): string {
+  const why = battery !== undefined && battery <= 0.2 ? ` Its battery was at ${Math.round(battery * 100)}%.` : ''
+  return `Player ${port + 1}’s controller is disconnected: ${name}.${why}`
+}
