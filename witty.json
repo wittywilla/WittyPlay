@@ -10,7 +10,7 @@
   "statusNote": "Games, saves, controllers and playing together are all built. It is an early build that has yet to be tried on many kinds of server, so expect faults.",
   "api": "7",
   "server": ">=0.10.0-alpha <0.11.0",
-  "summary": "Console games streamed to a browser or an app, with every controller and a touch layout editor.",
+  "summary": "Play your console games in a browser or app, with controller, keyboard or touch",
   "description": "docs/description.md",
   "icon": "icon.svg",
   "categories": [
@@ -142,42 +142,42 @@
   "permissions": [
     {
       "capability": "features.use",
-      "why": "Asks WittyRigs and WittyCouch, when they are installed, for the gaming PC games each person may play, to show them with the others.",
+      "why": "To show the games on gaming PCs next to your others, from WittyRigs and WittyCouch.",
       "optional": true
     },
     {
       "capability": "data",
-      "why": "Keeps its database, save states, screenshots, unpacked games, picture caches and downloaded cores in a folder of its own."
+      "why": "To keep your saves and screenshots, and the games and cores it has unpacked or downloaded."
     },
     {
       "capability": "library.read",
-      "why": "Lists the games libraries and the games in them for each person, so every page shows no one more than the library does."
+      "why": "To list the games, showing each person only what they may see."
     },
     {
       "capability": "library.write",
-      "why": "Asks the server to scan a games library again, and sets a game's console, version or 'not a game' when an administrator reviews the library."
+      "why": "To scan a games library again, and to save an administrator's corrections to a game's console or version."
     },
     {
       "capability": "library.files.write",
-      "why": "Puts a game an administrator uploads into the games library they chose for that, or the starter games into a library of their own, never over a file that is there.",
+      "why": "To add games an administrator uploads, or the starter games, to a games library, never over a file that's there.",
       "optional": true
     },
     {
       "capability": "scans.read",
-      "why": "Shows how far a scan of a games library has got, and which consoles' games it has found."
+      "why": "To show how far a scan has got and which consoles' games it found."
     },
     {
       "capability": "media.read",
-      "why": "Opens a game's file (and the archive it is in) to play it, with the person's access checked on every open."
+      "why": "To open a game so you can play it, checking each time that you may."
     },
     {
       "capability": "files.read",
-      "why": "Looks through the BIOS folder an administrator picks, when they keep their BIOS files outside the games libraries.",
+      "why": "To find your BIOS files in a folder an administrator picks outside the games libraries.",
       "optional": true
     },
     {
       "capability": "files.writeBeside",
-      "why": "Saves a game's own .wittyplay beside it, and writes its details, pictures and controls out to the files other game programs read, when an administrator asks. It replaces only files it wrote.",
+      "why": "To save a game's details, pictures and controls beside it when an administrator asks, for other game programs too. It replaces only files it wrote.",
       "beside": [
         "*.wittyplay",
         "*.nfo",
@@ -193,31 +193,31 @@
     },
     {
       "capability": "users.read",
-      "why": "Shows friends' names and avatars in WittyPlay Online, rooms and invites."
+      "why": "To show your friends' names and pictures in rooms and invites."
     },
     {
       "capability": "secrets",
-      "why": "Reads the keys an administrator gives for the game details and achievements sources they turn on."
+      "why": "To use the keys an administrator gives for game details and achievements."
     },
     {
       "capability": "tasks",
-      "why": "Shows finding out about games and converting their files in the server's Tasks, where they can be canceled."
+      "why": "To show looking up games and converting files in the server's Tasks, where they can be canceled."
     },
     {
       "capability": "sessions",
-      "why": "Asks the server whether a person may start a game now, as a play session, and ends it when the game ends."
+      "why": "To check that you may start a game now, and end it properly when you stop."
     },
     {
       "capability": "notify",
-      "why": "Tells the administrators that someone is waiting for games to be set up, when that person asks, once an hour at most."
+      "why": "To tell the administrators that you're waiting for games to be set up, when you ask."
     },
     {
       "capability": "audit",
-      "why": "Records in the server's log who installed, approved or removed a core, a custom console or an emulator."
+      "why": "To record in the server's log who added or removed a core or emulator."
     },
     {
       "capability": "network",
-      "why": "Reaches the game details sources, the libretro core download server and the standalone emulators' release hosts an administrator turns on, and nothing else.",
+      "why": "To fetch game details and pictures, and download cores and emulators, only from the listed sites an administrator turns on.",
       "hosts": [
         "raw.githubusercontent.com",
         "thumbnails.libretro.com",
@@ -246,19 +246,19 @@
     },
     {
       "capability": "network.listen.lan",
-      "why": "Listens on this network for the WebRTC media of a game that a phone or TV on the home network watches.",
+      "why": "To send a game's picture and sound to a phone or TV on your home network.",
       "ports": [
         {
           "protocol": "udp",
           "from": 40000,
           "to": 40999,
-          "why": "The shared UDP port range of the WebRTC media of games, set in Settings as the UDP port."
+          "why": "To carry the picture and sound of games to players. Set in Settings as the game streaming port."
         }
       ]
     },
     {
       "capability": "programs",
-      "why": "Starts FFmpeg, the input agent, and itself again to open archives, each in its own sandboxed process.",
+      "why": "To stream the picture, read controllers and open zipped games, each boxed in on its own.",
       "programs": [
         "main",
         "tool:ffmpeg",
@@ -283,22 +283,22 @@
     },
     {
       "capability": "transcode",
-      "why": "Asks which hardware encoders work here, to list them in Games & emulators and to choose the one a game is streamed with."
+      "why": "To find which video hardware works here and use it to stream games smoothly."
     },
     {
       "capability": "devices",
-      "why": "Uses the graphics card to draw and encode a game's picture, and passes it to a standalone emulator when an administrator turns that on.",
+      "why": "To use the graphics card for a smooth game picture, also in standalone emulators when an administrator allows it.",
       "devices": [
         "gpu"
       ]
     },
     {
       "capability": "rooms.run",
-      "why": "Has the server run each game in a closed room of its own, with no network and only the files that game needs."
+      "why": "To run each game in a closed room of its own, with no network and only that game's files."
     },
     {
       "capability": "native.run",
-      "why": "Runs the libretro cores and standalone emulators an administrator downloads or adds from the package, each from native.json's list of builds by hash, only in the game runner's closed room."
+      "why": "To run the cores and emulators an administrator adds, only inside that closed room."
     }
   ],
   "rooms": {
