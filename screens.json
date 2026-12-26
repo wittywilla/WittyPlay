@@ -3424,7 +3424,7 @@
               "props": {
                 "icon": "disc",
                 "subtitle": "Install, update and choose cores",
-                "title": "Cores & emulators",
+                "title": "Games & emulators",
                 "to": "/page/wittyplay-store"
               }
             },
@@ -3619,7 +3619,7 @@
     {
       "id": "wittyplay-store",
       "kind": "custom",
-      "title": "Cores & emulators",
+      "title": "Games & emulators",
       "icon": "disc",
       "description": "For administrators, on every app: each console's cores (install, update, remove, the one it plays on) and BIOS files, and the standalone emulators.",
       "scope": "wittyplay",
@@ -4801,7 +4801,7 @@
               "props": {
                 "icon": "disc",
                 "subtitle": "Install the cores your consoles need, and add BIOS files where a console wants them",
-                "title": "Cores & emulators",
+                "title": "Games & emulators",
                 "to": "/page/wittyplay-store"
               }
             },
@@ -7251,7 +7251,7 @@
     },
     {
       "type": "wittyplay.storeConsoles",
-      "label": "Cores & emulators: consoles",
+      "label": "Games & emulators: consoles",
       "description": "For an administrator: a row for each console, whether it plays here and on what, opening its own rows. With a console: the core it plays on (a choice), each of its cores to install (its license accepted), update or remove, with a download's progress, and its BIOS files. Nothing for anyone else.",
       "icon": "disc",
       "category": "",
@@ -7273,7 +7273,7 @@
     },
     {
       "type": "wittyplay.storeEmulators",
-      "label": "Cores & emulators: standalone emulators",
+      "label": "Games & emulators: standalone emulators",
       "description": "For an administrator: each standalone emulator, its consoles, license and firmware, and rows to accept its license and install it, update it, stop a download or remove it. Nothing for anyone else.",
       "icon": "devices",
       "category": "",
@@ -7866,17 +7866,17 @@
     {
       "op": "wittyplay:core.install",
       "label": "Download the core",
-      "description": "Cores & emulators, administrators: downloads a console's core (item: its ID) from the libretro build server, or downloads it again to update it."
+      "description": "Games & emulators, administrators: downloads a console's core (item: its ID) from the libretro build server, or downloads it again to update it."
     },
     {
       "op": "wittyplay:core.remove",
       "label": "Remove the core",
-      "description": "Cores & emulators, administrators: removes a core this server installed (item: its ID)."
+      "description": "Games & emulators, administrators: removes a core this server installed (item: its ID)."
     },
     {
       "op": "wittyplay:console.core",
       "label": "Choose the console's core",
-      "description": "Cores & emulators, administrators: the core a console (item: its ID) plays on unless a game has its own; params.value is an installed core's ID, empty for automatic. A select row adds value.",
+      "description": "Games & emulators, administrators: the core a console (item: its ID) plays on unless a game has its own; params.value is an installed core's ID, empty for automatic. A select row adds value.",
       "params": [
         {
           "name": "value",
@@ -7888,7 +7888,7 @@
     {
       "op": "wittyplay:emulator.install",
       "label": "Download the emulator",
-      "description": "Cores & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the license the row named, which must be the emulator's.",
+      "description": "Games & emulators, administrators: installs or updates a standalone emulator (item: its ID) in the background; params.license is the license the row named, which must be the emulator's.",
       "params": [
         {
           "name": "license",
@@ -7901,12 +7901,12 @@
     {
       "op": "wittyplay:emulator.cancel",
       "label": "Stop installing",
-      "description": "Cores & emulators, administrators: stops a standalone emulator's download (item: its ID)."
+      "description": "Games & emulators, administrators: stops a standalone emulator's download (item: its ID)."
     },
     {
       "op": "wittyplay:emulator.remove",
       "label": "Remove the emulator",
-      "description": "Cores & emulators, administrators: uninstalls a standalone emulator (item: its ID). Saves stay."
+      "description": "Games & emulators, administrators: uninstalls a standalone emulator (item: its ID). Saves stay."
     },
     {
       "op": "wittyplay:friend.invite",
