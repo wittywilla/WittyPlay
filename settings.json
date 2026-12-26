@@ -7,7 +7,8 @@
       "title": "Show which consoles play here",
       "description": "A row on the Games page, for everyone, of the consoles that play here.",
       "default": true,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "On the Games page"
     },
     "onlyPlayable": {
       "type": "boolean",
@@ -60,11 +61,11 @@
       ]
     },
     "world.accent": {
-      "title": "Colour for buttons",
+      "title": "Color for buttons",
       "type": "string",
       "pattern": "^(#[0-9a-fA-F]{6})?$",
       "default": "",
-      "description": "Such as #4be3c1. Empty: the theme’s own colour.",
+      "description": "Such as #4be3c1. Empty: the theme’s own color.",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "How the games look"
@@ -87,7 +88,7 @@
         },
         {
           "const": "game",
-          "title": "The game’s colours"
+          "title": "The game’s colors"
         }
       ]
     },
@@ -126,7 +127,8 @@
       "uniqueItems": true,
       "maxItems": 6,
       "default": [],
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "On the Games page"
     },
     "gamingQuality": {
       "type": "string",
@@ -147,7 +149,8 @@
           "const": "high",
           "title": "Higher"
         }
-      ]
+      ],
+      "x-witty-group": "How games play"
     },
     "gamingMaxSessions": {
       "type": "integer",
@@ -156,16 +159,18 @@
       "minimum": 1,
       "maximum": 16,
       "default": 2,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How much at once"
     },
     "gamingMaxGpuSessions": {
       "type": "integer",
       "title": "Games at once on the graphics card",
-      "description": "How many games may be converted and encoded on the graphics card at the same time.",
+      "description": "How many games the graphics card may work on at the same time.",
       "minimum": 1,
       "maximum": 16,
       "default": 2,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How much at once"
     },
     "gamingResolution": {
       "type": "string",
@@ -202,7 +207,8 @@
           "const": "up",
           "title": "One step sharper than usual (performance profile)"
         }
-      ]
+      ],
+      "x-witty-group": "How games play"
     },
     "gamingMaxSpeed": {
       "type": "number",
@@ -210,7 +216,8 @@
       "description": "The most a person may speed a game up.",
       "minimum": 1,
       "maximum": 16,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How games play"
     },
     "gamingRewindMB": {
       "type": "integer",
@@ -218,28 +225,32 @@
       "description": "The most memory each game may use for rewind. 0 turns rewind off.",
       "minimum": 0,
       "maximum": 512,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How games play"
     },
     "gamingRunAhead": {
       "type": "boolean",
       "title": "Allow run-ahead",
       "description": "Run-ahead makes games react sooner to a button. When off, nobody can use it.",
       "default": true,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How games play"
     },
     "gamingGpuFrames": {
       "type": "boolean",
-      "title": "Convert frames on the graphics card",
-      "description": "Frames are converted on the graphics card when there is one that can.",
+      "title": "Let the graphics card help",
+      "description": "It prepares the picture, when there is one that can.",
       "default": true,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Graphics card"
     },
     "gamingCoreFixes": {
       "type": "boolean",
       "title": "Fix known game problems",
       "description": "Some emulators are started a little differently so that games with known problems work.",
       "default": true,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "How games play"
     },
     "gamingBiosFolder": {
       "type": "string",
@@ -248,7 +259,8 @@
       "format": "folder",
       "x-witty-access": "read",
       "default": "",
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Files"
     },
     "gamingUploadLibrary": {
       "type": "string",
@@ -257,7 +269,8 @@
       "format": "library",
       "x-witty-access": "write",
       "default": "",
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Files"
     },
     "gamingUnpackGB": {
       "type": "integer",
@@ -266,7 +279,8 @@
       "minimum": 1,
       "maximum": 100000,
       "default": 16,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Files"
     },
     "gamingUdpPort": {
       "type": "integer",
@@ -275,18 +289,20 @@
       "minimum": 0,
       "maximum": 65535,
       "default": 0,
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Playing away from home"
     },
     "gamingPublicIp": {
       "type": "array",
       "title": "Public addresses",
-      "description": "Addresses that a browser outside your network can reach this server by. One on each line.",
+      "description": "Only needed to play away from home: your home's address on the internet. One on each line.",
       "items": {
         "type": "string"
       },
       "maxItems": 16,
       "default": [],
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Playing away from home"
     },
     "gamingStun": {
       "type": "array",
@@ -299,21 +315,24 @@
       },
       "maxItems": 16,
       "default": [],
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Playing away from home"
     },
     "hwEncoders": {
       "type": "string",
       "title": "Hardware encoders",
       "description": "Which video hardware prepares the picture for players. Type auto to use all that works here, or none to leave it to the processor. To choose some, type their names with commas between: h264_nvenc, h264_videotoolbox, h264_qsv, h264_amf or h264_vaapi.",
       "default": "auto",
-      "x-witty-page": "gaming"
+      "x-witty-page": "gaming",
+      "x-witty-group": "Graphics card"
     },
     "wikidata": {
       "type": "boolean",
       "title": "Ask Wikidata",
       "description": "Wikidata may be asked for games' details and console photos, while looking things up online is on.",
       "default": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "Free, with no key"
     },
     "igdbClientId": {
       "type": "string",
@@ -321,7 +340,8 @@
       "description": "The Twitch client ID for IGDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "IGDB"
     },
     "igdbClientSecret": {
       "type": "string",
@@ -329,7 +349,8 @@
       "description": "The Twitch client secret for IGDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "IGDB"
     },
     "rawgKey": {
       "type": "string",
@@ -337,7 +358,8 @@
       "description": "An API key for RAWG. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "Other services"
     },
     "tgdbKey": {
       "type": "string",
@@ -345,7 +367,8 @@
       "description": "An API key for TheGamesDB. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "Other services"
     },
     "ssUser": {
       "type": "string",
@@ -353,7 +376,8 @@
       "description": "A ScreenScraper account name. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "ScreenScraper"
     },
     "ssPassword": {
       "type": "string",
@@ -361,7 +385,8 @@
       "description": "The ScreenScraper account's password. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "ScreenScraper"
     },
     "ssDevId": {
       "type": "string",
@@ -369,7 +394,8 @@
       "description": "A ScreenScraper developer ID, when you have one. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "ScreenScraper"
     },
     "ssDevPassword": {
       "type": "string",
@@ -377,7 +403,8 @@
       "description": "A ScreenScraper developer password, when you have one. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "ScreenScraper"
     },
     "retroAchievementsKey": {
       "type": "string",
@@ -385,7 +412,8 @@
       "description": "An API key for RetroAchievements. Once saved, it is never shown again.",
       "maxLength": 200,
       "x-witty-secret": true,
-      "x-witty-page": "game-metadata"
+      "x-witty-page": "game-metadata",
+      "x-witty-group": "Other services"
     },
     "display.scaling": {
       "title": "Scaling",
@@ -609,7 +637,7 @@
       "default": 1,
       "x-witty-scope": "person",
       "x-witty-page": "games",
-      "x-witty-group": "Colour",
+      "x-witty-group": "Color",
       "description": "1 leaves the picture as it is."
     },
     "display.contrast": {
@@ -620,18 +648,18 @@
       "default": 1,
       "x-witty-scope": "person",
       "x-witty-page": "games",
-      "x-witty-group": "Colour",
+      "x-witty-group": "Color",
       "description": "1 leaves the picture as it is."
     },
     "display.saturation": {
-      "title": "Colour strength",
+      "title": "Color strength",
       "type": "number",
       "minimum": 0,
       "maximum": 2,
       "default": 1,
       "x-witty-scope": "person",
       "x-witty-page": "games",
-      "x-witty-group": "Colour",
+      "x-witty-group": "Color",
       "description": "1 leaves the picture as it is."
     },
     "display.gamma": {
@@ -642,7 +670,7 @@
       "default": 1,
       "x-witty-scope": "person",
       "x-witty-page": "games",
-      "x-witty-group": "Colour",
+      "x-witty-group": "Color",
       "description": "1 leaves the picture as it is."
     },
     "display.bezel": {
@@ -659,7 +687,7 @@
         },
         {
           "const": "color",
-          "title": "A colour"
+          "title": "A color"
         },
         {
           "const": "image",
@@ -669,14 +697,14 @@
       "description": "What fills the screen around the game."
     },
     "display.bezelColor": {
-      "title": "Colour around the picture",
+      "title": "Color around the picture",
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$",
       "default": "#14161e",
       "x-witty-scope": "person",
       "x-witty-page": "games",
       "x-witty-group": "Around the picture",
-      "description": "Used when Around the picture is A colour."
+      "description": "Used when Around the picture is A color."
     },
     "display.bezelImage": {
       "title": "Image around the picture",
