@@ -7,6 +7,7 @@ What changed in WittyPlay, newest first. What changed before it had a repository
 
 ### What's new
 
+- **The settings are in groups**, in American spelling.
 - **Every core and emulator is an optional download, and you see what it is first:** who makes it, its license, what that forbids, and that it is for your own use. The two Nintendo 64 cores say that a part of them is for non-commercial use only.
 - **Asking an administrator to set up games works:** the note reaches them. It was refused before.
 - **Cores without internet:** WittyPlay takes a core's download from the `cores/downloaded` folder in its data, when it is the build this version lists. The list has the builds of December 25.
